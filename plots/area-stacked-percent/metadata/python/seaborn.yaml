@@ -2,45 +2,42 @@ library: seaborn
 language: python
 specification_id: area-stacked-percent
 created: '2025-12-30T11:22:59Z'
-updated: '2026-11-21T06:20:15Z'
+updated: '2027-01-01T13:23:45Z'
 generated_by: claude-sonnet
-workflow_run: 44874517684
+workflow_run: 53143930601
 issue: 2647
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-percent/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-percent/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - sns.histplot with weights, discrete=True, element='poly' and multiple='fill' normalizes
     each year to 100 % natively, no hand-built stacking
   - Legend order reversed via hue_order so it matches the stack top-to-bottom, placed
-    outside the plot with sns.move_legend
+    outside the plot with sns.move_legend on an elevated surface
   - Page-colored separators between layers keep boundaries crisp in both themes
-  - Correct 3200x1800 canvas, style-guide text sizes and full theme adaptation in
-    both renders
+  - Concrete, neutral crop scenario whose boundaries read off the axis exactly as
+    the data code defines them
   weaknesses:
-  - 'DQ-02 (both): real browser names carry invented shares — Chrome at about 39 %
-    in 2010 and no Internet Explorer, while IE held roughly half the market then →
-    rename the categories to a generic but concrete set or keep the names with shares
-    near the real ones (Chrome about 15 % in 2010, an Internet Explorer layer). Likely
-    cause: the users dict in the Data block.'
-  - 'Suggestion: direct labels at the right end of each thick layer could replace
+  - 'Suggestion: small year-to-year wobble around the linear blend would make the
+    crop shares look less schematic than perfectly straight boundaries.'
+  - 'Suggestion: direct labels at the right end of the thick layers could replace
     the legend lookup.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'area-stacked-percent · python · seaborn · anyplot.ai' in dark ink; axis titles 'Year' and 'Share of users (%)'; ticks 0-100 every 20 and 2010-2024 every 2 years in INK_SOFT; top/right spines removed; legend 'Browser' (Other, Firefox, Edge, Safari, Chrome) outside right on an elevated frame. All readable.
-      Data: five stacked areas filling 0-100 at every year: Chrome #009E73 at the bottom (39 % -> about 64 %), Safari #C475FD, Edge #4467A3 (thin, widens after 2020), Firefox #BD8233, Other #AE3030 on top (32 % -> about 2 %); thin page-colored separators.
+      Chrome: title 'area-stacked-percent · python · seaborn · anyplot.ai' in dark ink; axis titles 'Year' and 'Share of cropland (%)'; ticks 0-100 every 20 and 2010-2024 every 2 years in INK_SOFT; top/right spines removed; legend 'Crop' (Wheat, Barley, Peas, Maize, Soy) outside right on an elevated frame. All readable.
+      Data: five stacked areas filling 0-100 at every year with straight boundaries: Soy #009E73 at the bottom (14 % -> 34 %), Maize #C475FD (12 -> 24 %), Peas #4467A3 (thin, 2 -> 7 %), Barley #BD8233 (23 -> 5 %), Wheat #AE3030 on top (49 -> 30 %); thin page-colored separators.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and ticks in light ink; legend frame on the dark elevated surface with light text; no dark-on-dark text.
-      Data: same five colors and layer shapes as the light render; separators now in the dark page color. Brand green reads well.
+      Data: same five categorical colors and layer shapes as the light render; separators now in the dark page color. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,48 +50,50 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt (style-guide
-          sizes); all readable in both themes
+          sizes); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend sits outside the plot on the right; no text collides with
-          text or data
+        comment: Legend sits outside the plot area on the right; no text collides
+          with text or data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five filled layers with thin page-colored separators; the thin Edge
-          layer is permitted by C5; legend swatches match the fills
+        comment: Five opaque filled layers with thin page-colored separators; the
+          thin Peas layer is permitted by C5; legend swatches match the fills in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Neighboring layers (red/amber/blue/purple/green) separate by hue
-          and lightness and by the separator lines
+          and lightness and by the separator lines; no red-green pair as sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; plot fills most of the canvas, legend centered
-          on the right with balanced margins
+        comment: 3200x1800 canvas; the stack fills most of the canvas, legend centered
+          on the right with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Share of users (%)'' and ''Year'''
+        comment: '''Share of cropland (%)'' and ''Year'' are reader text with the
+          unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-5 in canonical order, Chrome first in #009E73;
-          #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
+        comment: 'Imprint positions 1-5 in canonical order, first layer #009E73; #FAF8F1
+          / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -104,21 +103,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Legend order reversed (hue_order) so it reads top-to-bottom in the
-          same order as the stack; elevated legend surface
+        comment: 'Beyond baseline: legend order reversed via hue_order so it reads
+          top-to-bottom like the stack, on an elevated legend surface'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored edge lines between layers give clean boundaries in both
-          themes; x ticks every two years
+        comment: 'Beyond baseline: page-colored separator lines give crisp layer boundaries
+          in both themes; x ticks every two years chosen for the 15-year span'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed clearly; no hierarchy chosen beyond the stack
+        comment: Data displayed clearly; no focal point or hierarchy chosen beyond
+          the stack
     spec_compliance:
       score: 15
       max: 15
@@ -134,22 +134,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: layers stack on each other, full height every year, 0-100
-          % axis, constant order and colors with a legend'
+        comment: 'C1-C4 met: layers start where the one below ends, full height every
+          year, 0-100 % axis, constant order and colors with a legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = Year 2010-2024, y = share; multiple='fill' normalizes per year
+        comment: x = Year 2010-2024 fitted to the data, y = share 0-100 with zero;
+          histplot multiple='fill' normalizes each year
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend title 'Browser' with category names
+        comment: Title format correct; legend title 'Crop' with category names in
+          stack order
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -157,22 +159,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rising, falling and shrinking-to-thin shares, a late riser (Edge)
-          all shown
+        comment: Rising, falling and thin layers all shown across 15 time points x
+          5 categories
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: 'Real browser names carry invented numbers: Chrome at about 39 %
-          in 2010 and no Internet Explorer (defect line)'
+        passed: true
+        comment: Invented farming region with real crops (soy, maize, peas, barley,
+          wheat) in thousand hectares; neutral and concrete
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Stack sums to 100 % at every year (checked off the axis: top edge
-          flat at 100); values in millions plausible in magnitude'
+        comment: 'Checked off the axis: 2010 boundaries at 14/26/28/51 and 2024 at
+          34/58/65/70, matching the data code''s shares; stack flat at 100 every year;
+          ~600 thousand ha plausible for a region'
     code_quality:
       score: 10
       max: 10
@@ -182,9 +185,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear zones, column constants, all eight Imprint positions; the
-          advisory 0..1 tick literals are the full fraction scale, not the sample
-          range
+        comment: Linear zones Imports -> Data -> Plot -> Save with column constants;
+          the advisory 0..1 tick literals are the full fraction scale of a 100 % axis,
+          not a sample range
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,13 +205,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Normalization delegated to histplot(multiple='fill')
+        comment: Normalization delegated to histplot(multiple='fill'); no hand-rolled
+          stacking
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at dpi=400 without bbox_inches
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches; current seaborn
+          0.13 API
     library_mastery:
       score: 7
       max: 10
@@ -218,25 +223,25 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Tidy df passed to sns.histplot with data=, hue=, weights= and column
-          constants
+        comment: Tidy df passed to sns.histplot with data=, hue=, weights= and the
+          column constants
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: histplot weights + multiple='fill' + element='poly' does the per-year
-          normalization natively; sns.move_legend
+        comment: Weighted histplot with multiple='fill' + element='poly' + discrete=True
+          does the per-year 100 % normalization natively; sns.move_legend
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-b410a80c99
-  rendered_at: '2026-11-21T06:16:40Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2027-01-01T13:20:51Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - manual-ticks
   patterns:
   - data-generation
-  - wide-to-long
   dataprep:
   - normalization
   styling:
