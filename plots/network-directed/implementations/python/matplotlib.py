@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -90,9 +90,11 @@ group_of = {
 names = list(group_of)
 groups = list(dict.fromkeys(group_of.values()))
 group_colors = {group: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, group in enumerate(groups)}
-LAYER_GAP, ROW_GAP = 2.0, 1.3
-BEND_CANDIDATES = [0.08, -0.08, 0.16, -0.16, 0.25, -0.25, 0.35, -0.35, 0.45, -0.45, 0.6, -0.6, 0.8, -0.8, 1.0, -1.0]
-BOX_W, BOX_H = 1.5, 0.75
+LAYER_GAP, ROW_GAP, MIN_ROW_GAP = 2.2, 2.08, 1.3
+BEND_CANDIDATES = [0.0] + [sign * 0.05 * k for k in range(1, 25) for sign in (1, -1)]
+BOX_W, BOX_H = 1.7, 0.75
+CLEARANCE = BOX_H / 5
+BEND_ROOM = 2.0  # how far an arc may run above or below the outer rows
 
 # Layered layout: a node sits one column left of its nearest-to-the-sinks dependency, so arrows run left to right
 height = dict.fromkeys(names, 0)
@@ -113,10 +115,68 @@ for level in range(1, n_layers):
     layers[level].sort(key=lambda name: sum(incoming[name]) / len(incoming[name]) if incoming[name] else 0)
     rows.update({name: i for i, name in enumerate(layers[level])})
 
+
+# Edges: one arrow style throughout, clipped to the node borders.
+# Each edge takes the gentlest bend that keeps CLEARANCE from every box it does not join;
+# when no bend does, the one that cuts into the boxes least.
+def overlap_cost(source, target, rad):
+    (x1, y1), (x2, y2) = positions[source], positions[target]
+    cx, cy = (x1 + x2) / 2 + rad * (y2 - y1), (y1 + y2) / 2 - rad * (x2 - x1)
+    t = np.linspace(0, 1, 120)
+    px = (1 - t) ** 2 * x1 + 2 * t * (1 - t) * cx + t**2 * x2
+    py = (1 - t) ** 2 * y1 + 2 * t * (1 - t) * cy + t**2 * y2
+    cost = 0.0
+    for name, (bx, by) in positions.items():
+        if name not in (source, target):
+            depth = np.minimum(BOX_W / 2 + CLEARANCE - abs(px - bx), BOX_H / 2 + CLEARANCE - abs(py - by))
+            cost += max(depth.max(), 0)
+    # A bend that leaves the plot area is as bad as one that crosses a box
+    y_values = [y for _, y in positions.values()]
+    if py.max() > max(y_values) + BOX_H / 2 + BEND_ROOM or py.min() < min(y_values) - BOX_H / 2 - BEND_ROOM:
+        cost += 10
+    return cost
+
+
+def best_bend(source, target):
+    return min(BEND_CANDIDATES, key=lambda r: (round(overlap_cost(source, target, r), 6), abs(r)))
+
+
+# A column of more than three boxes packs its rows into the height of a three-box column, down to MIN_ROW_GAP
 positions = {}
 for level, members in enumerate(layers):
+    gap = ROW_GAP if len(members) <= 3 else max(MIN_ROW_GAP, 2 * ROW_GAP / (len(members) - 1))
     for i, name in enumerate(members):
-        positions[name] = (level * LAYER_GAP, (len(members) - 1) / 2 * ROW_GAP - i * ROW_GAP)
+        if len(members) > 1:
+            positions[name] = (level * LAYER_GAP, (len(members) - 1) / 2 * gap - i * gap)
+
+# A box alone in its column takes the nearer of the two middle rows to the mean row of its neighbours in other columns
+loners = [members[0] for members in layers if len(members) == 1]
+mean_row = {}
+for name in loners:
+    neighbour_rows = [
+        positions[other][1]
+        for s, t in zip(df[SOURCE], df[TARGET], strict=True)
+        for other in (s, t)
+        if name in (s, t) and other != name and other in positions
+    ]
+    mean_row[name] = sum(neighbour_rows) / len(neighbour_rows) if neighbour_rows else 0
+    positions[name] = (depth[name] * LAYER_GAP, ROW_GAP / 2 if mean_row[name] >= 0 else -ROW_GAP / 2)
+
+
+# ...and moves to another row when that frees an edge that no bend frees from its lane
+def total_cost():
+    return sum(overlap_cost(s, t, best_bend(s, t)) for s, t in zip(df[SOURCE], df[TARGET], strict=True))
+
+
+rows_offered = [k * ROW_GAP / 2 for k in range(-2, 3)]
+for name in loners:
+    x, lane = positions[name]
+    costs = {}
+    for y in rows_offered:
+        positions[name] = (x, y)
+        costs[y] = round(total_cost(), 6)
+    best = min(rows_offered, key=lambda y: (costs[y], y != lane, abs(y - mean_row[name])))
+    positions[name] = (x, best)
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -150,32 +210,11 @@ for name in names:
     )
 
 
-# Edges: one arrow style throughout, clipped to the node borders.
-# Each edge takes the gentlest bend whose curve stays clear of every box it does not join.
-def boxes_hit(source, target, rad):
-    (x1, y1), (x2, y2) = positions[source], positions[target]
-    cx, cy = (x1 + x2) / 2 + rad * (y2 - y1), (y1 + y2) / 2 - rad * (x2 - x1)
-    hits = 0
-    for name, (bx, by) in positions.items():
-        if name in (source, target):
-            continue
-        for t in np.linspace(0, 1, 60):
-            px = (1 - t) ** 2 * x1 + 2 * t * (1 - t) * cx + t**2 * x2
-            py = (1 - t) ** 2 * y1 + 2 * t * (1 - t) * cy + t**2 * y2
-            if abs(px - bx) < BOX_W / 2 + 0.1 and abs(py - by) < BOX_H / 2 + 0.1:
-                hits += 1
-                break
-    # A bend that leaves the plot area is as bad as one that crosses a box
-    t = np.linspace(0, 1, 60)
-    curve_y = (1 - t) ** 2 * y1 + 2 * t * (1 - t) * cy + t**2 * y2
-    y_values = [y for _, y in positions.values()]
-    if curve_y.max() > max(y_values) + BOX_H / 2 + 0.9 or curve_y.min() < min(y_values) - BOX_H / 2 - 0.9:
-        hits += 10
-    return hits
-
-
+arc_peaks = []
 for source, target in zip(df[SOURCE], df[TARGET], strict=True):
-    rad = min(BEND_CANDIDATES, key=lambda r: boxes_hit(source, target, r))
+    rad = best_bend(source, target)
+    (x1, y1), (x2, y2) = positions[source], positions[target]
+    arc_peaks.append((y1 + y2) / 2 - rad * (x2 - x1) / 2)
     arrow = FancyArrowPatch(
         positions[source],
         positions[target],
@@ -214,7 +253,7 @@ leg.get_title().set_color(INK)
 ax.set_title("network-directed · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ys = [y for _, y in positions.values()]
 ax.set_xlim(-BOX_W, (n_layers - 1) * LAYER_GAP + BOX_W)
-ax.set_ylim(min(ys) - BOX_H - 1.3, max(ys) + BOX_H + 0.5)
+ax.set_ylim(min(ys + arc_peaks) - 1.45, max(ys + arc_peaks) + 0.3)
 ax.set_aspect("equal")
 ax.axis("off")
 
