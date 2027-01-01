@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -145,6 +145,12 @@ chart.x_labels_major = x_label_positions
 chart.x_label_rotation = 0
 chart.x_value_formatter = lambda x: f"{x:.2f} ({round(1000.0 / x)} K)"
 
+
+# Hover text: each point's own label already names its values, so the raw value line stays empty
+def no_value_text(_value):
+    return ""
+
+
 # Regression fit line — smooth, no dots
 fit_points = [
     {"value": (float(x), float(y)), "label": f"Fit: ln(k) = {slope:.2f} × (1000/T) + {intercept:.2f}"}
@@ -154,6 +160,7 @@ chart.add(
     f"Linear Fit (R² = {r_squared:.3f})",
     fit_points,
     show_dots=False,
+    formatter=no_value_text,
     stroke_style={"linecap": "round", "linejoin": "round"},
 )
 
@@ -162,7 +169,7 @@ data_points = [
     {"value": (float(x), float(y)), "label": f"T = {int(t)} K\nk = {k:.3e} s⁻¹\nln(k) = {y:.2f}\n1000/T = {x:.3f}"}
     for x, y, t, k in zip(inv_T, ln_k, table[TEMPERATURE], table[RATE_CONSTANT], strict=False)
 ]
-chart.add("Experimental Data", data_points, stroke=False, dots_size=16)
+chart.add("Experimental Data", data_points, stroke=False, dots_size=16, formatter=no_value_text)
 
 # Activation energy — a dot on the regression line with pygal's own value label
 sorted_inv_T = np.sort(inv_T)
@@ -175,6 +182,7 @@ chart.add(
     [{"value": (mid_x, mid_y), "label": f"Eₐ/R = {ea_r:.0f} K"}],
     dots_size=14,
     stroke=False,
+    formatter=no_value_text,
 )
 
 # Save
