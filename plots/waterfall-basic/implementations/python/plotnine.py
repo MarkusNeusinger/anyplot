@@ -1,7 +1,7 @@
 """anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 84/100 | Created: 2026-12-02
+Quality: pending | Created: 2026-12-02
 """
 
 import os
