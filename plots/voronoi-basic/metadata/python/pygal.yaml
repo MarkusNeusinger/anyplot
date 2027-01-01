@@ -2,17 +2,17 @@ library: pygal
 language: python
 specification_id: voronoi-basic
 created: '2026-01-09T08:23:35Z'
-updated: '2026-11-22T07:02:35Z'
+updated: '2027-01-01T08:34:27Z'
 generated_by: claude-sonnet
-workflow_run: 44995889687
+workflow_run: 53113053468
 issue: 3415
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 79
 review:
   strengths:
   - 'Cells are computed exactly: each is the bounding box cut by the perpendicular-bisector
@@ -21,33 +21,36 @@ review:
   - Greedy coloring over scipy Voronoi ridge_points guarantees that cells sharing
     an edge never share a color
   - Seed dots with a page-colored halo stand out from every fill in both themes
-  - Uses pygal.XY with a theme-adaptive Style and inline CSS; the HTML output carries
-    per-seed coordinate tooltips
+  - Equal unit lengths on both axes through a square canvas and identical x/y ranges,
+    so the bisectors read as perpendicular
+  - The HTML hover box names each seed and gives its coordinates rounded to two decimals
+    with the unit, through pygal's per-series formatter
   weaknesses:
-  - 'VQ-01 (both): title at 52, axis titles at 44 and tick labels at 38 sit below
-    the pygal reference sizes 66 / 56 / 44 and read small on the 2400 px canvas →
-    title 66 (+14), axis titles 56 (+12), tick labels 44 (+6). Likely cause: title_font_size=52,
-    label_font_size=44, major_label_font_size=38 in the Style.'
+  - 'VQ-01 (both): the y-axis end ticks ''0'' and ''10'' render at 38 as major labels
+    while ticks 2-8 render at 44, so one axis shows two tick sizes → major labels
+    at 44 (+6). Likely cause: major_label_font_size=38 in the Style.'
   - 'DQ-02 (both): the seeds are anonymous uniform random points and the axes read
     ''X coordinate (units)'' / ''Y coordinate (units)'', a placeholder unit → name
-    a concrete scenario, e.g. store locations with ''Easting (km)'' / ''Northing (km)''.
-    Likely cause: the X and Y column names and the rng.uniform data block.'
-  - 'CQ-01 (code): cell_polygon() wraps the clipping loop in a function (lines 39-57)
-    → inline the loop into the list comprehension''s for-loop at module level. Likely
-    cause: the per-seed helper.'
-  - 'Suggestion: the closed-polygon fill relies on overriding private chart._self_close
-    and chart._fill; a public route would survive pygal upgrades better.'
+    a concrete scenario and unit, e.g. store locations with ''Easting (km)'' / ''Northing
+    (km)''. Likely cause: the X and Y column names and the rng.uniform data block.'
+  - 'DE-02 (both): the grid is dashed and at full INK_SOFT strength, showing through
+    the 60 % cell fills across every cell, against the style guide''s solid, very
+    subtle grid → solid guides at about 15-25 % opacity, or no guides under the cells.
+    Likely cause: pygal''s default dashed guides with guide_stroke_color=INK_SOFT
+    and Style opacity=''0.6''.'
+  - 'Suggestion: cells that do not overlap could take Style opacity=''1'' so the fills
+    show the Imprint hues unmixed with the page.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas
-      Chrome: title 'voronoi-basic · python · pygal · anyplot.ai' in dark ink; axis titles 'X coordinate (units)' / 'Y coordinate (units)'; ticks 0-10 step 2; dashed guides and #4A4A44 frame; all readable, somewhat small
-      Data: 25 Voronoi cells clipped to a 0-11 box, filled at 60% opacity with Imprint hues (green #009E73 first, lavender, blue, ochre, one red cell), no two neighbouring cells sharing a color; #4A4A44 cell edges; seeds as near-black dots with white halo
+      Chrome: title 'voronoi-basic · python · pygal · anyplot.ai' in dark ink; axis titles 'X coordinate (units)' / 'Y coordinate (units)'; ticks 0-10 step 2 (y-axis '0' and '10' slightly smaller as major labels); dashed guides and #4A4A44 frame; all readable
+      Data: 25 Voronoi cells clipped to a 0-11 box, filled at 60% opacity with Imprint hues (green #009E73 first, lavender, blue, ochre, one red cell), no two neighbouring cells share a color; #4A4A44 straight cell edges; seeds as near-black dots with a page-colored halo at their exact coordinates
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles and ticks in light ink; frame and edges #B8B7B0; no dark-on-dark text
-      Data: same Imprint hues and cell layout as light (60% opacity reads deeper on dark); seeds as light dots with dark halo, clearly visible; brand green visible
+      Chrome: title, axis titles and ticks in light ink; frame and cell edges #B8B7B0; no dark-on-dark text
+      Data: same Imprint hues and cell layout as light (60% opacity reads deeper on the dark page); seeds as light dots with a dark halo, clearly visible; brand green visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,15 +62,17 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Readable in both themes, but title 52 / axis titles 44 / ticks 38
-          sit below the pygal reference 66 / 56 / 44 and read small on the 2400 px
-          canvas (defect line)
+        comment: All text readable in both themes; the y-axis end ticks '0' and '10'
+          are major labels at 38 beside the other ticks at 44, so one axis shows two
+          tick sizes (defect line). Title at 52 is a compact choice for the long mandated
+          title, no deduction
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; cells tile without overlap
+        comment: No text collisions; the two nearly coincident seeds near (4.9, 5.2)
+          touch but stay distinguishable by their halos
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -87,14 +92,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, plot area fills it, balanced axis titles,
-          nothing overflows
+        comment: 2400x2400 square canvas, square plot area with equal unit lengths
+          (about 2.5 % apart), balanced axis titles, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title; axis titles name the coordinate with a unit slot
+        comment: Mandated title; axis titles are readable text with a unit slot (the
+          generic scenario is scored in DQ-02)
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -103,7 +109,7 @@ review:
         comment: 'First cell #009E73, Imprint hues only, backgrounds #FAF8F1 / #1A1A17,
           chrome flips correctly'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -115,12 +121,12 @@ review:
           nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Seeds carry a page-colored halo ring that lifts them off every fill
-          in both themes, and the tick step of 2 units is chosen for the box; one
-          step beyond the baseline
+        passed: false
+        comment: Page-colored halo rings lift the seeds off every fill, but the dashed
+          grid shows through the 60 % cell fills against the style guide's solid subtle
+          grid (defect line); nets to the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -143,22 +149,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 cells tile the box, clipped; C2 straight perpendicular-bisector
-          edges, convex cells; C3 seeds at exact coordinates; C4 greedy coloring over
-          Voronoi ridges keeps neighbours distinct
+        comment: C1 cells tile the box and are clipped; C2 straight bisector edges,
+          convex cells; C3 seeds at exact coordinates; C4 greedy coloring over Voronoi
+          ridges keeps neighbours distinct; equal axis scales
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Seeds at their data values; box covers all seeds with 0.5 margin
+        comment: Seeds at their data values; box covers all seeds with a 0.5 margin;
+          ticks every 2 units
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'voronoi-basic · python · pygal · anyplot.ai'; legend N/A (cells
-          individually colored)
+          individually colored, no second variable)
     data_quality:
       score: 13
       max: 15
@@ -175,25 +182,25 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Neutral but abstract: uniform random seeds labelled ''X coordinate
-          (units)'' / ''Y coordinate (units)'' (defect line)'
+        comment: 'Neutral but abstract: anonymous uniform random seeds labelled ''X
+          coordinate (units)'' / ''Y coordinate (units)'' (defect line)'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coordinates 0.5-10.5 in a 0-11 box; sensible; no Check values in
-          spec
+        comment: Coordinates 0.5-10.5 in a 0-11 box; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Defines a cell_polygon() function (defect line)
+        comment: Top to bottom; cell_polygon() is a pure geometry helper above its
+          first use, no deduction
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,8 +218,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact half-plane clip (19 lines), Voronoi.ridge_points reused for
-          adjacency; no fake UI
+        comment: Compact half-plane clip (scipy Voronoi leaves outer regions unbounded,
+          no installed call clips them), Voronoi.ridge_points reused for adjacency;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,7 +228,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -228,25 +236,26 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: pygal.XY with Style, but closed polygons rely on patching private
-          chart._self_close / chart._fill
+        comment: pygal.XY with Style and one filled series per cell, the closed-shape
+          route the library prompt names; nothing beyond it
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Native per-point tooltip labels with seed coordinates in the HTML,
-          inline CSS injection via css=['inline:...'] to style lines and dots
+        comment: Inline CSS via css=['inline:...'] and per-point labels/formatter
+          for the hover box, the latter mandated by the library prompt; nothing distinctive
+          beyond
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-22T06:58:16Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T08:30:42Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   - manual-ticks
   patterns:
   - data-generation
