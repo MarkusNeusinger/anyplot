@@ -84,6 +84,8 @@ The tooltip hangs on dots, bars and slices, never on a line or a fill. With `sho
 
 A `None` between the points does not break a line. pygal joins the end of one piece to the start of the next, and the picture shows a connection that is not in the data. A series that holds several separate pieces, such as the links of a network, needs `allow_interruptions=True`, in `add` or on the whole chart.
 
+`fill=True` fills a line down to the axis, so a shape with corners of its own (a cell of a surface, a region on a map) gets a stray block below it. Replace the fill once with `chart._fill = lambda values: values`, and give each shape as one `XY` series with `fill=True` whose last point repeats the first. Don't paint such a shape with thick strokes instead: its outline frays.
+
 ## Save
 
 ```python
