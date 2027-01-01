@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 violin-box: Violin Plot with Embedded Box Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-21
@@ -85,6 +85,7 @@ fig.update_layout(
     violinmode="overlay",
 )
 
-# Save
-fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
+# Save: the static export draws box lines thinner than the violin outline, so the PNG gets a heavier box line
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
+fig.update_traces(box={"line": {"width": 5.5}})
+fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
