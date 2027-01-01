@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 shap-summary: SHAP Summary Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -11,8 +11,6 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 from matplotlib.colors import LinearSegmentedColormap, Normalize
-from sklearn.datasets import make_classification
-from sklearn.ensemble import GradientBoostingClassifier
 
 
 # Theme tokens
@@ -32,61 +30,58 @@ TOP_FEATURES = 10  # rows shown, most important first
 
 # Columns: set these to your table's column names
 FEATURE = "Feature"  # role: feature_names
-SHAP = "SHAP value (impact on approval)"  # role: shap_values
-FEATURE_VALUE = "Feature value (low to high)"  # role: feature_values
+SHAP = "SHAP value (impact on log-odds of approval)"  # role: shap_values
+FEATURE_VALUE = "Feature value"  # role: feature_values
+COLOR_KEY = "Feature value (low to high)"  # derived below: each feature value scaled within its own feature, for color
 
 # Data: replace this block with your own long table, one row per sample and feature,
 # for example df = pd.read_csv("shap_long.csv") with the three columns above
-np.random.seed(42)
-X, y = make_classification(
-    n_samples=300, n_features=12, n_informative=10, n_redundant=2, n_classes=2, random_state=42, class_sep=1.5
-)
-# Each credit feature with the direction it should push approval (+1 raises it, -1 lowers it, 0 either)
-feature_effects = {
-    "Annual Income": 1,
-    "Credit Score": 1,
-    "Employment Years": 1,
-    "Debt Ratio": -1,
-    "Savings Balance": 1,
-    "Age": 0,
-    "Loan Amount": -1,
-    "Payment History": 1,
-    "Number of Accounts": 0,
-    "Previous Defaults": -1,
-    "Revolving Credit": -1,
-    "Inquiries": -1,
+# Openly simulated: no model is fitted; each SHAP value is a rule of its feature's value plus noise
+rng = np.random.default_rng(42)
+n_applicants = 200
+raw = {
+    "Annual Income (k$)": np.clip(rng.lognormal(4.0, 0.45, n_applicants), 20, 250).round(1),
+    "Credit Score": np.clip(rng.normal(680, 75, n_applicants), 300, 850).round(),
+    "Employment Years": np.clip(rng.gamma(2.5, 3.5, n_applicants), 0, 40).round(),
+    "Debt Ratio (%)": np.clip(rng.normal(35, 13, n_applicants), 0, 80).round(1),
+    "Savings Balance (k$)": np.clip(rng.gamma(1.5, 12, n_applicants), 0, 150).round(1),
+    "Age": np.clip(rng.normal(42, 12, n_applicants), 18, 80).round(),
+    "Loan Amount (k$)": np.clip(rng.gamma(3, 8, n_applicants), 1, 100).round(1),
+    "Payment History (% on time)": np.clip(100 - rng.gamma(1.3, 7, n_applicants), 50, 100).round(1),
+    "Number of Accounts": np.clip(rng.poisson(6, n_applicants) + 1, 1, 20).astype(float),
+    "Previous Defaults": np.clip(rng.poisson(0.5, n_applicants), 0, 4).astype(float),
+    "Revolving Credit Use (%)": np.clip(rng.normal(40, 22, n_applicants), 0, 100).round(1),
+    "Inquiries (last year)": np.clip(rng.poisson(2, n_applicants), 0, 8).astype(float),
 }
-feature_names = list(feature_effects)
-model = GradientBoostingClassifier(n_estimators=100, max_depth=4, random_state=42)
-model.fit(X, y)
-
-# Approximate SHAP values from tree-model contributions
-n_samples = 200
-X_sample = X[np.random.choice(len(X), n_samples, replace=False)]
-shap_values = np.zeros((n_samples, X_sample.shape[1]))
-for i in range(X_sample.shape[1]):
-    X_low = X_sample.copy()
-    X_high = X_sample.copy()
-    X_low[:, i] = np.percentile(X_sample[:, i], 10)
-    X_high[:, i] = np.percentile(X_sample[:, i], 90)
-    pred_low = model.predict_proba(X_low)[:, 1]
-    pred_high = model.predict_proba(X_high)[:, 1]
-    feat_normalized = (X_sample[:, i] - X_sample[:, i].min()) / (X_sample[:, i].max() - X_sample[:, i].min() + 1e-8)
-    shap_values[:, i] = (pred_high - pred_low) * (feat_normalized - 0.5) * 2
-feature_values_norm = (X_sample - X_sample.min(axis=0)) / (X_sample.max(axis=0) - X_sample.min(axis=0) + 1e-8)
-
-# Orient each anonymous feature so that its name matches the direction of its SHAP values
-for i, effect in enumerate(feature_effects.values()):
-    if effect and np.sign(np.corrcoef(feature_values_norm[:, i], shap_values[:, i])[0, 1]) != effect:
-        feature_values_norm[:, i] = 1 - feature_values_norm[:, i]
-
-df = pd.DataFrame(
-    {FEATURE: np.tile(feature_names, n_samples), SHAP: shap_values.ravel(), FEATURE_VALUE: feature_values_norm.ravel()}
-)
+# SHAP value = strength * (shape of the standardised feature value) + noise, in log-odds of approval
+effects = {
+    "Credit Score": (1.1, lambda z: z, 0.15),
+    "Annual Income (k$)": (0.7, lambda z: z, 0.12),
+    "Debt Ratio (%)": (-0.6, lambda z: z, 0.12),
+    "Payment History (% on time)": (0.5, lambda z: z, 0.1),
+    "Savings Balance (k$)": (0.4, lambda z: z, 0.1),
+    "Employment Years": (0.35, lambda z: z, 0.08),
+    "Previous Defaults": (-0.25, lambda z: z, 0.05),
+    "Loan Amount (k$)": (-0.25, lambda z: z, 0.07),
+    "Number of Accounts": (-0.3, lambda z: z**2 - 1, 0.08),
+    "Revolving Credit Use (%)": (-0.12, lambda z: z, 0.05),
+    "Age": (0.07, lambda z: z, 0.04),
+    "Inquiries (last year)": (-0.05, lambda z: z, 0.03),
+}
+frames = []
+for name, values in raw.items():
+    strength, shape, noise = effects[name]
+    z = np.clip((values - values.mean()) / values.std(), -2, 2)
+    shap = strength * shape(z) + rng.normal(0, noise, n_applicants)
+    frames.append(pd.DataFrame({FEATURE: name, SHAP: shap, FEATURE_VALUE: values}))
+df = pd.concat(frames, ignore_index=True)
 
 # Plot: reads only df and the constants above
 order = df[SHAP].abs().groupby(df[FEATURE]).mean().sort_values(ascending=False).index[:TOP_FEATURES]
-df = df[df[FEATURE].isin(order)]
+df = df[df[FEATURE].isin(order)].copy()
+by_feature = df.groupby(FEATURE)[FEATURE_VALUE]
+span = by_feature.transform("max") - by_feature.transform("min")
+df[COLOR_KEY] = ((df[FEATURE_VALUE] - by_feature.transform("min")) / span.where(span > 0)).fillna(0.5)
 
 sns.set_theme(
     style="ticks",
@@ -111,11 +106,13 @@ sns.stripplot(
     x=SHAP,
     y=FEATURE,
     order=list(order),
-    hue=FEATURE_VALUE,
+    hue=COLOR_KEY,
     hue_norm=(0, 1),
     palette=imprint_div,
-    size=4.5,
-    alpha=0.75,
+    size=4,
+    alpha=1,
+    edgecolor=PAGE_BG,
+    linewidth=0.4,
     jitter=0.3,
     legend=False,
     ax=ax,
@@ -128,7 +125,7 @@ ax.axvline(x=0, color=INK_SOFT, linestyle="-", linewidth=1.2, alpha=0.7, zorder=
 sm = plt.cm.ScalarMappable(cmap=imprint_div, norm=Normalize(vmin=0, vmax=1))
 sm.set_array([])
 cbar = fig.colorbar(sm, ax=ax, pad=0.02)
-cbar.set_label(FEATURE_VALUE, fontsize=10, rotation=270, labelpad=14, color=INK)
+cbar.set_label(COLOR_KEY, fontsize=10, rotation=270, labelpad=14, color=INK)
 cbar.set_ticks([0, 1], labels=["Low", "High"])
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
@@ -141,5 +138,5 @@ ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.grid(True, axis="x", alpha=0.15, linestyle="-", linewidth=0.6)
 sns.despine(left=True, ax=ax)
 
-fig.subplots_adjust(left=0.2, right=0.97, top=0.9, bottom=0.14)
+fig.subplots_adjust(left=0.25, right=0.97, top=0.9, bottom=0.14)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
