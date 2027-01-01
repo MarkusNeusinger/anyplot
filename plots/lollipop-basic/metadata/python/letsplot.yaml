@@ -2,11 +2,11 @@ library: letsplot
 language: python
 specification_id: lollipop-basic
 created: '2025-12-23T15:13:47Z'
-updated: '2026-12-02T11:10:17Z'
+updated: '2027-01-01T23:16:03Z'
 generated_by: claude-sonnet
-workflow_run: 46867304034
+workflow_run: 53214093016
 issue: 934
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-basic/python/letsplot/plot-dark.png
@@ -15,20 +15,24 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-
 quality_score: 84
 review:
   strengths:
-  - Correct lollipop construction with geom_segment stems and shape-21 geom_point
-    markers at the values, vertical and sorted ascending
-  - Value labels sit clear above each dot in both themes
-  - Theme tokens threaded through every chrome element; readable in light and dark
-    with identical brand-green data
-  - layer_tooltips() gives formatted category/sales hover tooltips in the HTML output
+  - 'Correct lollipop construction: geom_segment stems and shape-21 geom_point markers
+    at the values, vertical and sorted ascending from a zero baseline'
+  - Theme tokens threaded through every chrome element; readable in both themes with
+    identical brand-green data and a ring that flips with the theme
+  - layer_tooltips() gives a category + formatted sales hover box, and axis_tooltip=element_blank()
+    keeps axis boxes from covering the category names in the HTML
   weaknesses:
-  - 'Suggestion: map the category column directly on a discrete x scale (ordered by
-    value) instead of a numeric x_pos with scale_x_continuous breaks/labels.'
+  - 'VQ-01 (both): the value labels ($9,800 … $45,200) are drawn at about 8 px (geom_text
+    size=4) and read small beside the 10 px tick labels they are measured against
+    → about 10-12 px (+2 to +4 px). Likely cause: geom_text(size=4); lets-plot draws
+    geom_text at about 2·size px, so size=5-6.'
+  - 'Suggestion: map the category column on a discrete x scale ordered by value instead
+    of a numeric x_pos with scale_x_continuous breaks/labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centered dark-ink title 'lollipop-basic · python · letsplot · anyplot.ai'; axis titles 'Sales ($)' and 'Product Category' in dark ink; y ticks 0-50,000 and 45-degree category ticks (Beauty ... Electronics) in INK_SOFT gray; subtle horizontal grid only. All readable.
-      Data: 8 brand-green #009E73 lollipops sorted ascending, thin stems from 0, large green dots with a dark-gray ring; dollar value labels ($9,800 ... $45,200) sit clear above each dot.
+      Chrome: centered dark-ink title 'lollipop-basic · python · letsplot · anyplot.ai'; axis titles 'Sales ($)' and 'Product Category' in dark ink; y ticks 0-50,000 and 45-degree category ticks (Beauty … Electronics) in INK_SOFT gray; subtle horizontal grid only. All readable; value labels smaller than the ticks.
+      Data: 8 #009E73 lollipops sorted ascending, thin stems from 0, large green dots with a dark-gray ring; $ value labels sit clear above each dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -38,48 +42,50 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: All sizes set (title 16, axis titles 12, ticks 10, value labels size
-          4); every text readable in both themes
+        comment: All sizes set (title 16, axis titles 12, ticks 10) and readable in
+          both themes; the value labels at geom_text size 4 (about 8 px) read small
+          beside the 10 px tick labels (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Value labels sit clear above their dots; no collisions
+        comment: Value labels sit clear above their dots; rotated category labels
+          do not collide
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '8 sparse lollipops: 1.5-width stems and size-10 dots, prominent
+        comment: '8 sparse lollipops: 1.5-width stems and size-10 ringed dots, prominent
           in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series with INK_SOFT ring; CVD-safe, good contrast
+        comment: Single brand-green series with an ink ring; CVD-safe, good contrast
           on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, plot fills it; nothing cut off or overflowing
+        comment: 3200x1800, plot fills the canvas, nothing cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Product Category'' and ''Sales ($)'' with unit; mandated title'
+        comment: '''Product Category'' and ''Sales ($)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -88,23 +94,23 @@ review:
         comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct,
           data color identical across themes'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline plus a soft INK_SOFT ring around each dot that
-          lifts the markers off stems and background
+        comment: Baseline plus a theme-flipping INK_SOFT ring on each dot that lifts
+          the markers off the stems and page
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'Grid chosen for this chart: horizontal major grid only, x grid and
-          x axis line dropped, y axis line kept thin; rotated category labels'
+          x axis line dropped; headroom sized for the value labels'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -120,28 +126,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct vertical lollipop chart: geom_segment stems + circular geom_point
-          markers, single series'
+        comment: 'Vertical lollipop: geom_segment stems + circular geom_point markers,
+          single series'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thin stems, circular markers, vertical orientation, sorted by value;
-          C1-C4 all shown
+        comment: Thin stems, circular markers, vertical, sorted by value; C1-C4 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on x, sales on y from 0 (stem length proportional); all
-          8 points at their values; readable 10,000 ticks
+        comment: Categories on x, sales on y from 0; all marks at their values; 10,000
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; single series, no legend needed (N/A)
+        comment: Mandated title; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -151,22 +156,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 categories with a wide spread (9,800 to 45,200) show the lollipop's
-          ranking and length comparison
+        comment: 8 categories spread 9,800-45,200 show ranking and length comparison
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Retail sales by product category; neutral, plausible, real category
-          names
+        comment: Retail sales by product category; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Category revenues of $9.8k-$45.2k are plausible; no Check values
-          in the spec
+        comment: Category revenues of $9.8k-$45.2k plausible; no Check values in the
+          spec
     code_quality:
       score: 10
       max: 10
@@ -176,14 +179,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> data -> plot -> save, all top level; one lambda
+        comment: Imports -> tokens -> data -> plot -> save, top level; one lambda
           passed to apply
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -195,14 +198,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no hand-rolled algorithm
+        comment: Appropriate complexity; nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html via current
-          ggsave
+        comment: plot-{THEME}.png (scale=4) and plot-{THEME}.html via ggsave
     library_mastery:
       score: 5
       max: 10
@@ -212,31 +214,28 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Idiomatic geom_segment + geom_point grammar; categories placed on
-          a numeric x with scale_x_continuous breaks/labels rather than a discrete
-          scale, so default 3
+        comment: geom_segment + geom_point grammar; categories on a numeric x with
+          scale_x_continuous breaks/labels instead of a discrete scale, so the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with category and formatted sales lines for the
-          HTML output, a lets-plot-specific feature
+        comment: layer_tooltips() with category and formatted sales lines, and axis_tooltip
+          blanked so only that box opens on hover
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T11:07:15Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-01T23:12:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
-  - layer-composition
   - hover-tooltips
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
-  - minimal-chrome
   - edge-highlighting
   - grid-styling
