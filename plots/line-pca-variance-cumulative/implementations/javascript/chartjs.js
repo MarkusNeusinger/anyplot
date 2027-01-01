@@ -69,6 +69,7 @@ document.getElementById("container").appendChild(canvas);
 const elbowCalloutPlugin = {
   id: "elbowCallout",
   afterDatasetsDraw(chart) {
+    if (!chart.isDatasetVisible(4)) return;
     const meta = chart.getDatasetMeta(4);
     const point = meta.data[elbowIdx];
     if (!point) return;
@@ -116,7 +117,7 @@ new Chart(canvas, {
         data: individualPct,
         backgroundColor: `${t.palette[1]}8c`,
         borderWidth: 0,
-        yAxisID: "y1",
+        yAxisID: "y",
         order: 3,
       },
       {
@@ -190,6 +191,11 @@ new Chart(canvas, {
         position: "bottom",
         labels: { color: t.ink, font: { size: 14 }, boxWidth: 22, padding: 18 },
       },
+      tooltip: {
+        callbacks: {
+          label: (item) => `${item.dataset.label}: ${item.parsed.y.toFixed(1)}%`,
+        },
+      },
     },
     scales: {
       x: {
@@ -200,18 +206,15 @@ new Chart(canvas, {
       y: {
         position: "left",
         min: 0,
-        max: Math.ceil(Math.max(...cumulativePct) * 1.05),
-        title: { display: true, text: "Cumulative Explained Variance (%)", color: t.ink, font: { size: 16 } },
-        ticks: { color: t.inkSoft, font: { size: 13 }, stepSize: 20 },
+        max: 105, // a little room above 100 so the last marker stays whole
+        title: { display: true, text: "Explained Variance (%)", color: t.ink, font: { size: 16 } },
+        ticks: {
+          color: t.inkSoft,
+          font: { size: 13 },
+          stepSize: 20,
+          callback: (v) => (v <= 100 ? v : ""),
+        },
         grid: { color: t.grid },
-      },
-      y1: {
-        position: "right",
-        min: 0,
-        max: Math.ceil(Math.max(...individualPct) * 1.55 / 5) * 5,
-        title: { display: true, text: "Individual Component Variance (%)", color: t.inkSoft, font: { size: 16 } },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
-        grid: { display: false },
       },
     },
   },
