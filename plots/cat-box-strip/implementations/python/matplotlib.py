@@ -1,7 +1,7 @@
 """ anyplot.ai
 cat-box-strip: Box Plot with Strip Overlay
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -26,8 +26,8 @@ MEDIAN_COLOR = "#AE3030"  # Imprint position 5, a red accent that separates the 
 JITTER = 0.08  # standard deviation of the sideways jitter, in category-width units
 
 # Columns: set these to your table's column names
-GROUP = "Treatment group"  # role: category
-RESPONSE = "Response value (score)"  # role: value
+GROUP = "Dosing regimen"  # role: category
+RESPONSE = "Pain relief score (points, 0–100)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("responses.csv")
 np.random.seed(42)
@@ -37,7 +37,7 @@ treatment_b = np.concatenate([np.random.normal(45, 5, 27), np.array([15, 80, 82]
 treatment_c = np.random.normal(55, 6, 45)
 df = pd.DataFrame(
     {
-        GROUP: ["Control"] * 35 + ["Treatment A"] * 40 + ["Treatment B"] * 30 + ["Treatment C"] * 45,
+        GROUP: ["Placebo"] * 35 + ["10 mg daily"] * 40 + ["40 mg weekly"] * 30 + ["5 mg twice daily"] * 45,
         RESPONSE: np.concatenate([control, treatment_a, treatment_b, treatment_c]),
     }
 )
@@ -60,14 +60,7 @@ ax.boxplot(
     medianprops={"color": MEDIAN_COLOR, "linewidth": 2},
     whiskerprops={"color": INK_SOFT, "linewidth": 1.2},
     capprops={"color": INK_SOFT, "linewidth": 1.2},
-    flierprops={
-        "marker": "o",
-        "markerfacecolor": BRAND,
-        "markersize": 5,
-        "alpha": 0.7,
-        "markeredgecolor": INK_SOFT,
-        "markeredgewidth": 0.5,
-    },
+    showfliers=False,  # the strip overlay already draws every observation once
 )
 
 # Strip overlay: every observation at its value, jittered sideways only
