@@ -62,7 +62,8 @@ const downColor = t.palette[4]; // #AE3030 matte red — bearish (loss/down), fi
 const rows = data
   .filter((d) => d[DATE] != null)
   .map((d) => ({ ...d, time: new Date(d[DATE]).getTime(), bullish: d[CLOSE] >= d[OPEN] }));
-const candleWidth = Math.floor(405 / rows.length);
+// 9 px for 45 candles; never thinner than 6 px so a body stays clearly wider than its 1.5 px wick
+const candleWidth = Math.max(6, Math.floor(405 / rows.length));
 
 const floorData = rows.map((d) => ({ x: d.time, y: Math.min(d[OPEN], d[CLOSE]) }));
 const bodyData = rows.map((d) => ({
@@ -188,6 +189,7 @@ Highcharts.chart("container", {
       color: upColor,
       lineWidth: 1.5,
       marker: { enabled: false },
+      states: { inactive: { opacity: 1 } }, // wicks keep full strength while a day is hovered
       enableMouseTracking: false,
       showInLegend: false,
     },
@@ -199,6 +201,7 @@ Highcharts.chart("container", {
       color: downColor,
       lineWidth: 1.5,
       marker: { enabled: false },
+      states: { inactive: { opacity: 1 } },
       enableMouseTracking: false,
       showInLegend: false,
     },
