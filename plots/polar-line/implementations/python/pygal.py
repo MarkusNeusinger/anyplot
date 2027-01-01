@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-line: Polar Line Plot
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 81/100 | Updated: 2027-01-01
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -42,7 +42,7 @@ custom_style = Style(
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
-    title_font_size=54,
+    title_font_size=48,
     label_font_size=40,
     major_label_font_size=40,
     legend_font_size=44,
@@ -62,6 +62,8 @@ chart = pygal.Radar(
     legend_box_size=36,
     dots_size=7,
     fill=False,
+    range=(0, 11),
+    y_labels=[0, 5, 10],
     show_dots=True,
     inner_radius=0.1,
     margin=60,
