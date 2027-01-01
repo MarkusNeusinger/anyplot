@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 audiogram-clinical: Clinical Audiogram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import BoxAnnotation, ColumnDataSource, FixedTicker, Label
+from bokeh.models import BoxAnnotation, ColumnDataSource, FixedTicker, HoverTool, Label, Scatter
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -32,15 +32,15 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 COLOR_RIGHT = IMPRINT_PALETTE[4]
 COLOR_LEFT = IMPRINT_PALETTE[2]
 Y_LABEL = "Hearing Level (dB HL)"
-# Severity bands in dB HL: (start, end, Imprint fill, label, fill alpha light, fill alpha dark).
-# Dark alphas are balanced per hue so no band dominates and the red Profound band still shows.
+# Severity bands in dB HL: (start, end, label, opaque tint on the light page, opaque tint on the dark page).
+# Ordered steps from Imprint green (normal) through ochre to red (profound).
 SEVERITY_BANDS = [
-    (-10, 25, "#009E73", "Normal", 0.09, 0.13),
-    (25, 40, "#99B314", "Mild", 0.09, 0.13),
-    (40, 55, "#BD8233", "Moderate", 0.09, 0.14),
-    (55, 70, "#DDCC77", "Mod. Severe", 0.09, 0.12),
-    (70, 90, "#C475FD", "Severe", 0.09, 0.08),
-    (90, 120, "#AE3030", "Profound", 0.09, 0.22),
+    (-10, 25, "Normal", "#D4EADE", "#162B23"),
+    (25, 40, "Mild", "#E1E6D5", "#272B1D"),
+    (40, 55, "Moderate", "#ECDFCA", "#33291A"),
+    (55, 70, "Mod. Severe", "#E9D2BF", "#3F2A1C"),
+    (70, 90, "Severe", "#E5C4B7", "#48261E"),
+    (90, 120, "Profound", "#E0B4AF", "#562221"),
 ]
 
 # Columns: set these to your table's column names
@@ -83,9 +83,10 @@ p = figure(
 
 # Severity band shading and labels at the right edge of each band
 last_row = df.loc[df[FREQUENCY].idxmax()]
-for start, end, color, band_label, alpha_light, alpha_dark in SEVERITY_BANDS:
-    alpha = alpha_light if THEME == "light" else alpha_dark
-    p.add_layout(BoxAnnotation(bottom=start, top=end, fill_color=color, fill_alpha=alpha, line_color=None))
+for start, end, band_label, tint_light, tint_dark in SEVERITY_BANDS:
+    tint = tint_light if THEME == "light" else tint_dark
+    # level="image" draws the opaque band below the grid, lines and symbols
+    p.add_layout(BoxAnnotation(bottom=start, top=end, fill_color=tint, fill_alpha=1.0, line_color=None, level="image"))
     y_mid = (start + end) / 2
     if min(abs(last_row[RIGHT] - y_mid), abs(last_row[LEFT] - y_mid)) < 4:
         y_mid += 4  # step clear of the markers at the highest test frequency
@@ -106,24 +107,36 @@ for start, end, color, band_label, alpha_light, alpha_dark in SEVERITY_BANDS:
 source = ColumnDataSource(df)
 
 # Right ear: open circles (O) + solid connecting line
-p.line(x=FREQUENCY, y=RIGHT, source=source, line_color=COLOR_RIGHT, line_width=4)
+p.line(x=FREQUENCY, y=RIGHT, source=source, line_color=COLOR_RIGHT, line_width=6)
 p.scatter(
     x=FREQUENCY,
     y=RIGHT,
     source=source,
     marker="circle",
-    size=24,
+    size=42,
     fill_color=PAGE_BG,
     fill_alpha=1.0,
     line_color=COLOR_RIGHT,
-    line_width=3,
+    line_width=7,
     legend_label=RIGHT,
 )
 
 # Left ear: X markers + dashed connecting line
-p.line(x=FREQUENCY, y=LEFT, source=source, line_color=COLOR_LEFT, line_width=4, line_dash="dashed")
+p.line(x=FREQUENCY, y=LEFT, source=source, line_color=COLOR_LEFT, line_width=6, line_dash=[24, 14])
 p.scatter(
-    x=FREQUENCY, y=LEFT, source=source, marker="x", size=24, line_color=COLOR_LEFT, line_width=3, legend_label=LEFT
+    x=FREQUENCY, y=LEFT, source=source, marker="x", size=42, line_color=COLOR_LEFT, line_width=7, legend_label=LEFT
+)
+
+# Hover: the ear, its frequency and its threshold
+p.add_tools(
+    HoverTool(
+        renderers=[r for r in p.renderers if isinstance(r.glyph, Scatter)],
+        tooltips=[
+            ("Frequency", f"@{{{FREQUENCY}}} Hz"),
+            ("Right ear", f"@{{{RIGHT}}} dB HL"),
+            ("Left ear", f"@{{{LEFT}}} dB HL"),
+        ],
+    )
 )
 
 # X-axis: ticks at the test frequencies with kHz shorthand; y-axis gridlines every 10 dB
@@ -139,8 +152,8 @@ p.yaxis.axis_label_text_font_size = "42pt"
 p.xaxis.major_label_text_font_size = "34pt"
 p.yaxis.major_label_text_font_size = "34pt"
 p.legend.label_text_font_size = "34pt"
-p.legend.glyph_height = 40
-p.legend.glyph_width = 40
+p.legend.glyph_height = 80
+p.legend.glyph_width = 80
 p.legend.label_standoff = 16
 p.legend.spacing = 12
 p.legend.padding = 20
@@ -168,7 +181,7 @@ p.ygrid.grid_line_alpha = 0.15
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
-p.legend.location = "top_right"
+p.legend.location = "bottom_left"
 
 # Save interactive HTML
 output_file(f"plot-{THEME}.html")
