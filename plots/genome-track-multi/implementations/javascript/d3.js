@@ -44,16 +44,6 @@ const data = (() => {
 
   // Gene model: one transcript on the + strand with 6 exons
   add("genes", 140500200, 140519800, "gene", null, "+", "GENEA-201");
-  [
-    [140500200, 140500460],
-    [140503780, 140503940],
-    [140508160, 140508510],
-    [140513390, 140513710],
-    [140517880, 140518310],
-    [140519380, 140519800],
-  ].forEach(([s, e]) => add("genes", s, e, "exon", null, "+", null));
-
-  // Read-depth coverage: one bin per 350 bp, 30 to 35 over every exon, about 10 in every intron
   const exonSpans = [
     [140500200, 140500460],
     [140503780, 140503940],
@@ -62,6 +52,9 @@ const data = (() => {
     [140517880, 140518310],
     [140519380, 140519800],
   ];
+  exonSpans.forEach(([s, e]) => add("genes", s, e, "exon", null, "+", null));
+
+  // Read-depth coverage: one bin per 350 bp, 30 to 35 over every exon, about 10 in every intron
   for (let pos = 140500000; pos < 140521000; pos += 350) {
     const wobble = Math.sin(pos / 230);
     const inExon = exonSpans.some(([s, e]) => pos < e && pos + 350 > s);
