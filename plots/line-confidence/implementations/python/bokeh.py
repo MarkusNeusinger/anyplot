@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-confidence: Line Plot with Confidence Interval
 Library: bokeh 3.10.1 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-09
@@ -30,8 +30,8 @@ BRAND = "#009E73"
 # Columns: set these to your table's column names
 TIME = "Week"  # role: x
 PREDICTION = "Forecast weekly sales (thousand units)"  # role: y
-LOWER = "Lower bound (95% CI)"  # role: y_lower
-UPPER = "Upper bound (95% CI)"  # role: y_upper
+LOWER = "Lower bound (95% prediction interval)"  # role: y_lower
+UPPER = "Upper bound (95% prediction interval)"  # role: y_upper
 
 # Data: replace this block with your own table, for example df = pd.read_csv("forecast.csv")
 # Sales forecast for a new product line over its first 50 weeks
@@ -76,12 +76,12 @@ p.add_tools(
         tooltips=[
             (TIME, f"@{{{TIME}}}{{0}}"),
             (PREDICTION, f"@{{{PREDICTION}}}{{0.0}}"),
-            ("95% CI", f"@{{{LOWER}}}{{0.0}} – @{{{UPPER}}}{{0.0}}"),
+            ("95% prediction interval", f"@{{{LOWER}}}{{0.0}} – @{{{UPPER}}}{{0.0}}"),
         ],
     )
 )
 
-legend = Legend(items=[("Sales forecast", [line]), ("95% confidence interval", [band])], location="top_left")
+legend = Legend(items=[("Sales forecast", [line]), ("95% prediction interval", [band])], location="top_left")
 legend.label_text_font_size = "34pt"
 legend.glyph_height = 40
 legend.glyph_width = 60
@@ -103,7 +103,7 @@ p.yaxis.major_label_text_font_size = "34pt"
 
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-p.outline_line_color = INK_SOFT
+p.outline_line_color = None
 
 p.title.text_color = INK
 p.xaxis.axis_label_text_color = INK
@@ -142,6 +142,10 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# The canvas edge is anti-aliased; paint the page so no white line shows through
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
