@@ -65,25 +65,37 @@ function hexToRgba(hex, alpha) {
 // from faint (t=0, far from equilibrium) to solid (final points, at rest) —
 // a time-evolution cue that follows the actual path order, unlike a bounding-box
 // SVG gradient which would fade by spatial position instead of by time.
+// The last (solid) segment of each trajectory is its parent series: it owns the
+// legend entry, and every other piece and the start marker link to it, so one
+// legend click toggles the whole trajectory. Parents are listed first (linked
+// series need an existing parent); zIndex keeps the time order of the drawing.
 const trailSeries = [];
+let drawOrder = 1; // the halo series sits at index 0
 trajectories.forEach((traj, i) => {
   const pts = traj.points;
   const segLen = Math.ceil(pts.length / SEGMENTS);
+  const pieces = [];
   for (let s = 0; s < SEGMENTS; s++) {
     const start = s * segLen;
     if (start >= pts.length - 1) break;
     const end = Math.min(pts.length - 1, start + segLen);
     const alpha = 0.45 + (0.55 * s) / (SEGMENTS - 1);
-    trailSeries.push({
+    pieces.push({
       name: traj.name,
       type: "line",
       data: pts.slice(start, end + 1),
       color: hexToRgba(t.palette[i % t.palette.length], alpha),
       lineWidth: 2.5,
       marker: { enabled: false },
-      showInLegend: s === SEGMENTS - 1,
+      zIndex: drawOrder++,
     });
   }
+  if (pieces.length === 0) return;
+  const parent = pieces[pieces.length - 1];
+  parent.id = `traj-${i}`;
+  parent.showInLegend = true;
+  const others = pieces.slice(0, -1).map((p) => ({ ...p, linkedTo: parent.id, showInLegend: false }));
+  trailSeries.push(parent, ...others);
 });
 
 // --- Chart -------------------------------------------------------------------
@@ -132,7 +144,7 @@ Highcharts.chart("container", {
     pointFormat: "θ = {point.x:.2f} rad, dθ/dt = {point.y:.2f} rad/s",
   },
   plotOptions: {
-    series: { animation: false },
+    series: { animation: false, findNearestPointBy: "xy" },
   },
   series: [
     {
@@ -153,6 +165,7 @@ Highcharts.chart("container", {
       color: t.palette[i % t.palette.length],
       marker: { symbol: "circle", radius: 6, lineWidth: 1.5, lineColor: t.pageBg },
       enableMouseTracking: false,
+      linkedTo: `traj-${i}`,
       showInLegend: false,
       zIndex: 4,
     })),
