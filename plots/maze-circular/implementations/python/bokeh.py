@@ -1,7 +1,7 @@
 """ anyplot.ai
 maze-circular: Circular Maze Puzzle
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-26
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -32,54 +32,47 @@ wall_width = 5
 # Data: replace these parameters to generate another maze
 SEED = 42
 DIFFICULTY = "medium"  # easy=5 rings, medium=7 rings, hard=9 rings
-np.random.seed(SEED)
+rng = np.random.default_rng(SEED)
 rings = {"easy": 5, "medium": 7, "hard": 9}[DIFFICULTY]
-sectors_per_ring = [8 + 4 * r for r in range(rings)]
+# Each ring holds as many sectors as the ring inside it or twice as many: 8, 8, 16, 16, 32, 32, 32
+sectors_per_ring = [min(8 * 2 ** (r // 2), 32) for r in range(rings)]
 
-# Build maze cells: (ring, sector) -> {visited, walls}
-cells = {}
-for r in range(rings):
-    n_sec = sectors_per_ring[r]
-    for s in range(n_sec):
-        cells[(r, s)] = {"visited": False, "walls": {"inner": True, "outer": True, "cw": True, "ccw": True}}
+# A wall piece is named by what it separates: ("radial", ring, sector) stands on the clockwise side of a
+# cell, ("arc", ring, sector) on the inner side of a cell. An inner arc belongs to exactly one cell, so
+# an opening through it is one cell wide and joins exactly that cell and one cell of the ring inside.
+opened = set()
 
-# Iterative recursive backtracking — neighbors computed inline, no helper functions
+# Spanning tree over the cells (iterative backtracker): every cell is reached, no loop, so one route
+visited = {(0, 0)}
 stack = [(0, 0)]
-cells[(0, 0)]["visited"] = True
-
 while stack:
     ring, sector = stack[-1]
     n_sec = sectors_per_ring[ring]
-
-    # Same-ring neighbors (clockwise and counter-clockwise)
-    neighbors = [((ring, (sector - 1) % n_sec), "ccw", "cw"), ((ring, (sector + 1) % n_sec), "cw", "ccw")]
-    # Inner ring neighbor
+    neighbors = [
+        ((ring, (sector + 1) % n_sec), ("radial", ring, sector)),
+        ((ring, (sector - 1) % n_sec), ("radial", ring, (sector - 1) % n_sec)),
+    ]
     if ring > 0:
-        inner_n = sectors_per_ring[ring - 1]
-        neighbors.append(((ring - 1, int(sector * inner_n / n_sec)), "inner", "outer"))
-    # Outer ring neighbor
+        inner_sector = sector * sectors_per_ring[ring - 1] // n_sec
+        neighbors.append(((ring - 1, inner_sector), ("arc", ring, sector)))
     if ring < rings - 1:
-        outer_n = sectors_per_ring[ring + 1]
-        neighbors.append(((ring + 1, int(sector * outer_n / n_sec)), "outer", "inner"))
+        split = sectors_per_ring[ring + 1] // n_sec
+        for outer_sector in range(sector * split, (sector + 1) * split):
+            neighbors.append(((ring + 1, outer_sector), ("arc", ring + 1, outer_sector)))
 
-    unvisited = [(n, w, ow) for n, w, ow in neighbors if n in cells and not cells[n]["visited"]]
-
+    unvisited = [(cell, wall) for cell, wall in neighbors if cell not in visited]
     if unvisited:
-        next_cell, wall_to_remove, opp_wall = unvisited[np.random.randint(len(unvisited))]
-        cells[(ring, sector)]["walls"][wall_to_remove] = False
-        cells[next_cell]["walls"][opp_wall] = False
-        cells[next_cell]["visited"] = True
+        next_cell, wall = unvisited[rng.integers(len(unvisited))]
+        opened.add(wall)
+        visited.add(next_cell)
         stack.append(next_cell)
     else:
         stack.pop()
 
-# Open entry gap on outermost ring
+# The goal ring has one opening, into one sector of the innermost ring; the entry is one sector of the outer ring
+goal_sector = int(rng.integers(sectors_per_ring[0]))
+opened.add(("arc", 0, goal_sector))
 entry_sector = 0
-cells[(rings - 1, entry_sector)]["walls"]["outer"] = False
-
-# Wall flags the drawing reads: arc on the outer side, radial wall on the clockwise side
-arc_wall = {key: cell["walls"]["outer"] for key, cell in cells.items()}
-radial_wall = {key: cell["walls"]["cw"] for key, cell in cells.items()}
 
 # Plot
 # Figure — 2400×2400 square canvas for circular maze
@@ -113,7 +106,9 @@ p.title.text_color = INK
 # Ring radii from center hub to outer boundary
 ring_radii = np.linspace(0.12, 0.95, rings + 1)
 
-# Draw maze walls: outer arc and radial (cw side only avoids double-drawing)
+# Draw the walls that stay closed: an inner arc and a clockwise radial wall per cell (the innermost
+# arcs form the goal ring, with one opening)
+wall_xs, wall_ys = [], []
 for r in range(rings):
     n_sec = sectors_per_ring[r]
     sector_angle = 2 * np.pi / n_sec
@@ -124,24 +119,17 @@ for r in range(rings):
         start_angle = s * sector_angle
         end_angle = (s + 1) * sector_angle
 
-        if arc_wall[(r, s)]:
-            arc_pts = np.linspace(start_angle, end_angle, 50)
-            p.line(
-                outer_radius * np.cos(arc_pts),
-                outer_radius * np.sin(arc_pts),
-                line_width=wall_width,
-                line_color=wall_color,
-            )
+        if ("arc", r, s) not in opened:
+            arc_pts = np.linspace(start_angle, end_angle, 40)
+            wall_xs.append(inner_radius * np.cos(arc_pts))
+            wall_ys.append(inner_radius * np.sin(arc_pts))
 
-        if radial_wall[(r, s)]:
-            p.line(
-                [inner_radius * np.cos(end_angle), outer_radius * np.cos(end_angle)],
-                [inner_radius * np.sin(end_angle), outer_radius * np.sin(end_angle)],
-                line_width=wall_width,
-                line_color=wall_color,
-            )
+        if ("radial", r, s) not in opened:
+            wall_xs.append([inner_radius * np.cos(end_angle), outer_radius * np.cos(end_angle)])
+            wall_ys.append([inner_radius * np.sin(end_angle), outer_radius * np.sin(end_angle)])
+p.multi_line(wall_xs, wall_ys, line_width=wall_width, line_color=wall_color)
 
-# Outer boundary circle with entry gap
+# Outer boundary circle with entry gap, drawn heavier than the interior walls
 outer_r = ring_radii[-1]
 outer_n = sectors_per_ring[-1]
 entry_start_angle = entry_sector * (2 * np.pi / outer_n)
@@ -150,9 +138,8 @@ entry_end_angle = (entry_sector + 1) * (2 * np.pi / outer_n)
 boundary_pts = np.linspace(entry_end_angle, entry_start_angle + 2 * np.pi, 360)
 p.line(outer_r * np.cos(boundary_pts), outer_r * np.sin(boundary_pts), line_width=wall_width + 4, line_color=wall_color)
 
-# Inner boundary (central hub)
+# Goal disc sits inside the goal ring
 theta = np.linspace(0, 2 * np.pi, 120)
-p.line(ring_radii[0] * np.cos(theta), ring_radii[0] * np.sin(theta), line_width=wall_width, line_color=wall_color)
 
 # Center goal circle — ColumnDataSource enables HoverTool tooltip
 goal_r = ring_radii[0] * 0.65
@@ -181,7 +168,7 @@ entry_source = ColumnDataSource(
     data={
         "x": [entry_x],
         "y": [entry_y],
-        "angle": [entry_angle - np.pi / 2],
+        "angle": [entry_angle + np.pi / 2],  # triangle points inward, towards the centre
         "label": ["START — begin your journey here!"],
     }
 )
