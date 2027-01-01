@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-26
@@ -40,6 +40,7 @@ DRY_THETAS = np.arange(250, 400, 20)  # potential temperatures (K)
 MOIST_STARTS = np.arange(-10, 35, 10)  # surface temperatures (C) of the pseudoadiabats
 MIXING_RATIOS = [1, 2, 4, 8, 12, 16, 20]
 X_RANGE = (-50, 50)
+FRAME_PX = (2955, 1530)  # approximate inner plot frame (px) on the 3200x1800 canvas, used to orient the labels
 
 # Column constants
 PRESSURE = "Pressure (hPa)"  # role: pressure
@@ -142,7 +143,9 @@ fig.ygrid.grid_line_alpha = 0.10
 for t in ISOTHERMS:
     x_iso = np.full_like(p_range, t) - SKEW_FACTOR * log_p
     src = ColumnDataSource(data={"x": x_iso, "y": p_range})
-    fig.line(x="x", y="y", source=src, line_color=INK_MUTED, line_width=1.2, line_alpha=0.20)
+    fig.line(x="x", y="y", source=src, line_color=INK_MUTED, line_width=2.5, line_alpha=0.45)
+
+families = {"Dry Adiabats": [], "Moist Adiabats": [], "Mixing Ratio": []}
 
 # Dry adiabats (lines of constant potential temperature)
 for theta in DRY_THETAS:
@@ -151,8 +154,9 @@ for theta in DRY_THETAS:
     mask = (t_adiabat > -80) & (t_adiabat < 60)
     if np.any(mask):
         src = ColumnDataSource(data={"x": x_adiabat[mask], "y": p_range[mask]})
+        families["Dry Adiabats"].append((x_adiabat[mask], p_range[mask]))
         fig.line(
-            x="x", y="y", source=src, line_color=IMPRINT_PALETTE[4], line_width=1.5, line_alpha=0.50, line_dash="dashed"
+            x="x", y="y", source=src, line_color=IMPRINT_PALETTE[4], line_width=4, line_alpha=0.80, line_dash=[28, 14]
         )
 
 # Moist adiabats (pseudoadiabats: integrated saturated lapse rate)
@@ -175,14 +179,15 @@ for t_start in MOIST_STARTS:
     mask = (t_moist > -80) & (t_moist < 60)
     if np.any(mask):
         src = ColumnDataSource(data={"x": x_moist[mask], "y": p_range[mask]})
+        families["Moist Adiabats"].append((x_moist[mask], p_range[mask]))
         fig.line(
             x="x",
             y="y",
             source=src,
             line_color=IMPRINT_PALETTE[5],
-            line_width=1.5,
-            line_alpha=0.50,
-            line_dash="dotdash",
+            line_width=4,
+            line_alpha=0.80,
+            line_dash=[34, 10, 8, 10],
         )
 
 # Mixing ratio lines
@@ -192,7 +197,8 @@ for mr in MIXING_RATIOS:
     td_mr = 243.5 * ln_e / (17.67 - ln_e)  # inverse Magnus formula
     x_mr = td_mr - SKEW_FACTOR * log_p
     src = ColumnDataSource(data={"x": x_mr, "y": p_range})
-    fig.line(x="x", y="y", source=src, line_color=IMPRINT_PALETTE[3], line_width=2, line_alpha=0.60, line_dash="dotted")
+    families["Mixing Ratio"].append((x_mr, p_range))
+    fig.line(x="x", y="y", source=src, line_color=IMPRINT_PALETTE[3], line_width=4, line_alpha=0.80, line_dash=[16, 12])
 
 # Highlighted 0°C isotherm
 x_freeze = -SKEW_FACTOR * log_p
@@ -208,8 +214,8 @@ fig.line(
 )
 
 # Temperature profile
-fig.line(x="x_temp", y="y", source=sounding, line_color=IMPRINT_PALETTE[0], line_width=5, legend_label="Temperature")
-temp_scatter = fig.scatter(x="x_temp", y="y", source=sounding, size=14, color=IMPRINT_PALETTE[0], alpha=0.85)
+fig.line(x="x_temp", y="y", source=sounding, line_color=IMPRINT_PALETTE[0], line_width=9, legend_label="Temperature")
+temp_scatter = fig.scatter(x="x_temp", y="y", source=sounding, size=20, color=IMPRINT_PALETTE[0], alpha=0.85)
 
 # Dewpoint profile
 fig.line(
@@ -217,12 +223,12 @@ fig.line(
     y="y",
     source=sounding,
     line_color=IMPRINT_PALETTE[1],
-    line_width=5,
-    line_dash="dashed",
+    line_width=9,
+    line_dash=[30, 14],
     legend_label="Dewpoint",
 )
 dew_scatter = fig.scatter(
-    x="x_dew", y="y", source=sounding, size=14, color=IMPRINT_PALETTE[1], alpha=0.85, marker="diamond"
+    x="x_dew", y="y", source=sounding, size=20, color=IMPRINT_PALETTE[1], alpha=0.85, marker="diamond"
 )
 
 # HoverTools for interactive temperature/pressure display
@@ -230,16 +236,83 @@ fig.add_tools(HoverTool(renderers=[temp_scatter], tooltips=[(PRESSURE, "@y{0}"),
 fig.add_tools(HoverTool(renderers=[dew_scatter], tooltips=[(PRESSURE, "@y{0}"), (DEWPOINT, "@dew_c")]))
 fig.add_tools(CrosshairTool(), WheelZoomTool())
 
-# Reference line labels
-fig.add_layout(
-    Label(x=-12, y=270, text="Dry Adiabats", text_font_size="33pt", text_color=IMPRINT_PALETTE[4], text_alpha=0.90)
-)
-fig.add_layout(
-    Label(x=34, y=195, text="Moist Adiabats", text_font_size="33pt", text_color=IMPRINT_PALETTE[5], text_alpha=0.90)
-)
-fig.add_layout(
-    Label(x=-44, y=590, text="Mixing Ratio", text_font_size="33pt", text_color=IMPRINT_PALETTE[3], text_alpha=0.90)
-)
+# Reference line labels: each name sits beside one line of its family, runs along it and keeps
+# clear of the profiles, the 0 C isotherm, the legend and the labels already placed
+FW, FH = FRAME_PX
+y_top, y_bot = np.log10(pressure.min() * 0.95), np.log10(pressure.max() * 1.05)
+
+
+def to_px(x, y):
+    return (np.asarray(x) - X_RANGE[0]) / (X_RANGE[1] - X_RANGE[0]) * FW, (np.log10(y) - y_top) / (y_bot - y_top) * FH
+
+
+def densify(px, py):
+    t = np.linspace(0, len(px) - 1, 600)
+    return np.interp(t, np.arange(len(px)), px), np.interp(t, np.arange(len(px)), py)
+
+
+obstacles = [densify(*to_px(x_temp, df[PRESSURE])), densify(*to_px(x_dewpoint, df[PRESSURE]))]
+obstacles.append(to_px(x_freeze, p_range))
+legend_box = (0, 0, 760, 280)  # top-left legend area in frame pixels
+label_colors = {
+    "Dry Adiabats": IMPRINT_PALETTE[4],
+    "Moist Adiabats": IMPRINT_PALETTE[5],
+    "Mixing Ratio": IMPRINT_PALETTE[3],
+}
+LABEL_H, GAP, CHAR_PX = 46, 10, 26
+for name, lines in families.items():
+    text_len = CHAR_PX * len(name)
+    best = None
+    for lx, ly in lines:
+        px, py = to_px(lx, ly)
+        for k in range(2, len(px) - 2):
+            d = np.array([px[k + 2] - px[k - 2], py[k + 2] - py[k - 2]])
+            d = d / np.hypot(*d) * (1 if d[0] > 0 else -1)
+            up = np.array([d[1], -d[0]])
+            start = np.array([px[k], py[k]]) + GAP * up
+            along = np.linspace(0, text_len, 12)[:, None]
+            across = np.array([0.0, LABEL_H])[:, None, None]
+            box = (start + along * d)[None] + across * up
+            box = box.reshape(-1, 2)
+            if (
+                (box[:, 0] < 40).any()
+                or (box[:, 0] > FW - 40).any()
+                or (box[:, 1] < 60).any()
+                or (box[:, 1] > FH - 60).any()
+            ):
+                continue
+            clear = min(
+                np.hypot(box[:, 0][:, None] - ox[None], box[:, 1][:, None] - oy[None]).min() for ox, oy in obstacles
+            )
+            clear = min(
+                clear,
+                np.hypot(
+                    np.maximum(np.maximum(legend_box[0] - box[:, 0], box[:, 0] - legend_box[2]), 0),
+                    np.maximum(np.maximum(legend_box[1] - box[:, 1], box[:, 1] - legend_box[3]), 0),
+                ).min(),
+            )
+            score = min(clear, 120) - 0.01 * abs(start[1] - FH / 2)
+            if best is None or score > best[0]:
+                best = (score, start, d, box)
+    if best is None:
+        continue
+    _, start, d, box = best
+    obstacles.append((box[:, 0], box[:, 1]))
+    lab_x = X_RANGE[0] + start[0] / FW * (X_RANGE[1] - X_RANGE[0])
+    lab_y = 10 ** (y_top + start[1] / FH * (y_bot - y_top))
+    fig.add_layout(
+        Label(
+            x=lab_x,
+            y=lab_y,
+            text=name,
+            angle=float(np.arctan2(-d[1], d[0])),
+            text_font_size="33pt",
+            text_color=label_colors[name],
+            text_baseline="bottom",
+            background_fill_color=PAGE_BG,
+            background_fill_alpha=0.7,
+        )
+    )
 
 # Legend
 fig.legend.location = "top_left"
