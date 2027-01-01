@@ -647,6 +647,9 @@ hidedecorations!(ax)
 hidespines!(ax)
 xlims!(ax, -180, 180)
 ylims!(ax, -58, 84)
+# The row takes the map's own shape, so the free height sits below the map
+# with the colorbar instead of above the title and below South America.
+rowsize!(fig.layout, 1, Aspect(1, (84 + 58) / 360))
 
 for continent in continents
     poly!(ax, continent; color = LAND_FILL, strokecolor = LAND_LINE, strokewidth = 1.2)
@@ -686,11 +689,9 @@ end
 node_names = collect(keys(node_totals))
 node_x = [cities[n][1] for n in node_names]
 node_y = [cities[n][2] for n in node_names]
-peak_total = maximum(values(node_totals))
-node_size = [8 + 14 * (node_totals[n] / peak_total) for n in node_names]
 scatter!(
     ax, node_x, node_y;
-    color = BRAND, markersize = node_size,
+    color = BRAND, markersize = 14,
     strokecolor = PAGE_BG, strokewidth = 1.5,
 )
 
@@ -716,14 +717,13 @@ for (name, _) in top_hubs
 end
 
 Colorbar(
-    fig[1, 1];
+    fig[2, 1];
     colormap = FLOW_CMAP,
     limits = (min_flow, max_flow),
     vertical = false,
     flipaxis = false,
-    halign = :left, valign = :bottom, tellwidth = false, tellheight = false,
-    width = Relative(0.24), height = 16,
-    label = "Illustrative flow (thousands / year)",
+    halign = :left, valign = :top, tellwidth = false, tellheight = false,
+    width = Relative(0.24), height = 16,    label = "Illustrative flow (thousands / year)",
     labelcolor = INK,
     ticklabelcolor = INK_SOFT,
     ticklabelsize = 14,

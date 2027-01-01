@@ -1,7 +1,7 @@
 // anyplot.ai
 // flowmap-origin-destination: Origin-Destination Flow Map
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 88/100 | Updated: 2027-01-01
+// Quality: 90/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -31,32 +31,32 @@ const cities = [
 const cityById = new Map(cities.map((c) => [c.id, c]));
 
 const flows = [
-  { from: "MEX", to: "WAS", flow: 480 },
-  { from: "TOR", to: "WAS", flow: 150 },
-  { from: "WAS", to: "TOR", flow: 90 },
-  { from: "MEX", to: "TOR", flow: 40 },
-  { from: "SAO", to: "BUE", flow: 130 },
-  { from: "BUE", to: "SAO", flow: 70 },
-  { from: "SAO", to: "LON", flow: 60 },
-  { from: "WAS", to: "LON", flow: 210 },
-  { from: "LON", to: "PAR", flow: 180 },
-  { from: "PAR", to: "BER", flow: 140 },
-  { from: "BER", to: "LON", flow: 95 },
-  { from: "LON", to: "IST", flow: 75 },
-  { from: "PAR", to: "CAI", flow: 65 },
-  { from: "IST", to: "CAI", flow: 120 },
-  { from: "CAI", to: "LAG", flow: 55 },
-  { from: "LAG", to: "NAI", flow: 40 },
-  { from: "CAI", to: "NAI", flow: 85 },
-  { from: "NAI", to: "DEL", flow: 45 },
-  { from: "IST", to: "MOW", flow: 100 },
-  { from: "MOW", to: "BER", flow: 130 },
-  { from: "DEL", to: "DAC", flow: 160 },
-  { from: "DAC", to: "DEL", flow: 60 },
-  { from: "DEL", to: "JAK", flow: 50 },
-  { from: "JAK", to: "MNL", flow: 70 },
-  { from: "MNL", to: "SYD", flow: 55 },
-  { from: "JAK", to: "SYD", flow: 90 },
+  { from: "MEX", to: "WAS", flow: 144 },
+  { from: "TOR", to: "WAS", flow: 45 },
+  { from: "WAS", to: "TOR", flow: 27 },
+  { from: "MEX", to: "TOR", flow: 12 },
+  { from: "SAO", to: "BUE", flow: 39 },
+  { from: "BUE", to: "SAO", flow: 21 },
+  { from: "SAO", to: "LON", flow: 18 },
+  { from: "WAS", to: "LON", flow: 63 },
+  { from: "LON", to: "PAR", flow: 54 },
+  { from: "PAR", to: "BER", flow: 42 },
+  { from: "BER", to: "LON", flow: 29 },
+  { from: "LON", to: "IST", flow: 23 },
+  { from: "PAR", to: "CAI", flow: 20 },
+  { from: "IST", to: "CAI", flow: 36 },
+  { from: "CAI", to: "LAG", flow: 17 },
+  { from: "LAG", to: "NAI", flow: 12 },
+  { from: "CAI", to: "NAI", flow: 26 },
+  { from: "NAI", to: "DEL", flow: 14 },
+  { from: "IST", to: "MOW", flow: 30 },
+  { from: "MOW", to: "BER", flow: 39 },
+  { from: "DEL", to: "DAC", flow: 48 },
+  { from: "DAC", to: "DEL", flow: 18 },
+  { from: "DEL", to: "JAK", flow: 15 },
+  { from: "JAK", to: "MNL", flow: 21 },
+  { from: "MNL", to: "SYD", flow: 17 },
+  { from: "JAK", to: "SYD", flow: 27 },
 ];
 
 const nodeTotals = new Map();

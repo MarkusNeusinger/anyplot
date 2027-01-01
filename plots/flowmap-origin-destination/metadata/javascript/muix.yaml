@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: flowmap-origin-destination
 created: '2026-09-02T00:48:43Z'
-updated: '2026-10-24T09:22:10Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40080588293
+updated: '2027-01-01T12:37:38Z'
+generated_by: claude-sonnet
+workflow_run: 53138296405
 issue: 3765
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.24.0
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/muix/plot-light.html
@@ -16,53 +15,49 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-o
 quality_score: 80
 review:
   strengths:
-  - Quadratic Bezier arcs end exactly on the origin and destination coordinates; stroke
-    width (2.2-9.2 px) and the colour ramp both scale with container flow, and a titled
-    gradient bar (260 to 1,450) explains the colour
-  - Arcs are translucent and drawn thinnest-first, so feeder flows stay visible beside
-    the dominant Shanghai-Los Angeles and Shanghai-Rotterdam corridors in the light
-    render
+  - Quadratic Bezier arcs end exactly on origin and destination coordinates; stroke
+    width (3-9.2 px) and the Imprint marks ramp both scale with container flow, and
+    a titled gradient bar (260 to 1,450) explains the colour
+  - Arc bows are chosen so every arc passes clear of ports it does not serve and the
+    long trans-Pacific and Asia-Europe arcs run apart, so each flow reads from its
+    own origin to its own destination
+  - Arrowheads with a page-coloured outline sit on free stretches of their arcs, so
+    the direction of all 21 flows is visible
   - Even-odd filled coastline basemap at 12 % inkSoft stays quieter than the arcs
     in both themes, and the lon/lat window is aspect-corrected by cos(mean latitude)
-  - Port labels carry a page-coloured halo and bold hub weights, placed in slots chosen
-    against arcs and nodes
-  - Library-native React state drives hover tooltips for every arc and every port
-    in the HTML output
+  - The subtitle states that the volumes are illustrative and summarises flows, locations
+    and total volume
   weaknesses:
-  - 'VQ-03 (dark): the thinnest arcs (260-360 thousand TEU, e.g. Santos to Rotterdam,
-    Vancouver to Singapore) are 2.2 px at strokeOpacity 0.40 and fade into the #1A1A17
-    page → about 0.55 minimum opacity or 3 px minimum width (+0.15 opacity or +0.8
-    px). Likely cause: strokeOpacity = 0.4 + ratio * 0.35 and MIN_ARC_WIDTH = 2.2
-    shared by both themes.'
-  - 'VQ-07 (both): the arcs and the gradient bar use the legacy two-stop t.seq ramp
-    (#009E73 to #4467A3, the same in both themes) → the theme''s marks stops t.seqMarks
-    through the library prompt''s rampAt helper. Likely cause: seqStartInt/seqEndInt
-    read from t.seq[0]/t.seq[1] (lines 200-201) and the gradient stops on lines 402-403.'
+  - 'SC-02 (both): the basemap misses the Canadian Arctic Archipelago (Victoria and
+    Banks Island, about 110-125°W, 70-75°N) and Novaya Zemlya (about 55°E, 72-76°N),
+    both inside the frame → add simplified rings for them so no large landmass is
+    missing in the frame. Likely cause: COASTLINE_RINGS has no rings for these islands.'
+  - 'CQ-04 (code): a hand-built SVG hover tooltip with its HoverInfo state and handlers
+    (lines 259-272, 644-672, 678) re-implements what the library prompt names for
+    self-drawn shapes → a <title> child on each arc path and node circle (about 35
+    lines fewer). Likely cause: the custom hover box in FlowMapLayer.'
   - 'LM-01 (code): the file draws all data marks itself: arcs, arrowheads, nodes and
-    the basemap are raw SVG paths, polygons and circles in FlowMapLayer (lines 407-516)
-    beside an empty series={[]} (line 584) → MUI X community has no flow or arc series;
-    the nodes could be a ScatterChart series, but the arcs have no MUI X call that
-    takes them. Likely cause: the custom layer component.'
-  - 'Suggestion: a small width key with two or three reference strokes next to the
-    gradient bar would tie arc thickness to flow values as directly as the colour.'
-  - 'Suggestion: a short caption calling the figures illustrative, or naming their
-    source, would make the data''s status clear, as the spec''s Data example puts
-    it.'
+    basemap are raw SVG paths, polygons and circles in FlowMapLayer (lines 546-619)
+    beside an empty series={[]} (line 687) → MUI X community has no flow or arc series;
+    the nodes could be a ScatterChart series, the arcs have no MUI X call that takes
+    them. Likely cause: the custom layer component.'
+  - 'Suggestion: a small width key with two or three reference strokes beside the
+    gradient bar would tie arc thickness to flow values directly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no white panel.
-      Chrome: title "flowmap-origin-destination · javascript · muix · anyplot.ai" centred in dark ink, grey subtitle "21 flows across 14 locations · total Container flow (thousand TEU/year): 11,890"; y axis "Latitude (°)" -40° to 70°, x axis "Longitude (°)" -140° to 150°; subtle horizontal grid; gradient legend "Container flow (thousand TEU/year)" 260-1,450 bottom left and the note "Node size = total throughput · arrowheads indicate flow direction" bottom right. All text readable.
-      Data: light grey filled coastlines as a quiet basemap; 21 curved translucent arcs from green #009E73 (small flows) to blue (Shanghai-Los Angeles, Shanghai-Rotterdam), width growing with flow, small arrowheads; 14 green port circles sized by throughput with page-coloured outlines; bold haloed labels (Rotterdam, Shanghai, Singapore, Los Angeles largest).
+      Chrome: title "flowmap-origin-destination · javascript · muix · anyplot.ai" centred in dark ink; grey subtitle "Illustrative volumes, not published statistics · 21 flows across 14 locations · total Container flow (thousand TEU/year): 11,890"; y axis "Latitude (°)" -40° to 70°, x axis "Longitude (°)" -140° to 150°; subtle horizontal grid; gradient legend "Container flow (thousand TEU/year)" 260-1,450 bottom left, note "Node size = total throughput · arrowheads indicate flow direction" bottom right. All text readable.
+      Data: light grey filled coastlines; 21 translucent Bezier arcs on the Imprint marks ramp from green (thin feeders) through teal/blue to dark plum (Shanghai-Los Angeles, bowed south across Africa); Vancouver-Shanghai bows over the Arctic, Los Angeles' Asian arcs and Vancouver-Singapore bow south, all clear of unrelated ports; 21 ramp-coloured arrowheads with page outline; 14 #009E73 port circles sized by throughput; bold haloed names clear of circles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, ticks, axis titles, legend text and note in light ink or light grey; grid subtle; no dark-on-dark text.
-      Data: identical arc ramp, node green and blue top corridor as the light render; coastlines in a darker grey; the thinnest arcs (Santos-Rotterdam, Vancouver-Singapore) are much fainter than in light and hard to trace against the page.
+      Chrome: title, subtitle, ticks, axis titles, legend and note in light ink/light grey; subtle grid; no dark-on-dark text.
+      Data: same geometry; arcs use the dark stops of the marks ramp (olive for thin flows through green/teal to pale lavender for Shanghai-Los Angeles); nodes stay #009E73 as in light; dark grey coastlines; thinnest olive arcs still traceable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -70,36 +65,39 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (22 px title, 15 px axis titles and subtitle, 14-15
-          px ticks, port labels and legend); every text element readable in both themes
+        comment: Explicit sizes in the mount's CSS space (22 px title, 15 px subtitle
+          and axis titles, 14-15 px ticks, port names and legend); everything readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Port labels placed in slots clear of each other and haloed where
-          arcs pass; arc crossings at hubs are permitted by the spec
+        comment: Port names sit in slots clear of circles and of each other, haloed
+          where arcs pass; arcs keep at least about 10 px off ports they do not serve
+          (Hamburg beside Rotterdam excepted); arrowheads clear of circles and names
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The thinnest arcs (2.2 px at opacity 0.40) fade into the dark page
-          (defect line)
+        passed: true
+        comment: Arcs 3-9.2 px at opacity 0.52-0.70 stay traceable in both themes,
+          the thinnest olive arcs included on the dark page; 21 arrowheads with page-coloured
+          outline visible on free stretches of their arcs
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential ramp is CVD-safe, and arc width carries
-          the same magnitude redundantly
+        comment: Imprint sequential marks ramp is CVD-safe and arc width carries the
+          same magnitude redundantly
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, map window fills the plot area, legend row below the axis,
-          nothing cut off
+        comment: 3200x1800, the map window fills the plot area, legend row below the
+          axis, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,12 +106,11 @@ review:
         comment: Longitude (°) / Latitude (°) with degree-formatted ticks
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Nodes #009E73 and correct page colours in both themes, but the arc
-          ramp is the legacy two-stop t.seq instead of the theme''s marks stops (defect
-          line)'
+        passed: true
+        comment: 'Arcs, arrowheads and gradient bar use t.seqMarks through rampAt
+          with the theme''s stops; nodes #009E73; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -123,26 +120,26 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Summary subtitle, bold hub labels versus semibold minor labels, page-coloured
-          label halos and node outlines beyond the baseline
+        comment: Summary subtitle with the data's status, bold hub names versus semibold
+          minor names, page-coloured halos on names and outlines on nodes and arrowheads
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Lon/lat window aspect-corrected by cos(mean latitude), arcs drawn
-          thinnest-first, label slots chosen by a cost against arcs and nodes, basemap
-          clipped to the plot area
+        comment: Arc bows chosen by a cost that keeps arcs off unrelated ports and
+          long arcs apart, arrowheads placed on free stretches, label slots chosen
+          against arcs and nodes, lon/lat window aspect-corrected by cos(mean latitude),
+          basemap clipped to the plot area
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The dominant trans-Pacific and Asia-Europe corridors lead through
-          blue colour, width and draw order; node sizing is an extra derived encoding
-          and earns no credit
+        comment: The dominant Shanghai-Los Angeles and Shanghai-Rotterdam corridors
+          lead through the dark end of the ramp, width and thinnest-first draw order
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -153,26 +150,28 @@ review:
         comment: 'Origin-destination flow map: curved arcs over a coastline basemap'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Quadratic Bezier arcs (C1), width 3-9.2 px proportional to flow (C2),
-          translucent arcs (C3), colour gradient explained by a titled bar (C4), coastline
-          basemap quieter than the arcs (C5), hover tooltips with names and flow values
+        passed: false
+        comment: 'Quadratic Bezier arcs ending on their coordinates (C1), width proportional
+          to flow (C2), translucent arcs (C3), gradient explained by a titled bar
+          (C4), hover tooltips; C5 partly missed: the Canadian Arctic Archipelago
+          (Victoria, Banks Island) and Novaya Zemlya are absent inside the frame (defect
+          line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arc ends and nodes sit on their coordinates; only labels are repositioned;
-          axes cover all locations
+        comment: Arc ends and nodes sit on their coordinates; only bows, names and
+          arrowheads are placed; axes cover every location
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title; gradient legend titled with the flow variable and
-          its unit; node-size and arrowhead caption
+          unit; caption explains node size and arrowheads
     data_quality:
       score: 15
       max: 15
@@ -182,25 +181,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 21 flows with clear hubs (Rotterdam, Shanghai, Singapore), converging
-          corridors and a 260-1,450 magnitude range; the data hold no reverse pairs,
-          so the two-direction rule does not apply
+        comment: 21 flows with hubs (Rotterdam, Shanghai, Singapore), converging corridors
+          and a 260-1,450 range; no reverse pairs, so the two-direction rule does
+          not apply
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Container shipping between real major ports, neutral
+        comment: Container shipping between real major ports, the subtitle calls the
+          volumes illustrative
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Port coordinates checked against the real ports; flows of 260-1,450
-          thousand TEU per year are plausible for these port pairs (Shanghai to Los
-          Angeles the largest). No Check values in the spec
+        comment: Port coordinates checked against the real ports; 260-1,450 thousand
+          TEU/year plausible for these lanes. No Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -208,14 +207,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, constants, data, derived values, then one layer component
-          that the MUI X scale hooks require, and the default export
+        comment: Imports, constants, data, derived values, one layer component the
+          MUI X scale hooks require, default export
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data, deterministic bow offsets
+        comment: Hard-coded data and deterministic layout
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -224,17 +223,18 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No available call replaces the written-out parts (MUI X has no label
-          placer or flow series); no fake UI
+        passed: false
+        comment: A hand-built SVG hover tooltip with React state (lines 259-272, 644-672)
+          where the library prompt names a <title> child for self-drawn shapes (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export sized to ANYPLOT_SIZE, skipAnimation, current v9 ChartsContainer
+        comment: Default export sized to ANYPLOT_SIZE, skipAnimation, v9 ChartsContainer
           API
     library_mastery:
       score: 0
@@ -246,7 +246,7 @@ review:
         max: 5
         passed: false
         comment: 'The file draws the data: arcs, arrowheads, nodes and basemap are
-          raw SVG in a custom layer beside series={[]} (defect line)'
+          raw SVG in FlowMapLayer beside series={[]} (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -255,33 +255,24 @@ review:
         comment: The file draws the data, so no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
-  rendered_at: '2026-10-24T09:19:21Z'
-  last_kept:
-    pr: 24700
-    code: regression
-    note: '#24700 was kept because the review found it worse than the live version
-      here: Flow magnitudes are no longer plausible: Beijing-Boston 148 thousand students
-      per year and 428 thousand per year into Boston, where the predecessor''s port-pair
-      TEU volumes were realistic (DQ-03 4 to 2. Keep these as the live version has
-      them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2495c74f5b
+  rendered_at: '2027-01-01T12:33:07Z'
   drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
+  - colorbar
   - custom-legend
   - hover-tooltips
-  - html-export
   - layer-composition
-  - annotations
+  - html-export
   patterns:
-  - data-generation
-  - groupby-aggregation
+  - iteration-over-groups
   dataprep:
+  - groupby-aggregation
   - normalization
   styling:
   - alpha-blending
   - gradient-fill
-  - edge-highlighting
-  - custom-colormap
+  - minimal-chrome
