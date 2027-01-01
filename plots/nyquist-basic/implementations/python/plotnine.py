@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -95,21 +95,42 @@ x_mid = (x_lo + x_hi) / 2 - 0.2 * half  # shifted left to leave room for the lab
 xlim, ylim = (x_mid - half, x_mid + half), (-half, half)
 unit = 2 * half / 100  # one percent of the window, for label offsets
 
-# Stability margins: gain crossover |G| = 1, phase crossover angle = -180°
-gc = int(np.argmin(np.abs(np.abs(G) - 1.0)))
-pc = int(np.argmin(np.abs(np.degrees(np.angle(G)) + 180.0)))
-phase_margin = 180 + np.degrees(np.angle(G[gc]))
-gain_margin_db = -20 * np.log10(np.abs(G[pc]))
-crossings = pd.DataFrame({REAL: [G[gc].real, G[pc].real], IMAGINARY: [G[gc].imag, G[pc].imag]})
-
-# Frequency labels: log-spaced rows between the crossovers' neighbourhood, pushed away from the origin
-labelled = np.unique(
-    [
-        int(np.argmin(np.abs(np.log(omega) - w)))
-        for w in np.linspace(np.log(omega[gc] / 8), np.log(omega[pc] * 2.5), N_FREQ_LABELS)
-    ]
+# Stability margins at the crossings themselves: gain crossover |G| = 1 and phase crossover
+# (the curve meets the negative real axis), interpolated between the two samples around each
+gain_excess = np.abs(G) - 1.0
+crossing_rows = (
+    np.flatnonzero(gain_excess[:-1] * gain_excess[1:] < 0),
+    np.flatnonzero((G.imag[:-1] * G.imag[1:] < 0) & (G.real[:-1] < 0)),
 )
-labelled = [i for i in labelled if abs(G[i] - G[gc]) > 8 * unit and abs(G[i] - G[pc]) > 8 * unit]
+crossing_values = (gain_excess, G.imag)
+# Per crossover: title, margin (index, name, format), text offset (in `unit`), alignment, leader side, marker, fill, color
+crossing_style = (
+    ("Gain crossover", (0, "PM", ".0f", "°"), (-5, -7), "top", -1, "o", PAGE_BG, IMPRINT_PALETTE[2]),
+    ("Phase crossover", (1, "GM", ".1f", " dB"), (-7, 11), "bottom", 1, "s", IMPRINT_PALETTE[3], IMPRINT_PALETTE[3]),
+)
+callouts = []  # (text, text x, text y, alignment, marker, color, point on the curve)
+crossing_points, crossing_freqs = [], []
+for rows_found, values, style in zip(crossing_rows, crossing_values, crossing_style, strict=True):
+    if len(rows_found) == 0:
+        continue
+    title, (margin_at, margin_name, margin_spec, margin_unit), (dx, dy), va, side, shape, fill, color = style
+    i = int(rows_found[0])
+    t = values[i] / (values[i] - values[i + 1])
+    point = G[i] + t * (G[i + 1] - G[i])
+    w = float(np.exp(np.log(omega[i]) + t * (np.log(omega[i + 1]) - np.log(omega[i]))))
+    margins = (180 + np.degrees(np.angle(point)), -20 * np.log10(abs(point)))
+    text = f"{title}\nω = {w:.2g} rad/s\n{margin_name} = {margins[margin_at]:{margin_spec}}{margin_unit}"
+    callouts.append((text, point.real + dx * unit, point.imag + dy * unit, va, side, shape, fill, color, point))
+    crossing_points.append(point)
+    crossing_freqs.append(w)
+
+# Frequency labels: log-spaced rows around the crossovers (or the whole range), away from the markers
+lo_w = min(crossing_freqs) / 8 if crossing_freqs else omega[0]
+hi_w = max(crossing_freqs) * 2.5 if crossing_freqs else omega[-1]
+labelled = np.unique(
+    [int(np.argmin(np.abs(np.log(omega) - w))) for w in np.linspace(np.log(lo_w), np.log(hi_w), N_FREQ_LABELS)]
+)
+labelled = [i for i in labelled if all(abs(G[i] - p) > 8 * unit for p in crossing_points)]
 rows = []
 for i in labelled:
     direction = G[i] / abs(G[i]) if abs(G[i]) > 0 else 1.0
@@ -127,18 +148,19 @@ freq_points = pd.DataFrame(rows, columns=[REAL, IMAGINARY, "label", "lx", "ly"])
 # Direction arrows: short segments along each branch, pointing toward increasing frequency
 pos, neg = curves[curves["curve"] == POS], curves[curves["curve"] == NEG]
 step = max(2, len(pos) // 60)
+busy = crossing_points + [complex(*CRITICAL_POINT)] + [G[i] for i in labelled]  # spots an arrow must keep clear of
 arrow_rows = []
-for branch, fracs in ((pos, (0.08, 0.3, 0.65)), (neg, (0.35, 0.7))):
+for branch, fracs in ((pos, (0.08, 0.3, 0.5, 0.65)), (neg, (0.35, 0.5, 0.7))):
     for frac in fracs:
         i = int(frac * len(branch))
         a, b = branch.iloc[i], branch.iloc[i + step]
-        arrow_rows.append({"x": a[REAL], "y": a[IMAGINARY], "xend": b[REAL], "yend": b[IMAGINARY]})
-arrows = pd.DataFrame(arrow_rows)
+        mid = complex((a[REAL] + b[REAL]) / 2, (a[IMAGINARY] + b[IMAGINARY]) / 2)
+        if all(abs(mid - p) > 6 * unit for p in busy) and abs(mid) > 4 * unit:
+            arrow_rows.append({"x": a[REAL], "y": a[IMAGINARY], "xend": b[REAL], "yend": b[IMAGINARY]})
+arrows = pd.DataFrame(arrow_rows, columns=["x", "y", "xend", "yend"])
 
-# Callout anchors (right-aligned text), as offsets from the points they name
+# Callout anchors (right-aligned text) and leaders, as offsets from the points they name
 cp_text = (CRITICAL_POINT[0] - 7 * unit, CRITICAL_POINT[1])
-pc_text = (G[pc].real - 7 * unit, G[pc].imag + 11 * unit)
-gc_text = (G[gc].real - 4 * unit, G[gc].imag - 5 * unit)
 
 plot = (
     ggplot()
@@ -161,18 +183,6 @@ plot = (
     )
     # Frequency markers and labels
     + geom_point(freq_points, aes(x=REAL, y=IMAGINARY), color=IMPRINT_PALETTE[0], size=2.5)
-    + geom_point(
-        crossings.iloc[[0]], aes(x=REAL, y=IMAGINARY), color=IMPRINT_PALETTE[2], size=4.5, shape="o", stroke=1.5
-    )
-    + geom_point(
-        crossings.iloc[[1]],
-        aes(x=REAL, y=IMAGINARY),
-        color=IMPRINT_PALETTE[3],
-        fill=IMPRINT_PALETTE[3],
-        size=4.5,
-        shape="s",
-        stroke=1.5,
-    )
     # Critical point (-1, 0)
     + geom_point(
         pd.DataFrame({REAL: [CRITICAL_POINT[0]], IMAGINARY: [CRITICAL_POINT[1]]}),
@@ -191,29 +201,6 @@ plot = (
         size=8,
         fontweight="bold",
         ha="right",
-    )
-    # Gain crossover (blue circle) and phase crossover (ochre square), each with its margin
-    + annotate(
-        "text",
-        x=gc_text[0],
-        y=gc_text[1],
-        label=f"Gain crossover\nω = {omega[gc]:.2g} rad/s\nPM = {phase_margin:.0f}°",
-        color=IMPRINT_PALETTE[2],
-        size=8,
-        ha="right",
-        va="top",
-        fontweight="bold",
-    )
-    + annotate(
-        "text",
-        x=pc_text[0],
-        y=pc_text[1],
-        label=f"Phase crossover\nω = {omega[pc]:.2g} rad/s\nGM = {gain_margin_db:.1f} dB",
-        color=IMPRINT_PALETTE[3],
-        size=8,
-        ha="right",
-        va="bottom",
-        fontweight="bold",
     )
     + geom_text(freq_points, aes(x="lx", y="ly", label="label"), color=INK_MUTED, size=8)
     + coord_fixed(ratio=1, xlim=xlim, ylim=ylim)
@@ -237,5 +224,23 @@ plot = (
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     )
 )
+
+# Gain crossover (blue circle) and phase crossover (ochre square): marker on the curve, leader, margin label
+for text, tx, ty, va, side, shape, fill, color, point in callouts:
+    pull = 1.5 * unit * side  # stop the leader just short of the text block
+    plot = (
+        plot
+        + annotate("segment", x=point.real, y=point.imag, xend=tx + 0.5 * unit, yend=ty - pull, color=color, size=0.5)
+        + geom_point(
+            pd.DataFrame({REAL: [point.real], IMAGINARY: [point.imag]}),
+            aes(x=REAL, y=IMAGINARY),
+            color=color,
+            fill=fill,
+            size=3.2,
+            shape=shape,
+            stroke=1.2,
+        )
+        + annotate("text", x=tx, y=ty, label=text, color=color, size=8, ha="right", va=va, fontweight="bold")
+    )
 
 plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in", verbose=False)
