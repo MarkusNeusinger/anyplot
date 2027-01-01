@@ -18,16 +18,16 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Columns: set these to your table's column names
-RACE   <- "Race round"             # role: period
-DRIVER <- "Driver"                 # role: entity
-RANK   <- "Championship position"  # role: rank
+RACE   <- "Race"                   # role: period
+BOAT   <- "Boat"                   # role: entity
+RANK   <- "Regatta position"        # role: rank
 
-# Data: F1 championship standings over 8 rounds; replace with your own table
+# Data: regatta standings of six invented sailing boats over 8 races; replace with your own table
 set.seed(42)
-drivers <- c("Hamilton", "Verstappen", "Leclerc", "Norris", "Russell", "Perez")
+boats <- c("Sandpiper", "Wintergull", "Sea Holly", "Marigold", "Foxglove", "Dunlin")
 df <- tibble::tibble(
   !!RACE   := rep(1:8, each = 6),
-  !!DRIVER := factor(rep(drivers, times = 8), levels = drivers),
+  !!BOAT   := factor(rep(boats, times = 8), levels = boats),
   !!RANK   := c(
     2, 1, 3, 5, 4, 6,
     1, 2, 3, 5, 4, 6,
@@ -41,17 +41,17 @@ df <- tibble::tibble(
 )
 
 # Plot: reads only df and the constants above
-n_races    <- max(df[[RACE]])
-n_ranks    <- max(df[[RANK]])
-labels_end <- df[df[[RACE]] == n_races, ]
+n_races    <- max(df[[RACE]], na.rm = TRUE)
+n_ranks    <- max(df[[RANK]], na.rm = TRUE)
+labels_end <- df[df[[RACE]] %in% n_races, ]
 
 p <- ggplot(df, aes(x = .data[[RACE]], y = .data[[RANK]],
-                    color = .data[[DRIVER]], group = .data[[DRIVER]])) +
+                    color = .data[[BOAT]], group = .data[[BOAT]])) +
   geom_line(linewidth = 1.4, lineend = "round", linejoin = "round") +
   geom_point(size = 3.5) +
   geom_text(
     data     = labels_end,
-    aes(x = .data[[RACE]] + 0.3, label = .data[[DRIVER]]),
+    aes(x = .data[[RACE]] + 0.3, label = .data[[BOAT]]),
     hjust    = 0,
     size     = 4.2,
     fontface = "bold"
@@ -66,7 +66,7 @@ p <- ggplot(df, aes(x = .data[[RACE]], y = .data[[RANK]],
     labels = \(b) paste0("R", b),
     expand = expansion(mult = c(0.03, 0.22))
   ) +
-  scale_color_manual(values = IMPRINT_PALETTE) +
+  scale_color_manual(values = rep_len(IMPRINT_PALETTE, length(unique(df[[BOAT]])))) +
   labs(
     title = "bump-basic · r · ggplot2 · anyplot.ai",
     x     = RACE,
