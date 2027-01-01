@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' hexbin-map-geographic: Hexagonal Binning Map
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2027-01-01
+#' Quality: pending | Updated: 2027-01-01
 
 library(ggplot2)
 library(dplyr)
