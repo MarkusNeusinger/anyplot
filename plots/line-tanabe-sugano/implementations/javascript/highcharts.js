@@ -151,41 +151,7 @@ const spread = (wanted, gap) => {
     return result;
 };
 
-// Labels and leader lines are drawn once the plot area is laid out.
-const placeLabels = (chart) => {
-    const { plotLeft, plotTop, plotWidth, plotHeight } = chart;
-    const px = (v) => plotLeft + (v / fieldMax) * plotWidth;
-    const py = (v) => plotTop + plotHeight - (v / yTop) * plotHeight;
-    const styleFor = (term) => ({ color: t.palette[term.color], fontSize: "19px", fontWeight: "600" });
-
-    const right = anchors.map((a, i) => i).filter((i) => anchors[i].edge === "right");
-    const rightY = spread(right.map((i) => py(anchors[i].y)), 27);
-    right.forEach((i, k) => {
-        const term = terms[i];
-        const x = plotLeft + plotWidth + 14;
-        chart.renderer
-            .path(["M", px(anchors[i].x), py(anchors[i].y), "L", x - 3, rightY[k]])
-            .attr({ stroke: t.palette[term.color], "stroke-width": 1, opacity: 0.8, zIndex: 3 })
-            .add();
-        chart.renderer.text(term.symbol, x, rightY[k] + 7, true).css(styleFor(term)).attr({ zIndex: 4 }).add();
-    });
-
-    const top = anchors.map((a, i) => i).filter((i) => anchors[i].edge === "top");
-    const topX = spread(top.map((i) => px(anchors[i].x)), 78);
-    top.forEach((i, k) => {
-        const term = terms[i];
-        const lead = plotTop - 6;
-        chart.renderer
-            .path(["M", px(anchors[i].x), plotTop, "L", topX[k], lead])
-            .attr({ stroke: t.palette[term.color], "stroke-width": 1, opacity: 0.8, zIndex: 3 })
-            .add();
-        const label = chart.renderer.text(term.symbol, topX[k], lead - 9, true).css(styleFor(term)).attr({ zIndex: 4 }).add();
-        const box = label.getBBox();
-        label.attr({ x: topX[k] - box.width / 2 });
-    });
-};
-
-Highcharts.chart("container", {
+const chart = Highcharts.chart("container", {
     palette: { colorScheme: t.theme },
     chart: {
         type: "line",
@@ -195,7 +161,6 @@ Highcharts.chart("container", {
         marginTop: 130, // room for the labels above the top edge
         spacingBottom: 18,
         style: { fontFamily: "inherit" },
-        events: { load() { placeLabels(this); } },
     },
     credits: { enabled: false },
     colors: t.palette,
@@ -261,4 +226,37 @@ Highcharts.chart("container", {
         dashStyle: term.spinAllowed ? "Solid" : "ShortDash",
         data: data.filter((d) => d[TERM] === term.key).map((d) => [d[FIELD], d[ENERGY]]),
     })),
+});
+
+// Term labels with leader lines, placed in the laid-out plot area: curves that
+// end inside the plot at the right edge, curves that leave it above the top edge.
+const { plotLeft, plotTop, plotWidth } = chart;
+const px = (v) => chart.xAxis[0].toPixels(v);
+const py = (v) => chart.yAxis[0].toPixels(v);
+const label = (term, fromX, fromY, toX, toY, textX, textY) => {
+    const color = t.palette[term.color];
+    chart.renderer
+        .path(["M", fromX, fromY, "L", toX, toY])
+        .attr({ stroke: color, "stroke-width": 1, opacity: 0.8, zIndex: 3 })
+        .add();
+    return chart.renderer
+        .text(term.symbol, textX, textY, true)
+        .css({ color, fontSize: "19px", fontWeight: "600" })
+        .attr({ zIndex: 4 })
+        .add();
+};
+
+const right = anchors.map((a, i) => i).filter((i) => anchors[i].edge === "right");
+const rightY = spread(right.map((i) => py(anchors[i].y)), 27);
+const labelX = plotLeft + plotWidth + 14;
+right.forEach((i, k) => {
+    label(terms[i], px(anchors[i].x), py(anchors[i].y), labelX - 3, rightY[k], labelX, rightY[k] + 7);
+});
+
+const top = anchors.map((a, i) => i).filter((i) => anchors[i].edge === "top");
+const topX = spread(top.map((i) => px(anchors[i].x)), 78);
+const lead = plotTop - 6;
+top.forEach((i, k) => {
+    const text = label(terms[i], px(anchors[i].x), plotTop, topX[k], lead, topX[k], lead - 9);
+    text.attr({ x: topX[k] - text.getBBox().width / 2 });
 });
