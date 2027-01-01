@@ -1,7 +1,7 @@
 """ anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -135,10 +135,15 @@ rays = pd.DataFrame(
         for o, r in enumerate((0.0, ray_length))
     ]
 )
+# Labels sit beside their ray: shifted along the ray's normal by enough px to clear the text box
+ray_normal = np.array([[np.sqrt(1 - z**2), z] for z in DAMPING_RATIOS])
+ray_gap_px = 10 + 24 * ray_normal[:, 0] + 7 * ray_normal[:, 1]
 ray_labels = pd.DataFrame(
     {
-        REAL: [0.88 * max(NATURAL_FREQUENCIES) * -z for z in DAMPING_RATIOS],
-        IMAG: [0.88 * max(NATURAL_FREQUENCIES) * np.sqrt(1 - z**2) for z in DAMPING_RATIOS],
+        REAL: [0.88 * max(NATURAL_FREQUENCIES) * -z for z in DAMPING_RATIOS]
+        + ray_normal[:, 0] * ray_gap_px * units_per_px,
+        IMAG: [0.88 * max(NATURAL_FREQUENCIES) * np.sqrt(1 - z**2) for z in DAMPING_RATIOS]
+        + ray_normal[:, 1] * ray_gap_px * units_per_px,
         "label": [f"ζ={z}" for z in DAMPING_RATIOS],
     }
 )
@@ -153,21 +158,25 @@ arcs = pd.DataFrame(
 
 # Direction arrows: two points along each complex branch, rotated to the local direction of increasing gain
 arrow_rows = []
+OUTER_IMAG = 0.625 * max(NATURAL_FREQUENCIES)  # height of the second arrow on a complex branch
+REAL_ARROW_SHARE = 0.55  # position of the arrow on a branch that stays on the real axis, along its run from the pole
 for name, branch in df.groupby(BRANCH, sort=False):
+    branch = branch.reset_index(drop=True)
     complex_part = branch[branch[IMAG].abs() > 0.3].reset_index(drop=True)
-    for share in (0.2, 0.55):
-        if len(complex_part) > 10:
-            i = int(share * (len(complex_part) - 1))
-            dx = complex_part[REAL][i + 4] - complex_part[REAL][i]
-            dy = complex_part[IMAG][i + 4] - complex_part[IMAG][i]
-            arrow_rows.append(
-                {
-                    REAL: complex_part[REAL][i],
-                    IMAG: complex_part[IMAG][i],
-                    BRANCH: name,
-                    "angle": np.degrees(np.arctan2(dx, dy)),
-                }
-            )
+    if len(complex_part) > 10:
+        picks = [complex_part, complex_part]
+        spots = [int(0.2 * (len(complex_part) - 1)), int(np.argmax(complex_part[IMAG].abs().to_numpy() >= OUTER_IMAG))]
+    else:
+        run = (branch[REAL] - branch[REAL].iloc[0]).abs().to_numpy()
+        picks = [branch]
+        spots = [int(np.argmax(run >= REAL_ARROW_SHARE * run.max()))]
+    for part, i in zip(picks, spots, strict=True):
+        i = min(i, len(part) - 5)
+        dx = part[REAL][i + 4] - part[REAL][i]
+        dy = part[IMAG][i + 4] - part[IMAG][i]
+        arrow_rows.append(
+            {REAL: part[REAL][i], IMAG: part[IMAG][i], BRANCH: name, "angle": np.degrees(np.arctan2(dx, dy))}
+        )
 arrows = pd.DataFrame(arrow_rows, columns=[REAL, IMAG, BRANCH, "angle"])
 
 # Stability boundary
@@ -260,11 +269,11 @@ arrow_layer = (
 
 chart = (
     (
-        boundary_layer
-        + locus_layer
-        + rays_layer
+        rays_layer
         + ray_text
         + arcs_layer
+        + boundary_layer
+        + locus_layer
         + real_axis_layer
         + poles_layer
         + crossing_layer
