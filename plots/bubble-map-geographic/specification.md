@@ -19,7 +19,7 @@ A geographic bubble map where markers are sized proportionally to quantitative d
 - `label` (string, optional) - Location name or identifier for tooltips
 - `category` (string, optional) - Categorical variable for color grouping
 - Size: 15-150 points (fewer points than scatter maps to avoid excessive overlap)
-- Example: World cities with population, regional sales data by location
+- Example: World cities with their published population, or cataloged earthquakes with their published magnitude; invented values belong on an invented map
 
 ## Notes
 

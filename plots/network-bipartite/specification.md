@@ -13,11 +13,11 @@ A bipartite network graph visualizes relationships between two distinct sets of 
 
 ## Data
 
-- `source` (str) — node identifier from set A (e.g., authors, users, genes)
-- `target` (str) — node identifier from set B (e.g., papers, products, diseases)
+- `source` (str) — node identifier from set A (e.g., authors, users, machines)
+- `target` (str) — node identifier from set B (e.g., papers, products, jobs)
 - `weight` (float, optional) — edge weight representing connection strength or frequency
 - Size: 10–50 nodes per set, 20–200 edges
-- Example: A network of 15 researchers and 20 papers, with edges connecting each author to their publications
+- Example: A network of 15 researchers and 20 papers, all with invented names, with edges connecting each author to their publications
 
 ## Notes
 

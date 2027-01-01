@@ -1,7 +1,7 @@
 """ anyplot.ai
 candlestick-volume: Stock Candlestick Chart with Volume
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -23,6 +23,7 @@ from plotnine import (
     labs,
     scale_color_manual,
     scale_fill_manual,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -48,30 +49,56 @@ CLOSE = "Close"  # role: close
 VOLUME = "Volume"  # role: volume
 
 # Data: replace this block with your own table, for example df = pd.read_csv("prices.csv", parse_dates=[DATE])
-np.random.seed(42)
+rng = np.random.default_rng(7)
 n_periods = 60
-returns = np.random.normal(0.001, 0.02, n_periods)
-close_prices = 100 * np.exp(np.cumsum(returns))
-open_prices = close_prices * (1 + np.random.normal(0, 0.01, n_periods))
+target = np.linspace(110, 85, n_periods)  # slow decline the random days wander around
+open_prices = np.empty(n_periods)
+close_prices = np.empty(n_periods)
+previous_close = 109.0
+for i in range(n_periods):
+    open_prices[i] = previous_close + np.clip(rng.normal(0, 0.25), -0.5, 0.5)
+    p_up = np.clip(0.5 + (target[i] - open_prices[i]) * 0.12, 0.15, 0.85)
+    direction = 1 if rng.random() < p_up else -1
+    close_prices[i] = open_prices[i] + direction * rng.uniform(0.6, 2.0)
+    previous_close = close_prices[i]
+volumes = rng.uniform(0.2e6, 1.3e6, n_periods)
+spikes = rng.choice(n_periods, size=5, replace=False)
+volumes[spikes] = rng.uniform(2.85e6, 3.2e6, 5)
 df = pd.DataFrame(
     {
         DATE: pd.date_range("2024-01-01", periods=n_periods, freq="D"),
         OPEN: open_prices,
-        HIGH: np.maximum(open_prices, close_prices) + np.abs(np.random.normal(0, 0.5, n_periods)),
-        LOW: np.minimum(open_prices, close_prices) - np.abs(np.random.normal(0, 0.5, n_periods)),
+        HIGH: np.maximum(open_prices, close_prices) + rng.uniform(0.2, 0.9, n_periods),
+        LOW: np.minimum(open_prices, close_prices) - rng.uniform(0.2, 0.9, n_periods),
         CLOSE: close_prices,
-        VOLUME: np.random.exponential(1e6, n_periods),
+        VOLUME: volumes,
     }
 )
 
 # Plot
 df["direction"] = np.where(df[CLOSE] >= df[OPEN], "Up", "Down")
-df["x_min"] = df[DATE] - pd.Timedelta(hours=12)
-df["x_max"] = df[DATE] + pd.Timedelta(hours=12)
 
-# One copy of the table per facet pane
-df_price = df.assign(pane="Price (OHLC)")
-df_volume = df.assign(pane="Trading Volume")
+# Candle bodies and volume bars fill 0.7 of the spacing between two dates
+spacing = df[DATE].diff().median()
+half_width = spacing * 0.7 / 2
+df["x_min"] = df[DATE] - half_width
+df["x_max"] = df[DATE] + half_width
+
+# One copy of the table per facet pane, panes stacked price over volume
+PANES = ["Price (USD)", VOLUME]
+df_price = df.assign(pane=pd.Categorical([PANES[0]] * len(df), categories=PANES))
+df_volume = df.assign(pane=pd.Categorical([PANES[1]] * len(df), categories=PANES))
+
+
+def axis_labels(values):
+    """Short tick labels sized to the magnitude of the panel's own ticks."""
+    top = max(abs(v) for v in values)
+    if top >= 1e6:
+        return [f"{v / 1e6:g}M" if v else "0" for v in values]
+    if top >= 1e3:
+        return [f"{v / 1e3:g}K" if v else "0" for v in values]
+    return [f"{v:g}" for v in values]
+
 
 direction_colors = {"Up": UP_COLOR, "Down": DOWN_COLOR}
 
@@ -86,11 +113,12 @@ plot = (
         aes(xmin="x_min", xmax="x_max", ymin=OPEN, ymax=CLOSE, fill="direction"), data=df_price, show_legend=False
     )
     # Volume bars in the same up/down colors
-    + geom_col(aes(x=DATE, y=VOLUME, fill="direction"), data=df_volume, show_legend=False)
-    + facet_grid("pane ~ .", scales="free_y")
+    + geom_col(aes(x=DATE, y=VOLUME, fill="direction"), data=df_volume, width=0.7, show_legend=False)
+    + facet_grid("pane ~ .", scales="free_y", space={"x": [1], "y": [71, 29]})
+    + scale_y_continuous(labels=axis_labels)
     + scale_color_manual(values=direction_colors)
     + scale_fill_manual(values=direction_colors)
-    + labs(title="candlestick-volume · python · plotnine · anyplot.ai", x=DATE, y="")
+    + labs(title="NWE daily · candlestick-volume · python · plotnine · anyplot.ai", x=DATE, y="")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
