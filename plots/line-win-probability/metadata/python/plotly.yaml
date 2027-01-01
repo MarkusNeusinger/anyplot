@@ -2,11 +2,11 @@ library: plotly
 language: python
 specification_id: line-win-probability
 created: '2026-03-20T12:32:19Z'
-updated: '2026-12-04T17:53:46Z'
+updated: '2027-01-01T16:03:14Z'
 generated_by: claude-sonnet
-workflow_run: 47390672176
+workflow_run: 53161833852
 issue: 4418
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/plotly/plot-dark.png
@@ -16,14 +16,13 @@ quality_score: 89
 review:
   strengths:
   - 'Every spec element present: fixed 0-100 % y axis, dashed 50 % line, home/away
-    fills, Q1-Q4 dividers, eight annotated scoring events and the final score as a
-    native subtitle clear of the line'
-  - Linear line segments join the play-by-play values exactly, so the scoring jumps
-    read as the abrupt swings they are
+    fills switching exactly at the interpolated 50 % crossings, Q1-Q4 dividers, eight
+    annotated scoring events and the final score as a native subtitle'
+  - Win probability computed from the score and the share of the game left, so every
+    swing matches its scoring play and the line ends at 100 % for the home win
   - Team-colored callouts, arrows and page-ringed markers carry the running score
-    through the game
-  - Theme tokens on all chrome, zero lines off; both renders readable with identical
-    team colors
+    through the game, all placed clear of the line and of each other
+  - Theme tokens on all chrome; both renders readable with identical team colors
   - 'Plotly-native interactivity in the HTML: unified x hover, spike lines and per-event
     hovertemplates'
   weaknesses:
@@ -32,8 +31,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'line-win-probability · python · plotly · anyplot.ai' centered in dark ink, subtitle 'Final Score: Eagles 27 – Cowboys 17' in soft ink below; y title 'Win probability (%)' with 0%-100% ticks, x title 'Play number' with 0-120 ticks; bold Q1-Q4 labels above dotted quarter dividers at plays 30/60/90; subtle horizontal grid; dashed 50 % line. All text readable.
-      Data: black straight-segment line from 50 % to 100 % with sharp jumps at the scoring plays; #009E73 fill above 50 %, #4467A3 fill below; eight page-ringed event markers with team-colored callouts (green above home swings, blue below away swings, the play-112 FG callout below the line). Corner badges '▲ PHI Eagles' and '▼ DAL Cowboys'. First series color is #009E73.
+      Chrome: title 'line-win-probability · python · plotly · anyplot.ai' centered in dark ink, subtitle 'Final Score: Glenhollow Stoats 27 – Brinewick Gannets 17' in soft ink; y title 'Win probability (%)' with 0%-100% ticks, x title 'Play number' with 0-120 ticks; bold Q1-Q4 labels above dotted dividers at plays 30/60/90; subtle horizontal grid; dashed 50 % line. All text readable.
+      Data: black straight-segment line jumping at the scoring plays (71 % at 7-0, 64 % at 7-3, 40 % at 7-10, 51 % at 10-10, 22 % at 10-17, 50 % at 17-17, 89 % at 24-17, ~99 % at 27-17, ending at 100 %); #009E73 fill above 50 %, #4467A3 fill below, switching at the crossings; eight page-ringed event markers with team-colored callouts clear of the line and each other. Corner badges '▲ Stoats' and '▼ Gannets'. First series color is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -52,14 +51,14 @@ review:
         max: 8
         passed: true
         comment: Title 16, subtitle and axis titles 12, ticks, quarter labels and
-          callouts 10, badges 12; every text readable in both themes
+          callouts 10, badges 12 (x4 scale); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Callouts, badges, quarter labels and subtitle all clear of each other;
-          dividers pass behind the opaque callout boxes
+        comment: Callouts, badges, quarter labels and subtitle clear of each other
+          and of the line; dividers pass behind the opaque callout boxes
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -79,8 +78,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; every callout stays inside the plot
-          area; nothing cut off
+        comment: Plot fills the 3200x1800 canvas; every callout inside the plot area;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,23 +101,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Team-colored callout boxes with matching arrows and borders on the
           elevated surface; colored corner badges with direction glyphs
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Quarter dividers in a separate dotted GRID_RULE tone, x grid off,
           event markers ringed in the page color, quarter labels set in the top margin
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Running score in every callout lets the reader follow the game; above/below
-          callout placement and corner badges tie each side to its team
+        passed: false
+        comment: Running score in every callout lets the reader follow the game; corner
+          badges tie each side of the 50 % line to its team
     spec_compliance:
       score: 15
       max: 15
@@ -134,9 +133,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: fixed 0-100 % axis, dashed 50 % line with team fills,
-          eight annotated scoring events, Q1-Q4 dividers, final score as native subtitle
-          clear of the line'
+        comment: 'C1-C5 met: fixed 0-100 % axis, dashed 50 % line with fills that
+          switch at the interpolated crossings, eight annotated scoring events at
+          their swings, Q1-Q4 dividers, final score as native subtitle clear of the
+          line, line ends at 100 % for the home win'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -167,16 +167,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: NFL Eagles vs Cowboys play-by-play with TD/FG events; neutral sports
-          content
+        comment: Invented NFL teams Glenhollow Stoats vs Brinewick Gannets, play-by-play
+          TD/FG events; neutral sports content
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '120 plays, probabilities 3-100 %; score progression checked: 7-0,
-          7-3, 14-3, 14-10, 17-10, 17-17, 24-17, 27-17 consistent with TD = 7, FG
-          = 3, and the subtitle''s 27-17 is parsed from the last event'
+        comment: 'Checked: logistic of lead / (8*sqrt(share left)) (lines 66-68) gives
+          ~71 % at 7-0, ~64 % at 7-3, ~40 % at 7-10, ~51 % at 10-10, ~22 % at 10-17,
+          ~50 % at 17-17, ~89 % at 24-17, ~99 % at 27-17 and 100 % at the end; scores
+          consistent with TD=7, FG=3; subtitle 27-17 parsed from the last event'
     code_quality:
       score: 10
       max: 10
@@ -219,7 +220,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: graph_objects with fill='tonexty', add_hline/add_vline, arrow annotations,
           native title subtitle
       - id: LM-02
@@ -227,24 +228,24 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Unified x hover, spike lines and per-event hovertemplates in the
+        comment: Unified x hover, x spike lines and per-event hovertemplates in the
           HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T17:50:31Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
+  rendered_at: '2027-01-01T15:59:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - manual-ticks
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - publication-ready
