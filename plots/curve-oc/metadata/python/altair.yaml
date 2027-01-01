@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: curve-oc
 created: '2026-03-19T20:35:59Z'
-updated: '2026-12-01T22:01:00Z'
+updated: '2027-01-01T18:44:53Z'
 generated_by: claude-sonnet
-workflow_run: 46753956346
+workflow_run: 53181814585
 issue: 4553
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/altair/plot-dark.png
@@ -16,37 +16,39 @@ quality_score: 88
 review:
   strengths:
   - Binomial OC curves computed from the closed form the Notes prescribe; α=14.1 %
-    and β=0.8 % read off the n=100, c=3 curve and stated in the labels
+    and β=0.8 % read off the n=100, c=3 curve and stated in the labels with their
+    plan
   - Color plus strokeDash redundancy (solid/dashed/dotted) keeps the three plans apart
     without relying on hue
   - Semantic amber (AQL) and matte red (LTPD) reference lines with subtle 5 % threshold
-    zones frame the acceptable and rejectable quality regions; the names sit in INK
-    above rules that end at 1.0
+    zones; the names sit in INK above rules that end at 1.0
+  - β label placed in the free band above the tail curves and joined to its point
+    by a thin x/x2–y/y2 rule as leader
   - 'Idiomatic Vega-Lite interactivity: nearest selection_point, transform_filter
     hover rule and tooltips in the HTML output'
   weaknesses:
-  - 'VQ-02 (both): the ''β=0.8% Consumer risk'' label''s lower edge touches the green
-    n=50, c=1 curve just right of the LTPD line (around p=10–11 %) → clear the curve
-    by at least 4 px (label about 6 px higher). Likely cause: beta_label dy=-14 places
-    the text baseline at the green curve''s height.'
+  - 'CQ-04 (code): the β label is split with beta_text.replace(" (", "\n(") (line
+    94) and given lineHeight=14 (line 234), but Vega-Lite does not break a string
+    at ''\n'' without lineBreak, so the label renders on one line and the comment
+    ''the consumer label wraps'' is wrong → drop the replace, the separate ''label''
+    column and lineHeight, and use the risk text directly. Likely cause: a wrap attempt
+    that never took effect.'
   - 'Suggestion: the two-line binomial sum could be scipy.stats.binom.cdf(c, n, p_grid).'
-  - 'Suggestion: the amber AQL rule reads faint on the light page; a slightly wider
-    stroke would give it more presence.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200×1800 canvas.
-      Chrome: bold title 'curve-oc · python · altair · anyplot.ai' top-left in INK with an INK_SOFT subtitle 'Acceptance Sampling Plans — Producer's & Consumer's Risk'; bold axis titles 'Fraction Defective (p)' and 'Probability of Acceptance P(a)'; ticks 0 %–14 % and 0.0–1.0 in INK_SOFT; subtle grid; framed elevated legend 'Sampling Plan' top-right. 'AQL' and 'LTPD' labels in bold INK above their rules, which now stop at P(a)=1.0. All text readable.
-      Data: green #009E73 solid (n=50, c=1 lenient), lavender #C475FD dashed (n=100, c=3 moderate), blue #4467A3 dotted (n=200, c=2 strict) curves falling from 1.0 at p=0. Amber dashed AQL rule at 2 %, matte-red dashed LTPD rule at 10 %, faint amber zone 0–2 % and faint red zone 10–15 %. Lavender risk dots at (2 %, 0.859) labelled 'α=14.1% Producer risk' and (10 %, 0.008) labelled 'β=0.8% Consumer risk'; the β label's lower edge touches the green curve.
+      Chrome: bold INK title 'curve-oc · python · altair · anyplot.ai' top-left with INK_SOFT subtitle 'Acceptance Sampling Plans — Producer's & Consumer's Risk'; bold axis titles 'Fraction Defective (p)' and 'Probability of Acceptance P(a)'; ticks 0 %–14 % and 0.0–1.0 in INK_SOFT; subtle grid; framed elevated legend 'Sampling Plan' top-right with entries 'n=50, c=1', 'n=100, c=3', 'n=200, c=2'. 'AQL' and 'LTPD' in bold INK above their rules. All text readable.
+      Data: green #009E73 solid (n=50, c=1), lavender #C475FD dashed (n=100, c=3), blue #4467A3 dotted (n=200, c=2) curves falling from 1.0 at p=0. Amber dashed AQL rule at 2 %, matte-red dashed LTPD rule at 10 %, faint amber zone 0–2 % and faint red zone 10–15 %. Lavender risk dots at (2 %, 0.859) with 'α=14.1% Producer risk (n=100, c=3)' to its right, clear of the curve, and at (10 %, 0.008) joined by a thin INK_SOFT leader to 'β=0.8% Consumer risk (n=100, c=3)', one line sitting clear above the green curve.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, AQL/LTPD and risk labels in near-white INK, subtitle and ticks in light INK_SOFT, legend on elevated #242420 with a light frame; no dark-on-dark text.
-      Data: curve colors, dash patterns, reference rules and risk dots identical to the light render; only chrome and zone tint flip.
+      Data: curve colors, dash patterns, reference rules, risk dots and leader identical to the light render; only chrome and zone tint flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,17 +56,17 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 16, axis titles 12, ticks/legend
-          10, labels 11–12); all text readable in both themes, the AQL/LTPD labels
-          now in INK.
+        comment: Font sizes set explicitly (title 16, subtitle 11, axis titles 12,
+          ticks/legend 10, reference labels 11, risk labels 12); all text readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'β=0.8% Consumer risk' label's lower edge touches the green n=50,
-          c=1 curve just right of LTPD (defect line). AQL/LTPD labels clear of their
-          rules.
+        passed: true
+        comment: 'All text clear: the β label sits in free space above the green curve,
+          joined to its point by a thin leader; the α label sits clear of the lavender
+          curve.'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -98,8 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Plans in Imprint order #009E73, #C475FD, #4467A3; amber and matte
-          red in their semantic anchor roles for AQL/LTPD; backgrounds #FAF8F1 / #1A1A17;
+        comment: 'Plans in Imprint order #009E73, #C475FD, #4467A3; amber #DDCC77
+          and matte red in semantic roles for AQL/LTPD; backgrounds #FAF8F1 / #1A1A17;
           data colors identical across themes.'
     design_excellence:
       score: 12
@@ -118,15 +120,15 @@ review:
         max: 6
         passed: false
         comment: 'Above default: reference rules stop at 1.0 so the AQL/LTPD names
-          sit clear above them, threshold zones at 5 % opacity, ticks removed, risk
-          labels offset beside their points.'
+          sit clear above them, threshold zones at 5 % opacity, ticks and domain removed,
+          β label placed in the free band with a thin leader.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Above default: plans tagged lenient/moderate/strict and α/β quantified
-          as percentages in the labels give the comparison a reading order.'
+        comment: 'Above default: α/β quantified as percentages and tied to the named
+          plan in the labels give the comparison a reading order.'
     spec_compliance:
       score: 15
       max: 15
@@ -144,7 +146,7 @@ review:
         max: 4
         passed: true
         comment: 'All Notes and C1–C5 met: binomial CDF, named AQL/LTPD reference
-          lines, α at AQL and β at LTPD as labeled points on the n=100 c=3 curve,
+          lines, α at AQL and β at LTPD as labeled points on the n=100, c=3 curve,
           three plans, smooth lines, x 0–15 %.'
       - id: SC-03
         name: Data Mapping
@@ -183,10 +185,10 @@ review:
         max: 4
         passed: true
         comment: 'Checked: n=100, c=3 gives P(a)=0.859 at p=0.02 (α=14.1 %) and 0.0078
-          at p=0.10 (β=0.8 %), matching the labels; n=50,c=1 at 2 % = 0.736 and n=200,c=2
-          at 2 % = 0.235 match the render; all curves start at 1.0.'
+          at p=0.10 (β=0.8 %), matching labels and points; n=50,c=1 at 2 % = 0.736
+          and n=200,c=2 at 2 % = 0.235 match the render; all curves start at 1.0.'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -210,11 +212,11 @@ review:
         comment: All imports used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; the two-line binomial sum is the closed form
-          the Notes prescribe.
+        passed: false
+        comment: 'The ''\n'' wrap of the β label (line 94) and lineHeight=14 (line
+          234) have no effect: the label renders on one line (defect line).'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,8 +233,8 @@ review:
         max: 5
         passed: false
         comment: 'Above default: layered declarative composition, nominal Color +
-          StrokeDash scales sharing one domain, alt.condition for size, y/y2 encoded
-          rules.'
+          StrokeDash scales sharing one domain, alt.condition for size, x/x2 and y/y2
+          encoded rules.'
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -242,15 +244,15 @@ review:
           hover rule and tooltips in the HTML output.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T21:57:14Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T18:41:35Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - annotations
-  - hover-tooltips
   - layer-composition
+  - hover-tooltips
   - html-export
   - manual-ticks
   patterns:
@@ -261,4 +263,4 @@ impl_tags:
   styling:
   - alpha-blending
   - publication-ready
-  - grid-styling
+  - minimal-chrome
