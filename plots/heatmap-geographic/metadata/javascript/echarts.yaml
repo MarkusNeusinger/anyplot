@@ -12,87 +12,79 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-g
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 76
 review:
   strengths:
-  - 'Imprint sequential field ramp (t.seqFields) sampled at 256 steps with the library''s
-    rampAt helper, giving theme-correct stops: mint to purple on the light page, olive
-    to lavender on the dark page'
-  - Fine 160x150 KDE grid gives smooth color gradients inside each hot spot, and power-law
-    compression keeps Sunset, Mission and Downtown in distinct color bands with a
-    visible saddle between Downtown and Mission
-  - Coastline basemap drawn beneath the heatmap as a z-ordered line series, recognizable
-    Ocean Beach, Golden Gate and bay-side shore
+  - 'Imprint field ramp (t.seqFields) sampled at 256 steps with theme-correct stops:
+    mint to purple on the light page, olive to lavender on the dark page'
+  - Fine 160x150 KDE grid gives smooth color gradients inside each cluster
+  - Coastline basemap drawn beneath the heatmap as a z-ordered line series
   - Neighborhood labels on page-colored rounded chips stay readable over the fill
     in both themes
-  - 'Idiomatic ECharts composition: heatmap + continuous visualMap on cartesian2d,
-    inside dataZoom on both axes for exploring density in the HTML'
-  - Deterministic fixed-seed LCG data, column constants and a data block of records
-    per the adaptable-code zones
+  - ECharts heatmap + continuous visualMap on cartesian2d, with inside dataZoom on
+    both axes for the HTML view
+  - Deterministic fixed-seed LCG data
   weaknesses:
-  - 'SC-02 (both): the 10 % density floor cuts every cluster off in a hard, stair-stepped
-    edge in the ramp''s low color (light mint on the light page, olive on the dark
-    page), so each hot spot reads as a bounded region rather than fading into the
-    basemap (C1) → let the low end fade out, e.g. map the lowest densities to opacity
-    rising from 0 or start the ramp below the floor so the edge color meets the page.
-    Likely cause: grid = rawGrid.filter(scaled >= 0.1 * maxDensity) with visualMap
-    min at that floor.'
+  - 'SC-02 (both): the 10 % density floor cuts every cluster off in an opaque, hard
+    stair-stepped edge in the ramp''s low color (mint on light, olive on dark), so
+    each hot spot reads as a bounded region with no transparency (C1, C2) → let the
+    opacity rise from zero with the density so the layer fades into the basemap. Likely
+    cause: grid = rawGrid.filter(scaled >= 0.1 * maxDensity) with visualMap min at
+    that floor.'
   - 'SC-03 (both): longitude ticks on the category axis label every 19th cell rounded
-    to two decimals, so equal spacing shows unequal values (-122.50, -122.48, -122.47,
-    -122.45) → ticks at round, evenly stepped values (e.g. every 0.02°). Likely cause:
-    axisLabel interval: 19 with cellLon(i).toFixed(2) on NX = 160.'
-  - 'SC-03 (both): the 0.145° × 0.065° extent at 37.8° N is about 12.7 km × 7.2 km
-    but fills a square plot, stretching latitude about 1.75× so round clusters render
-    as tall ellipses → match the grid''s aspect to the ground extent (grid width/height
-    ≈ 1.76, or widen the latitude range). Likely cause: square grid with LAT_MIN/LAT_MAX
-    spanning 0.065° against 0.145° of longitude.'
-  - 'VQ-01 (both): tick labels and color-bar text at fontSize 12 (axis names 14) sit
-    below the ECharts references of 14 and 16 and read small on the 2400 px canvas
-    → 14 for ticks and color-bar text, 16 for axis names (+2). Likely cause: axisLabel.fontSize:
-    12, visualMap.textStyle.fontSize: 12, nameTextStyle.fontSize: 14.'
+    to two decimals, so equal spacing shows unequal values (-122.48, -122.47, -122.45)
+    → round, evenly stepped values (every 0.02°) on value axes. Likely cause: axisLabel
+    interval: 19 with cellLon(i).toFixed(2).'
+  - 'SC-03 (both): the 0.145° × 0.065° extent at 37.8° N (about 12.7 km × 7.2 km)
+    fills a square plot, stretching latitude about 1.75× so round clusters render
+    as tall ellipses → plot aspect ≈ 1.76 (or a wider latitude range). Likely cause:
+    square grid.'
+  - 'VQ-01 (both): tick labels and color-bar text at fontSize 12 and axis names at
+    14 sit below the ECharts references of 14 and 16 → 14 and 16 (+2). Likely cause:
+    axisLabel.fontSize: 12, visualMap.textStyle.fontSize: 12, nameTextStyle.fontSize:
+    14.'
   - 'VQ-03 (both): the Downtown marker dot (t.ink, 7 px) disappears into the darkest
-    core cells — near-black on dark purple in light, near-white on pale lavender in
-    dark → give the markers a page-colored outline (borderColor t.pageBg, borderWidth
-    2). Likely cause: scatter itemStyle color t.ink without a border.'
-  - 'Suggestion: a few street or district outlines in a muted ink would locate the
-    hot spots more precisely than the coastline alone.'
+    core cells (dark on purple in light, light on lavender in dark) → page-colored
+    outline (borderColor t.pageBg, borderWidth 2). Likely cause: scatter itemStyle
+    without a border.'
+  - 'Suggestion: a few district or main-street outlines in a muted ink would locate
+    the hot spots more precisely than the coastline alone.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'San Francisco Retail Visits · heatmap-geographic · javascript · echarts · anyplot.ai' centered in dark ink; 'Longitude (°)' / 'Latitude (°)' axis names and rotated longitude / upright latitude tick labels in soft ink; horizontal color bar 'Low → High visit density' at the bottom. All readable; ticks somewhat small.
-      Data: three KDE hot spots on a fine 160x150 grid in the Imprint sequential field ramp (light mint → green #009E73 → blue → dark purple): Sunset at left, Downtown and Mission merged at right with a lighter saddle. Each cluster ends in a hard stair-stepped mint edge at the mask floor. Dashed soft-ink coastline (Ocean Beach, Golden Gate notch, bay side) around the clusters. Neighborhood labels on light chips; Downtown's dark dot is lost in the purple core.
+      Chrome: title 'San Francisco Retail Visits · heatmap-geographic · javascript · echarts · anyplot.ai' centered in dark ink; 'Longitude (°)' / 'Latitude (°)' axis names; longitude tick labels rotated 45° (-122.52, -122.50, -122.48, -122.47, -122.45 …, unevenly stepped) and latitude ticks at 37.745 … 37.806; horizontal color bar 'Low → High visit density' centered at the bottom. All readable, ticks small.
+      Data: square canvas. Three KDE clusters in the Imprint field ramp (mint → green → blue → dark purple), stretched into tall ellipses; each ends in a hard stair-stepped mint edge at the 10 % floor; Downtown and Mission touch. Dashed soft-ink coastline around them. Labels on light chips; Downtown's dark dot is lost in the purple core.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis names, ticks, color-bar text and coastline flip to light ink; no dark-on-dark text.
-      Data: same layout; the field ramp takes the dark stops (olive → green → teal → pale lavender), so peaks are brightest. Hard olive edges at the mask floor. Labels on dark chips readable; Downtown's light dot is lost in the pale core.
+      Data: same layout with the dark field stops (olive → green → teal → pale lavender); hard olive edges at the floor. Labels on dark chips readable; the light marker dots fade into the pale cores.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Readable in both themes; tick labels and color-bar text at fontSize
-          12 sit below the ECharts reference of 14 and read small on the 2400 px canvas
-          (defect line)
+        passed: false
+        comment: Readable in both themes, but tick labels and color-bar text at 12
+          and axis names at 14 sit below the ECharts references of 14 and 16 (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text; neighborhood labels sit on page-colored
-          boxes
+        comment: No text collisions; labels sit on page-colored chips
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
+        passed: false
         comment: Downtown marker dot vanishes into the darkest core cells in both
           themes (defect line)
       - id: VQ-04
@@ -100,54 +92,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Sequential Imprint ramp with strong lightness change; no red-green
-          signal
+        comment: Sequential ramp with a strong lightness change; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used; coastline spans the plot, nothing clipped
+        comment: Square canvas well used; color bar centered below; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°) / Latitude (°) with units; color bar says what it measures
+        comment: Longitude (°) / Latitude (°) with units; color bar names 'visit density'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: t.seqFields sampled via rampAt, theme-correct stops (mint→purple
-          light, olive→lavender dark); correct backgrounds
+        comment: t.seqFields sampled at 256 steps with theme-correct stops; correct
+          backgrounds
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Label chips on page-colored rounded boxes and power-law compression
-          so all three peaks reach distinct color bands lift it above baseline
+        comment: Style-guide baseline plus page-colored label chips; no further typographic
+          hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: Tick marks removed, no grid over the map, labels set off the fill
-          by chips
+        comment: Spine and grid rules met; the hard stair-stepped cluster edges offset
+          the tick removal
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Named hot-spot labels guide the eye to the three clusters and the
-          Downtown/Mission saddle
+        comment: Named markers guide the eye to the three clusters and the Downtown/Mission
+          saddle
     spec_compliance:
-      score: 12
+      score: 11
       max: 15
       items:
       - id: SC-01
@@ -158,20 +149,19 @@ review:
         comment: KDE-based geographic density heatmap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: 'KDE, sequential ramp, color bar, coastline basemap and zoom present;
-          C1 partly missed: the 10 % mask floor ends every cluster in a hard stair-stepped
-          edge so each reads as a bounded region (defect line)'
+        passed: false
+        comment: 'KDE, ramp, color bar, coastline and zoom present; C1 and C2 missed:
+          the 10 % density floor ends every cluster in an opaque, hard-edged region
+          (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 1
         max: 3
         passed: false
-        comment: Category axes label every 19th cell rounded to 2 decimals, giving
-          uneven ticks (-122.48, -122.47, -122.45); square plot stretches latitude
-          about 1.75x relative to ground distance (defect lines)
+        comment: Category axes give uneven tick values, and the square plot stretches
+          latitude about 1.75x against ground distance (defect lines)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -188,8 +178,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weighted density, three hot spots, a merged pair with saddle and
-          an isolated one
+        comment: Weighted density, three hot spots, a touching pair and an isolated
+          one
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -202,8 +192,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Cluster centers at real Downtown, Mission and Sunset coordinates;
-          1840 points within the 100-10,000 range; no Check values in the spec
+        comment: 1840 points within 100-10,000; centers at San Francisco coordinates;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -213,8 +203,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; makeLcg/gaussian generator and small index helpers
-          only
+        comment: Top to bottom; generator and small index helpers only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,50 +215,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the echarts global and tokens
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Written-out KDE is allowed (ECharts has none); rampAt is the library
-          prompt's helper
+        comment: Written-out KDE is allowed (ECharts has none)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, no explicit size'
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: heatmap + continuous visualMap on cartesian2d with the line basemap
-          and scatter labels composed in one grid by z order
+        comment: 'heatmap + continuous visualMap on cartesian2d with line basemap
+          and scatter labels composed by z order: the default, no further idiom'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: Inside dataZoom on both axes (asked by Notes) plus rich label boxes;
-          modest beyond the mandate
+        passed: true
+        comment: Inside dataZoom is asked by the Notes; nothing distinctive beyond
+          the mandate
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
   rendered_at: '2026-12-24T02:37:49Z'
   last_kept:
-    pr: 23325
-    code: regression
-    note: '#23325 was kept because the review found it worse than the live version
-      here: Translucent cells leave 1–2 px seams at every cell boundary, tiling each
-      hot spot with a faint grid mesh the opaque predecessor did not have (inside
-      all three hot spots, both renders (most visible on. Keep these as the live version
-      has them.'
+    pr: 25726
+    code: route_regression
+    note: '#25726 was kept because its file draws the data itself, which the review
+      did not find in the live version. Hand the values to the library and let it
+      draw the marks.'
 impl_tags:
   dependencies: []
   techniques:

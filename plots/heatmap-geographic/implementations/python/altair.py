@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-09
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -31,14 +31,14 @@ SEQ_FIELDS = (
 )
 
 # Constants
-SMOOTHING = 0.45  # kernel bandwidth as a share of the mean city spread (a larger share merges neighbouring cities)
-CELL_DEG = 0.25  # edge of one density cell in degrees
+SMOOTHING = 0.12  # kernel bandwidth as a share of the table's latitude spread (about 0.7° here; a larger share merges neighbouring cities)
+CELL_DEG = 0.15  # edge of one density cell in degrees
 CUTOFF = 0.03  # cells below this share of the peak density stay uncolored so the basemap shows
 
 # Columns: set these to your table's column names
 LATITUDE = "Latitude (°N)"  # role: latitude
 LONGITUDE = "Longitude (°E)"  # role: longitude
-WEIGHT = "Activity weight"  # role: value
+WEIGHT = "Bike-share trips (weight)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("events.csv")
 rng = np.random.default_rng(42)
@@ -70,13 +70,18 @@ parts = [
     )
     for lat, lon, spread, n, weight in cities
 ]
-n_rural = 200
+towns = [  # (lat, lon): smaller inland towns that add a faint background of trips
+    (45.8, 4.8), (44.8, -0.6), (43.6, 1.4), (50.9, 7.0), (53.6, 10.0), (50.1, 8.7), (51.3, 12.4), (50.1, 19.9),
+    (37.4, -6.0), (45.1, 7.7), (47.4, 8.5), (53.5, -2.2), (52.5, -1.9), (57.7, 12.0), (52.4, 16.9), (47.5, 19.0),
+]  # fmt: skip
+n_per_town = 12
+town_lat, town_lon = np.array(towns).T
 parts.append(
     pd.DataFrame(
         {
-            LATITUDE: rng.uniform(36, 62, n_rural),
-            LONGITUDE: rng.uniform(-10, 25, n_rural),
-            WEIGHT: rng.exponential(0.3, n_rural) * 5,
+            LATITUDE: rng.normal(np.repeat(town_lat, n_per_town), 0.12),
+            LONGITUDE: rng.normal(np.repeat(town_lon, n_per_town), 0.15),
+            WEIGHT: rng.exponential(0.3, len(towns) * n_per_town) * 5,
         }
     )
 )
@@ -92,7 +97,7 @@ lon_edges = np.arange(df[LONGITUDE].min() - pad, df[LONGITUDE].max() + pad, CELL
 lat_edges = np.arange(df[LATITUDE].min() - pad, df[LATITUDE].max() + pad, CELL_DEG)
 lon_mid = lon_edges + CELL_DEG / 2
 lat_mid = lat_edges + CELL_DEG / 2
-bandwidth = SMOOTHING * np.sqrt(df[LATITUDE].var())
+bandwidth = max(SMOOTHING * df[LATITUDE].std(ddof=0), CELL_DEG)  # a single event has no spread: one cell keeps it drawn
 lon_w = np.exp(-0.5 * ((lon_mid[:, None] - df[LONGITUDE].to_numpy()[None, :]) / bandwidth) ** 2)
 lat_w = np.exp(-0.5 * ((lat_mid[:, None] - df[LATITUDE].to_numpy()[None, :]) / bandwidth) ** 2)
 density = (lat_w * df[WEIGHT].to_numpy()[None, :]) @ lon_w.T
@@ -100,18 +105,21 @@ density = density / density.max()
 
 lon_grid, lat_grid = np.meshgrid(lon_edges, lat_edges)
 cells = pd.DataFrame({"lon0": lon_grid.ravel(), "lat0": lat_grid.ravel(), DENSITY: density.ravel()})
-cells = cells[cells[DENSITY] >= CUTOFF].assign(lon1=lambda t: t["lon0"] + CELL_DEG, lat1=lambda t: t["lat0"] + CELL_DEG)
+# cells overlap their neighbours by 8 % so antialiasing leaves no hairline seams
+cells = cells[cells[DENSITY] >= CUTOFF].assign(
+    lon1=lambda t: t["lon0"] + CELL_DEG * 1.08, lat1=lambda t: t["lat0"] + CELL_DEG * 1.08
+)
 
-# Mercator projection fitted to the data extent (view roughly 650 x 330 px of the 800 x 450 chart)
-lon_lo, lon_hi = lon_edges.min(), lon_edges.max() + CELL_DEG
-lat_lo, lat_hi = lat_edges.min(), lat_edges.max() + CELL_DEG
+# Mercator projection fitted to the data extent plus one degree (view roughly 650 x 420 px of the 800 x 450 chart)
+lon_lo, lon_hi = df[LONGITUDE].min() - 1, df[LONGITUDE].max() + 1
+lat_lo, lat_hi = df[LATITUDE].min() - 1, df[LATITUDE].max() + 1
 
 
 def merc_y(lat):
     return np.log(np.tan(np.pi / 4 + np.radians(lat) / 2))
 
 
-fit_scale = min(650 / np.radians(lon_hi - lon_lo), 330 / (merc_y(lat_hi) - merc_y(lat_lo)))
+fit_scale = min(650 / np.radians(lon_hi - lon_lo), 420 / (merc_y(lat_hi) - merc_y(lat_lo)))
 center = [(lon_lo + lon_hi) / 2, np.degrees(2 * np.arctan(np.exp((merc_y(lat_lo) + merc_y(lat_hi)) / 2)) - np.pi / 2)]
 zoom = alt.param(name="zoom", value=float(fit_scale), bind=alt.binding_range(min=200, max=4000, step=20, name="Zoom "))
 
@@ -138,7 +146,10 @@ density_layer = (
             legend=alt.Legend(orient="right", gradientLength=220, gradientThickness=16, format=".1f"),
         ),
         opacity=alt.Opacity(
-            DENSITY.translate(ESCAPE), type="quantitative", scale=alt.Scale(range=[0.35, 0.85]), legend=None
+            DENSITY.translate(ESCAPE),
+            type="quantitative",
+            scale=alt.Scale(type="sqrt", domain=[CUTOFF, 1], range=[0, 0.85], clamp=True),
+            legend=None,
         ),
         tooltip=[
             alt.Tooltip("lat0:Q", format=".2f", title=LATITUDE),
@@ -158,7 +169,9 @@ chart = (
         height=450,
         padding=10,
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
-        title=alt.Title("European Activity Density · heatmap-geographic · python · altair · anyplot.ai", fontSize=14),
+        title=alt.Title(
+            "European Bike-Share Trip Density · heatmap-geographic · python · altair · anyplot.ai", fontSize=14
+        ),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_title(color=INK, anchor="middle")
