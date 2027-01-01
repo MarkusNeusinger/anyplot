@@ -169,6 +169,20 @@ new Chart(canvas, {
         font: { size: 22 },
       },
       legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label(item) {
+            const ep = endpoints[item.dataIndex];
+            const ms = (v) => `${Number(v.toFixed(2))} ms`;
+            return [
+              `Median: ${ms(ep.median)}`,
+              `Interquartile range: ${ms(ep.q1)} to ${ms(ep.q3)}`,
+              `Whiskers: ${ms(ep.whiskerMin)} to ${ms(ep.whiskerMax)}`,
+              `Outliers: ${ep.outliers.length}`,
+            ];
+          },
+        },
+      },
     },
     scales: {
       x: {
