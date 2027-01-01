@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-win-probability: Win Probability Chart
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -22,12 +22,12 @@ from plotnine import (
     element_rect,
     element_text,
     geom_hline,
+    geom_label,
     geom_line,
     geom_point,
     geom_rect,
     geom_ribbon,
     geom_segment,
-    geom_text,
     ggplot,
     labs,
     scale_alpha_identity,
@@ -242,7 +242,7 @@ plot = (
 
 # Event labels, one layer per alignment
 for (ha, va), group in event_df.groupby(["ha", "va"]):
-    plot += geom_text(
+    plot += geom_label(
         aes(x="label_x", y="label_y", label="label"),
         data=group,
         size=LABEL_PT,
@@ -250,6 +250,9 @@ for (ha, va), group in event_df.groupby(["ha", "va"]):
         va=va,
         fontweight="bold",
         color=INK_SOFT,
+        fill=PAGE_BG,
+        label_size=0,
+        label_padding=0.15,
     )
 
 # Save
