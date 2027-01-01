@@ -183,7 +183,7 @@ Colorbar(fig[1, 2];
     colormap       = density_cmap,
     limits         = (0, peak),
     ticks          = tick_values,
-    label          = "Weighted ignition density",
+    label          = "Acre-weighted ignitions per 10,000 km²",
     labelsize      = 15,
     labelcolor     = INK,
     ticklabelsize  = 12,
