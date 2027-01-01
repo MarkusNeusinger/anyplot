@@ -113,7 +113,17 @@ export default function Chart() {
         skipAnimation
         hideLegend
         grid={{ horizontal: true, vertical: true }}
-        series={[{ id: "pairs", data: points, markerSize: 7, color: t.palette[0] }]}
+        series={[
+          {
+            id: "pairs",
+            label: "Paired reading",
+            data: points,
+            markerSize: 7,
+            color: t.palette[0],
+            valueFormatter: (v) =>
+              v ? `Mean ${v.x.toFixed(1)}${unitSuffix}, difference ${v.y.toFixed(1).replace("-", "−")}${unitSuffix}` : "",
+          },
+        ]}
         xAxis={[
           {
             min: xMin - xPad,
