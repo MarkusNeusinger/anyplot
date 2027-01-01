@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-marginal: Scatter Plot with Marginal Distributions
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 79/100 | Updated: 2027-01-01
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -25,14 +25,14 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 MAX_BINS = 25  # histogram bins for both marginals
 
 # Columns: set these to your table's column names
-X_VALUE = "X value (units)"  # role: x
-Y_VALUE = "Y value (units)"  # role: y
+X_VALUE = "Height (cm)"  # role: x
+Y_VALUE = "Weight (kg)"  # role: y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 rng = np.random.default_rng(42)
 n = 150
-x = rng.normal(50, 15, n)
-y = 0.7 * x + rng.normal(0, 10, n) + 20
+x = rng.normal(170, 9, n)
+y = 0.75 * (x - 170) + rng.normal(0, 7, n) + 70
 df = pd.DataFrame({X_VALUE: x, Y_VALUE: y})
 
 # Plot: reads only df and the constants above
@@ -45,14 +45,17 @@ x_domain = [df[X_VALUE].min() - 2, df[X_VALUE].max() + 2]
 y_domain = [df[Y_VALUE].min() - 2, df[Y_VALUE].max() + 2]
 
 MAIN_W, MAIN_H, MARGINAL = 560, 300, 60
+# Headroom so the tallest bar stays inside its panel (Vega-Lite bins are slightly wider than numpy's)
+x_count_max = np.histogram(df[X_VALUE], bins=MAX_BINS, range=x_domain)[0].max()
+y_count_max = np.histogram(df[Y_VALUE], bins=MAX_BINS, range=y_domain)[0].max()
 no_axis = alt.Axis(labels=False, ticks=False, title=None, grid=False)
 
 scatter = (
     alt.Chart(df)
     .mark_circle(size=50, opacity=0.65, color=IMPRINT_PALETTE[0])
     .encode(
-        x=alt.X(x_field, type="quantitative", title=X_VALUE, scale=alt.Scale(domain=x_domain)),
-        y=alt.Y(y_field, type="quantitative", title=Y_VALUE, scale=alt.Scale(domain=y_domain)),
+        x=alt.X(x_field, type="quantitative", title=X_VALUE, scale=alt.Scale(domain=x_domain, nice=False)),
+        y=alt.Y(y_field, type="quantitative", title=Y_VALUE, scale=alt.Scale(domain=y_domain, nice=False)),
         tooltip=[
             alt.Tooltip(x_field, type="quantitative", title=X_VALUE, format=".2f"),
             alt.Tooltip(y_field, type="quantitative", title=Y_VALUE, format=".2f"),
@@ -63,24 +66,32 @@ scatter = (
 
 top_hist = (
     alt.Chart(df)
-    .mark_bar(color=IMPRINT_PALETTE[0], opacity=0.5)
+    .mark_bar(color=IMPRINT_PALETTE[0], opacity=0.5, clip=True)
     .encode(
         x=alt.X(
-            x_field, type="quantitative", bin=alt.Bin(maxbins=MAX_BINS), axis=no_axis, scale=alt.Scale(domain=x_domain)
+            x_field,
+            type="quantitative",
+            bin=alt.Bin(maxbins=MAX_BINS, extent=x_domain),
+            axis=no_axis,
+            scale=alt.Scale(domain=x_domain, nice=False),
         ),
-        y=alt.Y("count()", axis=no_axis),
+        y=alt.Y("count()", axis=no_axis, scale=alt.Scale(domain=[0, x_count_max * 1.2])),
     )
     .properties(width=MAIN_W, height=MARGINAL)
 )
 
 right_hist = (
     alt.Chart(df)
-    .mark_bar(color=IMPRINT_PALETTE[0], opacity=0.5)
+    .mark_bar(color=IMPRINT_PALETTE[0], opacity=0.5, clip=True)
     .encode(
         y=alt.Y(
-            y_field, type="quantitative", bin=alt.Bin(maxbins=MAX_BINS), axis=no_axis, scale=alt.Scale(domain=y_domain)
+            y_field,
+            type="quantitative",
+            bin=alt.Bin(maxbins=MAX_BINS, extent=y_domain),
+            axis=no_axis,
+            scale=alt.Scale(domain=y_domain, nice=False),
         ),
-        x=alt.X("count()", axis=no_axis),
+        x=alt.X("count()", axis=no_axis, scale=alt.Scale(domain=[0, y_count_max * 1.2])),
     )
     .properties(width=MARGINAL, height=MAIN_H)
 )
