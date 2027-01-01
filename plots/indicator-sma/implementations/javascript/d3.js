@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-sma: Simple Moving Average (SMA) Indicator Chart
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -67,8 +67,9 @@ const series = [CLOSE, SMA_SHORT, SMA_MEDIUM, SMA_LONG].map((key, i) => ({
   points: rows.map((d) => ({ date: d.day, value: d[key] ?? null })),
 }));
 
-// Crossover of the short and medium SMA (golden or death cross), first one in the series
-function findCrossover(a, b) {
+// Every crossover of the short and medium SMA, in date order
+function findCrossovers(a, b) {
+  const found = [];
   for (let i = 1; i < rows.length; i++) {
     if (rows[i - 1][a] == null || rows[i - 1][b] == null || rows[i][a] == null || rows[i][b] == null) continue;
     const prevDiff = rows[i - 1][a] - rows[i - 1][b];
@@ -76,16 +77,16 @@ function findCrossover(a, b) {
     if (prevDiff === 0) continue;
     if ((prevDiff < 0 && currDiff >= 0) || (prevDiff > 0 && currDiff <= 0)) {
       const frac = prevDiff / (prevDiff - currDiff);
-      return {
+      found.push({
         date: new Date(rows[i - 1].day.getTime() + frac * (rows[i].day.getTime() - rows[i - 1].day.getTime())),
         value: rows[i - 1][a] + frac * (rows[i][a] - rows[i - 1][a]),
-        bullish: prevDiff < 0,
-      };
+        above: prevDiff < 0,
+      });
     }
   }
-  return null;
+  return found;
 }
-const crossover = findCrossover(SMA_SHORT, SMA_MEDIUM);
+const crossovers = findCrossovers(SMA_SHORT, SMA_MEDIUM);
 
 // Scales
 const x = d3.scaleUtc().domain(d3.extent(rows, (d) => d.day)).range([0, iw]);
@@ -148,12 +149,33 @@ for (const s of series) {
     .attr("d", line);
 }
 
-// Crossover annotation: dashed rule, ringed marker and a label
-if (crossover) {
-  const cx = x(crossover.date);
-  const cy = y(crossover.value);
-  const label = crossover.bullish ? "Golden Cross" : "Death Cross";
-  const labelBelow = cy < ih * 0.3;
+// Invisible hover targets: an SVG title per defined point
+const fmtDay = d3.utcFormat("%b %-d, %Y");
+for (const s of series) {
+  g.selectAll(null)
+    .data(s.points.filter((p) => p.value !== null))
+    .join("circle")
+    .attr("cx", (p) => x(p.date))
+    .attr("cy", (p) => y(p.value))
+    .attr("r", 6)
+    .attr("fill", "transparent")
+    .append("title")
+    .text((p) => `${s.key}: $${d3.format(",.2f")(p.value)} on ${fmtDay(p.date)}`);
+}
+
+// Crossover annotations: dashed rule, ringed marker and a label beside the rule's upper end
+const LABEL_W = 290;
+const LABEL_STEP = 24;
+let prevRight = -Infinity;
+let level = 0;
+for (const c of crossovers) {
+  const cx = x(c.date);
+  const cy = y(c.value);
+  const label = `${SMA_SHORT} crosses ${c.above ? "above" : "below"} ${SMA_MEDIUM}`;
+  const flip = cx + 10 + LABEL_W > iw;
+  const left = flip ? cx - 10 - LABEL_W : cx + 10;
+  level = left < prevRight ? level + 1 : 0;
+  prevRight = left + LABEL_W;
 
   g.append("line")
     .attr("x1", cx)
@@ -174,9 +196,9 @@ if (crossover) {
     .attr("stroke-width", 2);
 
   g.append("text")
-    .attr("x", cx)
-    .attr("y", labelBelow ? cy + 28 : cy - 18)
-    .attr("text-anchor", "middle")
+    .attr("x", flip ? cx - 10 : cx + 10)
+    .attr("y", 16 + level * LABEL_STEP)
+    .attr("text-anchor", flip ? "end" : "start")
     .attr("fill", t.ink)
     .style("font-size", "15px")
     .style("font-weight", "600")

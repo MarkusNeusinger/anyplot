@@ -2,48 +2,47 @@ library: highcharts
 language: javascript
 specification_id: indicator-sma
 created: '2026-09-02T01:58:24Z'
-updated: '2026-12-14T23:28:25Z'
+updated: '2027-01-01T10:42:28Z'
 generated_by: claude-sonnet
-workflow_run: 49418501184
+workflow_run: 53126502542
 issue: 3651
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - 'Native Highcharts gaps: each SMA''s warm-up nulls stay in the [timestamp, value]
-    series, so SMA 20/50/200 start exactly where their windows fill, never drawn from
-    zero'
-  - 'Clear depth hierarchy: Close is thickest and frontmost (zIndex 4, 2.5 px), the
-    SMAs step back with dash length growing with the period, giving a redundant non-color
-    cue'
-  - Data-driven xAxis.plotLines mark the real SMA 50/200 Death Cross with a direct
-    label, a focal point tied to the indicator's main use
-  - Shared tooltip with a custom formatter reports each SMA's percent delta versus
-    Close in the HTML view
+    series, so SMA 20/50/200 start exactly where their windows fill (19/49/199 days),
+    never drawn from zero or back-filled'
+  - 'Clear depth hierarchy: Close is the thickest line and drawn in front (zIndex
+    4, 4.5 px); the SMAs sit behind it at 3 px, with dashes that get longer as the
+    period grows, a second cue besides color'
+  - 'Data-driven xAxis.plotLines mark the real SMA 50/200 Death Cross found in the
+    computed series, with a direct label: the optional crossing mark the Notes allow,
+    tied to the indicator''s main use'
+  - Shared tooltip with a custom formatter reports each SMA's distance from the close
+    as (SMA - close) / close, skipping the percentage when the close is 0
   - 'Theme-correct in both renders: Imprint colors identical, all chrome threaded
     from tokens, palette.colorScheme pinned to the render''s theme'
   - Column constants and one Data block make the chart reusable with real price data
   weaknesses:
-  - 'Suggestion: the dashed SMA 50 at 1.5 px is the faintest line on the dark surface;
-    about 2 px would give it the same presence as SMA 20.'
   - 'Suggestion: the Death Cross label at 12 px could match the 14 px tick labels
     so the focal annotation reads at the same weight as the axis text.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white matching #FAF8F1, not pure white.
-      Chrome: Bold dark title "indicator-sma · javascript · highcharts · anyplot.ai" centered at top; y-axis title "Closing Price (USD)" and ticks 145-195 in dark gray; monthly x ticks Jan 2023 - Feb 2024; subtle horizontal grid; legend centered below (Close, SMA 20, SMA 50, SMA 200) with line samples; dashed amber vertical line in mid-December 2023 labelled "Death Cross" in dark bold text near the top. All text readable.
-      Data: Close in #009E73 (thick, frontmost), SMA 20 lavender solid, SMA 50 blue short-dash starting mid-March, SMA 200 ochre long-dash starting early October. SMAs lag and smooth the price as expected.
+      Chrome: Bold dark title "indicator-sma · javascript · highcharts · anyplot.ai" centered at top; y-axis title "Closing Price (USD)" and ticks 145-195 in dark gray; monthly x ticks Jan 2023 - Feb 2024; subtle horizontal grid; legend centered below (Close, SMA 20, SMA 50, SMA 200) with line samples matching the series; dashed amber vertical line in mid-December 2023 labelled "Death Cross" in dark bold text near the top. All text readable.
+      Data: Close in #009E73, thick (about 9 px on the canvas) and frontmost; SMA 20 lavender solid, SMA 50 blue short-dash starting mid-March, SMA 200 ochre long-dash starting early October, all about 6 px on the canvas and easy to follow. SMAs lag and smooth the price as expected; SMA 50 crosses below SMA 200 at the marked line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black matching #1A1A17, not pure black.
       Chrome: Title, axis title, tick labels and legend in light ink, clearly legible; grid subtle but visible; "Death Cross" label in light text. No dark-on-dark text.
-      Data: Series colors identical to the light render (green/lavender/blue/ochre, amber plotLine); only chrome flipped. SMA 50 dashed blue is the faintest line but still visible.
+      Data: Series colors identical to the light render (green/lavender/blue/ochre, amber plotLine); only chrome flipped. The dashed SMA 50 blue is now clearly visible on the dark surface at the heavier width.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -69,9 +68,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 300-point daily lines without markers; Close at 2.5px, SMAs at 1.5-1.75px
-          with distinct dash styles, all visible in both themes; legend line samples
-          match the series
+        comment: 300-point daily lines without markers; Close at 4.5 CSS px, SMAs
+          at 3 px with distinct dash styles, all easy to follow in both themes; legend
+          line samples match the series
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -101,29 +100,29 @@ review:
         comment: 'Close = #009E73, SMAs in Imprint positions 2-4, identical across
           themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: Style-guide baseline typography and chrome, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: 'Depth layering chosen for this chart: zIndex 4-1 from Close to SMA
-          200 with stepped widths and a dash length that grows with the period'
+          200, with dashes that get longer as the period grows'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Data-driven Death Cross plotLine (SMA 50 under SMA 200) gives the
-          chart a focal point the Notes do not prescribe
+        passed: true
+        comment: A Death Cross plotLine placed where SMA 50 actually crosses below
+          SMA 200 gives the chart a focal point that the Notes allow but do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -148,7 +147,8 @@ review:
         max: 3
         passed: true
         comment: Date on x, price on y; y-axis 145-195 fits the 149-190 data; nulls
-          left as gaps, never drawn from zero
+          left as gaps, never drawn from zero; the hover percentage is (SMA - close)
+          / close, as its 'vs Close' label says
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -189,8 +189,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data block -> Plot; helpers (seeded LCG, gaussian, sma)
-          live inside the Data block; toSeries/smaName are short top-level helpers
+        comment: Columns -> Data block -> Plot; seeded LCG, gaussian and sma helpers
+          live inside the Data block; toSeries/smaName are short top-level helpers;
+          tooltip formatter is an API callback
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -232,13 +233,13 @@ review:
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: Declarative xAxis.plotLines with labels, shared tooltip with a custom
-          formatter reporting each SMA's delta vs Close, x crosshair
+          formatter, x crosshair
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T23:24:29Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2027-01-01T10:39:05Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,4 +252,4 @@ impl_tags:
   - rolling-window
   - time-series
   styling:
-  - publication-ready
+  - grid-styling

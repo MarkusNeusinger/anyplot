@@ -2,52 +2,50 @@ library: pygal
 language: python
 specification_id: indicator-sma
 created: '2026-01-11T00:19:54Z'
-updated: '2026-11-22T15:15:29Z'
+updated: '2027-01-01T10:40:01Z'
 generated_by: claude-sonnet
-workflow_run: 45036471321
+workflow_run: 53126049848
 issue: 3651
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - Close drawn solid in brand green with SMAs as dashed overlays whose dash length
-    grows with the period, so the four series separate by hue and pattern in both
-    themes
-  - Warm-up NaNs become None, so SMA 20/50/200 start exactly where their windows fill
-    (C4)
-  - Grid colored from INK_MUTED via guide_stroke_color, visible but subtle on both
-    pages
-  - value_formatter gives dollar-formatted tooltips in the interactive HTML
+  - Close drawn as a 10 px solid brand-green line against 6 px dashed SMAs, so the
+    price is clearly the dominant series in both themes (C1)
+  - Dash length grows with the SMA period (24/40/70 px), so the three SMAs separate
+    by hue and by pattern
+  - Warm-up NaNs become None, so SMA 20/50/200 begin exactly where their windows fill
+    and the SMA 200 starts in late 2025 (C4)
+  - 'Invisible dots on the close series ({''node'': {''r'': 9, ''opacity'': 0}}) make
+    the interactive HTML answer hover with dollar-formatted values while the PNG stays
+    clean'
+  - Grid colored from INK_MUTED through guide_stroke_color, subtle but visible on
+    both pages
   weaknesses:
-  - 'VQ-03 (both): the close line at stroke width 5 reads barely heavier than the
-    4-px SMA 200, so the price''s dominance (C1) rests on color alone → close about
-    7-8 px (+2 to +3). Likely cause: chart.add(CLOSE, ..., stroke_style={''width'':
-    5}).'
-  - 'CQ-01 (code): a def to_list() helper function breaks the flat imports → data
-    → plot → save structure → inline it, e.g. df[col].astype(object).where(df[col].notna(),
-    None).tolist(). Likely cause: the to_list helper.'
-  - 'Suggestion: the ''Lowest close'' tooltip label only shows in the HTML; a static
-    reader sees no focal point.'
+  - 'Suggestion: the comment above chart.add still says ''see LINE_CSS'', a name that
+    does not exist; point it at the css list instead.'
+  - 'Suggestion: the two legend columns sit far apart at the bottom; legend_at_bottom_columns=4
+    would put the four entries in one row.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: title 'indicator-sma · python · pygal · anyplot.ai' in dark ink at top; y title 'Price (USD)', x title 'Date'; y ticks $128.00-$160.00 in uniform size, dated x ticks every 30 days rotated 45°; dashed muted y grid; legend in two columns below. All readable.
-      Data: close as solid #009E73 line; SMA 20 purple #C475FD short dashes, SMA 50 blue #4467A3 medium dashes, SMA 200 ochre #BD8233 long dashes starting around 2025-10. Lines are fairly thin.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'indicator-sma · python · pygal · anyplot.ai' in dark ink at the top; y title 'Price (USD)', x title 'Date'; y ticks $128.00-$160.00 and dated x ticks every 30 rows at 45°, all in the same size; dashed muted y grid; legend in two columns below the axis. All text readable.
+      Data: close as a thick (10 px) solid #009E73 line; SMA 20 purple #C475FD short dashes, SMA 50 blue #4467A3 medium dashes, SMA 200 ochre #BD8233 long dashes starting around 2025-10 — all 6 px at full color strength. The close is clearly dominant.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks and legend in light ink; grid in muted gray, visible. No dark-on-dark text.
-      Data: identical colors to the light render; brand green reads well; SMA 50 blue is the dimmest but visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend in light ink; grid muted gray and visible. No dark-on-dark text.
+      Data: categorical colors identical to the light render; brand green reads well; SMA 50 blue is the dimmest line but clearly visible at 6 px.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,27 +53,27 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, ticks/legend 44 per style guide; uniform tick sizes; all
-          text readable in both themes
+        comment: Title 66, ticks/legend 44 per library prompt; all text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Dated x labels every 30 rows at 45°, no collisions
+        comment: Sparse dated x labels at 45°, no collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Close line at width 5 reads barely heavier than the 4-px SMA 200
-          (defect line)
+        comment: Close 10 px solid, SMAs 6 px dashed at full opacity; every line easy
+          to follow in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hue plus solid/dash pattern separates all four series
+        comment: Hue plus solid/dash pattern and weight separate all four series
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -94,7 +92,7 @@ review:
         max: 2
         passed: true
         comment: 'Close #009E73, SMAs in Imprint order; #FAF8F1/#1A1A17 backgrounds;
-          grid from INK_MUTED in both themes'
+          grid from INK_MUTED'
     design_excellence:
       score: 9
       max: 20
@@ -104,8 +102,8 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Dash length graduated with the SMA period (6/12/18) against a solid
-          close: a chosen encoding hierarchy beyond the baseline'
+        comment: 'Encoding hierarchy beyond the baseline: dash length graduated with
+          the SMA period against a heavier solid close'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -117,7 +115,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no focal point visible in the PNG
+        comment: Price dominance is what the spec asks; no focal point chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -127,20 +126,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Price line with SMA overlays
+        comment: Price line with SMA overlays on one axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Prominent close, distinct SMA colors, legend with periods, y grid,
-          late-starting SMAs (C1-C5)
+          late-starting SMAs (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Linear lines at computed values; NaN warm-up as None gaps, no overshoot
+        comment: Straight segments at computed values, warm-up as gaps, no overshoot;
+          y axis fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -156,30 +156,31 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Downtrend, recovery, rally; SMA 200 starts at row 200; SMAs cross
+        comment: Downtrend, sideways stretch, rally; SMAs cross; SMA 200 starts at
+          row 200
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral simulated stock prices
+        comment: Neutral simulated daily stock prices (GBM)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 300 business days within 250-500; $125-$163; SMA 200 begins ~2025-10
-          as rolling(200) implies
+        comment: 300 business days within 250-500; $125-$163; checked SMA 200 begins
+          ~2025-10 as rolling(200) on business days implies
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: def to_list helper function (defect line)
+        comment: Flat top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,21 +214,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Style object, x_labels with blanks, None gaps, value_formatter
+        comment: Style object, x_labels with blanks, None gaps, invisible-dot hover
+          on the close, value_formatter
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-series stroke_style dasharray and value dict labels for the HTML
-          tooltip
+        comment: Per-series inline CSS via the css list and value dicts with node
+          attributes and labels for the HTML tooltip
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-2a7b04a927
-  rendered_at: '2026-11-22T15:11:59Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T10:36:29Z'
 impl_tags:
   dependencies: []
   techniques:
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -236,4 +239,3 @@ impl_tags:
   - time-series
   styling:
   - grid-styling
-  - linewidth
