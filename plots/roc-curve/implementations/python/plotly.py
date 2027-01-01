@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 roc-curve: ROC Curve with AUC
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-21
@@ -40,10 +40,11 @@ classifiers = {
     "Logistic Regression": LogisticRegression(random_state=42, max_iter=1000),
     "Decision Tree": DecisionTreeClassifier(random_state=42, max_depth=5),
 }
+X_train, X_test, y_train, y_test = X[:250], X[250:], y[:250], y[250:]
 frames = []
 for name, clf in classifiers.items():
-    clf.fit(X, y)
-    fpr, tpr, _ = roc_curve(y, clf.predict_proba(X)[:, 1])
+    clf.fit(X_train, y_train)
+    fpr, tpr, _ = roc_curve(y_test, clf.predict_proba(X_test)[:, 1])
     frames.append(pd.DataFrame({MODEL: name, FPR: fpr, TPR: tpr, AUC: auc(fpr, tpr)}))
 df = pd.concat(frames, ignore_index=True)
 
@@ -58,6 +59,7 @@ fig.add_trace(
 )
 
 for i, (model, rows) in enumerate(df.groupby(MODEL, sort=False)):
+    rows = rows.sort_values([FPR, TPR])
     area = rows[AUC].iloc[0]
     color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
     fig.add_trace(
@@ -67,6 +69,7 @@ for i, (model, rows) in enumerate(df.groupby(MODEL, sort=False)):
             mode="lines",
             name=f"{model} (AUC = {area:.2f})",
             line={"color": color, "width": 3},
+            hovertemplate=f"{model}<br>{FPR}: %{{x:.3f}}<br>{TPR}: %{{y:.3f}}<extra></extra>",
             fill="tozeroy" if i == 0 else None,
             fillcolor="rgba(0, 158, 115, 0.15)" if i == 0 else None,
         )
