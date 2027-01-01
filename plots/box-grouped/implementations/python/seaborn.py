@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-grouped: Grouped Box Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.lines import Line2D
 
 
 # Theme tokens
@@ -21,6 +22,15 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette - first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Mean diamond: page-colored fill, thin ink edge, so the median line shows on both sides
+MEAN_STYLE = {
+    "marker": "D",
+    "markerfacecolor": PAGE_BG,
+    "markeredgecolor": INK,
+    "markeredgewidth": 0.8,
+    "markersize": 5,
+}
 
 sns.set_theme(
     style="ticks",
@@ -93,7 +103,8 @@ sns.boxplot(
     order=region_order,
     hue_order=season_order,
     showmeans=True,
-    meanprops={"marker": "D", "markerfacecolor": INK, "markeredgecolor": PAGE_BG, "markersize": 7},
+    medianprops={"color": INK, "linewidth": 3.0, "solid_capstyle": "butt"},
+    meanprops=MEAN_STYLE,
 )
 
 # Styling
@@ -102,7 +113,19 @@ ax.set_ylabel(TEMPERATURE, fontsize=10, color=INK)
 ax.set_title("box-grouped · python · seaborn · anyplot.ai", fontsize=12, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 # Legend placed outside the axes so it never overlaps the West/Summer boxes
-ax.legend(title=SEASON, fontsize=8, title_fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0)
+handles, labels = ax.get_legend_handles_labels()
+handles = handles[: len(season_order)] + [Line2D([], [], linestyle="none", **MEAN_STYLE)]
+labels = labels[: len(season_order)] + ["Mean"]
+ax.legend(
+    handles,
+    labels,
+    title=SEASON,
+    fontsize=8,
+    title_fontsize=8,
+    loc="upper left",
+    bbox_to_anchor=(1.01, 1.0),
+    borderaxespad=0,
+)
 y_pad = 0.06 * (df[TEMPERATURE].max() - df[TEMPERATURE].min())
 ax.set_ylim(df[TEMPERATURE].min() - y_pad, df[TEMPERATURE].max() + y_pad)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8)
