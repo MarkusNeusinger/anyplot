@@ -1,12 +1,11 @@
 """ anyplot.ai
 hexbin-basic: Basic Hexbin Plot
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 78/100 | Updated: 2027-01-01
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
@@ -69,13 +68,27 @@ sns.set_theme(
     },
 )
 
-# Landscape canvas: 8 x 4.5 in @ dpi=400 -> 3200x1800 px
-fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
-
-# Hexbin with log-normalized counts so sparse fringes and dense cores both read
-hb = ax.hexbin(
-    df[LONGITUDE], df[LATITUDE], gridsize=GRIDSIZE, cmap=imprint_seq, mincnt=1, norm=LogNorm(), edgecolors="none"
+# Hexagons drawn by seaborn's hex jointplot; its marginal axes are dropped (basic variant: hexagons and color bar only)
+g = sns.jointplot(
+    data=df,
+    x=LONGITUDE,
+    y=LATITUDE,
+    kind="hex",
+    height=4.5,
+    ratio=8,
+    gridsize=GRIDSIZE,
+    cmap=imprint_seq,
+    mincnt=1,
+    norm=LogNorm(),
+    edgecolors="none",
 )
+g.figure.set_dpi(400)
+g.figure.set_size_inches(8, 4.5)  # landscape canvas: 3200x1800 px
+g.ax_marg_x.remove()
+g.ax_marg_y.remove()
+fig, ax = g.figure, g.ax_joint
+ax.set_position([0.10, 0.13, 0.775, 0.77])
+hb = ax.collections[0]
 
 ax.set_xlabel(LONGITUDE, fontsize=10)
 ax.set_ylabel(LATITUDE, fontsize=10)
@@ -86,11 +99,11 @@ ax.set_axisbelow(True)
 sns.despine(ax=ax)
 
 # Colorbar
-cbar = fig.colorbar(hb, ax=ax, pad=0.02)
+cax = fig.add_axes([0.895, 0.13, 0.02, 0.77])
+cbar = fig.colorbar(hb, cax=cax)
 cbar.set_label("Point count (log scale)", fontsize=10, color=INK)
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
 
 # Save
-plt.tight_layout()
-plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
+fig.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

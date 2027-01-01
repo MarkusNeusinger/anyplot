@@ -2,72 +2,53 @@ library: seaborn
 language: python
 specification_id: scatter-complex-plane
 created: '2026-03-04T20:24:15Z'
-updated: '2026-11-28T01:43:35Z'
+updated: '2027-01-01T16:46:18Z'
 generated_by: claude-sonnet
-workflow_run: 46093804398
+workflow_run: 53167108851
 issue: 4427
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 85
 review:
   strengths:
-  - sns.JointGrid with per-category marginal kdeplot is a seaborn-specific layout
-    on the square canvas
-  - sns.scatterplot with hue + style maps categories to Imprint colors and distinct
-    markers (diamond / X / circle), so roots of unity stand out in both themes
-  - Theme tokens threaded through rc, ticks, legend and annotation boxes — both renders
-    fully readable
-  - Roots of unity lie exactly on the dashed unit circle with equal aspect, and their
-    sum is computed rather than placed
-  - Annotation boxes are placed radially outward along each vector, computed from
-    the data instead of hand-tuned offsets
+  - sns.scatterplot with hue + style maps the three categories to Imprint colors and
+    distinct markers (diamond / X / circle), so the roots of unity stand out in both
+    themes
+  - Every arrowhead is whole, turned along its vector and ends at its marker's edge,
+    including the direction-dependent diamond edge
+  - Each a+bi label sits right beside its own point, clear of markers, vectors, axes,
+    circle and legend in both renders
+  - Theme tokens threaded through rc, ticks, axes lines, legend and label boxes —
+    both renders fully readable
+  - The sum z₁+z₆ is computed from the data, not placed, and its label reads exactly
+    1.3-1.0i
   weaknesses:
-  - 'VQ-02 (both): the ω₀ annotation box sits on z₁''s arrow and touches the z₁ marker
-    by about 10 px, the Σωₖ box covers the unit circle and z₃''s arrow, and the ω₂
-    box covers z₆''s arrow → keep every box clear of other points'' markers and arrows.
-    Likely cause: the fixed 20 pt radial offset with the 45° rotation for unit-circle
-    points ignores neighbouring vectors.'
-  - 'SC-02 (both): no arrowhead is visible — each ''->'' head ends at the point''s
-    centre under a 150–450 size marker drawn at zorder 5, so the vectors read as plain
-    lines (C3) → the head visible at the point''s edge. Likely cause: arrowprops without
-    shrinkB matching the marker radius, arrows below the markers.'
-  - 'SC-02 (both): the Σωₖ label (0.0+0.0i) sits directly below the ω₀ diamond, about
-    1 unit from the origin, so it reads as ω₀''s label rather than the origin''s (C4)
-    → beside the origin X. Likely cause: the (0.7, −0.7) fallback direction for the
-    zero-modulus point at a 20 pt offset.'
-  - 'SC-04 (both): marker size encodes |z| (sizes=(150, 450)) but the size entries
-    were dropped from the legend, so the size channel has no key → a size key, or
-    a constant marker size. Likely cause: the legend filter keeps only categories
-    and Unit Circle.'
-  - 'VQ-03 (light): the legend''s Sum of Roots glyph is a thin small lavender ''x''
-    that barely reads and does not match the bold X mark at the origin → a glyph with
-    the mark''s weight. Likely cause: the size-scaled legend handle for the zero-magnitude
-    point.'
-  - 'VQ-05 (both): axis limits at 1.6× the largest coordinate (±4.8 for data within
-    ±3) leave wide empty bands on every side of the joint panel → limits about 1.25×
-    the extent of points plus labels. Likely cause: limit = max(...) * 1.6.'
-  - 'Suggestion: marginal KDEs of three roots and seven arbitrary points say little
-    about a complex-plane diagram; a plain square axes would give the diagram the
-    whole canvas.'
+  - 'VQ-02 (both): the legend''s Roots of Unity diamond glyph, drawn at the marks''
+    300 pt² size, pokes about 20 px through the legend frame''s top edge and touches
+    the Sum X glyph below it → glyphs that fit inside the frame and their rows. Likely
+    cause: legend handles inherit s=MARKER_AREA with no markerscale (e.g. ax.legend(...,
+    markerscale=0.6)).'
+  - 'Suggestion: the sum z₁+z₆ could show its construction, for example a dashed parallelogram
+    from z₁ and z₆, so the addition reads geometrically.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas, joint panel and marginals.
-      Chrome: title 'scatter-complex-plane · python · seaborn · anyplot.ai' in dark ink at top; Re(z) / Im(z) axis titles and ticks −4…4 in dark gray; legend upper right (Roots of Unity, Sum of Roots, Arbitrary Points, Unit Circle) on an elevated box — all readable.
-      Data: green #009E73 diamonds for the three roots of unity on a dashed gray unit circle joined by a translucent green triangle; lavender #C475FD X at the origin for the sum; blue #4467A3 circles for z₁–z₇ in all quadrants; translucent arrows from the origin to every point (heads hidden under markers); each point has a rounded box with its LaTeX label and a+bi form placed radially outward. Top and right marginal KDEs per category. Axes span ±4.8, leaving empty bands around the data.
+      Background: warm off-white #FAF8F1 across the whole square canvas; a single square axes, no marginals.
+      Chrome: title 'scatter-complex-plane · python · seaborn · anyplot.ai' in dark ink at top; Re(z) / Im(z) titles and ticks −3…3 in dark gray; axes drawn through the origin; subtle grid; legend lower right (Roots of Unity, Sum z₁+z₆, Arbitrary Points, Unit Circle) on an elevated box — all readable.
+      Data: green #009E73 diamonds for ω₀, ω₁, ω₂ exactly on the dashed gray unit circle, joined by a translucent green triangle; lavender #C475FD X at 1.3−1.0i for z₁+z₆; blue #4467A3 circles for z₁–z₇; a full-opacity arrow with a whole head from the origin to every point, heads ending at the marker edge; each point labelled with LaTeX name and a+bi in a rounded box right beside it. The legend's diamond glyph pokes through the legend frame's top edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend text in light ink; annotation boxes on #242420 with light text; no dark-on-dark text.
-      Data: same green, lavender and blue as light; arrows and triangle at the same alpha read dimmer but visible; dashed unit circle in light gray.
+      Chrome: title, axis titles, ticks, axes lines and legend text in light ink; label boxes on #242420 with light text and light outlines; no dark-on-dark text.
+      Data: same green, lavender and blue as the light render; triangle darker-translucent but visible; dashed unit circle in light gray; markers outlined in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -75,82 +56,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, annotations
-          9 pt, all at the style-guide sizes; every text element readable in both
-          themes
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, labels 9 pt;
+          every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: true
-        comment: No text-on-text collisions, but the ω₀ box sits on z₁'s arrow and
-          touches the z₁ marker, the Σωₖ box covers the unit circle and z₃'s arrow,
-          and the ω₂ box covers z₆'s arrow (defect line)
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
+        passed: false
+        comment: No label touches a marker, vector or another label; but the legend's
+          Roots of Unity diamond glyph pokes through the legend frame's top edge and
+          touches the X glyph below it (defect line)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
         passed: true
-        comment: Markers sized well for 11 sparse points; the legend's Sum of Roots
-          glyph is a thin small 'x' that barely reads in the light render and does
-          not match the bold X mark (defect line)
+        comment: 11 sparse points at a constant 300 pt² area with page-colored outlines;
+          arrows at full opacity with whole heads; legend glyphs match the marks in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / lavender / blue plus redundant marker shapes (diamond / X
-          / circle); CVD-safe
+        comment: Green / lavender / blue plus redundant shapes (diamond / X / circle);
+          CVD-safe in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Axis limits at 1.6× the largest coordinate (±4.8 for data within
-          ±3) leave wide empty bands on all four sides of the joint panel, so the
-          diagram uses only about the central 60 % of its panel (defect line)
+        comment: Plain square axes fill the 2400×2400 canvas; limits at 1.3× the largest
+          coordinate leave just room for the labels; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Re(z) and Im(z) — the standard notation for the complex plane
+        comment: Re(z) and Im(z), the standard complex-plane notation
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Roots of Unity #009E73, Sum of Roots #C475FD, Arbitrary Points #4467A3
-          in Imprint order; #FAF8F1 / #1A1A17 backgrounds; data colors identical across
-          themes'
+        comment: 'Roots of Unity #009E73, Sum #C475FD, Arbitrary Points #4467A3 in
+          Imprint order; #FAF8F1 / #1A1A17 backgrounds; data colors identical in both
+          renders'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: LaTeX-typeset labels (ω₀, Σωₖ, z₁…) and elevated-surface
-          rounded annotation boxes give a textbook look'
+        passed: false
+        comment: 'Beyond baseline: LaTeX-typeset labels (ω₀, z₁+z₆) in rounded elevated-surface
+          boxes give a textbook typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: 'Beyond baseline: annotation boxes placed radially outward along
-          each vector''s direction, with unit-circle labels rotated 45° off the ray
-          — a placement rule chosen for this chart'
+        passed: false
+        comment: 'Beyond baseline: each arrowhead is shrunk exactly to its marker''s
+          edge (diamond edge computed per direction), and labels are placed by a clearance
+          search around each point so none collides'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The triangle through the roots of unity with their sum at the origin
-          tells the cancellation story ω₀+ω₁+ω₂=0, a focal point beyond the Notes
+        passed: false
+        comment: The translucent triangle through the three roots of unity is a focal
+          element chosen beyond the Notes, showing their symmetry on the circle
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -161,27 +140,26 @@ review:
         comment: Correct Argand diagram; spec is not -basic
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: Axes through origin, dashed unit circle, equal aspect, rectangular-form
-          annotations, distinct categories all present; but arrowheads (C3) are hidden
-          under the markers, and the Σωₖ box sits under ω₀ rather than by the origin,
-          so it reads as belonging to ω₀ (C4) (defect lines)
+        comment: Axes through the origin with labeled ticks, dashed unit circle, equal
+          aspect, arrows with visible heads (C3), a+bi on every point beside its own
+          marker (C4), distinct categories (C5) — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their exact values, axes symmetric around the origin and
-          covering all data
+        comment: Points at their exact values; symmetric limits cover all data and
+          labels
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title exact; legend keys category and unit circle, but marker size
-          encodes |z| and has no key (defect line)
+        comment: Title exact; legend keys every category and the unit circle; constant
+          marker size needs no size key
     data_quality:
       score: 15
       max: 15
@@ -191,22 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3rd roots of unity on the circle, their zero sum, seven arbitrary
-          points in all four quadrants plus one on the real axis
+        comment: 3rd roots of unity on the circle, seven arbitrary points in all quadrants
+          and on the real axis, plus a computed sum z₁+z₆
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Canonical roots-of-unity teaching example — neutral and plausible
+        comment: Canonical roots-of-unity / vector-sum teaching example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: ω₁ = −0.5+0.9i (0.866 rounded), ω₂ = −0.5−0.9i, ω₀ at 1.0+0.0i
-          on the circle, sum 0.0+0.0i computed with sum(); all labels match the plotted
-          positions'
+        comment: 'Checked: ω₁ = −0.5+0.9i (0.866 rounded), ω₂ = −0.5−0.9i, ω₀ = 1.0+0.0i
+          on the circle; z₁+z₆ = (2.5−1.2)+(1.5−2.5)i = 1.3−1.0i, computed with sum()
+          and plotted there'
     code_quality:
       score: 10
       max: 10
@@ -216,8 +194,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, column constants and a single Data block;
-          no functions
+        comment: Flat top-to-bottom script, column constants, one Data block, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -235,38 +212,36 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; polygon and label offsets computed from the
-          data
+        comment: The label-placement search is written out, but nothing installed
+          provides label placement (adjustText is not available); no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 2400×2400 with the current seaborn 0.13
-          API
+        comment: Saves plot-{THEME}.png at 2400×2400 with bbox_inches default; current
+          seaborn 0.13 API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: JointGrid and scatterplot with hue/style/size are idiomatic, but
-          the arrows, labels, circle and polygon are a hand-written matplotlib layer
-          — default
+        passed: false
+        comment: sns.set_theme rc, sns.scatterplot with hue+style and sns.despine
+          are idiomatic; vectors, labels and circle are a matplotlib layer — default
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: JointGrid with per-category marginal kdeplot is a seaborn-specific
-          layout
+        comment: Nothing beyond what the library prompt mandates — default
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-28T01:39:13Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2027-01-01T16:42:17Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -275,9 +250,7 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - kde
+  dataprep: []
   styling:
   - alpha-blending
   - publication-ready
