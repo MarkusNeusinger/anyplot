@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-ema: Exponential Moving Average (EMA) Indicator Chart
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2027-01-01
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -172,7 +172,7 @@ chart.setOption({
       data: goldenCrosses,
       symbol: "triangle",
       symbolSize: 22,
-      itemStyle: { color: t.palette[7] },
+      itemStyle: { color: t.palette[7], opacity: 1 },
       z: 4,
     },
     {
@@ -182,7 +182,7 @@ chart.setOption({
       symbol: "triangle",
       symbolRotate: 180,
       symbolSize: 22,
-      itemStyle: { color: t.palette[4] },
+      itemStyle: { color: t.palette[4], opacity: 1 },
       z: 4,
     },
   ],
