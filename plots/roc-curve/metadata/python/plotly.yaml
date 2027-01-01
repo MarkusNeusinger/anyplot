@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: roc-curve
 created: '2025-12-26T17:38:40Z'
-updated: '2027-01-01T18:33:50Z'
+updated: '2027-01-01T18:41:59Z'
 generated_by: claude-sonnet
-workflow_run: 53180023565
+workflow_run: 53181444246
 issue: 2273
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/roc-curve
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - ROC points and AUC computed with sklearn roc_curve/auc on a held-out half of the
@@ -26,12 +26,9 @@ review:
     theme tokens and reads correctly in both renders'
   - 'Adaptable structure: column constants with role comments and one # Data block
     ending in a tidy df, plotted with a groupby loop'
+  - A concrete, neutral task (customer churn screening) named in the title and the
+    data comment
   weaknesses:
-  - 'DQ-02 (both): the task is an anonymous make_classification set and the legend
-    names only the classifiers, so nothing in the render says what is being classified
-    → name a concrete binary task (e.g. churn or fraud screening) in the data comment
-    and the axis or legend context. Likely cause: make_classification with no domain
-    framing.'
   - 'Suggestion: the translucent fill covers only the first model; a legend note that
     the shaded area is that model''s AUC would say what it means.'
   - 'Suggestion: the threshold per operating point in the hovertemplate would add
@@ -39,7 +36,7 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area (2400x2400 square).
-      Chrome: centred title 'roc-curve · python · plotly · anyplot.ai' in dark ink; axis titles 'False Positive Rate' / 'True Positive Rate' and ticks 0-1 step 0.2 in dark grey; subtle grid; boxed legend in the lower right on the elevated surface. All readable.
+      Chrome: centred title 'Churn Screening · roc-curve · python · plotly · anyplot.ai' in dark ink at about 70% of the width; axis titles 'False Positive Rate' / 'True Positive Rate' and ticks 0-1 step 0.2 in dark grey; subtle grid; boxed legend in the lower right on the elevated surface. All readable.
       Data: Logistic Regression in #009E73 as a fine stair-step curve with a translucent green fill to zero, rising steeply to about 0.95 TPR by FPR 0.25; Decision Tree in #C475FD as a coarse piecewise-linear curve through a handful of operating points, crossing the green curve near FPR 0.18; dashed muted grey diagonal corner to corner. Legend: Random Classifier, Logistic Regression (AUC = 0.92), Decision Tree (AUC = 0.87).
       Legibility verdict: PASS
 
@@ -58,15 +55,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 17, axis titles 14, ticks 12, legend 11 px),
-          all readable at full size in both themes
+        comment: Explicit sizes (title 17, axis titles 14, ticks 12, legend 11 px);
+          all text readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; the legend sits in the empty lower-right corner
-          below both curves and the diagonal
+          clear of both curves and the diagonal
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -119,8 +116,8 @@ review:
         max: 6
         passed: false
         comment: 'Beyond the baseline: legend placed in the one empty region on the
-          elevated surface, margins tuned so the square plot area sits centred under
-          the title'
+          elevated surface with a thin border, margins tuned so the square plot area
+          sits centred under the title'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -152,16 +149,17 @@ review:
         max: 3
         passed: true
         comment: FPR on x, TPR on y, computed operating points joined by straight
-          segments, no smoothing; axes 0-1
+          segments in threshold order, no smoothing; axes 0-1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'roc-curve · python · plotly · anyplot.ai' correct; legend
-          names each model with its AUC and the baseline
+        comment: Title 'Churn Screening · roc-curve · python · plotly · anyplot.ai'
+          in the mandated format with a descriptive prefix; legend names each model
+          with its AUC and the baseline
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,15 +167,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Two models compared, a fine stair-step curve and a coarse tree curve,
-          with the diagonal baseline: all aspects of the type shown'
+        comment: 'Two models compared, a fine stair-step curve and a coarse tree curve
+          that cross, with the diagonal baseline: all aspects of the type shown'
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Real classifier names, but the task is an unnamed make_classification
-          set, so nothing says what is being classified (defect line)
+        passed: true
+        comment: 'Concrete neutral business task: a customer churn screen named in
+          the title and the data comment, scored by two real classifier types'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -238,23 +236,23 @@ review:
         score: 1
         max: 5
         passed: false
-        comment: Generic go.Scatter usage; nothing distinctive beyond the library
-          prompt
+        comment: Generic go.Scatter usage; fill='tozeroy' is a plain trace option,
+          nothing distinctive beyond the library prompt
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-d93a541c2a
-  rendered_at: '2027-01-01T18:30:13Z'
+  rendered_at: '2027-01-01T18:38:35Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
-  - layer-composition
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling
