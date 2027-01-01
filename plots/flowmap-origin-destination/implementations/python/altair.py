@@ -1,7 +1,7 @@
 """ anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-27
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -31,7 +31,7 @@ SEQ_MARKS = (
 
 # Constants
 ARC_POINTS = 50  # vertices per Bezier arc
-ARC_BEND = 0.3  # control-point offset as a share of the origin-destination vector
+ARC_BEND = 0.23  # control-point offset to the left of travel, as a share of the origin-destination vector
 MIN_WIDTH, MAX_WIDTH = 0.5, 6.0  # arc stroke widths for the smallest and largest flow
 LABEL_OFFSET = {"London": (-15, -14), "Paris": (-12, -14), "Amsterdam": (14, -14), "Brussels": (16, 12)}
 DEFAULT_LABEL_OFFSET = (0, -14)  # label above its marker unless the dense cluster needs a nudge
@@ -79,15 +79,14 @@ df = pd.DataFrame(
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 flow_min, flow_max = df[FLOW].min(), df[FLOW].max()
 
-# Bezier arc per flow; a pair's two directions bend opposite ways so the corridors separate
+# Bezier arc per flow; every arc bends to the left of its direction of travel, so a pair's two directions separate
 t = np.linspace(0, 1, ARC_POINTS)
 arc_rows = []
 for _, row in df.iterrows():
     x0, y0, x1, y1 = row[ORIGIN_LON], row[ORIGIN_LAT], row[DEST_LON], row[DEST_LAT]
     origin, dest, flow = row[ORIGIN], row[DEST], row[FLOW]
-    sign = 1 if origin < dest else -1
-    ctrl_x = (x0 + x1) / 2 - (y1 - y0) * ARC_BEND * sign
-    ctrl_y = (y0 + y1) / 2 + (x1 - x0) * ARC_BEND * sign
+    ctrl_x = (x0 + x1) / 2 - (y1 - y0) * ARC_BEND
+    ctrl_y = (y0 + y1) / 2 + (x1 - x0) * ARC_BEND
     arc = pd.DataFrame(
         {
             "flow_id": f"{origin}-{dest}",
@@ -187,10 +186,16 @@ chart = (
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         padding=10,
         background=PAGE_BG,
-        title=alt.Title("flowmap-origin-destination · python · altair · anyplot.ai", fontSize=16, anchor="start"),
+        title=alt.Title(
+            "flowmap-origin-destination · python · altair · anyplot.ai",
+            subtitle="Illustrative migration flows, not published statistics. Every arc bends to the left of its direction of travel.",
+            fontSize=16,
+            subtitleFontSize=12,
+            anchor="start",
+        ),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
-    .configure_title(color=INK)
+    .configure_title(color=INK, subtitleColor=INK_SOFT)
     .configure_legend(
         fillColor=ELEVATED_BG,
         strokeColor=INK_SOFT,
