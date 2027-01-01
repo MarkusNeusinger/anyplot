@@ -260,6 +260,13 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2495c74f5b
   rendered_at: '2027-01-01T17:53:38Z'
   drawn_by_file: no_data
+  last_kept:
+    pr: 26000
+    code: regression
+    note: '#26000 was kept because the review found it worse than the live version
+      here: Coverage area fill changed from #009E73 at 0.35 opacity to MUI''s opaque
+      brightened #00BE8A, which is not an Imprint color (coverage track, both renders).
+      Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
