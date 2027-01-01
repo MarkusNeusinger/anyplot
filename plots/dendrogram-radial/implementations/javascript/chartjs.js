@@ -1,7 +1,7 @@
 // anyplot.ai
 // dendrogram-radial: Radial Dendrogram
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-21
+// Quality: 86/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -178,28 +178,6 @@ const datasets = [
   { label: "Between clusters", data: backbone, ...lineStyle(t.inkSoft) },
 ];
 
-// --- Plugin: force the x/y linear scales into an exact 1:1 pixel ratio ------
-// The title + bottom legend consume unequal vertical space, so the naive
-// scatter chart area is not a perfect square. Chart.js's own layout gives us
-// the true chart area only after the first pass, so we widen the shorter axis
-// once (in afterLayout) and trigger a single corrective update.
-const squareAxesPlugin = {
-  id: "squareAxes",
-  afterLayout(chart) {
-    if (chart.$anyplotSquared) return;
-    const area = chart.chartArea;
-    const w = area.right - area.left;
-    const h = area.bottom - area.top;
-    const xs = chart.scales.x;
-    const xRange = xs.max - xs.min;
-    const newYRange = xRange * (h / w);
-    chart.options.scales.y.min = -newYRange / 2;
-    chart.options.scales.y.max = newYRange / 2;
-    chart.$anyplotSquared = true;
-    chart.update();
-  },
-};
-
 // --- Plugin: distance rings with their values, root dot, leaf labels -------
 const dendrogramPlugin = {
   id: "radialDendrogram",
@@ -277,10 +255,10 @@ const dendrogramPlugin = {
 };
 
 // --- Chart -------------------------------------------------------------------
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
   data: { datasets },
-  plugins: [squareAxesPlugin, dendrogramPlugin],
+  plugins: [dendrogramPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -326,3 +304,16 @@ new Chart(canvas, {
     },
   },
 });
+
+// Square the axes to an exact 1:1 pixel ratio. The title and bottom legend use
+// unequal vertical space, so the chart area is not square after the first
+// layout; widen the y range to match it. Done here, outside any layout hook,
+// so the legend's click boxes are laid out once and stay on their entries.
+{
+  const area = chart.chartArea;
+  const xRange = chart.scales.x.max - chart.scales.x.min;
+  const yRange = xRange * ((area.bottom - area.top) / (area.right - area.left));
+  chart.options.scales.y.min = -yRange / 2;
+  chart.options.scales.y.max = yRange / 2;
+  chart.update("none");
+}
