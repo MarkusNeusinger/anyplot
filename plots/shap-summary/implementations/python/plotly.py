@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 shap-summary: SHAP Summary Plot
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -19,10 +19,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 MID_MARKS = "#6B6A63" if THEME == "light" else "#686762"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette: all eight positions (the SHAP scale below uses the diverging Imprint ramp)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# imprint_div with the muted anchor as midpoint, so mid-scale dots stay visible against the page
+# Imprint palette: the SHAP scale is imprint_div with the muted anchor as midpoint, so mid-scale dots stay visible against the page
 IMPRINT_DIV = [[0.0, "#4467A3"], [0.5, MID_MARKS], [1.0, "#AE3030"]]
 
 # Columns: set these to your table's column names
