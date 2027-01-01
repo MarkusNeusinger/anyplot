@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 facet-grid: Faceted Grid Plot
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-24
@@ -69,7 +69,11 @@ chart = (
         color=alt.Color(
             CROP.translate(ESCAPE), type="nominal", title=CROP, sort=None, scale=alt.Scale(range=IMPRINT_PALETTE)
         ),
-        tooltip=[alt.Tooltip(c.translate(ESCAPE), title=c) for c in [WATER, YIELD, SOIL, SEASON, CROP]],
+        tooltip=[
+            alt.Tooltip(WATER.translate(ESCAPE), title=WATER, type="quantitative", format=",.1f"),
+            alt.Tooltip(YIELD.translate(ESCAPE), title=YIELD, type="quantitative", format=",.2f"),
+            *[alt.Tooltip(c.translate(ESCAPE), title=c, type="nominal") for c in [SOIL, SEASON, CROP]],
+        ],
     )
     .properties(width=570 // df[SEASON].nunique(), height=288 // df[SOIL].nunique())
     .facet(
