@@ -32,6 +32,10 @@ const mag = (d) => Math.hypot(d[REAL], d[IMAGINARY]);
 const posData = rows.map((d) => [d[REAL], d[IMAGINARY]]);
 // Negative frequencies are the conjugate of the positive ones, traversed in reverse
 const negData = posData.slice().reverse().map(([re, im]) => [re, -im]);
+// Series points carry their frequency for the hover text (negative on the mirror curve)
+const posSeries = rows.map((d) => ({ x: d[REAL], y: d[IMAGINARY], w: d[FREQUENCY] }));
+const negSeries = rows.slice().reverse().map((d) => ({ x: d[REAL], y: -d[IMAGINARY], w: -d[FREQUENCY] }));
+const fmt = (v) => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(3).replace("-", "−");
 const unitCircle = Array.from({ length: 201 }, (_, i) => [Math.cos((2 * Math.PI * i) / 200), Math.sin((2 * Math.PI * i) / 200)]);
 const nearest = (w) => rows.reduce((b, d, i) => (Math.abs(d[FREQUENCY] - w) < Math.abs(rows[b][FREQUENCY] - w) ? i : b), 0);
 
@@ -55,10 +59,9 @@ if (phaseCrossing) margins.push(`Gain margin: ${(-20 * Math.log10(Math.abs(phase
 if (gc) margins.push(`Phase margin: ${(180 + (Math.atan2(gc.im, gc.re) * 180) / Math.PI).toFixed(0)}°`);
 
 const freqPoints = LABEL_FREQUENCIES.map(([w, dy]) => [rows[nearest(w)], dy]).map(([d, dy]) => ({
-  x: d[REAL], y: d[IMAGINARY], dataLabels: { align: "right", x: -10, y: dy }, name: `${d[FREQUENCY].toFixed(1).replace(/\.0$/, "")} rad/s`,
+  x: d[REAL], y: d[IMAGINARY], w: d[FREQUENCY], dataLabels: { align: "right", x: -10, y: dy }, name: `${d[FREQUENCY].toFixed(1).replace(/\.0$/, "")} rad/s`,
 }));
-if (gc) freqPoints.push({ x: gc.re, y: gc.im, name: `ω_gc ≈ ${gc.w.toFixed(2)} rad/s`, dataLabels: { align: "right", x: -10, y: 4 } });
-if (phaseCrossing) freqPoints.push({ x: phaseCrossing.re, y: 0, name: `ω_pc ≈ ${phaseCrossing.w.toFixed(2)} rad/s`, dataLabels: { align: "left", x: 10, y: 34 } });
+if (gc) freqPoints.push({ x: gc.re, y: gc.im, w: gc.w, name: `ω_gc ≈ ${gc.w.toFixed(2)} rad/s`, dataLabels: { align: "right", x: -10, y: 4 } });
 
 // Equal data span on both axes, centred on the curve, unit circle and critical point
 const xs = posData.map((p) => p[0]).concat(negData.map((p) => p[0]), [CRITICAL_X - 1, 1]);
@@ -70,6 +73,14 @@ const mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2];
 // Square plot area so that one unit is the same length on both axes (unit circle stays round)
 const size = window.ANYPLOT_SIZE;
 const side = size.width - 2 * 100;
+// Phase-crossover label: below the real axis and wholly right of the imaginary axis (x = 0)
+if (phaseCrossing) {
+  const pxPerUnit = side / (2 * half);
+  freqPoints.push({
+    x: phaseCrossing.re, y: 0, w: phaseCrossing.w, name: `ω_pc ≈ ${phaseCrossing.w.toFixed(2)} rad/s`,
+    dataLabels: { align: "left", x: Math.round(-phaseCrossing.re * pxPerUnit) + 12, y: 26 },
+  });
+}
 const marginTop = 90;
 
 Highcharts.chart("container", {
@@ -136,15 +147,24 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     plotLines: [{ value: 0, color: t.inkSoft, width: 1, zIndex: 2 }],
   },
+  tooltip: {
+    useHTML: false,
+    style: { fontSize: "14px" },
+    formatter() {
+      const p = this.point;
+      if (p.w === undefined) return `Critical point (${CRITICAL_X}, 0)`.replace("-", "−");
+      return `ω = ${fmt(p.w)} rad/s, Real ${fmt(p.x)}, Imaginary ${fmt(p.y)}`;
+    },
+  },
   legend: { itemStyle: { color: t.inkSoft, fontSize: "13px" }, itemHoverStyle: { color: t.ink } },
   plotOptions: {
     series: { animation: false },
-    line: { marker: { enabled: false }, states: { hover: { lineWidthPlus: 0 } } },
-    scatter: { states: { hover: { enabled: false } } },
+    line: { marker: { enabled: false, states: { hover: { enabled: true, radius: 5 } } }, states: { hover: { lineWidthPlus: 0 } }, findNearestPointBy: "xy", stickyTracking: true },
+    scatter: { findNearestPointBy: "xy", states: { hover: { enabled: false } } },
   },
   series: [
-    { name: "G(jω), ω > 0", type: "line", data: posData, color: t.palette[0], lineWidth: 2.5 },
-    { name: "G(jω), ω < 0", type: "line", data: negData, color: t.palette[0], lineWidth: 2.5, dashStyle: "ShortDash", opacity: 0.6 },
+    { name: "G(jω), ω > 0", type: "line", data: posSeries, color: t.palette[0], lineWidth: 2.5 },
+    { name: "G(jω), ω < 0", type: "line", data: negSeries, color: t.palette[0], lineWidth: 2.5, dashStyle: "ShortDash", opacity: 0.6 },
     { name: "Unit circle", type: "line", data: unitCircle, color: t.inkSoft, lineWidth: 1, dashStyle: "Dash", enableMouseTracking: false },
     {
       name: `Critical point (${CRITICAL_X}, 0)`.replace("-", "−"),
@@ -154,7 +174,7 @@ Highcharts.chart("container", {
       marker: { symbol: "circle", radius: 8 },
       dataLabels: {
         enabled: true, format: `(${CRITICAL_X}, 0)`.replace("-", "−"),
-        style: { color: t.palette[4], fontSize: "13px", fontWeight: "600", textOutline: "none" }, x: 6, y: -28,
+        style: { color: t.palette[4], fontSize: "13px", fontWeight: "600", textOutline: "none" }, align: "right", x: -14, y: -24,
       },
     },
     {
