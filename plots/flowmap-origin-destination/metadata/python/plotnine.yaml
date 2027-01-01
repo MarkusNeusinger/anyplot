@@ -12,39 +12,51 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-o
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 78
 review:
   strengths:
-  - Arcs colored with the Imprint sequential marks ramp per theme (scale_color_gradientn
-    with stop positions) and width-scaled, so the Mumbai-Dubai and Lagos-London corridors
-    lead in both renders
-  - Opacity falls from 1 at the lowest flow to 0.55 at the highest, so thin arcs stay
-    visible while overlaps still build up
-  - Theme-specific ocean and land tokens keep the basemap quieter than the arcs; hollow
-    page-filled city markers read in both themes
-  - 'Flat, vectorised code: one Bezier computation for all flows and DataFrames built
-    directly from arrays'
+  - Arcs colored with the Imprint sequential marks ramp per theme and width-scaled,
+    so the Mumbai-Dubai and Lagos-London corridors lead
+  - Theme-specific ocean and land tokens keep the basemap quieter than the arcs in
+    both themes
+  - 'Flat, vectorised code: one Bezier computation for all flows, identity scales
+    carry the precomputed widths and opacities'
   weaknesses:
-  - 'Suggestion: the hand-drawn continent outlines are coarse (Japan, Britain and
-    the Gulf are missing, so Tokyo, London and New York sit off the coast); a denser
-    coastline polygon set would make the basemap read as geography.'
-  - 'Suggestion: in the stacked Europe label column the ''London'' and ''Paris'' labels
-    sit away from their dots; short leader segments would tie each label to its city.'
+  - 'SC-02 (both): the basemap is a set of coarse hand-drawn polygons: Britain, Japan,
+    Central America, Indonesia and Greenland are missing, and the London, Toronto,
+    Tokyo and Sydney dots sit in the sea, against the spec''s basemap true to the
+    real map → real coastline data (Natural Earth 110m land, simplified). Likely cause:
+    CONTINENTS with about 15-20 vertices per continent.'
+  - 'SC-02 (code): arc opacity runs from 1.0 at the lowest flow to 0.55 at the highest,
+    so the thin arcs are opaque, outside the Notes'' alpha 0.4-0.7 → ALPHA_LOW at
+    most 0.7 (−0.3). Likely cause: ALPHA_LOW = 1.0.'
+  - 'SC-04 (both): the Europe labels are stacked in one column, so ''London'' stands
+    beside Berlin''s dot and ''Paris'' floats away from its dot, misidentifying the
+    cities → each label beside its own dot or joined to it by a short leader line.
+    Likely cause: the LABEL_CLUSTER_DEG stacking loop.'
+  - 'VQ-02 (both): the Mumbai→London and Cairo→London arcs run over the Paris marker,
+    and the São Paulo→New York arc touches the end of the ''Los Angeles'' label →
+    the Paris dot and the label clear of the arcs. Likely cause: the uniform CURVE_BEND
+    of 0.25 and the default label offset.'
+  - 'DQ-02 (both): the invented figures are titled ''Annual migrants (k)'' as if published,
+    with no source and no note that they are illustrative → a colorbar title that
+    calls them illustrative. Likely cause: the FLOW column name used as the legend
+    title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; pale blue ocean panel with grey-beige simplified continents and soft outlines.
-      Chrome: bold mandated title, 'Longitude (°)' / 'Latitude (°)', soft-ink ticks, unframed colorbar 'Annual migrants (k)' 25-125 on the elevated panel; all readable.
-      Data: 18 quadratic Bezier arcs, width and Imprint marks ramp by flow (#009E73 at low flows -> deep blue -> dark violet at the Mumbai-Dubai peak), opacity falling to 0.55 at high flows; hollow ink-outlined city markers with dark labels; London/Paris/Berlin stacked in one column; the Cairo label now sits above its dot and the Mumbai label below-left, both clear of arcs.
+      Background: warm off-white #FAF8F1 page; pale blue ocean panel with grey-beige hand-drawn continent polygons (about 15-20 vertices each).
+      Chrome: bold mandated title, 'Longitude (°)' / 'Latitude (°)', soft-ink ticks, two-line colorbar 'Annual migrants (k)' 25-125; all readable.
+      Data: 18 quadratic Bezier arcs, width and Imprint marks ramp by flow (#009E73 -> deep blue -> dark violet), thick arcs translucent; hollow city markers; London/Paris/Berlin labels stacked in one column beside Berlin; London, Toronto, Tokyo and Sydney dots sit in the sea; two arcs pass over the Paris dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; dark navy ocean with near-page land and grey coastlines.
+      Background: warm near-black #1A1A17 page; dark navy ocean with near-page land and grey outlines.
       Chrome: light title, axis titles, ticks and legend text; no dark-on-dark.
-      Data: same arcs on the dark marks ramp stops (olive -> brand green -> pale blue), as the continuous ramp requires; light-outlined hollow markers and light labels; same label placement, no arc crosses text.
+      Data: same arcs on the dark marks ramp stops (olive -> brand green -> pale blue); light-outlined hollow markers and light labels; same label column.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -52,78 +64,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks, city labels and legend 8 pt;
-          all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks, labels and legend 8 pt; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text collides with text or arcs; Cairo and Mumbai labels sit clear
-          of the arcs leaving their dots
+        passed: false
+        comment: Mumbai→London and Cairo→London arcs run over the Paris marker; São
+          Paulo→New York arc touches the end of 'Los Angeles' (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arc widths 0.3-2.5 with opacity 1 at the low end keep thin flows
-          visible; hollow city markers clear in both themes
+        comment: Arc widths 0.3-2.5 keep thin flows visible; hollow markers clear
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint marks ramp varies in lightness and hue; width double-encodes
-          magnitude; no red-green signal
+        comment: Imprint marks ramp varies in lightness; width double-encodes magnitude
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; map fills the panel, colorbar balanced on the right, nothing
-          cut off
+        comment: Map fills most of the canvas width, compact two-line colorbar title,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Longitude (°)'' / ''Latitude (°)'', colorbar ''Annual migrants
-          (k)'' with unit'
+        comment: '''Longitude (°)'' / ''Latitude (°)'', colorbar with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks stops per theme via scale_color_gradientn(values=...);
-          backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq marks stops per theme; page #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Theme-specific ocean and land tokens keep the basemap quieter than
-          the arcs; hollow page-filled city markers beyond the baseline
+        comment: Theme tokens for ocean and land, but crude continent polygons; the
+          style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Stacked label column for the London/Paris/Berlin cluster and an unframed
-          elevated legend panel
+        comment: Spine and grid rules met; the stacked Europe label column detaches
+          labels from dots
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Opacity chosen to fall from 1 at low flows to 0.55 at high flows,
-          so minor flows stay legible while the Mumbai-Dubai and Lagos-London corridors
-          lead
+        comment: Data displayed with width and color by magnitude; no hierarchy beyond
+          the Notes
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
@@ -134,27 +142,28 @@ review:
         comment: Origin-destination flow map with quadratic Bezier arcs on a basemap
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 1
         max: 4
-        passed: true
-        comment: C1 arcs end on city coordinates, C2 width proportional to flow, C3
-          translucency down to 0.55, C4 magnitude gradient explained by the colorbar,
-          C5 quiet basemap
+        passed: false
+        comment: 'C5 missed: coarse hand-drawn continents missing Britain, Japan,
+          Central America, Indonesia, Greenland, with London, Toronto, Tokyo and Sydney
+          in the sea; thin arcs at opacity 1.0 outside the Notes'' 0.4-0.7 (defect
+          lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arcs and markers at their coordinates; lon -180..180, lat -60..80;
-          no displaced marks (only labels are offset)
+        comment: Arcs and markers at their coordinates; only labels offset
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Mandated title; colorbar titled 'Annual migrants (k)'
+        passed: false
+        comment: Mandated title; the stacked labels put 'London' beside Berlin's dot
+          and detach 'Paris' from its dot (defect line)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -162,21 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '18 flows among 14 cities: hubs (London, Dubai, Sydney), long and
-          short corridors, 24k-142k range'
+        comment: '18 flows among 14 cities: hubs, long and short corridors, 24k-142k
+          range'
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Plausible international migration between real cities, neutral
+        passed: false
+        comment: Invented figures presented as 'Annual migrants (k)' between real
+          cities, neither sourced nor called illustrative (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: City coordinates checked against known positions; flows in thousands
-          plausible; no Check values in the spec
+        comment: City coordinates checked; flows in thousands plausible; no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -204,35 +214,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised Bezier over all flows, DataFrames built directly from
-          arrays
+        comment: Vectorised Bezier over all flows
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with current plotnine API
+        comment: Saves plot-{THEME}.png with current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: 'Layered geoms, identity scales, scale_color_gradientn with stop
-          positions: the default level'
+        comment: Layered geoms on separate data frames, group aesthetic, coord_fixed
+          with limits
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the grammar shared with ggplot2
+        comment: Identity scales carry precomputed width and opacity, guides() hides
+          their legends
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
   rendered_at: '2026-12-10T02:53:58Z'
+  last_kept:
+    pr: 25697
+    code: regression
+    note: '#25697 was kept because the review found it worse than the live version
+      here: The thick São Paulo→New York arc now runs through the ''les'' of the ''Los
+      Angeles'' label; in the predecessor the label ended just before the arc (Los
+      Angeles label, both renders); The one-line colorbar title widens the legend,
+      so the map is about 13 % narrower than before with wider empty bands around
+      it (whole layout, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

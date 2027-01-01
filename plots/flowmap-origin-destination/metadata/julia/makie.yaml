@@ -2,79 +2,64 @@ library: makie
 language: julia
 specification_id: flowmap-origin-destination
 created: '2026-09-02T00:35:47Z'
-updated: '2026-12-23T02:36:51Z'
+updated: '2027-01-01T12:31:25Z'
 generated_by: claude-sonnet
-workflow_run: 51228477947
+workflow_run: 53137516827
 issue: 3765
-language_version: 1.13.5
+language_version: 1.13.6
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - 'Arc colors use the imprint_seq marks ramp with the theme''s own stops (light:
-    #009E73 → #024582 → #351E45; dark: #6F7E20 → #009E73 → #CDD9FF), built with a
-    positioned cgrad, so the strongest corridors are the darkest arcs on the light
-    page and the brightest on the dark page'
-  - Flow magnitude drives both arc width (1.5–9 px) and arc color, and the Colorbar
-    with explicit colormap and limits names the color encoding with its unit (thousands
-    / year)
-  - Quadratic Bezier arcs end exactly on the origin and destination coordinates, drawn
-    at alpha 0.5–0.6 so thin flows stay visible under the thick Delhi–Dubai and Mexico
-    City–Los Angeles corridors
-  - DataAspect() keeps lon/lat proportions, hidedecorations!/hidespines! strip map-irrelevant
-    chrome, and colsize!(fig.layout, 2, Relative(0.05)) sizes the colorbar column
-  - Bold labels on the five busiest hubs and brand-green nodes with page-colored outlines
-    give the map a focal hierarchy without extra chrome
+  - Basemap drawn from Natural Earth 110m land polygons (source named in the comment)
+    with a quiet ink-tinted fill, so Cairo, Lagos, Nairobi and Jakarta sit on land
+    and the map fills the full canvas width
+  - Arc colors use the imprint_seq marks ramp with each theme's own stops through
+    a positioned cgrad, and arc width (1.5–9 px) carries the same magnitude, so Delhi–Dubai
+    and Mexico City–Los Angeles lead in both renders
+  - Quadratic Bezier arcs end exactly on the city coordinates at alpha 0.5–0.6; trans-Pacific
+    corridors (Beijing–Los Angeles, Seoul–Los Angeles, Beijing–Toronto) take the short
+    way across the date line instead of crossing Eurasia
+  - The ten busiest hubs carry bold 17 pt labels, each with its own offset and anchor
+    side so no label meets an arc, Mumbai included
+  - The Colorbar sits inside the map cell in the empty South Pacific corner via halign/valign
+    with tellwidth/tellheight = false, titled 'Illustrative flow (thousands / year)'
   - Theme tokens thread through title, land fill, outlines, node strokes and colorbar
     text; both renders read cleanly
   weaknesses:
-  - 'SC-02 (both): the basemap is six hand-drawn polygons (Europe and Asia as rough
-    wedges, no Mediterranean, Arabian Peninsula merged into Asia, Lagos and Sao Paulo
-    sitting at polygon edges) rather than coastlines or country boundaries, so the
-    geographic context the spec''s Notes and the basemap bullet ask for is only approximate
-    → draw real coastlines (e.g. a Natural Earth land/coastline polygon set via GeoMakie
-    or GeoJSON) beneath the arcs at the same quiet fill. Likely cause: the north_america
-    … australia Point2f vertex lists.'
-  - 'VQ-02 (both): the bold ''Mumbai'' label sits on top of the thick Delhi–Dubai
-    arc between the two nodes, the arc stroke running through the left half of the
-    word → keep the label clear of arcs by placing it below its node (align (:center,
-    :top), y − 4). Likely cause: text! at y + 4 with align (:center, :bottom) for
-    every hub.'
-  - 'VQ-05 (both): with DataAspect the map fills only the middle ~60 % of the height,
-    leaving empty bands of about 170 px above the title and 200 px below South America,
-    while the colorbar runs the full figure height detached from the map → let the
-    axis take the free height (a squarer figure crop of the ylims, or tellheight/alignmode
-    so the figure trims to the map) and give the Colorbar the axis''s height. Likely
-    cause: Colorbar in fig[1, 2] spanning the whole row while the DataAspect axis
-    shrinks inside fig[1, 1].'
-  - 'SC-04 (both): node marker size encodes each city''s total flow (8–22 px) but
-    no key or caption says so, so a reader cannot tell what the larger circles mean
-    → add a small size key (e.g. three reference markers via a Legend with MarkerElement)
-    or drop the size encoding to a constant marker. Likely cause: node_size = 8 +
-    14 * (node_totals[n] / peak_total) with no legend.'
-  - 'Suggestion: the curvature line computes dist only to cancel it (dy / dist * dist
-    * curvature); dy * curvature says the same.'
+  - 'SC-04 (both): the city dots are sized by each city''s total flow (8–22 px, Dubai
+    largest) but no key or caption says so, so a reader cannot tell what the larger
+    circles mean → a small size key or a constant marker size. Likely cause: node_size
+    = 8 + 14 * (node_totals[n] / peak_total) with no legend entry.'
+  - 'VQ-05 (both): the DataAspect map is centred vertically, leaving an empty band
+    of about 210 px above the title and about 280 px below South America beside the
+    colorbar, so title and map float in the canvas → anchor the map and title to the
+    top (or tighten ylims toward the southernmost land shown) so the free height collects
+    in one place with the colorbar. Likely cause: the DataAspect Axis centred in fig[1,
+    1] with ylims -58..84.'
   - 'Suggestion: a short width key (two or three reference line widths) would let
     readers read flow values from arc width as well as color.'
+  - 'Suggestion: the wrap loop draws each trans-Pacific arc at shifts 0, +360 and
+    −360; only one of the two extra copies is ever inside the axis limits.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold dark title "flowmap-origin-destination · julia · makie · anyplot.ai" centered above the map at ~40 % width; no axes (hidden, correct for a map); colorbar at the right labelled "Flow volume (thousands / year)" in dark ink with grey ticks 50/100/150/200; five bold dark hub labels (Los Angeles, London, Dubai, Delhi, Mumbai). All readable.
-      Data: stylized light-grey continent polygons with faint outlines; 30 quadratic Bezier arcs colored by the imprint_seq marks ramp (brand green #009E73 for small flows → deep blue → dark violet-grey for the largest, Delhi–Dubai and Mexico City–Los Angeles) and widened with flow, alpha 0.5–0.6; 24 brand-green #009E73 city nodes with off-white outlines, sized by total flow (largest at Dubai). The "Mumbai" label sits over the thick Delhi–Dubai arc. Map occupies the middle ~60 % of height; empty bands above and below.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: bold dark title "flowmap-origin-destination · julia · makie · anyplot.ai" centred above the map at about 30 % of the width; axes hidden (correct for a map); horizontal colorbar in the lower-left ocean corner titled "Illustrative flow (thousands / year)" in dark ink with grey ticks 50/100/150/200; ten bold dark hub labels (Los Angeles, Mexico City, New York, London, Dubai, Delhi, Mumbai, Beijing, Singapore, Jakarta) each beside its dot and clear of arcs. All readable.
+      Data: Natural Earth land outlines in a pale ink-tinted fill spanning the full width (-180..180, -58..84); 30 quadratic Bezier arcs on the imprint_seq marks ramp (brand green #009E73 for small flows → deep blue → dark violet for Delhi–Dubai and Mexico City–Los Angeles), widened with flow, alpha 0.5–0.6; trans-Pacific arcs leave the right edge and re-enter on the left; 24 brand-green #009E73 city dots with page-colored outlines, sized by total flow (Dubai largest). Empty bands above the title and below South America.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17.
-      Chrome: title, hub labels and colorbar label in light ink, colorbar ticks in soft light grey; no dark-on-dark text anywhere. Continents are slightly lighter charcoal polygons with a faint outline.
-      Data: node color brand green #009E73 identical to the light render; the continuous arc ramp uses the dark marks stops (olive #6F7E20 for the smallest flows → brand green → pale blue #CDD9FF for the largest), so the major corridors are the brightest arcs on the dark page. Thin olive arcs (Jakarta–Sydney, Lagos–Dubai) are dimmer but visible. Same Mumbai label / arc overlap and same layout as light.
+      Background: warm near-black #1A1A17.
+      Chrome: title, hub labels and colorbar title in light ink, colorbar ticks in soft light grey; no dark-on-dark text. Land is a slightly lighter charcoal with faint outlines.
+      Data: city dots brand green #009E73, identical to the light render; the arc ramp uses the dark marks stops (olive #6F7E20 → brand green → pale blue #CDD9FF), so Delhi–Dubai and Mexico City–Los Angeles are the brightest arcs. Thin olive arcs (Johannesburg–Beijing, Jakarta–Sydney, Lagos–Dubai) are dimmer but visible. Same layout and label placement as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -82,51 +67,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes at the library prompt's references (title 20, labels
-          14, ticks 12, hub labels 13); all text readable in both themes
+        comment: Explicit sizes (title 20, hub labels 17 bold, colorbar ticks 14,
+          label 16); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: '''Mumbai'' label sits on the thick Delhi–Dubai arc (defect line);
-          arc-on-arc crossing is permitted by C6'
+        comment: Hub labels each placed clear of every arc; arc-on-arc crossing at
+          hubs is permitted by C6
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Widths 1.5–9 px and node sizes suit 30 flows / 24 nodes; thin arcs
-          visible in both themes
+        comment: Widths 1.5–9 px and dots 8–22 px suit 30 flows / 24 nodes; thin olive
+          arcs dim but visible on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp with lightness change, no red-green signal; width
+        comment: Sequential ramp with a lightness change, no red-green signal; width
           carries magnitude too
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Map fills width but leaves large empty bands above and below; colorbar
-          spans full height detached from map (defect line)
+        comment: Map fills the canvas width, but title and map float with empty bands
+          above and below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar label with unit; axes correctly hidden for a map
+        comment: Colorbar title with unit; axes correctly hidden for a map
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks ramp with the theme''s stops (light green→deep
-          blue→violet, dark olive→green→pale blue); nodes #009E73; backgrounds correct'
+        comment: 'imprint_seq marks ramp with each theme''s stops; dots #009E73; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -134,24 +119,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold hub labels over quiet land fill and page-outlined nodes give
-          a deliberate typographic and tonal hierarchy beyond the baseline
+        comment: Bold 17 pt hub labels over a quiet land fill and page-outlined dots
+          build a deliberate typographic and tonal hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Wider curvature and lower alpha for the crowded Middle East / South
-          Asia hub arcs, a tuning chosen for this chart
+        comment: Per-label offsets and anchor sides keep all ten names clear of arcs;
+          colorbar tucked into the empty South Pacific corner; wider curvature for
+          the crowded Gulf cluster
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Top-5 hubs named and nodes sized by total flow point the eye to the
-          main hubs; the corridors themselves are not otherwise singled out
+        comment: Ten busiest hubs named and dots sized by throughput point the eye
+          to Dubai, London, New York; corridors themselves not further singled out
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -162,26 +148,26 @@ review:
         comment: Origin-destination flow map with curved arcs over a basemap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Bezier arcs, width ∝ flow, alpha, gradient with colorbar all present;
-          basemap is a rough hand-drawn silhouette, not coastlines or boundaries (defect
-          line)
+        comment: Bezier arcs (C1), width ∝ flow (C2), alpha 0.5–0.6 (C3), gradient
+          explained by colorbar (C4), Natural Earth coastlines with every city on
+          land (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lon/lat map to x/y with DataAspect; arc ends sit exactly on the city
-          coordinates; flow drives width and color
+        comment: Lon/lat to x/y with DataAspect; arc ends sit exactly on the city
+          coordinates; trans-Pacific arcs wrap by 360°
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
         passed: true
-        comment: Title format exact; colorbar explains color; node size encoding has
-          no key (defect line)
+        comment: Title format exact; colorbar names the color encoding; dot-size encoding
+          has no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -191,21 +177,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Major corridors beside many thin flows, hubs with converging arcs,
-          intercontinental and regional flows
+        comment: Dominant corridors beside many thin flows, converging hubs, intercontinental
+          and regional flows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Migration between real world cities, neutral framing
+        comment: Migration between real world cities, figures marked illustrative
+          on the colorbar as the spec allows; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 30 flows (spec 20–200), 15–200 thousand/year plausible; city coordinates
-          checked against the source; spec has no Check values
+          checked against the real locations; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -234,55 +221,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact Bezier math, no fake UI
+        comment: Compact Bezier math; the long block is the land data the basemap
+          needs; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png at px_per_unit=2 with Figure(size=...)
+        comment: Saves plot-$(THEME).png at px_per_unit=2
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Figure/Axis/Colorbar/poly!/lines!/scatter!/text! at the default;
-          one lines! call per arc rather than a single batched call
+        comment: Figure/Axis/poly!/lines!/scatter!/text!; Colorbar placed inside the
+          axis cell with halign/valign and tellwidth/tellheight=false is an idiomatic
+          layout use
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: DataAspect and colsize! layout control are standard Makie use, nothing
+        comment: DataAspect and layout placement are standard Makie; nothing distinctive
           beyond the prompt
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  rendered_at: '2026-12-23T02:33:17Z'
-  last_kept:
-    pr: 23012
-    code: regression
-    note: '#23012 was kept because the review found it worse than the live version
-      here: The London hub label, clear above its node before, now sits below it and
-      is crossed by the four southbound arcs leaving London (London label, both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2027-01-01T12:26:39Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
   - colorbar
   - annotations
+  - bezier-curves
   - layer-composition
   patterns:
   - iteration-over-groups
-  - explicit-figure
+  - groupby-aggregation
   dataprep:
   - normalization
   styling:
+  - minimal-chrome
   - custom-colormap
   - alpha-blending
-  - minimal-chrome

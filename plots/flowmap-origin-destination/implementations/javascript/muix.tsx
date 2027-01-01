@@ -1,7 +1,7 @@
 // anyplot.ai
 // flowmap-origin-destination: Origin-Destination Flow Map
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 80/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2027-01-01
 import { useState } from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -20,8 +20,10 @@ const LEGEND_NOTE = "Node size = total throughput · arrowheads indicate flow di
 const LON_PAD_SHARE = 0.09;
 const LAT_PAD_SHARE = 0.14;
 const HUB_TOP_SHARE = 0.3;
-const MIN_ARC_WIDTH = 2.2;
+const MIN_ARC_WIDTH = 3;
 const MAX_ARC_WIDTH = 9.2;
+const MIN_ARC_OPACITY = 0.52;
+const ARC_OPACITY_RANGE = 0.18;
 const MIN_NODE_R = 7;
 const MAX_NODE_R = 22;
 
@@ -29,7 +31,34 @@ const MARGIN = { top: 88, right: 48, bottom: 108, left: 20 };
 const X_AXIS_HEIGHT = 50;
 const Y_AXIS_WIDTH = 68;
 
-const LABEL_ARC_STEP = 4;
+// Arc layout: spacing of the points that arcs are checked at, bow sizes tried per arc
+// (share of the chord length), and the clearances in px
+const ARC_SAMPLE_STEP = 6;
+const BOW_SHARES = [0.05, 0.08, 0.11, 0.14, 0.18, 0.22, 0.26, 0.3, 0.35, 0.4, 0.46, 0.52, 0.6];
+const PORT_CLEARANCE = 10;
+const LONG_ARC_SHARE = 0.5;
+const LONG_ARC_GAP = 12;
+const SHARED_PORT_ZONE = 90;
+// Arcs to and from these two may pass each other's circle
+const NEIGHBOUR: Record<string, string> = { Hamburg: "Rotterdam", Rotterdam: "Hamburg" };
+
+// Label layout: directions and distances from the circle rim that names are tried at
+const LABEL_DIRS = [
+  [0, -1],
+  [0, 1],
+  [1, 0],
+  [-1, 0],
+  [0.7071, -0.7071],
+  [-0.7071, -0.7071],
+  [0.7071, 0.7071],
+  [-0.7071, 0.7071],
+];
+const LABEL_RINGS = [8, 18, 30, 46];
+
+// Arrowheads: positions along the arc tried (share of its length)
+const ARROW_POSITIONS = Array.from({ length: 29 }, (_, k) => 0.15 + k * 0.025);
+
+const SUBTITLE_PREFIX = "Illustrative volumes, not published statistics · ";
 
 // Simplified coastlines as lon,lat rings; filled even-odd, so the Black Sea and Caspian rings cut water
 const COASTLINE_RINGS = [
@@ -197,8 +226,28 @@ const lonMax = Math.round(lonMid + finalLonSpan / 2);
 const latMin = Math.max(-85, Math.round(latMid - finalLatSpan / 2));
 const latMax = Math.min(85, Math.round(latMid + finalLatSpan / 2));
 
-const seqStartInt = parseInt(t.seq[0].slice(1), 16);
-const seqEndInt = parseInt(t.seq[1].slice(1), 16);
+// Imprint marks ramp: stops as [position, hex], read at a value's share 0..1
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
+type Pt = { x: number; y: number };
+type Box = { x0: number; y0: number; x1: number; y1: number };
+
+// Point on the quadratic Bezier p0 - c - p2 at share s
+const quadAt = (p0: Pt, c: Pt, p2: Pt, s: number): Pt => ({
+  x: (1 - s) ** 2 * p0.x + 2 * (1 - s) * s * c.x + s ** 2 * p2.x,
+  y: (1 - s) ** 2 * p0.y + 2 * (1 - s) * s * c.y + s ** 2 * p2.y,
+});
+
+// Distance from a point to a box (0 inside it)
+const boxGap = (x: number, y: number, b: Box) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
 
 const coastlineRings = COASTLINE_RINGS.map((ring) =>
   ring.split(" ").map((pair) => {
@@ -234,152 +283,208 @@ function FlowMapLayer({
     return { ...p, cx, cy, radius, isHub };
   });
 
-  const positionedFlows = sortedFlows.map((flow, i) => {
+  const positionedFlows = sortedFlows.map((flow) => {
     const x1 = xScale(Number(flow[ORIGIN_LON]));
     const y1 = yScale(Number(flow[ORIGIN_LAT]));
     const x2 = xScale(Number(flow[DEST_LON]));
     const y2 = yScale(Number(flow[DEST_LAT]));
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    const dist = Math.hypot(dx, dy);
-    const bowSign = i % 2 === 0 ? 1 : -1;
-    const bowMagnitude = 0.09 + ((i * 53) % 7) * 0.015;
-    const bow = dist * bowMagnitude * bowSign;
-    const controlX = (x1 + x2) / 2 + (-dy / dist) * bow;
-    const controlY = (y1 + y2) / 2 + (dx / dist) * bow;
+    const dist = Math.hypot(x2 - x1, y2 - y1);
     const ratio = (Number(flow[FLOW]) - minVolume) / (maxVolume - minVolume);
     const strokeWidth = MIN_ARC_WIDTH + ratio * (MAX_ARC_WIDTH - MIN_ARC_WIDTH);
-    return { flow, x1, y1, x2, y2, dx, dy, dist, controlX, controlY, ratio, strokeWidth };
+    const arrowHalfWidth = strokeWidth / 2 + 4.5;
+    const arrowLength = arrowHalfWidth * 2.4;
+    return {
+      flow,
+      oName: String(flow[ORIGIN_NAME]),
+      dName: String(flow[DEST_NAME]),
+      x1,
+      y1,
+      x2,
+      y2,
+      dist,
+      ratio,
+      strokeWidth,
+      isLong: dist > drawingArea.width * LONG_ARC_SHARE,
+      controlX: (x1 + x2) / 2,
+      controlY: (y1 + y2) / 2,
+      samples: [] as Pt[],
+      arrow: {
+        placed: false,
+        x: 0,
+        y: 0,
+        angle: 0,
+        halfWidth: arrowHalfWidth,
+        length: arrowLength,
+        reach: Math.hypot(arrowLength / 2, arrowHalfWidth),
+      },
+    };
   });
 
-  // Points along every arc, so label slots can avoid covering flows
-  const arcSamples = positionedFlows.flatMap((a) => {
-    const steps = Math.ceil(a.dist / LABEL_ARC_STEP);
-    return Array.from({ length: steps + 1 }, (_, k) => {
-      const s = k / steps;
-      return {
-        x: (1 - s) ** 2 * a.x1 + 2 * (1 - s) * s * a.controlX + s ** 2 * a.x2,
-        y: (1 - s) ** 2 * a.y1 + 2 * (1 - s) * s * a.controlY + s ** 2 * a.y2,
-        hw: a.strokeWidth / 2,
-      };
-    });
-  });
-
-  const labelBoxes: { x0: number; y0: number; x1: number; y1: number }[] = positionedPorts.map((p) => ({
-    x0: p.cx - p.radius - 2,
-    y0: p.cy - p.radius - 2,
-    x1: p.cx + p.radius + 2,
-    y1: p.cy + p.radius + 2,
-  }));
-
-  const labelOffsets = new Map<string, { lx: number; ly: number; anchor: "middle" | "start" | "end" }>();
-  const portsBySize = [...positionedPorts].sort((a, b) => b.throughput - a.throughput);
-
-  for (const p of portsBySize) {
-    const fs = p.isHub ? 15 : 14;
-    const textW = p.name.length * fs * 0.56;
-    const textH = fs + 4;
-    const gap = p.radius + 8;
-
-    const candidates: { lx: number; ly: number; anchor: "middle" | "start" | "end"; bx0: number; by0: number; bx1: number; by1: number }[] = [
-      {
-        lx: p.cx,
-        ly: p.cy - gap,
-        anchor: "middle",
-        bx0: p.cx - textW / 2,
-        by0: p.cy - gap - textH,
-        bx1: p.cx + textW / 2,
-        by1: p.cy - gap,
-      },
-      {
-        lx: p.cx,
-        ly: p.cy + gap + fs - 2,
-        anchor: "middle",
-        bx0: p.cx - textW / 2,
-        by0: p.cy + gap,
-        bx1: p.cx + textW / 2,
-        by1: p.cy + gap + textH,
-      },
-      {
-        lx: p.cx + gap,
-        ly: p.cy + 5,
-        anchor: "start",
-        bx0: p.cx + gap,
-        by0: p.cy - textH / 2,
-        bx1: p.cx + gap + textW,
-        by1: p.cy + textH / 2,
-      },
-      {
-        lx: p.cx - gap,
-        ly: p.cy + 5,
-        anchor: "end",
-        bx0: p.cx - gap - textW,
-        by0: p.cy - textH / 2,
-        bx1: p.cx - gap,
-        by1: p.cy + textH / 2,
-      },
-      {
-        lx: p.cx + gap * 0.8,
-        ly: p.cy - gap * 0.65,
-        anchor: "start",
-        bx0: p.cx + gap * 0.8,
-        by0: p.cy - gap * 0.65 - textH,
-        bx1: p.cx + gap * 0.8 + textW,
-        by1: p.cy - gap * 0.65,
-      },
-      {
-        lx: p.cx - gap * 0.8,
-        ly: p.cy - gap * 0.65,
-        anchor: "end",
-        bx0: p.cx - gap * 0.8 - textW,
-        by0: p.cy - gap * 0.65 - textH,
-        bx1: p.cx - gap * 0.8,
-        by1: p.cy - gap * 0.65,
-      },
-    ];
-    // Lower slots and farther copies of every slot, tried after the near ones
-    candidates.push(
-      { lx: p.cx + gap * 0.8, ly: p.cy + gap * 0.65 + fs - 2, anchor: "start", bx0: p.cx + gap * 0.8, by0: p.cy + gap * 0.65, bx1: p.cx + gap * 0.8 + textW, by1: p.cy + gap * 0.65 + textH },
-      { lx: p.cx - gap * 0.8, ly: p.cy + gap * 0.65 + fs - 2, anchor: "end", bx0: p.cx - gap * 0.8 - textW, by0: p.cy + gap * 0.65, bx1: p.cx - gap * 0.8, by1: p.cy + gap * 0.65 + textH },
-    );
-    for (const c of [...candidates]) {
-      const ox = (c.bx0 + c.bx1) / 2 - p.cx;
-      const oy = (c.by0 + c.by1) / 2 - p.cy;
-      const len = Math.hypot(ox, oy);
-      const sx = (ox / len) * gap * 0.9;
-      const sy = (oy / len) * gap * 0.9;
-      candidates.push({ ...c, lx: c.lx + sx, ly: c.ly + sy, bx0: c.bx0 + sx, by0: c.by0 + sy, bx1: c.bx1 + sx, by1: c.by1 + sy });
-    }
-
-    let best = candidates[0];
-    let bestCost = Infinity;
-
-    for (const [ci, c] of candidates.entries()) {
-      let cost = ci * 2;
-      for (const b of labelBoxes) {
-        const ox = Math.max(0, Math.min(c.bx1, b.x1) - Math.max(c.bx0, b.x0));
-        const oy = Math.max(0, Math.min(c.by1, b.y1) - Math.max(c.by0, b.y0));
-        cost += ox * oy * 4;
-      }
-      for (const s of arcSamples) {
-        if (s.x > c.bx0 - s.hw && s.x < c.bx1 + s.hw && s.y > c.by0 - s.hw && s.y < c.by1 + s.hw) {
-          cost += LABEL_ARC_STEP * s.hw * 2;
+  // Arcs: each one tries bows to both sides and keeps the cheapest. An arc pays for passing
+  // within PORT_CLEARANCE of a circle it does not serve, for leaving the map, and (the long
+  // ones) for running closer than LONG_ARC_GAP to another long arc away from a shared port.
+  const arcOrder = positionedFlows.map((_, i) => i).sort((a, b) => positionedFlows[b].dist - positionedFlows[a].dist);
+  for (let pass = 0; pass < 3; pass++) {
+    for (const i of arcOrder) {
+      const a = positionedFlows[i];
+      const nx = -(a.y2 - a.y1) / a.dist;
+      const ny = (a.x2 - a.x1) / a.dist;
+      const steps = Math.ceil(a.dist / ARC_SAMPLE_STEP);
+      let bestCost = Infinity;
+      for (const share of BOW_SHARES.flatMap((b) => [b, -b])) {
+        const control = { x: (a.x1 + a.x2) / 2 + nx * share * a.dist, y: (a.y1 + a.y2) / 2 + ny * share * a.dist };
+        const samples = Array.from({ length: steps + 1 }, (_, k) =>
+          quadAt({ x: a.x1, y: a.y1 }, control, { x: a.x2, y: a.y2 }, k / steps),
+        );
+        let cost = Math.abs(share) * 60;
+        for (const p of positionedPorts) {
+          if (p.name === a.oName || p.name === a.dName || NEIGHBOUR[a.oName] === p.name || NEIGHBOUR[a.dName] === p.name) continue;
+          const need = p.radius + a.strokeWidth / 2 + PORT_CLEARANCE;
+          const d = Math.min(...samples.map((s) => Math.hypot(s.x - p.cx, s.y - p.cy)));
+          if (d < need) cost += 1e4 + (need - d) * 1e3;
+        }
+        for (const s of samples) {
+          const over = Math.max(
+            0,
+            drawingArea.left - s.x,
+            s.x - (drawingArea.left + drawingArea.width),
+            drawingArea.top - s.y,
+            s.y - (drawingArea.top + drawingArea.height),
+          );
+          cost += over * 200;
+        }
+        if (a.isLong) {
+          for (const o of positionedFlows) {
+            if (o === a || !o.isLong || o.samples.length === 0) continue;
+            const gap = a.strokeWidth / 2 + o.strokeWidth / 2 + LONG_ARC_GAP;
+            const shared = positionedPorts.filter(
+              (p) => (p.name === a.oName || p.name === a.dName) && (p.name === o.oName || p.name === o.dName),
+            );
+            const away = (s: Pt) => !shared.some((p) => Math.hypot(s.x - p.cx, s.y - p.cy) < SHARED_PORT_ZONE);
+            const mine = samples.filter((_, k) => k % 2 === 0).filter(away);
+            const theirs = o.samples.filter((_, k) => k % 2 === 0).filter(away);
+            let closest = Infinity;
+            for (const s of mine) {
+              for (const q of theirs) closest = Math.min(closest, Math.hypot(s.x - q.x, s.y - q.y));
+            }
+            if (closest < gap) cost += 1e4 + (gap - closest) * 1e3;
+          }
+        }
+        if (cost < bestCost) {
+          bestCost = cost;
+          a.controlX = control.x;
+          a.controlY = control.y;
+          a.samples = samples;
         }
       }
-      const outside =
-        c.bx0 < drawingArea.left ||
-        c.bx1 > drawingArea.left + drawingArea.width ||
-        c.by0 < drawingArea.top ||
-        c.by1 > drawingArea.top + drawingArea.height;
-      if (outside) cost += 1e6;
-      if (cost < bestCost) {
-        bestCost = cost;
-        best = c;
+    }
+  }
+
+  // Names: each tries eight directions at four distances from its circle and keeps the
+  // cheapest; a slot on a circle or on another name costs far more than one on an arc.
+  const arcSamples = positionedFlows.flatMap((a) => a.samples.map((s) => ({ ...s, hw: a.strokeWidth / 2 })));
+  const placedLabels: Box[] = [];
+  const labelOffsets = new Map<string, { lx: number; ly: number; anchor: "middle" | "start" | "end" }>();
+  for (const p of [...positionedPorts].sort((a, b) => b.throughput - a.throughput)) {
+    const fs = p.isHub ? 15 : 14;
+    const textW = p.name.length * fs * 0.6 + 8;
+    const textH = fs + 6;
+    let bestCost = Infinity;
+    let bestBox: Box | null = null;
+    for (const [ri, ring] of LABEL_RINGS.entries()) {
+      for (const [di, [ux, uy]] of LABEL_DIRS.entries()) {
+        const rx = p.cx + ux * (p.radius + ring);
+        const ry = p.cy + uy * (p.radius + ring);
+        const anchor = ux > 0.3 ? "start" : ux < -0.3 ? "end" : "middle";
+        const bx0 = anchor === "start" ? rx : anchor === "end" ? rx - textW : rx - textW / 2;
+        const by0 = anchor === "middle" ? (uy < 0 ? ry - textH : ry) : ry - textH / 2;
+        const box = { x0: bx0, y0: by0, x1: bx0 + textW, y1: by0 + textH };
+        let cost = ri * 6 + di * 0.5;
+        for (const q of positionedPorts) {
+          const g = boxGap(q.cx, q.cy, box) - (q.radius + 3);
+          if (g < 0) cost += 1e4 - g * 500;
+        }
+        for (const b of placedLabels) {
+          const ox = Math.max(0, Math.min(box.x1, b.x1 + 3) - Math.max(box.x0, b.x0 - 3));
+          const oy = Math.max(0, Math.min(box.y1, b.y1 + 3) - Math.max(box.y0, b.y0 - 3));
+          if (ox * oy > 0) cost += 1e4 + ox * oy * 30;
+        }
+        for (const s of arcSamples) {
+          if (s.x > box.x0 - s.hw && s.x < box.x1 + s.hw && s.y > box.y0 - s.hw && s.y < box.y1 + s.hw) {
+            cost += ARC_SAMPLE_STEP * s.hw * 2;
+          }
+        }
+        const outside =
+          box.x0 < drawingArea.left ||
+          box.x1 > drawingArea.left + drawingArea.width ||
+          box.y0 < drawingArea.top ||
+          box.y1 > drawingArea.top + drawingArea.height;
+        if (outside) cost += 1e6;
+        if (cost < bestCost) {
+          bestCost = cost;
+          labelOffsets.set(p.name, {
+            lx: anchor === "start" ? box.x0 + 4 : anchor === "end" ? box.x1 - 4 : rx,
+            ly: box.y0 + textH / 2 + fs * 0.35,
+            anchor,
+          });
+          bestBox = box;
+        }
       }
     }
+    placedLabels.push(bestBox!);
+  }
 
-    labelOffsets.set(p.name, { lx: best.lx, ly: best.ly, anchor: best.anchor });
-    labelBoxes.push({ x0: best.bx0 - 3, y0: best.by0 - 2, x1: best.bx1 + 3, y1: best.by1 + 2 });
+  // Arrowheads: each one sits where its own arc is free of circles, names, other
+  // arrowheads and other arcs; the shortest arcs choose first.
+  const arrowOrder = positionedFlows.map((_, i) => i).sort((a, b) => positionedFlows[a].dist - positionedFlows[b].dist);
+  for (let pass = 0; pass < 2; pass++) {
+    for (const i of arrowOrder) {
+      const a = positionedFlows[i];
+      const reach = a.arrow.reach;
+      let bestCost = Infinity;
+      for (const s of ARROW_POSITIONS) {
+        const P = quadAt({ x: a.x1, y: a.y1 }, { x: a.controlX, y: a.controlY }, { x: a.x2, y: a.y2 }, s);
+        let cost = Math.abs(s - 0.6) * 10;
+        if (
+          P.x - reach < drawingArea.left ||
+          P.x + reach > drawingArea.left + drawingArea.width ||
+          P.y - reach < drawingArea.top ||
+          P.y + reach > drawingArea.top + drawingArea.height
+        ) {
+          cost += 1e5;
+        }
+        for (const p of positionedPorts) {
+          const g = Math.hypot(P.x - p.cx, P.y - p.cy) - (p.radius + reach + 3);
+          if (g < 0) cost += 1e4 - g * 500;
+        }
+        for (const b of placedLabels) {
+          const g = boxGap(P.x, P.y, b) - (reach + 2);
+          if (g < 0) cost += 1e4 - g * 500;
+        }
+        for (const o of positionedFlows) {
+          if (o === a) continue;
+          if (o.arrow.placed) {
+            const g = Math.hypot(P.x - o.arrow.x, P.y - o.arrow.y) - (reach + o.arrow.reach + 4);
+            if (g < 0) cost += 1e4 - g * 500;
+          }
+          let closest = Infinity;
+          for (let k = 0; k < o.samples.length; k += 2) {
+            closest = Math.min(closest, Math.hypot(P.x - o.samples[k].x, P.y - o.samples[k].y));
+          }
+          const g = closest - (reach + o.strokeWidth / 2 + 1);
+          if (g < 0) cost += 300 - g * 100;
+        }
+        if (cost < bestCost) {
+          bestCost = cost;
+          const tx = 2 * (1 - s) * (a.controlX - a.x1) + 2 * s * (a.x2 - a.controlX);
+          const ty = 2 * (1 - s) * (a.controlY - a.y1) + 2 * s * (a.y2 - a.controlY);
+          a.arrow.placed = true;
+          a.arrow.x = P.x;
+          a.arrow.y = P.y;
+          a.arrow.angle = (Math.atan2(ty, tx) * 180) / Math.PI;
+        }
+      }
+    }
   }
 
   const barX = drawingArea.left;
@@ -399,8 +504,9 @@ function FlowMapLayer({
           />
         </clipPath>
         <linearGradient id="flowLegendGradient" x1="0%" x2="100%" y1="0%" y2="0%">
-          <stop offset="0%" stopColor={t.seq[0]} />
-          <stop offset="100%" stopColor={t.seq[1]} />
+          {t.seqMarks.map(([pos, hex]: [number, string]) => (
+            <stop key={pos} offset={`${pos * 100}%`} stopColor={hex} />
+          ))}
         </linearGradient>
       </defs>
 
@@ -424,26 +530,15 @@ function FlowMapLayer({
       </g>
 
       {/* Curved origin-destination flow arcs */}
-      {positionedFlows.map(({ flow, x1, y1, x2, y2, dx, dy, controlX, controlY, ratio, strokeWidth }, i) => {
-        const oName = String(flow[ORIGIN_NAME]);
-        const dName = String(flow[DEST_NAME]);
+      {positionedFlows.map(({ flow, oName, dName, x1, y1, x2, y2, controlX, controlY, ratio, strokeWidth, arrow }, i) => {
         const vol = Number(flow[FLOW]);
-        const strokeOpacity = 0.4 + ratio * 0.35;
-
-        const rCh = Math.round(((seqStartInt >> 16) & 255) + (((seqEndInt >> 16) & 255) - ((seqStartInt >> 16) & 255)) * ratio);
-        const gCh = Math.round(((seqStartInt >> 8) & 255) + (((seqEndInt >> 8) & 255) - ((seqStartInt >> 8) & 255)) * ratio);
-        const bCh = Math.round((seqStartInt & 255) + ((seqEndInt & 255) - (seqStartInt & 255)) * ratio);
-        const color = `rgb(${rCh}, ${gCh}, ${bCh})`;
-
-        const arrowX = 0.25 * x1 + 0.5 * controlX + 0.25 * x2;
-        const arrowY = 0.25 * y1 + 0.5 * controlY + 0.25 * y2;
-        const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-
+        const strokeOpacity = MIN_ARC_OPACITY + ratio * ARC_OPACITY_RANGE;
+        const color = rampAt(t.seqMarks, ratio);
         const flowTooltip = {
           label: `${oName} → ${dName}`,
           detail: `${FLOW}: ${vol.toLocaleString()}`,
-          x: arrowX,
-          y: arrowY,
+          x: arrow.x,
+          y: arrow.y,
         };
 
         return (
@@ -465,15 +560,23 @@ function FlowMapLayer({
               onMouseEnter={() => onHoverChange(flowTooltip)}
               onMouseLeave={() => onHoverChange(null)}
             />
-            <polygon
-              points="-7,-4.5 7,0 -7,4.5"
-              transform={`translate(${arrowX}, ${arrowY}) rotate(${angleDeg})`}
-              fill={color}
-              fillOpacity={Math.min(strokeOpacity + 0.15, 0.92)}
-            />
           </g>
         );
       })}
+
+      {/* Arrowheads, drawn over all arcs */}
+      {positionedFlows.map(({ oName, dName, ratio, arrow }, i) => (
+        <polygon
+          key={`arrow-${oName}-${dName}-${i}`}
+          points={`${-arrow.length / 2},${-arrow.halfWidth} ${arrow.length / 2},0 ${-arrow.length / 2},${arrow.halfWidth}`}
+          transform={`translate(${arrow.x}, ${arrow.y}) rotate(${arrow.angle})`}
+          fill={rampAt(t.seqMarks, ratio)}
+          stroke={t.pageBg}
+          strokeWidth={1.2}
+          strokeLinejoin="round"
+          style={{ pointerEvents: "none" }}
+        />
+      ))}
 
       {/* Port nodes and collision-checked labels */}
       {positionedPorts.map((port) => {
@@ -574,7 +677,7 @@ function FlowMapLayer({
 export default function Chart() {
   const [hover, setHover] = useState<HoverInfo>(null);
   const { width, height } = window.ANYPLOT_SIZE;
-  const subtitle = `${data.length} flows across ${portList.length} locations · total ${FLOW}: ${totalVolume.toLocaleString()}`;
+  const subtitle = `${SUBTITLE_PREFIX}${data.length} flows across ${portList.length} locations · total ${FLOW}: ${totalVolume.toLocaleString()}`;
 
   return (
     <ChartsContainer
