@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-05
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, Label, LinearColorMapper, Title
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, Label, LinearColorMapper, Title
 from bokeh.plotting import figure
 from bokeh.transform import transform as bk_transform
 from selenium import webdriver
@@ -25,9 +25,6 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Imprint sequential ramp for colored cells that fill the plot (fields stops), low -> high
 SEQ_FIELDS = (
@@ -74,7 +71,10 @@ hours = list(df[HOUR].unique())
 rings = list(df[DAY].unique())
 n_hours, n_rings = len(hours), len(rings)
 
-min_r, max_r = 0.42, 1.05
+# One data unit is PX_PER_UNIT pixels across and up, so the circle is CIRCLE_PX wide
+CIRCLE_PX = 1790
+min_r, max_r = 0.45, 1.0
+PX_PER_UNIT = CIRCLE_PX / 2 / max_r
 ring_width = (max_r - min_r) / n_rings
 gap = 0.004
 hour_idx = df[HOUR].map({h: i for i, h in enumerate(hours)}).to_numpy()
@@ -92,21 +92,29 @@ color_mapper = LinearColorMapper(palette=SEQ256, low=df[VISITS].min(), high=df[V
 
 W = H = 2400
 title = "Website Traffic · heatmap-polar · python · bokeh · anyplot.ai"
+label_r = max_r + 0.075  # hour labels: one equal distance from the centre, outside the circle
+extent = max_r + 0.10
+h_extent = label_r + 0.085  # side labels ('6am') need room inside the frame
+frame_px = round(2 * h_extent * PX_PER_UNIT)
+v_pad = 0.065  # extra room above and below, so 12am / 12pm clear the subtitle and the color bar
+frame_h = round(2 * (extent + v_pad) * PX_PER_UNIT)
+side_border = (W - frame_px) // 2
 p = figure(
     width=W,
     height=H,
-    x_range=(-1.36, 1.36),
-    y_range=(-1.36, 1.36),
-    match_aspect=True,
+    frame_width=frame_px,
+    frame_height=frame_h,
+    x_range=(-h_extent, h_extent),
+    y_range=(-extent - v_pad, extent + v_pad),
     title=title,
     toolbar_location=None,
-    min_border_left=40,
-    min_border_right=40,
-    min_border_top=40,
-    min_border_bottom=40,
+    min_border_left=side_border,
+    min_border_right=side_border,
+    min_border_top=20,
+    min_border_bottom=20,
 )
 
-p.annular_wedge(
+cells_glyph = p.annular_wedge(
     x=0,
     y=0,
     inner_radius="inner",
@@ -120,6 +128,14 @@ p.annular_wedge(
     source=source,
 )
 
+p.add_tools(
+    HoverTool(
+        renderers=[cells_glyph],
+        tooltips=[(DAY, f"@{{{DAY}}}"), (HOUR, f"@{{{HOUR}}}:00"), (VISITS, f"@{{{VISITS}}}{{0}}")],
+        point_policy="follow_mouse",
+    )
+)
+
 # Hour labels at readable intervals, midnight at the top, clockwise
 step = max(1, n_hours // 8)
 for i in range(0, n_hours, step):
@@ -127,8 +143,8 @@ for i in range(0, n_hours, step):
     h = int(hours[i])
     p.add_layout(
         Label(
-            x=1.2 * np.cos(angle),
-            y=1.2 * np.sin(angle),
+            x=label_r * np.cos(angle),
+            y=label_r * np.sin(angle),
             text=f"{h % 12 or 12}{'am' if h < 12 else 'pm'}",
             text_align="center",
             text_baseline="middle",
@@ -139,6 +155,11 @@ for i in range(0, n_hours, step):
 
 # Ring labels at the centre of the first angular cell
 cell_angle = np.pi / 2 - np.pi / n_hours
+ring_px = ring_width * PX_PER_UNIT
+cell_px = 2 * np.pi * min_r * PX_PER_UNIT / n_hours
+longest = max(len(str(ring)) for ring in rings)
+# Bold text: about 0.7 em per character wide; keep it inside one cell, radially and along the arc
+day_pt = min(28, round(0.55 * ring_px * 0.75), round(0.8 * cell_px / (0.7 * longest) * 0.75))
 for i, ring in enumerate(rings):
     mid_r = min_r + (i + 0.5) * ring_width
     p.add_layout(
@@ -148,7 +169,7 @@ for i, ring in enumerate(rings):
             text=str(ring),
             text_align="center",
             text_baseline="middle",
-            text_font_size="30pt",
+            text_font_size=f"{day_pt}pt",
             text_font_style="bold",
             text_color=INK,
         )
