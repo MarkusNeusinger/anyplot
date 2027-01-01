@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-box: Violin Plot with Embedded Box Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 80/100 | Updated: 2027-01-01
 """
 
 import os
@@ -85,7 +85,7 @@ anyplot_theme = theme(
 plot = (
     ggplot(df, aes(x=GROUP, y=SCORE, fill=GROUP))
     + geom_violin(alpha=0.65, color=INK_SOFT, size=0.4, width=0.85)
-    + geom_boxplot(width=0.22, alpha=0.9, color=INK_SOFT, fill=ELEVATED_BG, size=0.4, outlier_size=2, outlier_alpha=0.7)
+    + geom_boxplot(width=0.1, alpha=0.9, color=INK_SOFT, fill=ELEVATED_BG, size=0.4, outlier_size=2, outlier_alpha=0.7)
     + scale_x_discrete(limits=groups)
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=groups, name="Product", guide=guide_legend(nrow=1))
     + labs(title="violin-box · python · plotnine · anyplot.ai")
