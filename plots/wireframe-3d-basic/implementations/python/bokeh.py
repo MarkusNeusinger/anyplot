@@ -1,7 +1,7 @@
 """ anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 87/100 | Updated: 2027-01-01
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import math
@@ -134,7 +134,8 @@ p = figure(
     toolbar_location=None,
     tools="",
     min_border_top=110,
-    min_border_left=60,
+    min_border_left=20,
+    min_border_right=80,
     min_border_bottom=140,
 )
 p.xaxis.visible = False
@@ -188,6 +189,7 @@ color_bar = ColorBar(
     width=24,
     height=1200,
     location=(0, 0),
+    padding=70,
 )
 p.add_layout(color_bar, "right")
 
