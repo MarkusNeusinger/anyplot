@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-adjacency: Network Adjacency Matrix Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -87,6 +87,8 @@ n_nodes = len(names)
 
 SIZE = 2400
 MARGIN_RIGHT = 330
+# Hover box: normal text color, the pointer passes through it to the cells underneath
+HOVER_CSS = f".tooltip text {{ fill: {INK} !important; }} .tooltip .value {{ font-size: 1em !important; }} .tooltip {{ pointer-events: none; }}"
 chart = pygal.StackedBar(
     width=SIZE,
     height=SIZE,
@@ -97,6 +99,8 @@ chart = pygal.StackedBar(
     show_y_guides=False,
     show_x_guides=False,
     margin_right=MARGIN_RIGHT,
+    tooltip_fancy_mode=False,
+    css=["file://style.css", "file://graph.css", f"inline:{HOVER_CSS}"],
     margin_top=40,
     margin_bottom=40,
     spacing=0,
@@ -113,6 +117,7 @@ chart = pygal.StackedBar(
         opacity="1",
         opacity_hover="1",
         title_font_size=66,
+        tooltip_font_size=44,
         label_font_size=44,
         major_label_font_size=44,
         stroke_width=0,
@@ -126,8 +131,9 @@ for row in reversed(names):
     for col in names:
         w = table.loc[row, col]
         color = ABSENT if np.isnan(w) else ramp_color(SEQ_FIELDS, (w - lo) / (hi - lo))
-        label = "no edge" if np.isnan(w) else f"{w:.2f}"
-        cells.append({"value": 1, "color": color, "label": f"{row} – {col}: {label}"})
+        text = "no edge" if np.isnan(w) else f"{w:.2f}"
+        # The hover box shows the pair and, through the cell's formatter, its strength instead of the stacking height 1
+        cells.append({"value": 1, "color": color, "label": f"{row} – {col}", "formatter": lambda _, text=text: text})
     chart.add(row, cells)
 
 # Colorbar drawn beside the plot area, from the chart's own view geometry
@@ -157,7 +163,8 @@ for tick in np.linspace(lo, hi, 5):
     bar.append(
         f'<text x="{bar_x + bar_w + 20}" y="{y + 15:.1f}" font-family="sans-serif" font-size="44" fill="{INK_SOFT}">{tick:.2f}</text>'
     )
-svg = svg.replace("</svg>", "".join(bar) + "</svg>")
+# The colorbar goes in below the hover layer, so the hover box lies above it
+svg = re.sub(r'(<g [^>]*class="plot tooltip-overlay")', lambda m: "".join(bar) + m.group(1), svg, count=1)
 
 cairosvg.svg2png(bytestring=svg.encode(), write_to=f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "w") as f:
