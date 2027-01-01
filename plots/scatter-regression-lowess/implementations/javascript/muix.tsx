@@ -141,6 +141,8 @@ export default function Chart() {
             data: scatterData,
             markerSize: 7,
             color: t.palette[0],
+            valueFormatter: (p: { x: number; y: number } | null) =>
+              p ? `${X}: ${p.x.toFixed(1)}, ${Y}: ${p.y.toFixed(1)}` : "",
           },
           {
             type: "line",
@@ -150,6 +152,7 @@ export default function Chart() {
             color: t.palette[1],
             curve: "linear",
             showMark: false,
+            valueFormatter: (v: number | null) => (v == null ? "" : `${Y}: ${v.toFixed(1)}`),
           },
         ]}
         xAxis={[
