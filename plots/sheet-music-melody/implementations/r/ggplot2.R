@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
-#' Library: ggplot2 | R 4.6
-#' Quality: pending | Created: 2027-01-01
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Created: 2027-01-01
 
 library(ggplot2)
 library(dplyr)
