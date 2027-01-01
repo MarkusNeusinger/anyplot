@@ -2,54 +2,44 @@ library: bokeh
 language: python
 specification_id: bump-basic
 created: '2025-12-23T09:19:07Z'
-updated: '2026-12-05T20:36:08Z'
-generated_by: claude-opus-5-5
-adopted_from: e50cc41d143d46af21f66cff856e92387ba3aa69 (e50cc41d143d46af21f66cff856e92387ba3aa69)
-workflow_run: 47565089694
+updated: '2027-01-01T04:50:10Z'
+generated_by: claude-sonnet
+workflow_run: 53089710977
 issue: 982
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/bokeh/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
-  - Direct end-of-line labels in each constructor's own color replace a legend, so
-    every line is identified at its final rank in both themes
+  - Direct end-of-line labels in each team's own color replace a legend, so every
+    line is identified at its final rank in both themes
   - Rank axis inverted with FixedTicker at whole ranks only and major_label_overrides
     turning them into ordinals (1st ... 5th)
   - Lines and markers drawn by bokeh glyphs from a ColumnDataSource per entity on
     a FactorRange categorical x-axis, markers centered on every rank
+  - HoverTool bound to each entity's marker renderer shows team, race and position
+    in the HTML view
   - 'Theme tokens threaded through title, axis labels, ticks and grid; Imprint colors
     identical in both renders, first series #009E73'
   weaknesses:
-  - 'DQ-02 (both): the five lines are labelled with real Formula 1 constructors (Red
-    Bull Racing, McLaren, Ferrari, Mercedes, Aston Martin) carrying invented ranks,
-    which the spec allows only with published ranks → replace them with invented racing
-    teams. Likely cause: the keys of the rankings dict and the ''F1 Constructor''
-    title prefix.'
-  - 'CQ-04 (code): the closing PIL block (lines 187-196) re-pads the PNG to 3200x1800,
-    but the CDP setDeviceMetricsOverride above already pins the viewport, so the block
-    never changes either render → delete it and its late `from PIL import Image` import.
-    Likely cause: a defensive fallback left in after the CDP fix.'
   - 'Suggestion: the half-band padding on the left of Race 1 leaves an empty strip
     beside the y-axis; padding only the right side (for the end labels) would use
     the width more evenly.'
-  - 'Suggestion: a HoverTool showing constructor, race and position would add value
-    to the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no white edge.
-      Chrome: bold title "F1 Constructor Standings · bump-basic · python · bokeh · anyplot.ai" in dark ink across ~73% of the width; italic axis titles "Championship Position" (y) and "Constructor Standings by Race" (x); tick labels Race 1-6 and 1st-5th in soft dark grey; faint dashed horizontal grid at each rank; no spines or ticks. All readable.
-      Data: five lines with round markers at each race - Red Bull Racing #009E73, McLaren #C475FD, Ferrari #4467A3, Mercedes #BD8233, Aston Martin #AE3030; rank 1 at top; bold colored end labels right of Race 6, not colliding.
+      Background: warm off-white #FAF8F1 across the whole canvas, no white edge.
+      Chrome: bold title "Racing Team Standings · bump-basic · python · bokeh · anyplot.ai" in dark ink across ~70% of the width; italic axis titles "Championship Position" (y) and "Team Standings by Race" (x); tick labels Race 1-6 and 1st-5th in soft dark grey; faint dashed horizontal grid at each rank; no spines or ticks. All readable.
+      Data: five lines with round markers at each race - Tamarind Racing #009E73, Torvane #C475FD, Hartspur #4467A3, Calderfox #BD8233, Quince Racing #AE3030; rank 1 at top; bold colored end labels right of Race 6 at ranks 1-5, none colliding, all inside the canvas.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, tick labels in light grey, grid faint but visible; no dark-on-dark text.
-      Data: identical Imprint colors and positions to the light render; end labels readable on the dark surface, brand green clearly visible.
+      Chrome: title and axis titles in light ink, tick labels in light grey, dashed grid faint but visible; no dark-on-dark text.
+      Data: identical Imprint colors, lines and positions to the light render; colored end labels readable on the dark surface, brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,32 +51,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit pt sizes (title, 42pt axis titles, 34pt ticks, 28pt end
-          labels); all text readable in both themes
+        comment: Explicit pt sizes (bold title, 42pt axis titles, 34pt ticks, 28pt
+          bold end labels); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: End labels sit at five distinct ranks, no text collisions
+        comment: End labels sit at five distinct ranks; no text collisions with text
+          or marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 px lines and 32 px markers suit 30 points
+        comment: 8 px lines and 32 px markers suit 30 sparse points; every line and
+          marker clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus direct end labels; no color-only signal
+        comment: Five distinct Imprint hues plus direct end labels; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the 3200x1800 canvas; nothing cut off
+        comment: Drawing fills the 3200x1800 canvas; end labels inside the frame;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,7 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order, first series #009E73, #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'Imprint order, first series #009E73, #FAF8F1 / #1A1A17 backgrounds,
+          theme-correct chrome in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -109,15 +104,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Ordinal tick labels (1st..5th) and bold entity-colored end labels
-          go beyond the baseline
+        comment: Ordinal rank tick labels (1st..5th) and bold entity-colored end labels
+          go beyond the style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Dashed grid only at rank lines, ticks removed, end labels aligned
-          at a fixed offset
+        comment: Dashed grid only at rank lines, axis lines and ticks removed, end
+          labels aligned at a fixed offset from the last marker
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,29 +128,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic bump chart, no unasked layers
+        comment: 'Basic bump chart: one line per entity with markers and end labels,
+          no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Inverted y, distinct colors and labels, markers, connected lines;
-          C1-C5 met
+        comment: Inverted rank axis, distinct colors and direct labels, markers at
+          every period, lines connect all periods; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their ranks; whole-number ticks only
+        comment: Marks sit at their ranks on a categorical period axis; ticks only
+          at whole ranks 1-5
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; direct labels key every
-          line
+        comment: Title format correct with descriptive prefix; direct end labels key
+          every line (no legend needed)
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -163,23 +160,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overtakes, multi-crossings, flat holds and a three-rank jump
+        comment: Shows overtakes, several crossings, flat holds and a three-rank jump
+          (Hartspur Race 3->Race 5)
       - id: DQ-02
         name: Realistic Context
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: Real F1 constructor names (Red Bull Racing, McLaren, Ferrari, Mercedes,
-          Aston Martin) carry invented ranks (defect line)
+        passed: true
+        comment: Invented racing series with invented team names (Tamarind Racing,
+          Torvane, Hartspur, Calderfox, Quince Racing), as the spec's example asks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Each race is a permutation of ranks 1-5 (checked in the data block);
-          no Check values in the spec
+        comment: 'Checked in the data block: each race is a permutation of ranks 1-5;
+          no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -187,69 +185,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom, no functions
+        comment: Top-to-bottom Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (HoverTool included)
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Dead PIL re-padding block after the CDP viewport pin (defect line)
+        passed: true
+        comment: Appropriate complexity, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, Bokeh 3 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html, Bokeh 3 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: ColumnDataSource per entity on a FactorRange, Label annotations,
-          FixedTicker
+          FixedTicker at whole ranks
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: major_label_overrides for ordinal rank ticks
+        comment: major_label_overrides turning whole-rank ticks into ordinals, plus
+          a per-entity HoverTool bound to the marker renderers for the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
-  rendered_at: '2026-12-05T20:33:28Z'
-  last_kept:
-    pr: 25338
-    code: regression
-    note: '#25338 was kept because the review found it worse than the live version
-      here: Mandated title lost the space after the first separator (''Racing Team
-      Standings ·bump-basic''), breaking the required title format (title, both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2027-01-01T04:46:49Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
+  - manual-ticks
   - annotations
-  - custom-tick-labels
+  - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   - columndatasource
   dataprep: []

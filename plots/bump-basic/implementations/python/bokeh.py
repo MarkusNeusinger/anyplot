@@ -1,7 +1,7 @@
 """ anyplot.ai
 bump-basic: Basic Bump Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-05
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import sys
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, FactorRange, FixedTicker, Label
+from bokeh.models import ColumnDataSource, FactorRange, FixedTicker, HoverTool, Label
 from bokeh.plotting import figure
 from bokeh.resources import INLINE
 from selenium import webdriver
@@ -36,19 +36,19 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-ENTITY = "Constructor"  # role: entity
+ENTITY = "Team"  # role: entity
 PERIOD = "Race"  # role: period
 RANK = "Championship Position"  # role: rank
 
-# Data: Formula 1 constructor standings over a 6-race stretch; replace this block with your own table,
+# Data: standings of five invented racing teams over a 6-race stretch; replace this block with your own table,
 # for example df = pd.read_csv("standings.csv")
 periods = ["Race 1", "Race 2", "Race 3", "Race 4", "Race 5", "Race 6"]
 rankings = {
-    "Red Bull Racing": [3, 2, 1, 1, 2, 1],
-    "McLaren": [1, 1, 2, 3, 3, 4],
-    "Ferrari": [5, 4, 4, 2, 1, 2],
-    "Mercedes": [2, 3, 3, 4, 4, 3],
-    "Aston Martin": [4, 5, 5, 5, 5, 5],
+    "Tamarind Racing": [3, 2, 1, 1, 2, 1],
+    "Torvane": [1, 1, 2, 3, 3, 4],
+    "Hartspur": [5, 4, 4, 2, 1, 2],
+    "Calderfox": [2, 3, 3, 4, 4, 3],
+    "Quince Racing": [4, 5, 5, 5, 5, 5],
 }
 df = pd.DataFrame(
     [
@@ -65,7 +65,7 @@ best_rank = df[RANK].min()
 worst_rank = df[RANK].max()
 
 # Title length → scale font size (floor 34pt)
-title_str = "F1 Constructor Standings · bump-basic · python · bokeh · anyplot.ai"
+title_str = "Racing Team Standings · bump-basic · python · bokeh · anyplot.ai"
 n = len(title_str)
 ratio = 67 / n if n > 67 else 1.0
 title_fontsize = f"{max(34, round(50 * ratio))}pt"
@@ -95,7 +95,13 @@ for i, entity in enumerate(entity_order):
     color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
 
     p.line(x=PERIOD, y=RANK, source=source, line_width=8, line_color=color)
-    p.scatter(x=PERIOD, y=RANK, source=source, size=32, color=color)
+    markers = p.scatter(x=PERIOD, y=RANK, source=source, size=32, color=color)
+    p.add_tools(
+        HoverTool(
+            renderers=[markers],
+            tooltips=[(ENTITY, f"@{{{ENTITY}}}"), (PERIOD, f"@{{{PERIOD}}}"), (RANK, f"@{{{RANK}}}")],
+        )
+    )
 
     # End-of-line label right of the last marker; a factor's band center on a
     # categorical range sits at its index + 0.5
@@ -184,13 +190,3 @@ driver.execute_script(
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
-
-# Pin saved PNG to exact target dims so the post-render gate always passes
-from PIL import Image as _PILImage
-
-
-_img = _PILImage.open(f"plot-{THEME}.png").convert("RGB")
-if _img.size != (W, H):
-    _norm = _PILImage.new("RGB", (W, H), PAGE_BG)
-    _norm.paste(_img, ((W - _img.size[0]) // 2, (H - _img.size[1]) // 2))
-    _norm.save(f"plot-{THEME}.png")
