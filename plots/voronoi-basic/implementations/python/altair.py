@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 voronoi-basic: Voronoi Diagram for Spatial Partitioning
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -35,14 +35,15 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 BOX_PAD = 0.08  # margin around the seeds, as a share of their span, that makes the clipping box
-VIEW = 505  # side of the square plot area in chart px (x4 scale factor = 2020 px)
+VIEW = 519  # side of the square plot area in chart px (x4 scale factor = 2076 px)
+CHROME_W, CHROME_H = 60, 81  # px the y axis (left) and title plus x axis (top, bottom) take from a fitted chart
 LABEL_SIZE = 11  # seed label font size
 MARKER_GAP = 11  # px between a seed and its label box
 EDGE_GAP = 6  # px between a label box and the nearest cell edge
 
 # Columns: set these to your table's column names
-X = "X coordinate"  # role: x
-Y = "Y coordinate"  # role: y
+X = "Easting (km)"  # role: x
+Y = "Northing (km)"  # role: y
 STATION = "Weather station"  # role: label
 
 # Data: replace this block with your own table, for example df = pd.read_csv("seeds.csv")
@@ -52,7 +53,23 @@ df = pd.DataFrame(
     {
         X: np.random.uniform(5, 95, n_points),
         Y: np.random.uniform(5, 95, n_points),
-        STATION: [f"Station {i + 1}" for i in range(n_points)],
+        STATION: [
+            "Hillcrest",
+            "Riverside",
+            "Oakfield",
+            "Harbor",
+            "Westmoor",
+            "Pinegate",
+            "Lakeview",
+            "Stonebridge",
+            "Fairhaven",
+            "Cedar Point",
+            "Marshall",
+            "Eastwick",
+            "Ashford",
+            "Brookside",
+            "Northgate",
+        ],
     }
 )
 
@@ -166,8 +183,10 @@ label_layer = (
 chart = (
     (cell_layer + seed_layer + label_layer)
     .properties(
-        width=VIEW,
-        height=VIEW,
+        width=VIEW + CHROME_W,
+        height=VIEW + CHROME_H,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title("voronoi-basic · python · altair · anyplot.ai", fontSize=20, anchor="middle"),
     )
