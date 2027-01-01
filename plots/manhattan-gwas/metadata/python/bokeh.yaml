@@ -2,48 +2,43 @@ library: bokeh
 language: python
 specification_id: manhattan-gwas
 created: '2025-12-31T05:32:51Z'
-updated: '2026-11-21T18:55:50Z'
+updated: '2027-01-01T19:31:59Z'
 generated_by: claude-sonnet
-workflow_run: 44937453785
+workflow_run: 53187300075
 issue: 2925
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Chromosome names sit on the real x axis via FixedTicker + major_label_overrides
-    at each chromosome's center, rather than hand-placed labels
-  - 'Clear hierarchy of marks: 4 px translucent background SNPs against 11 px opaque
-    plum genome-wide hits, with a dashed 7.3 line and a dotted suggestive line distinguishable
-    from each other'
-  - 'Theme tokens threaded through every chrome element: both renders are fully legible
-    with identical Imprint data colors'
-  - HoverTool with formatted chromosome, position and -log10(p) for per-SNP inspection
-    in the HTML output
-  - Vectorized cumulative positions via groupby max + cumsum shift; compact three-group
-    plotting loop
+    at each chromosome's center
+  - Each associated locus reads as a narrow column from the band up to its lead variant,
+    with 16 px opaque plum hits above the dashed 7.3 line against 6 px translucent
+    background variants
+  - Dashed genome-wide and dotted suggestive lines are distinguishable and labelled
+    on a page-colored backing
+  - Theme tokens threaded through every chrome element; both renders fully legible
+    with identical Imprint data colors
+  - HoverTool with formatted chromosome, within-chromosome position and -log10(p)
+    for per-variant inspection in the HTML
   weaknesses:
-  - 'DQ-02 (both): the genome-wide significant SNPs are drawn at random indices across
-    whole chromosomes (chr2 hits span about 130 Mb, chr6 about 60 Mb) instead of clustering
-    at a locus, and the null p-values are floored at 0.001 so nothing lies between
-    -log10 3 and 7.3 → cluster each peak''s hits within ~1 Mb of one locus with p-values
-    decaying away from the lead SNP, and draw null p-values from Uniform(0, 1). Likely
-    cause: np.random.choice over all indices and np.random.uniform(0.001, 1.0).'
-  - 'Suggestion: a small text label naming the lead SNP of each peak (the Notes allow
-    labeling significant SNPs) would make the hits identifiable in the static PNG.'
+  - 'Suggestion: a small label at each lead variant giving its place (e.g. "chr6:
+    32.1 Mb"), as the Notes allow, would make the peaks identifiable in the static
+    PNG.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area
-      Chrome: bold title 'manhattan-gwas · python · bokeh · anyplot.ai' at top left (~50% width), italic axis titles '-log₁₀(p-value)' and 'Chromosome', y ticks 0-12 and chromosome labels 1-22 centered under each region, all in dark ink and readable; subtle horizontal grid only; legend top right on an elevated panel
-      Data: ~44,000 SNPs in a dense band up to -log10 ~3, alternating #009E73 (odd) and #C475FD (even) chromosomes; 38 genome-wide significant SNPs in plum #954477 at 8-12 on chromosomes 2, 6, 11, 17; dashed genome-wide line at 7.3 and dotted suggestive line at 5, each labelled at the right ('p = 5×10⁻⁸', 'p = 1×10⁻⁵')
+      Chrome: bold title 'manhattan-gwas · python · bokeh · anyplot.ai' top left (~50% width), italic axis titles '-log₁₀(p-value)' and 'Chromosome', y ticks 0-12 and chromosome labels 1-22 centered under each region, all dark ink and readable; subtle horizontal grid only; legend top right on an elevated panel
+      Data: ~44,000 variants in a dense band mostly below -log10 2-3, alternating #009E73 (odd) and #C475FD (even); four narrow columns on chromosomes 2, 6, 11, 17 rising continuously out of the band, the part above 7.3 in 16 px plum #954477 up to 12.0, 11.9, 11.8, 10.5; dashed genome-wide line at 7.3 and dotted suggestive line at 5, labelled at the right
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
+      Background: warm near-black #1A1A17, no light edge line
       Chrome: title and axis titles in light ink, ticks and threshold labels in light-gray INK_SOFT, legend panel #242420 with light text; no dark-on-dark text
       Data: same green/purple alternation and plum highlights as the light render; threshold lines flip to light gray
       Legibility verdict: PASS
@@ -64,15 +59,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; threshold labels sit right-aligned above their
-          lines with a page-colored backing; legend sits in empty space
+        comment: No text collisions; threshold labels right-aligned above their lines
+          on a page-colored backing; legend in empty space
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Background SNPs at 4 px with alpha 0.7 keep the dense band textured;
-          significant SNPs at 11 px stand out; legend glyphs visible in both themes
+        comment: Background variants at 6 px, alpha 0.7 keep the dense band textured;
+          significant variants at 16 px stand out; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, no gate file; balanced margins, title ~50% width, nothing
-          clipped
+        comment: 3200x1800, no gate file; page painted in PAGE_BG so no edge line;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -116,7 +111,7 @@ review:
         max: 6
         passed: false
         comment: '+1: x-grid dropped because the color alternation already marks chromosome
-          boundaries, and threshold labels right-aligned with a translucent page-colored
+          boundaries; threshold labels right-aligned with a translucent page-colored
           backing'
       - id: DE-03
         name: Data Storytelling
@@ -140,16 +135,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Cumulative x, centered chromosome labels, alternating colors, dashed
-          7.3 line, dotted suggestive line at 5, highlighted significant SNPs: all
-          present (C1-C5)'
+        comment: Cumulative x, centered chromosome labels, alternating colors, dashed
+          7.3 line, dotted suggestive line at 5, narrow columns rising out of the
+          band with highlighted hits (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each SNP at its cumulative base-pair position and -log10(p); no jitter;
-          full range shown
+        comment: Each variant at its cumulative base-pair position and -log10(p);
+          no jitter; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -158,7 +153,7 @@ review:
         comment: Title 'manhattan-gwas · python · bokeh · anyplot.ai'; legend entries
           are reader text
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -166,24 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows dense null band, significant hits on several chromosomes, both
+        comment: Dense null band, four loci with full columns from band to peak, both
           thresholds
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible GWAS on GRCh38-like chromosome sizes, but the significant
-          SNPs are scattered along whole chromosomes and the null p-values are floored
-          at 0.001 (defect line)
+        passed: true
+        comment: 'Plausible GWAS: uniform(0,1) null p-values, four loci each with
+          a lead variant and ~150 neighbors within 1.5 Mb decaying with distance'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: genome-wide line at -log10(5e-8)=7.30 and suggestive at
-          5.00 read off the axis, both computed from the constants; chromosome sizes
-          in Mb plausible'
+          5.00 read off the axis, both computed from the constants; chromosome lengths
+          in Mb match GRCh38 proportions'
     code_quality:
       score: 10
       max: 10
@@ -211,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized cumulative offsets via groupby/cumsum; three-group loop
-          is compact
+        comment: Vectorized cumulative offsets via groupby/cumsum; compact three-group
+          loop
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,27 +224,27 @@ review:
         max: 5
         passed: false
         comment: '+1: FixedTicker with major_label_overrides puts chromosome names
-          on the real axis instead of hand-placed Labels; ColumnDataSource per group
-          with legend_label'
+          on the real axis; ColumnDataSource per group with legend_label'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: '+1: HoverTool with braced column names and bokeh number formats
-          ({0,0}, {0.00}) for per-SNP inspection in the HTML'
+          ({0,0}, {0.00}); hover gives chromosome and within-chromosome position as
+          the Notes ask'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T18:51:49Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-bf8d1ee6e6
+  rendered_at: '2027-01-01T19:28:33Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
+  - html-export
   - annotations
   - manual-ticks
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -260,4 +254,4 @@ impl_tags:
   - groupby-aggregation
   styling:
   - alpha-blending
-  - publication-ready
+  - minimal-chrome

@@ -1,7 +1,7 @@
 """ anyplot.ai
 survival-kaplan-meier: Kaplan-Meier Survival Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, Span
+from bokeh.models import ColumnDataSource, HoverTool, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -39,15 +39,20 @@ GROUP = "Group"  # role: group
 # Data: replace this block with your own table, for example df = pd.read_csv("trial.csv")
 np.random.seed(42)
 n_treatment = 80
-treatment_times = np.clip(np.random.exponential(scale=24, size=n_treatment), 0.5, 36)
+treatment_raw = np.random.exponential(scale=24, size=n_treatment)
 treatment_censored = np.random.binomial(1, 0.35, n_treatment)
 n_control = 80
-control_times = np.clip(np.random.exponential(scale=16, size=n_control), 0.5, 36)
+control_raw = np.random.exponential(scale=16, size=n_control)
 control_censored = np.random.binomial(1, 0.3, n_control)
+# Follow-up ends at 36 months: anyone still event-free then is censored there
+treatment_times = np.clip(treatment_raw, 0.5, 36)
+control_times = np.clip(control_raw, 0.5, 36)
+treatment_event = (1 - treatment_censored) * (treatment_raw <= 36)
+control_event = (1 - control_censored) * (control_raw <= 36)
 df = pd.DataFrame(
     {
         TIME: np.concatenate([treatment_times, control_times]),
-        EVENT: np.concatenate([1 - treatment_censored, 1 - control_censored]),
+        EVENT: np.concatenate([treatment_event, control_event]),
         GROUP: ["Treatment"] * n_treatment + ["Control"] * n_control,
     }
 )
@@ -78,6 +83,13 @@ def compute_km(times, events):
     # Censored observations sit on the curve at their own time
     cens_t = times[events == 0]
     cens_s = np.array(survival)[np.searchsorted(time_points[1:], cens_t, side="right")]
+
+    # Each curve runs flat to the group's last observed time
+    if times[-1] > time_points[-1]:
+        time_points.append(times[-1])
+        survival.append(survival[-1])
+        ci_lower.append(ci_lower[-1])
+        ci_upper.append(ci_upper[-1])
     return np.array(time_points), np.array(survival), np.array(ci_lower), np.array(ci_upper), cens_t, cens_s
 
 
@@ -86,6 +98,7 @@ def to_steps(x, y):
     return np.repeat(x, 2)[1:], np.repeat(y, 2)[:-1]
 
 
+df = df.dropna(subset=[TIME, EVENT, GROUP])
 groups = list(df[GROUP].unique())
 x_max = df[TIME].max() * 1.05
 
@@ -120,6 +133,21 @@ for i, group in enumerate(groups):
 
     p.line(x_step, s_step, line_color=color, line_width=3, legend_label=f"{group} (n={len(rows)})")
 
+    # Invisible hit targets on the curve, so the page answers a hover
+    hit = ColumnDataSource({"x": x_step, "s": s_step, "lo": lo_step, "up": up_step, "group": [group] * len(x_step)})
+    hit_glyph = p.scatter("x", "s", source=hit, size=30, fill_alpha=0, line_alpha=0)
+    p.add_tools(
+        HoverTool(
+            renderers=[hit_glyph],
+            tooltips=[
+                (GROUP, "@group"),
+                (TIME, "@x{0.0}"),
+                ("Survival", "@s{0.000}"),
+                ("95% CI", "@lo{0.000} to @up{0.000}"),
+            ],
+        )
+    )
+
     # Censored observations as tick marks on the curve
     p.scatter(cens_t, cens_s, marker="dash", size=20, angle=np.pi / 2, line_color=color, line_width=3)
 
@@ -152,6 +180,9 @@ p.legend.label_text_color = INK_SOFT
 p.legend.label_text_font_size = "34pt"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
 
 # Save
 output_file(f"plot-{THEME}.html")
@@ -173,6 +204,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

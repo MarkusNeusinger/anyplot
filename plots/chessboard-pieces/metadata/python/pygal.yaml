@@ -235,6 +235,14 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-6dc35e3884
   rendered_at: '2027-01-01T19:09:40Z'
   drawn_by_file: no_data
+  last_kept:
+    pr: 26118
+    code: regression
+    note: '#26118 was kept because the review found it worse than the live version
+      here: Pieces shrank from about 45 % to about a third of the square height, and
+      the white king''s inner detail now carries a dark contour that makes it read
+      darker than the other white pieces (all pieces, e1. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - cairosvg

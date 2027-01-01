@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: survival-kaplan-meier
 created: '2025-12-29T22:50:58Z'
-updated: '2027-01-01T19:22:25Z'
+updated: '2027-01-01T19:32:12Z'
 generated_by: claude-sonnet
-workflow_run: 53186191626
+workflow_run: 53187358247
 issue: 2441
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,40 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/survival-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Native Vega-Lite step-after interpolation on both the survival line and the y/y2
     CI area, so the bands step exactly with their curves
   - Censored observations drawn with mark_tick at their censoring time and the curve's
     height, small enough not to read as steps
+  - Kaplan-Meier estimate and Greenwood standard errors come from statsmodels SurvfuncRight
+    instead of a hand-written loop
   - 'Follow-up ends realistically: draws beyond 36 months are censored there, so the
     curves end flat above zero with a censoring tick'
   - The legend comes from the line layer alone via resolve_legend(color='independent'),
     showing solid stroke samples that match the curves in both themes
   - Tooltips on bands, curves and censoring ticks add inspection in the HTML output
   weaknesses:
-  - 'DQ-02 (both): the arms are labelled "Treatment A" and "Treatment B", generic
-    placeholders in an otherwise plausible clinical-trial story → name the arms as
-    a trial would, for example "Chemotherapy + immunotherapy" and "Chemotherapy alone".
-    Likely cause: the GROUP label list in the Data block.'
-  - 'CQ-04 (code): lines 66-98 write out the Kaplan-Meier product-limit estimate and
-    Greenwood variance by hand, which statsmodels computes → statsmodels.duration.survfunc.SurvfuncRight(time,
-    event) with surv_times, surv_prob and surv_prob_se. Likely cause: the inline estimation
-    loop.'
   - 'Suggestion: a median survival annotation where each curve crosses 0.5, which
     the Notes allow.'
+  - 'Suggestion: an at-risk table below the plot with counts under the labelled months,
+    which the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1 across the full 3200x1800 canvas, not pure white.
-      Chrome: Centered bold title "survival-kaplan-meier · python · altair · anyplot.ai" in near-black; bold dark axis titles "Time (Months)" and "Survival Probability"; soft dark-gray tick labels (0-36 every 2, 0.0-1.0 every 0.1), all readable. Subtle grid. Framed legend "Treatment group" to the right on an elevated off-white box with solid line samples.
-      Data: Treatment A step curve in #009E73 and Treatment B in #C475FD, both starting at 1.0 at t=0, with translucent stepped 95 % CI bands (overlap reads gray-blue) and small vertical censoring ticks on the curves. A ends flat at about 0.38 and B at about 0.19 at month 36, each with a censoring tick and no final plunge.
+      Chrome: Centered bold title "survival-kaplan-meier · python · altair · anyplot.ai" in near-black (about 52 % of the width); bold dark axis titles "Time (Months)" and "Survival Probability"; soft dark-gray ticks (0-36 every 2 months, 0.0-1.0 every 0.1), all readable. Subtle grid. Framed legend "Treatment arm" on the right on an elevated off-white box with solid line samples for "Chemotherapy + immunotherapy" and "Chemotherapy alone".
+      Data: #009E73 step curve (Chemotherapy + immunotherapy) and #C475FD step curve (Chemotherapy alone), both starting at 1.0 at t=0, with translucent stepped 95 % CI bands (overlap reads gray-blue) and small vertical censoring ticks on the curves. Green ends at about 0.38 and purple at about 0.19 at month 36, each flat with a censoring tick.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
       Chrome: Title, axis titles and tick labels in light ink, all readable; no dark-on-dark text. Grid subtle but visible. Legend box on #242420 with a light border, light text and full-color line samples.
-      Data: Same #009E73 and #C475FD curves, bands and ticks as the light render; only chrome flipped. Bands read as dark green, dark purple and slate where they overlap; curves stay distinguishable.
+      Data: Identical #009E73 and #C475FD curves, bands and ticks as the light render; only chrome flipped. Bands read as dark green, dark purple and slate where they overlap; curves stay distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,14 +60,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; overlapping CI bands handled with 25 % translucency
+        comment: No text collisions; overlapping CI bands handled with 25 % translucency,
+          censoring ticks stay distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curves, bands and ticks visible; legend shows solid 3 px line samples
-          in full curve color in both themes
+        comment: 3 px step curves, translucent bands and 12 px censoring ticks visible;
+          legend shows solid 3 px line samples in the full curve color in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,21 +80,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, drawing fills it with balanced margins, title about
-          52 % of width, no overflow
+        comment: 3200x1800 canvas; plot, axes and framed legend fill it with balanced
+          margins; title about 52 % of width; no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (Months) and Survival Probability, descriptive with unit
+        comment: '''Time (Months)'' and ''Survival Probability'', descriptive with
+          unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint positions 1-2 in order (#009E73 first); #FAF8F1 / #1A1A17
-          backgrounds; theme-correct chrome'
+          backgrounds; theme-correct chrome in both renders'
     design_excellence:
       score: 8
       max: 20
@@ -113,7 +111,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,23 +135,22 @@ review:
         passed: true
         comment: Step function from 1.0 at t=0 (C1), stepped 95 % CI bands (C2), censoring
           ticks on the curve (C3), two colored groups with a legend (C4); no optional
-          extras drawn (C5 not triggered)
+          extras drawn, so C5 is not triggered
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X time 0-37.8, Y survival 0-1; censoring ticks at their times and
-          curve heights; axes cover all data
+        comment: X time 0-37.8, Y survival 0-1; censoring ticks at their censoring
+          time and the curve's height; axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend title 'Treatment group' with readable
-          entries
+        comment: Mandated title format; legend title and entries are reader text
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -161,25 +158,26 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two diverging groups, censoring, widening bands toward the right,
-          overlapping bands
+        comment: Two diverging arms, censoring throughout and at end of follow-up,
+          bands widening to the right and overlapping between arms
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible, neutral clinical-trial story, but the arms are labelled
-          Treatment A/B (defect line)
+        passed: true
+        comment: Plausible, neutral clinical-trial story with named arms (Chemotherapy
+          + immunotherapy vs Chemotherapy alone)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '36-month follow-up is plausible. Checked the tail: Treatment A ends
-          at about 0.38 (band 0.26-0.50) and Treatment B at about 0.19 (band 0.08-0.28),
-          with no fall at month 36. The Notes have no Check values'
+        comment: '36-month follow-up is plausible. Checked the tail: the better arm
+          ends at about 0.38 (band about 0.26-0.50), the other at about 0.19 (band
+          about 0.08-0.28), flat with a censoring tick and no fall at month 36. The
+          Notes have no Check values'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -199,14 +197,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL all used
+        comment: os, altair, numpy, pandas, statsmodels, PIL all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The Kaplan-Meier product-limit loop and Greenwood variance are written
-          by hand; statsmodels SurvfuncRight computes them (defect line)
+        passed: true
+        comment: Kaplan-Meier estimate and Greenwood SE from statsmodels SurvfuncRight;
+          no hand-written estimator
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,7 +213,7 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
           6 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -223,22 +221,24 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered chart that reuses alt.X/alt.Color encodings across three
-          marks, with a y/y2 area band; resolve_legend(color='independent') so only
+        comment: Layered chart reusing one alt.X and a shared alt.Scale across three
+          marks, a y/y2 area band, and resolve_legend(color='independent') so only
           the line layer drives the legend
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Vega-Lite step-after interpolation on both the line and the area,
-          mark_tick for censoring, tooltips on all three layers
+        comment: Vega-Lite interpolate='step-after' on the y/y2 area so the bands
+          step with the curves, plus per-layer tooltips in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-18bb9e5e9e
-  rendered_at: '2027-01-01T19:18:56Z'
+  rendered_at: '2027-01-01T19:28:45Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - statsmodels
+  - pillow
   techniques:
   - layer-composition
   - hover-tooltips
@@ -247,6 +247,6 @@ impl_tags:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - kaplan-meier
+  - survival-estimation
   styling:
   - alpha-blending
