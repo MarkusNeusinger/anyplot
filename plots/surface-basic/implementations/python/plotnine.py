@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 surface-basic: Basic 3D Surface Plot
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-21
@@ -124,6 +124,8 @@ facets = pd.DataFrame(
         ELEVATION: np.repeat(cell_z[keep].mean(axis=1), 4),
     }
 )
+# geom_polygon paints in the row order of its table, so sort the rows farthest first
+facets = facets.sort_values("facet", kind="stable", ignore_index=True)
 
 # Box frame: the front floor edges carry the x and y axes, the leftmost floor corner the z axis
 x_edge_v = min((-1.0, 1.0), key=lambda v: project(0.0, v, 0.0)[2])
