@@ -1,16 +1,17 @@
 """ anyplot.ai
 bar-permutation-importance: Permutation Feature Importance Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, LinearColorMapper, Range1d, Span, Whisker
+from bokeh.models import ColumnDataSource, HoverTool, LinearColorMapper, Range1d, Span, TeeHead, Whisker
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -78,17 +79,24 @@ table["upper"] = table[IMPORTANCE] + table[STD]
 table["lower"] = table[IMPORTANCE] - table[STD]
 source = ColumnDataSource(table)
 
-# Imprint sequential ramp (single polarity): weakest bars blue, strongest bars green
-SEQ_START, SEQ_END = "#4467A3", "#009E73"
+# Imprint sequential ramp for marks (single polarity), sampled at 256 even steps
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 
-def lerp_hex(c0, c1, t):
-    a = [int(c0[i : i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c1[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b, strict=True))
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
 
-seq256 = [lerp_hex(SEQ_START, SEQ_END, t / 255) for t in range(256)]
+seq256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 mapper = LinearColorMapper(palette=seq256, low=table[IMPORTANCE].min(), high=table[IMPORTANCE].max())
 
 span = table["upper"].max() - table["lower"].min()
@@ -117,30 +125,36 @@ p.hbar(
     line_width=2,
 )
 
-p.add_layout(
-    Whisker(
-        source=source,
-        base=FEATURE,
-        upper="upper",
-        lower="lower",
-        dimension="width",
-        line_color=INK,
-        line_width=4,
-        upper_head=None,
-        lower_head=None,
+# Error bars: a page-colored edge layer below the ink layer, caps at both ends
+CAP = 44
+for color, width in ((PAGE_BG, 9), (INK, 4)):
+    p.add_layout(
+        Whisker(
+            source=source,
+            base=FEATURE,
+            upper="upper",
+            lower="lower",
+            dimension="width",
+            level="overlay",
+            line_color=color,
+            line_width=width,
+            upper_head=TeeHead(size=CAP, line_color=color, line_width=width),
+            lower_head=TeeHead(size=CAP, line_color=color, line_width=width),
+        )
     )
-)
 
 # Zero reference line over the full height of the plot area
-p.add_layout(Span(location=0, dimension="height", line_color=INK, line_width=3, line_dash="dashed"))
+p.add_layout(Span(location=0, dimension="height", level="overlay", line_color=INK, line_width=3, line_dash="dashed"))
 
 p.add_tools(
     HoverTool(
-        tooltips=[
-            (FEATURE, f"@{{{FEATURE}}}"),
-            (IMPORTANCE, f"@{{{IMPORTANCE}}}{{0.000}}"),
-            (STD, f"@{{{STD}}}{{0.000}}"),
-        ]
+        tooltips=(
+            f'<div style="font-size:34pt;color:{INK};background:{PAGE_BG};padding:10px 14px;margin:-5px -10px;">'
+            f"<div><b>{FEATURE}:</b> @{{{FEATURE}}}</div>"
+            f"<div><b>{IMPORTANCE}:</b> @{{{IMPORTANCE}}}{{0.000}}</div>"
+            f"<div><b>{STD}:</b> @{{{STD}}}{{0.000}}</div>"
+            "</div>"
+        )
     )
 )
 
@@ -158,7 +172,6 @@ p.yaxis.major_label_text_color = INK_SOFT
 p.xaxis.axis_line_color = INK_SOFT
 p.yaxis.axis_line_color = INK_SOFT
 p.xaxis.major_tick_line_color = INK_SOFT
-p.yaxis.major_tick_line_color = INK_SOFT
 p.yaxis.major_tick_line_color = None
 p.xgrid.grid_line_color = INK
 p.xgrid.grid_line_alpha = 0.10
@@ -187,6 +200,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

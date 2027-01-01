@@ -1,7 +1,7 @@
 // anyplot.ai
 // boxen-basic: Basic Boxen Plot (Letter-Value Plot)
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 76/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -63,7 +63,25 @@ const distributions = categories.map((name) =>
 );
 
 const deepest = LEVELS[LEVELS.length - 1];
-const boxColor = t.palette[0];
+// Opaque shade per level: the Imprint green blended over the page, which is
+// what a translucent fill (and its legend swatch) shows against the page
+const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const [pageR, pageG, pageB] = hexToRgb(t.pageBg);
+const [greenR, greenG, greenB] = hexToRgb(t.palette[0]);
+const levelShade = (opacity) =>
+  "#" +
+  [
+    [greenR, pageR],
+    [greenG, pageG],
+    [greenB, pageB],
+  ]
+    .map(([c, p]) =>
+      Math.round(c * opacity + p * (1 - opacity))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("");
+const fmt = (v) => Math.round(v).toLocaleString("en-US");
 
 // One floating-column pair (invisible base + shaded box) per level, stacked per
 // category with grouping disabled so every level shares the category's x
@@ -80,6 +98,7 @@ LEVELS.forEach((level, levelIndex) => {
     grouping: false,
     pointPlacement: 0,
     pointWidth: level.width,
+    zIndex: LEVELS.length - levelIndex,
     color: "transparent",
     borderWidth: 0,
     enableMouseTracking: false,
@@ -88,12 +107,16 @@ LEVELS.forEach((level, levelIndex) => {
   boxSeries.push({
     type: "column",
     name: level.label,
-    data: highs.map((h, i) => h - lows[i]),
+    data: highs.map((h, i) => ({
+      y: h - lows[i],
+      custom: { low: lows[i], high: h, level: level.label },
+    })),
     stack: `level${levelIndex}`,
     grouping: false,
     pointPlacement: 0,
     pointWidth: level.width,
-    color: Highcharts.color(boxColor).setOpacity(level.opacity).get("rgba"),
+    zIndex: LEVELS.length - levelIndex,
+    color: levelShade(level.opacity),
     borderWidth: 1,
     borderColor: t.pageBg,
     borderRadius: 0,
@@ -110,7 +133,11 @@ distributions.forEach((sorted, categoryIndex) => {
   sorted.forEach((value) => {
     if (value < lowBound || value > highBound) {
       k += 1;
-      outlierPoints.push({ x: categoryIndex + (((k * 0.6180339887) % 1) - 0.5) * 0.55, y: value });
+      outlierPoints.push({
+        x: categoryIndex + (((k * 0.6180339887) % 1) - 0.5) * 0.55,
+        y: value,
+        custom: { endpoint: categories[categoryIndex] },
+      });
     }
   });
 });
@@ -118,9 +145,11 @@ distributions.forEach((sorted, categoryIndex) => {
 const medianPoints = distributions.map((sorted, categoryIndex) => ({
   x: categoryIndex,
   y: quantile(sorted, 0.5),
+  custom: { endpoint: categories[categoryIndex] },
 }));
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -144,7 +173,18 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     title: { text: ENDPOINT, style: { color: t.inkSoft, fontSize: "16px" } },
   },
+  tooltip: {
+    useHTML: false,
+    formatter() {
+      const c = this.point.custom;
+      if (this.series.type === "column") {
+        return `<b>${this.point.category}</b><br/>${c.level}<br/>${LATENCY}: ${fmt(c.low)}–${fmt(c.high)}`;
+      }
+      return `<b>${c.endpoint}</b><br/>${this.series.name}<br/>${LATENCY}: ${fmt(this.y)}`;
+    },
+  },
   yAxis: {
+    reversedStacks: false,
     title: { text: LATENCY, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     lineColor: t.inkSoft,
@@ -157,7 +197,7 @@ Highcharts.chart("container", {
   },
   plotOptions: {
     series: { animation: false },
-    column: { pointPadding: 0, groupPadding: 0.3 },
+    column: { pointPadding: 0, groupPadding: 0.3, stacking: "normal" },
   },
   series: [
     ...boxSeries,
