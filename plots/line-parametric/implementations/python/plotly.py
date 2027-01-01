@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-parametric: Parametric Curve Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-01
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -54,7 +54,8 @@ df = pd.DataFrame(
 curves = [(name, rows) for name, rows in df.groupby(CURVE, sort=False)]
 
 # 100 segment colors sampled along the Imprint marks ramp
-n_seg = 100
+n_seg = 200
+seg_overlap = 3  # points each segment runs under the next one, so no light seam shows at the joints
 seg_colors = sample_colorscale(SEQ_MARKS, np.linspace(0, 1, n_seg).tolist())
 
 fig = make_subplots(
@@ -75,11 +76,14 @@ for col_idx, (_, rows) in enumerate(curves, start=1):
     t_end_lbl = f"{t_max / np.pi:g}π"
     suffix = "" if col_idx == 1 else str(col_idx)
     xref, yref = f"x{suffix}", f"y{suffix}"
+    # Start label above its point on the first panel and below on the second; the end label takes the other side
+    start_above = col_idx == 1
+    label_gap = 13  # px between the marker center and the label box
 
     # Gradient line segments sampled from the Imprint ramp
     for i, color in enumerate(seg_colors):
         s = i * seg_size
-        e = min(s + seg_size + 1, n_rows)
+        e = min(s + seg_size + seg_overlap, n_rows)
         fig.add_trace(
             go.Scatter(
                 x=xx[s:e], y=yy[s:e], mode="lines", line=dict(width=3, color=color), showlegend=False, hoverinfo="skip"
@@ -137,12 +141,10 @@ for col_idx, (_, rows) in enumerate(curves, start=1):
         x=xx[0],
         y=yy[0],
         text="<b>t = 0</b>",
-        showarrow=True,
-        arrowhead=0,
-        arrowwidth=1.5,
-        arrowcolor=START_COLOR,
-        ax=(55 if col_idx == 1 else -50),
-        ay=(-42 if col_idx == 1 else 55),
+        showarrow=False,
+        xanchor="center",
+        yanchor="bottom" if start_above else "top",
+        yshift=label_gap if start_above else -label_gap,
         font=dict(size=11, color=INK),
         bgcolor=ELEVATED_BG,
         bordercolor=START_COLOR,
@@ -169,12 +171,10 @@ for col_idx, (_, rows) in enumerate(curves, start=1):
         x=xx[-1],
         y=yy[-1],
         text=f"<b>t = {t_end_lbl}</b>",
-        showarrow=True,
-        arrowhead=0,
-        arrowwidth=1.5,
-        arrowcolor=END_COLOR,
-        ax=(-55 if col_idx == 1 else -60),
-        ay=(45 if col_idx == 1 else -35),
+        showarrow=False,
+        xanchor="center",
+        yanchor="top" if start_above else "bottom",
+        yshift=-label_gap if start_above else label_gap,
         font=dict(size=11, color=INK),
         bgcolor=ELEVATED_BG,
         bordercolor=END_COLOR,

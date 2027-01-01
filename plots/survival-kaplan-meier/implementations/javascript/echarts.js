@@ -1,7 +1,7 @@
 // anyplot.ai
 // survival-kaplan-meier: Kaplan-Meier Survival Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -289,7 +289,11 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
-  tooltip: { trigger: "axis" },
+  tooltip: {
+    trigger: "axis",
+    axisPointer: { label: { precision: 1, formatter: (p) => `${Number(p.value).toFixed(1)} months` } },
+    valueFormatter: (value) => `${(value * 100).toFixed(1)}% survival`,
+  },
   legend: {
     data: [
       ...groups.map((group, i) => `${group} (n=${kms[i].n})`),
