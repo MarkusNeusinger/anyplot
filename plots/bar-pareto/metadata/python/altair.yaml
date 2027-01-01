@@ -2,45 +2,43 @@ library: altair
 language: python
 specification_id: bar-pareto
 created: '2026-03-20T07:21:24Z'
-updated: '2026-12-01T22:34:15Z'
+updated: '2027-01-01T19:01:06Z'
 generated_by: claude-sonnet
-workflow_run: 46759961884
+workflow_run: 53183906887
 issue: 4550
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/altair/plot-dark.html
-quality_score: 89
+quality_score: 90
 review:
   strengths:
-  - Vital-few bars in Imprint green against trivial-many bars in the theme-adaptive
-    muted anchor, keyed by the subtitle, make the Pareto split readable at a glance
+  - alt.layer with resolve_scale(y='independent') gives a clean dual-axis Pareto,
+    with one 0-100 scale object shared by the line, the 80% rule and its label
+  - Vital-few bars in Imprint green against muted trivial-many bars, keyed by a subtitle
+    whose counts and 84% share are computed from the table
   - Secondary axis title, labels and ticks tinted in the line's ochre tie the percentage
     axis to the cumulative line
-  - resolve_scale(y='independent') over alt.layer gives a clean dual-axis Pareto,
-    with a shared 0-100 scale object for the line, rule and label
-  - The 80% reference label sits above the shortest bar in free space, clear of the
-    bars and the line in both renders
+  - The 80% rule is drawn over the bars across the full width in the main ink token,
+    clearly visible over the first bar in both themes
   - Per-mark tooltips with category, count and cumulative % add inspection in the
     HTML export
-  - Fit autosize with padding gives the exact 3200x1800 canvas with the chart filling
-    it
   weaknesses:
-  - 'Suggestion: the subtitle says the vital few account for 80% while the five green
-    bars sum to 83.8%; ''about 84%'' or ''over 80%'' would match the data'
+  - 'Suggestion: direct value labels on the vital-few bars could let a reader read
+    their counts without tracing to the left axis'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold title 'Manufacturing Defect Analysis · bar-pareto · python · altair · anyplot.ai' with grey subtitle; 'Frequency' left axis (0-200), ochre 'Cumulative Percentage (%)' right axis (0-100), 'Defect Type' x axis with -45° labels; dashed y grid; all dark text clearly readable
-      Data: 10 bars sorted descending; first five (Scratches..Discoloration) in #009E73, the rest in muted grey #6B6A63; ochre #BD8233 cumulative line with markers centered over each bar, rising 29% → 100%; dashed grey 80% rule with bold '80%' label above the last bar
+      Chrome: bold title 'Manufacturing Defect Analysis · bar-pareto · python · altair · anyplot.ai', grey subtitle 'Vital few (green): 5 of 10 categories account for 84% of all defect occurrences'; 'Frequency' left axis 0-200, ochre 'Cumulative Percentage (%)' right axis 0-100, 'Defect Type' x axis with -45° labels; dashed y grid; all dark text readable
+      Data: 10 bars sorted descending, first five in #009E73, the rest muted grey; ochre #BD8233 cumulative line with haloed markers centered over each bar, 29% to 100%; dashed near-black 2 px 80% rule across the full width, over the first bar, with bold '80%' label above the last bar
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, subtitle, axis titles and ticks in light ink, clearly readable; ochre right axis identical; grid subtle; no dark-on-dark text
-      Data: green and ochre identical to the light render; trivial-many bars flip to the dark muted anchor #A8A79F; marker halos flip to the page color; 80% rule and label light grey and visible
+      Chrome: title, subtitle, axis titles and ticks in light ink, all readable; ochre right axis identical; grid subtle; no dark-on-dark text
+      Data: green bars and ochre line identical to the light render; trivial-many bars flip to the light muted token; the 80% rule flips to near-white and is clearly visible over the green first bar
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,8 +50,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis titles 12, ticks 10, 80% label 11
-          bold); all text readable in both themes
+        comment: Explicit sizes (title scaled to 15 for the 73-char title, axis titles
+          12, ticks 10, subtitle 10, 80% label 11 bold); all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -66,39 +65,39 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 wide bars, 3 px cumulative line and 80-size markers with a page-colored
+        comment: 10 wide bars, 3 px cumulative line, size-80 markers with a page-colored
           halo; all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs muted grey bars plus an ochre line; luminance and hue both
-          separate them, no red-green pairing
+        comment: Green vs muted bars differ in hue and luminance, ochre line distinct;
+          no red-green pairing
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; chart with both axes, rotated labels and title
-          fills the 3200x1800 canvas evenly
+        comment: Canvas gate passed (3200x1800); chart, both axes, rotated labels
+          and title fill the canvas evenly
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: 'Frequency / Cumulative Percentage (%) / Defect Type: descriptive,
-          with unit on the percentage axis'
+          unit on the percentage axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Vital-few bars #009E73 (Imprint 1), line #BD8233 (Imprint 4), trivial-many
-          bars in the theme-adaptive muted anchor (rest role); #FAF8F1 / #1A1A17 backgrounds;
-          chrome flips correctly'
+          in the theme-adaptive muted token; #FAF8F1 / #1A1A17 backgrounds; chrome
+          flips correctly'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -106,24 +105,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: the secondary axis title, labels and ticks are
-          tinted in the line''s ochre so each axis visibly belongs to its series;
-          subtitle as a quiet second tier under the bold title; rounded bar tops'
+        comment: 'One step above baseline: the secondary axis title, labels and ticks
+          are tinted in the line''s ochre, tying the axis to its series; subtitle
+          as a quiet second tier'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Y-only dashed grid at 15% ink, page-colored halo on the line markers,
-          80% label placed in the empty area above the tail
+        comment: 'Above baseline: page-colored halos on the line markers, the 80%
+          label placed in the empty area above the tail, rounded bar tops'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Implementation-chosen focal split: vital-few bars in brand green,
-          trivial-many in muted grey, explained by the subtitle; the Notes only require
-          the 80% line'
+        comment: 'Chosen focal split beyond the Notes: vital few in brand green, trivial
+          many muted, keyed by a subtitle'
     spec_compliance:
       score: 15
       max: 15
@@ -133,22 +131,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Pareto chart: descending bars with a cumulative % line on
+        comment: 'Correct Pareto chart: descending bars plus cumulative % line on
           an independent secondary axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes met: descending sort, secondary 0-100% axis, 80% reference
-          line, markers over bar centers; C1-C4 all shown'
+        comment: All Notes met (descending sort, secondary 0-100% axis, 80% line,
+          centered markers); C1-C4 shown, the printed 84% is the line's value at the
+          last green bar (C3)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Counts from a zero baseline (0-200, untruncated); percentage axis
-          0-100; markers at their cumulative values
+        comment: Counts from zero (0-200, untruncated); percentage axis 0-100; markers
+          at their cumulative values, centered over bars
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -156,7 +155,7 @@ review:
         passed: true
         comment: Title 'Manufacturing Defect Analysis · bar-pareto · python · altair
           · anyplot.ai' in the mandated form; no legend needed, the subtitle keys
-          the green/grey split
+          the color split
     data_quality:
       score: 15
       max: 15
@@ -166,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '10 categories with a clear Pareto shape: steep head, long tail,
-          cumulative line crossing 80% at the fifth bar'
+        comment: 10 categories with a steep head and long tail; cumulative line crosses
+          80% between the 4th and 5th bar
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,9 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: total 640; cumulative 29.2, 49.2, 64.1, 75.3, 83.8 ...
-          100% computed with cumsum (line 58) and matching the marker heights on the
-          right axis'
+        comment: 'Checked: total 640; cumulative 29.2, 49.2, 64.1, 75.3, 83.8, 89.7,
+          93.9, 96.9, 98.8, 100 from cumsum, matching the markers on the right axis;
+          subtitle 5 of 10 and 84% computed from the table'
     code_quality:
       score: 10
       max: 10
@@ -191,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top to bottom: imports, tokens, column constants, Data block,
-          layers, compose, save; no functions or classes'
+        comment: 'Flat top to bottom: imports, tokens, constants, Data, layers, compose,
+          save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,8 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Cumulative share via pandas cumsum; no written-out algorithm, no
-          dead code
+        comment: Cumulative share via pandas cumsum, vital flags via shift; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,32 +226,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic grammar: alt.layer with resolve_scale(y=''independent''),
-          alt.condition on a computed field, OverlayMarkDef points, configure_* for
-          theme chrome'
+        comment: 'Idiomatic grammar: alt.layer + resolve_scale(y=''independent''),
+          alt.condition on a computed field, configure_* for theme chrome'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: resolve_scale-driven dual axis, conditional color expression, and
-          per-mark tooltips in the HTML export (category, count, cumulative %)
+        comment: resolve_scale-driven dual axis, OverlayMarkDef points on the line,
+          per-mark tooltips in the HTML export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T22:30:57Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T18:58:07Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - twin-axes
+  - reference-lines
   - layer-composition
-  - annotations
   - hover-tooltips
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
+  - column-constants
   dataprep:
   - cumulative-sum
+  - sorting
   styling:
-  - grid-styling
-  - edge-highlighting
+  - publication-ready
+  - theme-adaptive
