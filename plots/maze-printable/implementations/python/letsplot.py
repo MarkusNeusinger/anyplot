@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 maze-printable: Printable Maze Puzzle
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-22
@@ -22,16 +22,15 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 CELLS_WIDE = 25
 CELLS_HIGH = 25
 SEED = 42
-KIND_WALL = "wall"
-KIND_MARKER = "marker"
+GAP_SHARE = 0.0165  # clear space between a letter and the outer wall, as a share of the maze height
+LETTER_SHARE = 0.0275  # room for the letter height
+PAD_SHARE = 0.002
 
 # Columns
 XMIN = "xmin"  # role: extra
 XMAX = "xmax"  # role: extra
 YMIN = "ymin"  # role: extra
 YMAX = "ymax"  # role: extra
-KIND = "kind"  # role: extra
-LABEL = "label"  # role: extra
 
 # Data
 rng = np.random.default_rng(SEED)
@@ -65,41 +64,25 @@ maze[0, 1] = 0
 maze[grid_rows - 1, grid_cols - 2] = 0
 
 wall_rows, wall_cols = np.nonzero(maze == 1)
-walls = pd.DataFrame(
-    {
-        XMIN: wall_cols,
-        XMAX: wall_cols + 1,
-        YMIN: grid_rows - wall_rows - 1,
-        YMAX: grid_rows - wall_rows,
-        KIND: KIND_WALL,
-        LABEL: "",
-    }
-)
-markers = pd.DataFrame(
-    {
-        XMIN: [1.0, grid_cols - 2.0],
-        XMAX: [2.0, grid_cols - 1.0],
-        YMIN: [grid_rows + 0.0, -1.0],
-        YMAX: [grid_rows + 1.0, 0.0],
-        KIND: KIND_MARKER,
-        LABEL: ["S", "G"],
-    }
-)
-df = pd.concat([walls, markers], ignore_index=True)
+df = pd.DataFrame({XMIN: wall_cols, XMAX: wall_cols + 1, YMIN: grid_rows - wall_rows - 1, YMAX: grid_rows - wall_rows})
 
 # Plot
-wall_df = df[df[KIND] == KIND_WALL]
-marker_df = df[df[KIND] == KIND_MARKER].assign(x=lambda d: (d[XMIN] + d[XMAX]) / 2, y=lambda d: (d[YMIN] + d[YMAX]) / 2)
-margin = 2.0
+# S and G stand outside the outer wall, centered on the openings, with a fixed clear gap
+gap = GAP_SHARE * grid_rows
+pad = PAD_SHARE * grid_rows
+room = LETTER_SHARE * grid_rows
+top = df[YMAX].max() + gap
+bottom = df[YMIN].min() - gap
+start = pd.DataFrame({"x": [1.5], "y": [top], "label": ["S"]})  # centered on the entrance column
+goal = pd.DataFrame({"x": [grid_cols - 1.5], "y": [bottom], "label": ["G"]})  # centered on the exit column
+lo_x = df[XMIN].min() - gap - room - pad
+hi_x = df[XMAX].max() + gap + room + pad
 plot = (
     ggplot()
-    + geom_rect(aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX), data=wall_df, fill=INK, color=INK, size=0.3)
-    + geom_text(aes(x="x", y="y", label=LABEL), data=marker_df, size=9, fontface="bold", color=INK)
-    + coord_fixed(
-        ratio=1,
-        xlim=(df[XMIN].min() - margin, df[XMAX].max() + margin),
-        ylim=(df[YMIN].min() - margin, df[YMAX].max() + margin),
-    )
+    + geom_rect(aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX), data=df, fill=INK, color=INK, size=0.3)
+    + geom_text(aes(x="x", y="y", label="label"), data=start, size=9, fontface="bold", color=INK, vjust=0)
+    + geom_text(aes(x="x", y="y", label="label"), data=goal, size=9, fontface="bold", color=INK, vjust=1)
+    + coord_fixed(ratio=1, xlim=(lo_x, hi_x), ylim=(bottom - room - pad, top + room + pad))
     + theme_void()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -107,8 +90,9 @@ plot = (
         plot_margin=[15, 15, 15, 15],
     )
     + labs(title="maze-printable · python · letsplot · anyplot.ai")
-    + ggsize(600, 600)
 )
+# A fixed aspect leaves the canvas sides transparent; the one-panel grid paints the whole canvas
+plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 # Save
 ggsave(plot, f"plot-{THEME}.png", scale=4)
