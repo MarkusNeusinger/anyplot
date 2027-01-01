@@ -2,17 +2,17 @@ library: muix
 language: javascript
 specification_id: bode-basic
 created: '2026-06-17T20:33:04Z'
-updated: '2026-12-12T15:58:56Z'
+updated: '2027-01-01T18:21:07Z'
 generated_by: claude-sonnet
-workflow_run: 48994086976
+workflow_run: 53179030120
 issue: 4411
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - Two LineCharts with identical y-axis bands and a hidden top x axis share one log10
@@ -24,13 +24,15 @@ review:
     with end labels, distinct from the curves in both themes
   - Margin labels are placed on the side the curve leaves, so they never cross a curve
     or a reference line
+  - The axis valueFormatter switches on context.location, keeping decade tick labels
+    while the interactive tooltip header gives each row's own frequency with its unit
   weaknesses:
   - 'Suggestion: phase ticks at multiples of 45° (0, −45, −90 … −270) would match
     Bode convention better than the 50° steps.'
   - 'Suggestion: an underdamped pole pair, as the spec''s Data example describes,
     would add a resonance peak and a steeper phase drop to the response.'
   - 'Suggestion: the subtitle''s point count and range repeat what the x axis shows;
-    a line naming the system (e.g. its transfer function) would tell the reader more.'
+    a line naming the system (its transfer function) would tell the reader more.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas.
@@ -53,15 +55,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22, subtitle 15, axis titles 16,
-          ticks 14, bold margin labels 15); readable in both themes
+        comment: Sizes set explicitly (title 22, subtitle 15, axis titles 16, ticks
+          14, bold margin labels 15 CSS px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Margin labels sit on the side the curve leaves, clear of curves and
-          reference lines; no text collisions
+          reference lines; reference-line end labels clear of the curves
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -74,8 +76,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green and purple sit in separate panels; reference lines dashed,
-          margins in ink; no hue-only signal
+        comment: Green and purple sit in separate panels; references dashed, margins
+          in ink; no hue-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -97,7 +99,7 @@ review:
         comment: 'Magnitude #009E73, phase Imprint position 2 (#C475FD), identical
           across themes; #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -105,15 +107,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Title/subtitle hierarchy in ink and inkSoft, bold margin labels
-          with dot-capped ink markers: typography decided beyond the baseline'
+        comment: 'Title/subtitle hierarchy in ink and inkSoft plus bold ink margin
+          labels with dot-capped markers: typography decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Top panel's x axis hidden with a tight panel gap, identical y-axis
-          bands so decades align, margin labels placed on the side the curve leaves
+        comment: Top panel's x axis hidden with a tight panel gap and identical y-axis
+          bands so decades align; margin labels placed on the side the curve leaves
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -139,14 +141,14 @@ review:
         passed: true
         comment: 'C1-C5 met: magnitude over phase on a shared log10 axis with decade
           ticks, continuous curves, both reference lines across the range, GM and
-          PM marked and annotated'
+          PM marked and annotated in their own panels'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency on x, dB / degrees on y, full range shown, no smoothing
-          overshoot
+        comment: Frequency on x, dB / degrees on y, full range shown, marks at their
+          values, no spline overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -177,9 +179,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked analytically: phase crossover ω≈33.3 rad/s = 5.30 Hz with
-          |G| = -15.7 dB (GM 15.7 dB); low-frequency gain 20·log10(20) = 26 dB matches
-          the left edge; PM 36.4° at 1.98 Hz consistent with the curve'
+        comment: 'Recomputed from the transfer function: phase crossover 5.30 Hz with
+          |G| = -15.72 dB (GM 15.7 dB), gain crossover 1.975 Hz with PM 36.39° (printed
+          1.98 Hz, 36.4°), DC gain 26.0 dB at the left edge; all computed by interpolation,
+          not placed'
     code_quality:
       score: 10
       max: 10
@@ -189,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data → Plot zones; MarginMarker is the React component
-          MUI X scale hooks require
+        comment: Columns -> Data -> Plot zones; MarginMarker is the React component
+          the MUI X scale hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,14 +211,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Crossover interpolation is short and nothing available computes it
+        comment: Crossover interpolation is short and no available call computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Default-exported component, skipAnimation on both charts, v9 API
-          (position: ''none'', hideLegend, axis width/height)'
+        comment: Default-exported component, skipAnimation on both charts, v9 API
+          (position 'none', hideLegend, axis width/height)
     library_mastery:
       score: 6
       max: 10
@@ -226,7 +229,8 @@ review:
         max: 5
         passed: false
         comment: Native ChartsReferenceLine with labelAlign/labelStyle, log scaleType
-          with tickInterval, per-chart sx class styling
+          with tickInterval, location-aware axis valueFormatter (ticks vs tooltip),
+          per-chart sx class styling
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -236,15 +240,18 @@ review:
           so the margin markers sit in data coordinates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T15:56:05Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-7de92615e3
+  rendered_at: '2027-01-01T18:18:00Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
   - annotations
+  - subplots
+  - manual-ticks
+  - hover-tooltips
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
-  - grid-styling
+  - publication-ready
