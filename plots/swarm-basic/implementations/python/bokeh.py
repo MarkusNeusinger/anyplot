@@ -1,7 +1,7 @@
 """ anyplot.ai
 swarm-basic: Basic Swarm Plot
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-01
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -109,7 +109,7 @@ p = figure(
     height=CANVAS_H,
     title="swarm-basic · python · bokeh · anyplot.ai",
     x_axis_label=DEPARTMENT,
-    y_axis_label=SCORE,
+    y_axis_label=f"{SCORE} (bar = median)",
     x_range=x_range,
     y_range=y_range,
     tools=[],
