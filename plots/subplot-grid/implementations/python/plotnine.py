@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 subplot-grid: Subplot Grid Layout
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -50,7 +50,7 @@ GROUP = "Group"  # role: extra
 np.random.seed(42)
 n_days = 40
 frames = []
-for product, base, slope in [("A", 100, 0.5), ("B", 85, 0.8)]:
+for product, base, slope in [("Trail Runner", 100, 0.5), ("Road Pro", 85, 0.8)]:
     sales = base + np.arange(n_days) * slope + np.random.randn(n_days) * 10
     frames.append(pd.DataFrame({PANEL: "trend", X: np.arange(n_days), Y: sales, GROUP: product}))
 quarters = ["Q1", "Q2", "Q3", "Q4"]
@@ -93,14 +93,14 @@ p1 = (
     + annotate(
         "text",
         x=trend[X].max() * 0.42,
-        y=trend[Y].max() * 1.17,
+        y=trend[Y].max() * 1.13,
         label="Dashed: trend across all products",
         ha="left",
         va="center",
         size=16,
         color=INK_SOFT,
     )
-    + scale_y_continuous(limits=(trend[Y].min(), trend[Y].max() * 1.22))
+    + scale_y_continuous(limits=(trend[Y].min(), trend[Y].max() * 1.36))
     + labs(title="Sales Trend", x="Day", y="Sales (Units)", color="Product")
     + base_theme
     + theme(legend_position="inside", legend_position_inside=(0.02, 0.99), legend_direction="horizontal")
@@ -120,7 +120,7 @@ p2 = (
 p3 = (
     ggplot(hist, aes(x=Y))
     + geom_histogram(bins=10, fill=BRAND, color=PAGE_BG, alpha=0.8)
-    + labs(title=f"Sales Distribution (Product {groups[0]})", x="Sales (Units)", y="Frequency")
+    + labs(title=f"Sales Distribution ({groups[0]})", x="Sales (Units)", y="Frequency")
     + base_theme
 )
 
