@@ -174,6 +174,9 @@ sorted by line.
 """
 
 import re
+from bisect import bisect_left
+from functools import cached_property
+from typing import NamedTuple
 
 from tree_sitter import Node
 
@@ -202,6 +205,7 @@ from ...treesitter import (
     js_string,
     js_unwrap,
     last_line,
+    statements,
     syntax_problems,
     walk,
 )
@@ -651,8 +655,20 @@ can hold one) and plain text such as `onset = 3` run nothing."""
 _DIRECTIVE_TEXT = re.compile(r"(?i)anyplot-orientation")
 _HEX = re.compile(r"#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?")
 _WHITESPACE = re.compile(r"\s+")
-_STATEMENT_PARENTS = frozenset({"program", "statement_block", "switch_case", "switch_default"})
 _WRITES = frozenset({"assignment_expression", "augmented_assignment_expression"})
+_WILDCARD = "(?s:.*)"
+"""What the run puts into a key, any text of any length (`key_pattern`)."""
+
+
+class KeyKind(NamedTuple):
+    """What a key could be, judged by one value it can have (`_Scan.key_kind`)."""
+
+    member: bool
+    """Its strings could spell a member that leads to code."""
+    write: bool
+    """Its strings could spell a member whose write is checked, or an inline handler."""
+    builder: bool
+    """A string builder returns it, and only the run knows the string."""
 
 
 def validate_security(code: str, *, library: str = "chartjs") -> list[Finding]:
@@ -811,9 +827,20 @@ def key_parts(source: Source, node: Node) -> list[str | None] | None:
     return found if any(found) else None
 
 
+def key_pattern(parts: list[str | None]) -> str:
+    """The regular expression of the keys that `parts` (`key_parts`) can make, in its shortest form."""
+    pattern = ""
+    for part in parts:
+        if part is not None:
+            pattern += re.escape(part)
+        elif not pattern.endswith(_WILDCARD):
+            pattern += _WILDCARD
+    return pattern
+
+
 def could_spell(parts: list[str | None], names: frozenset[str]) -> bool:
     """Whether a key built from `parts` (`key_parts`) could be one of `names` once the run fills in the unknown parts."""
-    pattern = re.compile("".join(".*" if part is None else re.escape(part) for part in parts), re.S)
+    pattern = re.compile(key_pattern(parts))
     return any(pattern.fullmatch(name) for name in names)
 
 
@@ -882,6 +909,8 @@ class _Scan:
             and region.statement.start <= source.char(binding.node.start_byte) < region.statement.end
         }
         """The top-level bindings the token lines make, by node, with their region's name."""
+        self.kinds_by_binding: dict[int, set[KeyKind]] = {}
+        """What `name_kinds` found, by the binding's `id`; `bindings` keeps the bindings alive, so no `id` is reused."""
 
     # -- bookkeeping ---------------------------------------------------------------------
 
@@ -1000,7 +1029,7 @@ class _Scan:
             return
         if name in DENIED_MEMBERS:
             self.add("banned-name", f"the member '{name}' is not allowed: it leads to code, frames or the window", node)
-        if self.is_written(node) and (name in NAVIGATION_MEMBERS or name in URL_MEMBERS):
+        if (name in NAVIGATION_MEMBERS or name in URL_MEMBERS) and self.is_written(node):
             assignment = node.parent
             value = assignment.child_by_field_name("right") if assignment is not None else None
             if name in NAVIGATION_MEMBERS or value is None or not self.drawn_url(value):
@@ -1180,17 +1209,14 @@ class _Scan:
             "function_declaration",
             "generator_function_declaration",
         ):
-            return not any(
-                self.resolved.get(target.id) is binding
-                for target in self.write_targets()
-                if target.type == "identifier"
-            )
+            return id(binding) not in self.written_bindings
         value = self.binding_value(node)
         return binding.kind == "const" and value is not None and js_unwrap(value).type in FUNCTION_LITERALS
 
-    def write_targets(self) -> list[Node]:
-        """The targets of every assignment and update in the file."""
-        targets: list[Node] = []
+    @cached_property
+    def written_bindings(self) -> set[int]:
+        """The `id` of every binding that an assignment or an update in the file writes, found in one walk."""
+        written: set[int] = set()
         for current in walk(self.source.root):
             if current.type in _WRITES:
                 target = current.child_by_field_name("left")
@@ -1198,9 +1224,13 @@ class _Scan:
                 target = current.child_by_field_name("argument")
             else:
                 continue
-            if target is not None:
-                targets.append(js_unwrap(target))
-        return targets
+            unwrapped = js_unwrap(target) if target is not None else None
+            if unwrapped is None or unwrapped.type != "identifier":
+                continue
+            binding = self.resolved.get(unwrapped.id)
+            if binding is not None:
+                written.add(id(binding))
+        return written
 
     def check_attribute_write(self, node: Node, method: str, arguments: list[Node]) -> None:
         """`el.setAttribute("href", v)`, `sel.attr("src", v)`: a URL attribute takes only a data URL the code drew, and
@@ -1286,34 +1316,59 @@ class _Scan:
     def check_computed_key(self, index: Node, node: Node) -> None:
         """A key that code builds from strings must not be able to spell a member of `DENIED_MEMBER_STRINGS` or React's
         `dangerouslySetInnerHTML`, and a key that a string builder returns (`.join()`, `String.fromCharCode(...)`) is
-        refused (review of JS-3). A written key (`el[k] = v`) and an object literal's computed key (`{ [k]: v }`, which
-        `Object.assign` or a spread can write onto an element) must not be able to spell a name of `WRITE_CHECKED` or an
-        inline handler either (Copilot review of #12473). A name used as the key is judged by the values the file gives
-        it (`const k = "con" + "structor"; [][k]`)."""
+        refused. A written key (`el[k] = v`) and an object literal's computed key (`{ [k]: v }`, which `Object.assign`
+        or a spread can write onto an element) must not be able to spell a name of `WRITE_CHECKED` or an inline handler
+        either. A name used as the key is judged by the values the file gives it (`const k = "con" + "structor";
+        [][k]`)."""
         unwrapped = js_unwrap(index)
-        values: list[Node | None] = [unwrapped]
         binding = self.resolved.get(unwrapped.id) if unwrapped.type == "identifier" else None
-        if binding is not None:
-            values = [self.binding_value(unwrapped)]
-            for write in walk(self.source.root):
-                left = write.child_by_field_name("left") if write.type == "assignment_expression" else None
-                if left is not None and self.resolved.get(js_unwrap(left).id) is binding:
-                    values.append(write.child_by_field_name("right"))
+        kinds = self.name_kinds(unwrapped, binding) if binding is not None else {self.key_kind(unwrapped)}
         pair = node.type == "pair"
-        written = pair or (node.type == "subscript_expression" and self.is_written(node))
-        for value in (js_unwrap(value) for value in values if value is not None):
-            folded = fold_string(self.source, value)  # also a `const` key's literal (`const k = "href"; el[k] = u`)
-            parts: list[str | None] | None = [folded] if folded is not None else key_parts(self.source, value)
-            if parts is not None and could_spell(parts, DENIED_MEMBER_STRINGS | {REACT_MARKUP}):
+        for kind in kinds:
+            if kind.member:
                 message = "a key built from strings could name a member that leads to code; name the key"
                 self.add("banned-name", message, node)
-            elif written and parts is not None and (could_spell(parts, WRITE_CHECKED) or could_be_handler(parts)):
+            elif kind.write and (pair or (node.type == "subscript_expression" and self.is_written(node))):
                 message = "a write by a key built from strings could set a URL, markup or a handler; name the member"
                 self.add("banned-statement", message, node)
-            elif not pair and folded is None and self.method_of(value) in STRING_BUILDERS:
+            elif not pair and kind.builder:
                 # An object literal's key from a builder the run decides passes: two MUI X files build `sx` selectors
                 # that way (andrews-curves, bar-diverging-likert); its fragments are checked where they are written.
                 self.add("banned-name", "a key a string builder returns could name any member; name the key", node)
+
+    def key_kind(self, value: Node) -> KeyKind:
+        """What a key with this value could be."""
+        value = js_unwrap(value)
+        folded = fold_string(self.source, value)  # also a `const` key's literal (`const k = "href"; el[k] = u`)
+        parts: list[str | None] | None = [folded] if folded is not None else key_parts(self.source, value)
+        return KeyKind(
+            member=parts is not None and could_spell(parts, DENIED_MEMBER_STRINGS | {REACT_MARKUP}),
+            write=parts is not None and (could_spell(parts, WRITE_CHECKED) or could_be_handler(parts)),
+            builder=folded is None and self.method_of(value) in STRING_BUILDERS,
+        )
+
+    def name_kinds(self, name: Node, binding: JsBinding) -> set[KeyKind]:
+        """What a key that is a name could be, by every value the file gives the name. Found once per binding, since the
+        values are the same at each use."""
+        kinds = self.kinds_by_binding.get(id(binding))
+        if kinds is None:
+            declared = self.binding_value(name)
+            values = [*([declared] if declared is not None else []), *self.assigned_values.get(id(binding), [])]
+            kinds = self.kinds_by_binding[id(binding)] = {self.key_kind(value) for value in values}
+        return kinds
+
+    @cached_property
+    def assigned_values(self) -> dict[int, list[Node]]:
+        """The values that `=` gives each binding, by the binding's `id`, found in one walk."""
+        values: dict[int, list[Node]] = {}
+        for node in walk(self.source.root):
+            if node.type != "assignment_expression":
+                continue
+            left, right = node.child_by_field_name("left"), node.child_by_field_name("right")
+            binding = self.resolved.get(js_unwrap(left).id) if left is not None else None
+            if binding is not None and right is not None:
+                values.setdefault(id(binding), []).append(right)
+        return values
 
     def token_root(self, node: Node) -> str | None:
         """The token a value's chain starts from (`t` in `t.palette[0]`, `window.ANYPLOT_TOKENS` in
@@ -1571,26 +1626,18 @@ class _Scan:
             (f"the theme token {region.name}", region.statement) for region in self.regions.theme_tokens
         ]
         protected += [("the placeholder", region.statement) for region in self.regions.placeholders]
-        statements = [
-            node
-            for node in walk(self.source.root)
-            if node.parent is not None
-            and node.parent.type in _STATEMENT_PARENTS
-            and node.is_named
-            and node.type not in COMMENTS
-        ]
+        top = statements(self.source.root)  # protected statements are top-level ones, so their neighbours are too
+        ends = [last_line(node) for node in top]
         for what, span in protected:
             if span is None:
                 continue
-            for node in statements:
-                start, end = self.source.char(node.start_byte), self.source.char(node.end_byte)
-                if start <= span.start < end or span.start <= start < span.end:
-                    continue  # the statement itself, a statement around it or one inside it
-                if first_line(node) <= span.last_line and last_line(node) >= span.first_line:
-                    self.add(
-                        "banned-statement", f"{what} shares its line with other code; give it lines of its own", node
-                    )
+            for node in top[bisect_left(ends, span.first_line) :]:
+                if first_line(node) > span.last_line:
                     break
+                if self.source.char(node.start_byte) <= span.start < self.source.char(node.end_byte):
+                    continue  # the statement itself
+                self.add("banned-statement", f"{what} shares its line with other code; give it lines of its own", node)
+                break
 
     # -- ADAPTATION ----------------------------------------------------------------------
 
