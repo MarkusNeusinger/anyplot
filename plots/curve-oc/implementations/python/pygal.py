@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
+import re
 import sys
 
 
@@ -38,6 +39,7 @@ RISK_RED = IMPRINT_PALETTE[4]  # semantic: producer's and consumer's risk
 AQL = 0.01  # Acceptable Quality Level (1%)
 LTPD = 0.08  # Lot Tolerance Percent Defective (8%)
 Y_TOP = 1.05  # headroom above certain acceptance (P = 1)
+LABEL_DX, LABEL_DY = 90, -120  # beta label offset from its dot (px): free space right of LTPD
 
 # Columns: set these to your table's column names
 FRACTION = "Fraction Defective (p)"  # role: fraction_defective
@@ -131,8 +133,6 @@ chart = pygal.XY(
     legend_at_bottom_columns=4,
     legend_box_size=28,
     truncate_legend=-1,
-    interpolate="hermite",
-    interpolation_parameters={"type": "cardinal", "c": 0.75},
     range=(0, Y_TOP),
     xrange=(0, x_max),
     x_value_formatter=lambda x: f"{x:.0%}",
@@ -209,6 +209,22 @@ _svg_patched = (
     if b"</defs>" in _svg
     else _svg.replace(b"</svg>", _frame_css + b"</svg>", 1)
 )
+
+# Risk labels: pygal cannot place free text, so read the two risk dots (drawn last) from the SVG
+# and add text beside them in the plot group's own coordinates.
+_dots = re.findall(rb'<circle cx="([^"]+)" cy="([^"]+)" r="22"', _svg_patched)[-2:]
+(ax, ay), (bx, by) = [(float(x), float(y)) for x, y in _dots]
+_shift = re.search(rb'<g transform="translate\(([\d.]+), ([\d.]+)\)" class="plot text-overlay">', _svg_patched)
+_risk_labels = (
+    f'<g transform="translate({_shift.group(1).decode()}, {_shift.group(2).decode()})" '
+    f'font-family="sans-serif" font-size="38" fill="{INK}">'
+    f'<text x="{ax - 12:.1f}" y="{ay + 62:.1f}" text-anchor="end">α={alpha:.1%}</text>'
+    f'<line x1="{bx + 22:.1f}" y1="{by - 10:.1f}" x2="{bx + LABEL_DX - 8:.1f}" y2="{by + LABEL_DY - 12:.1f}" '
+    f'stroke="{INK}" stroke-width="2"/>'
+    f'<text x="{bx + LABEL_DX:.1f}" y="{by + LABEL_DY:.1f}" text-anchor="start">β={beta:.1%}</text>'
+    "</g>"
+).encode()
+_svg_patched = _svg_patched.replace(b"</svg>", _risk_labels + b"</svg>", 1)
 
 cairosvg.svg2png(bytestring=_svg_patched, write_to=f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
