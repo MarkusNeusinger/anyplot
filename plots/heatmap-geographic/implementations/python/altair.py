@@ -1,7 +1,7 @@
 """anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-09
+Quality: pending | Updated: 2026-12-09
 """
 
 import os
