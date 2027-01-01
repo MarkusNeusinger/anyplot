@@ -1,7 +1,7 @@
 """ anyplot.ai
 bode-basic: Bode Plot for Frequency Response
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -94,7 +94,7 @@ p_mag = figure(
     min_border_right=50,
 )
 
-p_mag.line(FREQ, MAG, source=source, line_width=4, color=BRAND)
+mag_line = p_mag.line(FREQ, MAG, source=source, line_width=4, color=BRAND)
 p_mag.add_layout(
     Span(
         location=GAIN_REFERENCE_DB,
@@ -143,6 +143,7 @@ p_mag.scatter([gain_cross_freq], [GAIN_REFERENCE_DB], size=18, color=PM_COLOR, m
 p_mag.add_tools(
     HoverTool(
         tooltips=[("Frequency", f"@{{{FREQ}}}{{0.00}} Hz"), ("Magnitude", f"@{{{MAG}}}{{0.0}} dB")],
+        renderers=[mag_line],
         mode="vline",
         line_policy="nearest",
     )
@@ -163,7 +164,7 @@ p_phase = figure(
     min_border_right=50,
 )
 
-p_phase.line(FREQ, PHASE, source=source, line_width=4, color=BRAND)
+phase_line = p_phase.line(FREQ, PHASE, source=source, line_width=4, color=BRAND)
 p_phase.add_layout(
     Span(
         location=PHASE_REFERENCE_DEG,
@@ -213,6 +214,7 @@ p_phase.scatter([phase_cross_freq], [PHASE_REFERENCE_DEG], size=18, color=GM_COL
 p_phase.add_tools(
     HoverTool(
         tooltips=[("Frequency", f"@{{{FREQ}}}{{0.00}} Hz"), ("Phase", f"@{{{PHASE}}}{{0.0}}°")],
+        renderers=[phase_line],
         mode="vline",
         line_policy="nearest",
     )

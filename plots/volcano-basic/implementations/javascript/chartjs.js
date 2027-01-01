@@ -1,7 +1,7 @@
 // anyplot.ai
 // volcano-basic: Volcano Plot for Statistical Significance
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 84/100 | Updated: 2027-01-01
+// Quality: 85/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const INK_MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
@@ -136,6 +136,14 @@ const annotationLabels = {
     ctx.fillText("1.5-fold down", scales.x.getPixelForValue(-FC_THRESHOLD) - 8, labelY);
     ctx.textAlign = "left";
     ctx.fillText("1.5-fold up", scales.x.getPixelForValue(FC_THRESHOLD) + 8, labelY);
+    // significance cutoff label at the right end of the horizontal line
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(
+      `p = ${Math.pow(10, -PVAL_THRESHOLD).toFixed(2)}`,
+      scales.x.right - 8,
+      scales.y.getPixelForValue(PVAL_THRESHOLD) - 6,
+    );
     ctx.restore();
   },
 };
