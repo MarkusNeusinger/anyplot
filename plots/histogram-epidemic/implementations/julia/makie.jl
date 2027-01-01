@@ -22,7 +22,6 @@ const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const AMBER = colorant"#DDCC77"   # semantic anchor — intervention events
 
 # Columns: set these to your table's column names
 const ONSET_DATE  = "Date of symptom onset"  # role: onset_date
@@ -113,7 +112,7 @@ ax2 = Axis(
     yaxisposition      = :right,
     ylabel             = "Cumulative cases",
     ylabelsize         = 14,
-    ylabelcolor        = INK_MUTED,
+    ylabelcolor        = INK,
     yticklabelsize     = 12,
     yticklabelcolor    = INK_MUTED,
     ytickcolor         = INK_MUTED,
@@ -141,15 +140,14 @@ barplot!(ax, day_index, coalesce.(df[!, CASE_COUNT], NaN);
 
 # Cumulative line on secondary axis
 lines!(ax2, 1:n_days, Float64.(cumulative);
-    color     = INK_MUTED,
-    linewidth = 2.0,
-    linestyle = :dash,
+    color     = INK,
+    linewidth = 3.5,
 )
 
 # Intervention events — vertical lines with labels
 for (event_date, label) in zip(events[!, EVENT_DATE], events[!, EVENT_LABEL])
     day = day_of(event_date)
-    vlines!(ax, [Float64(day)]; color = AMBER, linewidth = 1.5, linestyle = :dash)
+    vlines!(ax, [Float64(day)]; color = INK, linewidth = 2.5, linestyle = :dash)
     text!(ax, day + 1, max_daily * 1.15;
         text    = label,
         fontsize = 12,
@@ -167,8 +165,8 @@ xlims!(ax, 0.5, n_days + 0.5)
 legend_entries = vcat(
     [PolyElement(color = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], strokewidth = 0) for i in eachindex(case_types)],
     [
-        LineElement(color = INK_MUTED, linewidth = 2.0, linestyle = :dash),
-        LineElement(color = AMBER, linewidth = 1.5, linestyle = :dash),
+        LineElement(color = INK, linewidth = 3.5),
+        LineElement(color = INK, linewidth = 2.5, linestyle = :dash),
     ],
 )
 legend_labels = vcat(case_types, ["Cumulative cases", EVENT_LABEL])
