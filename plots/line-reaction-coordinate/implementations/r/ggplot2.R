@@ -25,9 +25,9 @@ ENERGY              <- "Potential Energy (kJ/mol)"  # role: energy
 # Data: replace this block with your own table, for example df <- read.csv("energy.csv", check.names = FALSE)
 # Single-step exothermic reaction: reactants 50, transition state 120, products 20 kJ/mol
 set.seed(42)
-reaction_x <- seq(0, 1, length.out = 300)
-spl <- splinefun(c(0, 0.15, 0.45, 0.55, 0.85, 1.0), c(50, 50, 120, 120, 20, 20),
-                 method = "monoH.FC")
+reaction_x <- seq(0, 1, length.out = 301)
+spl <- splinefunH(c(0, 0.2, 0.5, 0.8, 1.0), c(50, 50, 120, 20, 20),
+                  m = rep(0, 5))
 df <- tibble::tibble(
   !!REACTION_COORDINATE := reaction_x,
   !!ENERGY              := spl(reaction_x)
@@ -45,6 +45,7 @@ delta_h     <- e_product - e_reactant
 x_span      <- diff(range(x_vals))
 x_min       <- min(x_vals)
 x_dh        <- x_min + 0.84 * x_span
+x_ea        <- x_min + 0.4 * (x_ts - x_min)
 
 plot_title  <- "line-reaction-coordinate · r · ggplot2 · anyplot.ai"
 title_size  <- max(8, round(12 * 67 / nchar(plot_title)))
@@ -56,22 +57,26 @@ p <- ggplot(df, aes(x = .data[[REACTION_COORDINATE]], y = .data[[ENERGY]])) +
              color = INK_MUTED, linewidth = 0.5) +
   geom_hline(yintercept = e_product, linetype = "dashed",
              color = INK_MUTED, linewidth = 0.5) +
+  # Dashed line at the transition state level, from the Ea arrow to the peak
+  annotate("segment",
+           x = x_ea, xend = x_ts, y = e_ts, yend = e_ts,
+           linetype = "dashed", color = INK_MUTED, linewidth = 0.5) +
   # Main energy curve
   geom_line(color = IMPRINT_PALETTE[1], linewidth = 1.4) +
-  # Transition state peak marker
+  # Transition state peak marker, drawn above the curve
   annotate("point",
            x = x_ts, y = e_ts,
            color = IMPRINT_PALETTE[1], size = 3, shape = 21,
            fill = PAGE_BG, stroke = 1.2) +
-  # Activation energy arrow (Ea): vertical from reactant level to TS peak
+  # Activation energy arrow (Ea): vertical from reactant level to TS level
   annotate("segment",
-           x = x_ts + 0.06 * x_span, xend = x_ts + 0.06 * x_span,
+           x = x_ea, xend = x_ea,
            y = e_reactant, yend = e_ts,
            arrow = arrow(ends = "both", length = unit(0.12, "cm"),
                          type = "closed"),
            color = IMPRINT_PALETTE[3], linewidth = 0.7) +
   annotate("text",
-           x = x_ts + 0.04 * x_span, y = e_reactant + 0.3 * ea,
+           x = x_ea - 0.02 * x_span, y = e_reactant + 0.5 * ea,
            label = paste0("Ea = ", ea, " kJ/mol"),
            color = IMPRINT_PALETTE[3], size = 3.6, hjust = 1) +
   # ΔH arrow: vertical from reactant level to product level
