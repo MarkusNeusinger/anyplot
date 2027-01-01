@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 manhattan-gwas: Manhattan Plot for GWAS
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -20,7 +20,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: position 1 is the brand green, positions 1 and 2 alternate across chromosomes
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-BRAND = IMPRINT_PALETTE[0]
+SIGNIFICANT = IMPRINT_PALETTE[2]  # blue, distinct from both chromosome colors
 
 # Constants
 GENOME_WIDE_P = 5e-8  # conventional genome-wide significance threshold
@@ -35,6 +35,9 @@ P_VALUE = "p-value"  # role: p_value
 # Data: replace this block with your own table, for example df = pd.read_csv("gwas.csv")
 np.random.seed(42)
 chrom_sizes_mb = [249, 243, 198, 191, 182, 171, 159, 146, 141, 136, 135, 134, 115, 107, 103, 90, 81, 78, 59, 63, 48, 51]
+# Lead variant height (-log10 p) of each associated locus; the first four are genome-wide significant
+lead_heights = {2: 14.5, 6: 10.7, 11: 10.4, 16: 12.4, 1: 6.6, 3: 6.4, 8: 6.9, 12: 6.3, 19: 6.7}
+LOCUS_SPAN = 1_500_000  # neighbours of a lead variant lie within 1.5 Mb of it
 chromosomes = []
 positions = []
 p_values = []
@@ -43,17 +46,17 @@ for chrom, size in enumerate(chrom_sizes_mb, start=1):
     chrom_positions = np.sort(np.random.randint(1, size * 1_000_000, n_snps))
     chrom_pvals = np.random.uniform(0, 1, n_snps)
 
-    # Strong association peaks on a few chromosomes
-    if chrom in [2, 6, 11, 16]:
-        peak_idx = np.random.choice(n_snps, size=np.random.randint(3, 8), replace=False)
-        chrom_pvals[peak_idx] = 10 ** (-np.random.uniform(8, 15, len(peak_idx)))
+    # An associated locus: a lead variant plus neighbours whose signal falls off with distance into the band
+    if chrom in lead_heights:
+        n_neighbors = 150 if lead_heights[chrom] > 7 else 100
+        lead_pos = np.random.randint(2 * LOCUS_SPAN, size * 1_000_000 - 2 * LOCUS_SPAN)
+        distance = np.sort(LOCUS_SPAN * np.random.uniform(0, 1, n_neighbors) ** 1.5)
+        height = lead_heights[chrom] * (1 - distance / LOCUS_SPAN) ** 2 * np.random.uniform(0.96, 1.0, n_neighbors)
+        side = np.random.choice([-1, 1], n_neighbors)
+        chrom_positions = np.concatenate([chrom_positions, [lead_pos], lead_pos + side * distance.astype(int)])
+        chrom_pvals = np.concatenate([chrom_pvals, [10 ** -lead_heights[chrom]], 10**-height])
 
-    # Suggestive hits on others
-    if chrom in [1, 3, 8, 12, 19]:
-        suggestive_idx = np.random.choice(n_snps, size=np.random.randint(2, 5), replace=False)
-        chrom_pvals[suggestive_idx] = 10 ** (-np.random.uniform(5, 7.5, len(suggestive_idx)))
-
-    chromosomes.extend([chrom] * n_snps)
+    chromosomes.extend([chrom] * len(chrom_positions))
     positions.extend(chrom_positions)
     p_values.extend(chrom_pvals)
 df = pd.DataFrame({CHROMOSOME: chromosomes, POSITION: positions, P_VALUE: p_values})
@@ -80,12 +83,13 @@ for i, chrom in enumerate(chrom_centers.index):
 ax.scatter(
     cumulative_pos[significant],
     neg_log_p[significant],
-    color=BRAND,
+    color=SIGNIFICANT,
     s=14,
     alpha=0.9,
     edgecolors=INK_SOFT,
     linewidths=0.3,
     zorder=5,
+    label="Genome-wide significant variants",
 )
 
 # Threshold lines
@@ -126,7 +130,13 @@ ax.spines["right"].set_visible(False)
 for spine in ("left", "bottom"):
     ax.spines[spine].set_color(INK_SOFT)
 
-leg = ax.legend(fontsize=8, loc="upper right", frameon=True)
+handles, labels = ax.get_legend_handles_labels()
+leg_order = [labels.index("Genome-wide significant variants")] + [
+    i for i, label in enumerate(labels) if label != "Genome-wide significant variants"
+]
+leg = ax.legend(
+    [handles[i] for i in leg_order], [labels[i] for i in leg_order], fontsize=8, loc="upper right", frameon=True
+)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)
