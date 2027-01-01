@@ -10,19 +10,19 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
 // Columns: set these to your data's column names
-const ENTITY = "Platform"; // role: entity
+const ENTITY = "App"; // role: entity
 const PERIOD = "Quarter"; // role: period
-const RANK = "Streaming Watch-Time Rank"; // role: rank
+const RANK = "Hiking App Download Rank"; // role: rank
 
-// Data: streaming platform rank by share of watch time, quarterly
+// Data: hiking app rank by downloads, quarterly
 const quarters = ["Q1 '24", "Q2 '24", "Q3 '24", "Q4 '24", "Q1 '25", "Q2 '25"];
 const rankings = [
-  { entity: "Netflix", ranks: [1, 1, 1, 1, 2, 1] },
-  { entity: "Disney+", ranks: [2, 3, 2, 3, 1, 2] },
-  { entity: "HBO Max", ranks: [4, 2, 3, 2, 3, 3] },
-  { entity: "Prime Video", ranks: [3, 4, 4, 4, 4, 4] },
-  { entity: "Hulu", ranks: [5, 5, 6, 6, 6, 5] },
-  { entity: "Apple TV+", ranks: [6, 6, 5, 5, 5, 6] },
+  { entity: "Fellmoss", ranks: [1, 1, 1, 1, 2, 1] },
+  { entity: "Bootlark", ranks: [2, 3, 2, 3, 1, 2] },
+  { entity: "Hikemoor", ranks: [4, 2, 3, 2, 3, 3] },
+  { entity: "Stilepath", ranks: [3, 4, 4, 4, 4, 4] },
+  { entity: "Mapwillow", ranks: [5, 5, 6, 6, 6, 5] },
+  { entity: "Trailfern", ranks: [6, 6, 5, 5, 5, 6] },
 ];
 const data = rankings.flatMap((d) =>
   d.ranks.map((rank, i) => ({ [ENTITY]: d.entity, [PERIOD]: quarters[i], [RANK]: rank }))
@@ -88,7 +88,9 @@ g.selectAll(".dot")
   .attr("r", 9)
   .attr("fill", (d) => color(d[ENTITY]))
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 2);
+  .attr("stroke-width", 2)
+  .append("title")
+  .text((d) => `${d[ENTITY]}, ${d[PERIOD]}: rank #${d[RANK]}`);
 
 // End-of-line entity labels (direct labels alongside color)
 const lastPeriod = periods[periods.length - 1];
