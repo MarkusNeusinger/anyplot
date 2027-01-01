@@ -289,7 +289,11 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
-  tooltip: { trigger: "axis" },
+  tooltip: {
+    trigger: "axis",
+    axisPointer: { label: { precision: 1, formatter: (p) => `${Number(p.value).toFixed(1)} months` } },
+    valueFormatter: (value) => `${(value * 100).toFixed(1)}% survival`,
+  },
   legend: {
     data: [
       ...groups.map((group, i) => `${group} (n=${kms[i].n})`),
