@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -27,7 +27,11 @@ WN_VALUES = [1, 2, 3, 4, 5]  # constant natural frequency arcs
 ZERO_EXCLUSION_RADIUS = 0.35  # the branch is cut this close to the zero it ends in
 ARROW_GAINS = [3, 8, 20, 60, 180]  # gains where a direction arrow is drawn
 ARROW_SIZE = 0.28
-PLANE_SPAN = 10  # width and height of the plotted plane, equal on both axes
+Y_SPAN = 10  # imaginary-axis units shown
+X_SPAN = (
+    11  # real-axis units shown: the plot area is 1.1 times wider than tall, so one unit is equally long on both axes
+)
+REAL_ARROW_FRACTION = 0.6  # how far along a real-axis branch its arrow tip sits
 
 # Columns: set these to your table's column names
 REAL = "Real part (σ)"  # role: real
@@ -79,10 +83,10 @@ ol_poles = np.sort([b[REAL].iloc[0] for b in branches])
 end_radius = [abs(complex(b[REAL].iloc[-1], b[IMAGINARY].iloc[-1])) for b in branches]
 ol_zeros = [branches[int(np.argmin(end_radius))][REAL].iloc[-1].round(2)]
 
-# Plane limits, equal span on both axes (square canvas)
+# Plane limits, equal unit length on both axes
 x_lo = np.floor(min(ol_poles.min(), min(ol_zeros))) - 2
-x_hi = x_lo + PLANE_SPAN
-y_lim = PLANE_SPAN / 2
+x_hi = x_lo + X_SPAN
+y_lim = Y_SPAN / 2
 
 # Imaginary axis crossings (stability boundary)
 jw_crossings = []
@@ -200,7 +204,7 @@ chart.add(
     "Root Locus", locus_pts, stroke_style={"width": 9, "linecap": "round"}, show_dots=False, allow_interruptions=True
 )
 
-# Real-axis locus segments: thick dotted ochre line on the axis
+# Real-axis locus segments: one solid thick ochre line on the axis
 real_pts = []
 for seg_start, seg_end in real_segments:
     for x in np.linspace(seg_start, seg_end, 60):
@@ -210,8 +214,7 @@ chart.add(
     "Real-Axis Locus",
     real_pts,
     stroke_style={"width": 10, "linecap": "round"},
-    show_dots=True,
-    dots_size=7,
+    show_dots=False,
     allow_interruptions=True,
 )
 
@@ -239,8 +242,24 @@ chart.add(
 jw_pts = [{"value": (0.0, float(im)), "label": f"jω crossing: s = {im:+.3f}j, K = {k:.2f}"} for im, k in jw_crossings]
 chart.add("Stability Boundary", jw_pts, stroke=False, dots_size=17)
 
-# Direction arrows along the complex branches: V-shaped marks toward increasing gain
+# Direction arrows: V-shaped marks toward increasing gain
 arrow_pts = []
+
+# Real-axis branches that run left to a zero or off the plane: arrow pointing left
+for seg_start, seg_end in real_segments:
+    if seg_end == x_lo or any(abs(seg_end - z) < 1e-9 for z in ol_zeros):
+        tip = seg_start + REAL_ARROW_FRACTION * (seg_end - seg_start)
+        back = tip + ARROW_SIZE
+        arrow_pts.extend(
+            [
+                (round(back, 3), round(ARROW_SIZE * 0.55, 3)),
+                (round(tip, 3), 0.0),
+                (round(back, 3), round(-ARROW_SIZE * 0.55, 3)),
+                None,
+            ]
+        )
+
+# Complex branches
 for b in branches:
     re, im = b[REAL].to_numpy(), b[IMAGINARY].to_numpy()
     for target_K in ARROW_GAINS:
