@@ -2,45 +2,49 @@ library: highcharts
 language: javascript
 specification_id: bode-basic
 created: '2026-06-17T20:19:27Z'
-updated: '2026-12-14T20:23:24Z'
+updated: '2027-01-01T03:51:53Z'
 generated_by: claude-sonnet
-workflow_run: 49383068755
+workflow_run: 53084084777
 issue: 4411
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
   - Single chart with two yAxis panes (top/height) on one logarithmic xAxis, so every
     frequency lines up vertically across magnitude and phase
   - Gain margin drawn from the magnitude curve to the 0 dB line and phase margin from
     the phase curve to the −180° line, each labelled beside its segment in its own
-    panel
-  - Stability margins computed from the data by log-frequency interpolation (PM 54.9°,
-    GM 21.7 dB), not typed in
+    pane
+  - Crossovers and margins interpolated in log frequency between the samples (PM 54.9°,
+    GM 21.7 dB), matching the exact solution
   - Reference lines at 0 dB and −180° run the whole range, dotted and labelled on
     their lines, visible in both themes
   - Theme tokens threaded through all chrome with palette colorScheme pinned; brand
-    green first series; data colors identical in both themes
+    green first; data colors identical in both themes
+  - Tooltip formatter rounds frequency to three significant digits and values to two
+    decimals, with name and unit, in the HTML view
   weaknesses:
+  - 'SC-03 (both): the magnitude axis runs from 50 to −200 dB while the curve spans
+    about +20 to −142 dB, leaving about a third of the upper pane empty and squeezing
+    the curve → limits a little outside the data (about +30 to −150 dB). Likely cause:
+    the default alignTicks matching the magnitude tick count to the phase axis.'
   - 'Suggestion: use the true minus sign in the y tick labels (labels.formatter) to
     match the ''−180°'' reference label.'
-  - 'Suggestion: chart.alignTicks: false would let the magnitude axis end near the
-    curve''s −142 dB instead of −200 dB.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page through a transparent chart.
-      Chrome: title 'bode-basic · javascript · highcharts · anyplot.ai' in dark ink, subtitle with K and pole frequencies, y titles Magnitude (dB) and Phase (°), x title Frequency (Hz), log ticks 0.1…4k, legend Magnitude/Phase top right; all readable.
-      Data: magnitude curve in #009E73 from +20 dB down to about −142 dB; phase curve in lavender from 0° to about −270°; dotted 0 dB and −180° references with right-aligned labels; short dashed red segment at ~33 Hz from the magnitude curve up to 0 dB labelled 'GM = 21.7 dB' to its right; short dashed ochre segment at ~7.8 Hz from the phase curve down to −180° labelled 'PM = 54.9°' to its left.
+      Background: warm off-white #FAF8F1 through a transparent chart.
+      Chrome: title 'bode-basic · javascript · highcharts · anyplot.ai' in dark ink, subtitle 'Three-pole system — K = 10, f1 = 1 Hz, f2 = 10 Hz, f3 = 100 Hz', y titles Magnitude (dB) and Phase (°), x title Frequency (Hz), log ticks 0.1…4k, legend Magnitude/Phase top right; all readable.
+      Data: magnitude curve in #009E73 from +20 dB down to about −142 dB (axis 50 to −200); phase curve in lavender from 0° to about −270°; dotted 0 dB and −180° references with right-aligned labels; dashed red segment at ~33 Hz from the magnitude curve up to 0 dB labelled 'GM = 21.7 dB'; dashed ochre segment at ~7.8 Hz from the phase curve down to −180° labelled 'PM = 54.9°'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks, legend and reference labels in light ink; no dark-on-dark text.
+      Chrome: title, subtitle, axis titles, ticks, legend and reference labels in light ink; no dark-on-dark text; grid subtle but visible.
       Data: same green and lavender curves and the same red/ochre margin segments and labels as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
@@ -53,36 +57,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 22px, axis titles 16px, ticks,
-          legend, subtitle and labels 14px); every text readable in both themes
+        comment: Title 22px, axis titles 16px, ticks, legend, subtitle, reference
+          and margin labels 14px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or the curves; margin labels sit
-          beside their segments
+        comment: No text collides with text or curves; GM and PM labels sit beside
+          their segments, reference labels above their lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 300 dense points as continuous 2.5px lines without markers; legend
-          line samples visible in both themes
+        comment: 300 points as continuous 2.5px lines without markers; legend line
+          samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender curves CVD-distinct; ochre and red margin marks
-          differ in hue, panel and label
+        comment: Green vs lavender curves CVD-distinct and in separate panes; ochre
+          and red margin marks also differ by panel and label
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two stacked panes fill the landscape canvas with balanced margins;
-          nothing cut off; canvas gate passed
+        comment: Two stacked panes fill the landscape canvas; nothing cut off; canvas
+          gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,9 +98,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Magnitude #009E73 first, Phase the second Imprint color; transparent
-          chart over #FAF8F1 / #1A1A17; chrome from tokens; data colors identical
-          across themes'
+        comment: 'Magnitude #009E73 first, Phase second Imprint color, margins Imprint
+          4/5; page #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -106,26 +109,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Above baseline: subtitle naming the system parameters (K, f1-f3)
-          and bold margin labels colored to match their marks give a clear typographic
-          hierarchy'
+        comment: 'Above baseline: subtitle naming the system parameters (K, f1–f3)
+          with subscripts, bold margin labels colored like their segments'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Reference-line labels right-aligned on their own lines, a deliberate
-          gap between the panes, dotted references vs dashed margin marks separate
-          the line roles
+        comment: Reference labels right-aligned on their own lines; dotted references
+          vs dashed margin segments separate line roles; deliberate gap between panes
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
         comment: 'Default: the margin annotations are what the Notes require; no further
-          focal hierarchy chosen'
+          hierarchy chosen'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,29 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dual-panel Bode plot of one system; no unasked layers
+        comment: Dual-panel Bode plot of one system; no unasked layers (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Dual panel, shared log axis, 0 dB and -180 reference lines, GM marked
-          from the magnitude curve to 0 dB and PM from the phase curve to -180, each
-          annotated in its panel (C1-C5 met)
+        comment: Dual panel on a shared log axis, 0 dB and −180° references across
+          the range, GM from the magnitude curve to 0 dB and PM from the phase curve
+          to −180°, each annotated in its pane (C1–C4)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Shared logarithmic frequency axis; magnitude and phase on their own
-          y axes; curves at their computed values
+        passed: false
+        comment: Shared log frequency axis, curves at their computed values; but the
+          magnitude axis runs 50 to −200 dB around a curve from +20 to about −142
+          dB, so about a third of the upper pane is empty (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend Magnitude / Phase matches the two
-          curves; margin marks labelled directly
+        comment: Mandated title; legend Magnitude / Phase matches the curves; margin
+          marks labelled directly
     data_quality:
       score: 15
       max: 15
@@ -165,23 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows rolloff, both crossovers, both margins and phase running past
-          -180 toward -270
+        comment: Rolloff, both crossovers, both margins, phase running past −180°
+          toward −270°
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Three-pole low-pass (K=10; poles at 1, 10, 100 Hz) is a plausible,
-          neutral control-systems example
+        comment: 'Three-pole low-pass, K = 10, poles at 1/10/100 Hz: plausible, neutral
+          control example'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against the transfer function: gain crossover ~7.8 Hz with
-          phase ~-125.1°, PM 54.9°; phase crossover ~33.3 Hz with magnitude ~-21.7
-          dB, GM 21.7 dB; both computed by interpolation, not placed'
+        comment: 'Checked by solving the transfer function: gain crossover 7.80 Hz,
+          PM 54.9°; phase crossover 33.3 Hz, GM 21.7 dB; the code interpolates between
+          samples, matching the printed labels'
     code_quality:
       score: 10
       max: 10
@@ -191,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short marginSeries helper used twice for the two margin
-          segments and a refLabel helper
+        comment: Top to bottom; short marginSeries and refLabel helpers above their
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,8 +218,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', ...) with animation off; harness writes
-          PNG/HTML
+        comment: Highcharts.chart('container', …), animation off, palette colorScheme
+          pinned; harness writes PNG/HTML
     library_mastery:
       score: 6
       max: 10
@@ -227,30 +229,30 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Idiomatic: two yAxis panes sharing a logarithmic xAxis, axis plotLines
-          with labels for references, margin segments as line series with a per-point
-          dataLabel'
+        comment: Two yAxis panes on one logarithmic xAxis, plotLines with labels for
+          references, margin segments as line series with a per-point dataLabel, rounded
+          tooltip with name and unit via tooltip.formatter
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Highcharts pane stacking via yAxis top/height percentages on one
-          chart sharing one logarithmic xAxis is a library-specific technique
+        comment: Pane stacking via yAxis top/height on one chart sharing one logarithmic
+          xAxis is a Highcharts-specific technique
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T20:20:19Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2027-01-01T03:48:18Z'
 impl_tags:
   dependencies: []
   techniques:
+  - subplots
   - annotations
-  - multi-panel
-  - log-scale
-  - reference-lines
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - interpolation
   styling:
-  - publication-ready
+  - grid-styling
