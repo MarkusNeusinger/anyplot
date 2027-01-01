@@ -2,45 +2,46 @@ library: matplotlib
 language: python
 specification_id: map-marker-clustered
 created: '2026-01-20T18:50:50Z'
-updated: '2026-11-26T14:43:56Z'
+updated: '2027-01-01T00:51:49Z'
 generated_by: claude-sonnet
-workflow_run: 45840716877
+workflow_run: 53064085140
 issue: 3766
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Static adaptation of zoom-level clustering: grid cells collapsed to count badges
     at their members'' mean position with log-scaled size, plus an ax.inset_axes panel
     that shows the London area expanded into individual markers'
+  - Natural Earth coastlines and dashed country borders in theme-adaptive ocean and
+    land tokens give real geographic context while staying quieter than the markers
+    in both renders
+  - 'Every store lies on land: the data step rejection-samples candidates with Path.contains_points
+    against the land polygons, keeping each city''s count'
   - Single-store cells drawn as plain category-colored markers at their own coordinates,
     so clusters and isolated stores read differently
-  - Coastline basemap that places every city group on land, in theme-adaptive ocean
-    and land tokens that stay quieter than the markers in both renders
   - Imprint positions 1-3 for Retail, Grocery and Electronics with a titled Store
     Type legend; page-colored halos separate the badges from the map in both themes
-  - 'Clean linear code: seeded, strict zips, Axes API only, savefig without bbox_inches'
   weaknesses:
-  - 'Suggestion: give the inset all four spines (or ax.indicate_inset_zoom) so its
-    land fill no longer runs into the main map''s France at its top edge.'
-  - 'Suggestion: add coarse national borders to the coastline basemap so each cluster
-    reads against its country.'
+  - 'Suggestion: the fixed 4° x 6° grid splits the London stores into a 43 and a 3
+    badge side by side; a distance-based grouping (scipy.cluster.hierarchy.fclusterdata)
+    would keep each city as one cluster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 figure; plot area light blue ocean with warm beige land (continental Europe coastline incl. Iberia and Italy, Great Britain, Ireland) outlined in soft grey.
-      Chrome: title 'map-marker-clustered · python · matplotlib · anyplot.ai' dark and readable; 'Longitude (°)' / 'Latitude (°)' dark; tick labels dark grey; 'Store Type' legend on elevated frame; 'London cluster · 50 stores' callout with arrow to the 50 badge and a dashed London box; italic 'Atlantic Ocean' and 'Mediterranean Sea'; north arrow at lower right; 'Total: 280 locations · 12 clusters · 2 single stores' box bottom right; inset 'London → expanded' at the bottom centre with ~50 individual markers and 7 pt ticks.
-      Data: 12 cluster badges sized by log count with white bold counts (2-53) colored by dominant category: Retail #009E73, Grocery #C475FD, Electronics #4467A3; 2 single stores as plain markers; faint alpha 0.2 backdrop points. Madrid (27) and Rome (37) sit on land.
+      Background: warm off-white #FAF8F1 figure; plot area light blue ocean with warm beige land drawn from Natural Earth outlines (Iberia, France, Britain, Ireland, Benelux, Germany, Italy with Corsica and Sardinia, the Balkan coast, North Africa's coast) with grey coastlines and dashed country borders.
+      Chrome: title 'map-marker-clustered · python · matplotlib · anyplot.ai' dark and readable; 'Longitude (°)' / 'Latitude (°)' dark; tick labels dark grey; 'Store Type' legend on an elevated frame top left; 'London cluster · 43 stores' callout with arrow and a dashed London box; italic 'Atlantic Ocean' and 'Mediterranean Sea'; north arrow lower left; 'Total: 280 locations · 12 clusters · 5 single stores' box bottom right; inset 'London → expanded' framed on all four sides with ~45 individual markers.
+      Data: 12 cluster badges sized by log count with white bold counts (3-43) colored by dominant category: Retail #009E73, Grocery #C475FD, Electronics #4467A3; five single stores as plain markers; faint alpha 0.2 member points, all on land.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 figure; dark navy ocean and dark warm-brown land.
-      Chrome: title, axis labels, ticks, legend text, callout, inset title and summary box all light on dark; no dark-on-dark text; badge halos switch to the page color.
-      Data: categorical colors identical to the light render (#009E73, #C475FD, #4467A3); backdrop points very faint by design; inset markers readable with light outlines.
+      Background: warm near-black #1A1A17 figure; dark navy ocean and dark warm-brown land with muted coastlines and dashed borders.
+      Chrome: title, axis labels, ticks, legend text, callout, inset title and frame, sea labels and summary box all light on dark; no dark-on-dark text; badge halos switch to the page color.
+      Data: categorical colors identical to the light render (#009E73, #C475FD, #4467A3); member backdrop very faint by design; inset markers readable with light outlines.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,23 +53,24 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis labels 10 pt, ticks 8 pt, legend 7-8 pt, inset
-          ticks 7 pt, callout and counts 7 pt bold; all readable in both themes, including
-          white counts on the three category fills
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, legend 7-8 pt, counts
+          7 pt bold white on the three category fills, inset ticks 7 pt; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; counts sit centred on their discs, the callout,
-          ocean labels, north arrow and summary box sit clear of the cluster markers
+        comment: No text collisions; the London 3 and 43 badges sit side by side without
+          touching; callout, sea labels, north arrow and summary box clear of the
+          markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cluster discs prominent with page-colored halos; the two single stores
-          drawn as smaller plain markers; faint alpha 0.2 backdrop by design; legend
+        comment: Cluster discs prominent with page-colored halos; five single stores
+          as smaller plain markers; faint alpha 0.2 member backdrop by design; legend
           glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -82,8 +84,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); map fills the plot area with balanced
-          margins; nothing cut off
+        comment: Canvas gate passed (3200x1800); map fills the plot area; inset sits
+          over open sea and land with no markers underneath; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,34 +97,34 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Retail #009E73, Grocery #C475FD, Electronics #4467A3 (Imprint positions
-          1-3) identical in both renders; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Retail #009E73, Grocery #C475FD, Electronics #4467A3 (Imprint 1-3)
+          identical in both renders; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Theme-adaptive ocean/land tokens, italic geographic labels and halo-outlined
+        passed: false
+        comment: Theme-adaptive ocean/land tokens, italic sea labels and halo-outlined
           count badges give a cartographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Style-guide spine and grid baseline; the inset keeps only two spines,
-          so its land fill runs into the main map's France at its top edge — nothing
-          beyond the baseline
+        comment: Thin coastlines with dashed, quieter country borders layered below
+          the markers, and an inset framed on all four sides so it separates cleanly
+          from the main map
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Overview-plus-expanded-inset pairing with the dashed London box and
-          callout shows the collapsed versus expanded state of one cluster
+          callout shows the collapsed and expanded state of one cluster
     spec_compliance:
       score: 15
       max: 15
@@ -132,29 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Clustered marker map with count badges — correct type
+        comment: Clustered marker map with count badges
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 counts on every cluster, C2 clusters at their members' mean and
-          two single stores as plain markers, C3 log-scaled size, C4 dominant-category
-          color with a Store Type legend, C5 coastline basemap quieter than the markers
-          with Madrid and Rome on land
+        comment: C1 counts on every cluster; C2 clusters at their members' mean and
+          single stores at their own coordinates; C3 log-scaled size; C4 dominant-category
+          color with a Store Type legend; C5 Natural Earth coastlines and country
+          borders, quieter than the markers. Interactive Notes omitted per the matplotlib
+          static rule
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Longitude on x, latitude on y; clusters at their members' mean; axes
-          fitted to the region
+        comment: Longitude on x, latitude on y; marks at their data values; axes fitted
+          to the region
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend 'Store Type' names all three categories
+        comment: Exact mandated title; Store Type legend names all three categories
     data_quality:
       score: 15
       max: 15
@@ -164,7 +167,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Cluster counts from 2 to 53, single stores, mixed dominant categories
+        comment: Cluster counts 3-43, five single stores, mixed dominant categories
           and an expanded inset of individual markers
       - id: DQ-02
         name: Realistic Context
@@ -178,10 +181,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked city centres (Paris, London, Berlin, Rome, Madrid, Vienna,
-          Prague, Amsterdam) against their real coordinates, 280 points inside the
-          spec's 100-5000, and the callout's '50 stores' against the count on the
-          marker it points to; no Check values in the spec
+        comment: Checked the eight city centres against their real coordinates, 280
+          points inside 100-5000, every store on land (rejection sampled against the
+          land polygons), and the callout's 43 against the badge it points to; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -203,13 +206,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (FancyArrowPatch, Rectangle, MaxNLocator)
+        comment: All imports used (FancyArrowPatch, Rectangle, Path, MaxNLocator)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: The ~1800 added lines are embedded Natural Earth outline data (cartopy
+          is not available); the logic itself stays compact; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,31 +229,34 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ax.inset_axes, annotate with arrowprops and bbox, add_patch, MaxNLocator
-          on the inset — idiomatic Axes API
+        passed: false
+        comment: ax.inset_axes, annotate with arrowprops and bbox, add_patch, MaxNLocator,
+          Path.contains_points for the land test - idiomatic Axes API
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: ax.inset_axes zoom panel is a matplotlib strength used for the expanded
-          state
+        comment: ax.inset_axes zoom panel for the expanded state is a matplotlib strength
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-d239d965a9
-  rendered_at: '2026-11-26T14:39:25Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2027-01-01T00:47:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - inset-axes
   - custom-legend
+  - patches
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - binning
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
