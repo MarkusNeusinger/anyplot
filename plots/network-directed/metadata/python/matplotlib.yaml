@@ -12,45 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-directed/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 82
 review:
   strengths:
   - Hierarchical layered layout computed from df (longest-path depth plus barycentre
-    row ordering) puts importers on the left and leaf dependencies on the right, so
-    arrows read left to right
+    row ordering) so arrows read left to right
   - FancyArrowPatch with patchA/patchB clips every arrow to its node box, so each
     filled -|> arrowhead lands on the target border in both themes
-  - Node label ink picked per fill by relative luminance, so every label reads on
-    its box in both themes
-  - Per-edge arc3 bend chosen to keep most long edges clear of unrelated boxes and
-    their labels
-  - 'Theme tokens threaded through nodes, labels, legend frame and title; Imprint
-    node colors identical in both renders with Core on #009E73'
+  - Node label ink chosen per fill by relative luminance, readable on every box in
+    both themes
+  - 'Theme tokens threaded through nodes, labels, legend and title; Imprint node colors
+    identical in both renders with Core on #009E73'
   weaknesses:
-  - 'VQ-02 (both): three edges still run through boxes they do not join — routes->validators
-    passes behind the handlers box just under its label and runs alongside routes->handlers,
-    so it reads as a second edge into handlers; main->database cuts the top-right
-    corner of routes; auth->logger grazes the bottom-right corner of cache → every
-    edge clear of each non-endpoint box (0 crossings, from 3). Likely cause: boxes_hit
-    uses a 0.1 margin and BEND_CANDIDATES stops at ±1.0, so min() returns a bend that
-    still touches a box when none clears.'
+  - 'VQ-02 (both): three edges run through boxes they do not join — routes->validators
+    passes through the handlers box just under its label, auth->logger cuts the bottom-right
+    of cache, main->database clips the top-right corner of routes → every edge clear
+    of each non-endpoint box (0 crossings, from 3). Likely cause: boxes_hit uses a
+    0.1 margin and BEND_CANDIDATES stops at ±1.0, so min() returns a bend that still
+    touches a box when none clears.'
+  - 'SC-02 (both): the spec''s C4 property is missed — routes->validators reads as
+    a second edge into handlers, and the edges bundled along the bottom of handlers
+    and database seem to start at those boxes → no edge seems to start or end at a
+    node it only passes. Likely cause: ROW_GAP = 1.3 leaves no lane between rows for
+    the bends to use.'
+  - 'VQ-05 (both): the graph sits in a narrow middle band with wide empty bands above
+    the title and below the legend (about a third of the height unused) → rows spread
+    to fill the height. Likely cause: ROW_GAP = 1.3 with set_ylim padding of BOX_H
+    + 1.3 below and BOX_H + 0.5 above.'
   - 'Suggestion: the spec''s optional weight column could set edge linewidth by one
-    rule.'
+    rule, with a key.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; canvas 3200x1800
-      Chrome: title 'network-directed · python · matplotlib · anyplot.ai' in dark ink centered above the graph; horizontal 'Module type' legend (Core, Api, Utils, Tests) in an elevated off-white frame centered below; all readable
-      Data: 13 rounded-box nodes in six left-to-right columns — Core #009E73 (main, config, database), Api #C475FD (auth, routes, handlers), Utils #4467A3 (cache, validators, logger, helpers), Tests #BD8233 (test_db, test_auth, test_routes); bold 8 pt labels in dark ink on green/lilac/amber and light ink on blue; 22 grey edges with individually chosen bends, filled arrowheads at the target borders; long edges arc above the graph (main->config, main->logger) or below it; routes->validators still runs behind the handlers box under its label
+      Chrome: title 'network-directed · python · matplotlib · anyplot.ai' in dark ink, set well below the top edge; horizontal 'Module type' legend in an elevated off-white frame below the graph; all readable
+      Data: 13 rounded-box nodes in six columns packed in a narrow middle band — Core #009E73, Api #C475FD, Utils #4467A3, Tests #BD8233; bold 8 pt labels with per-fill ink; 22 grey edges with filled arrowheads at target borders; routes->validators runs through the handlers box under its label beside routes->handlers, auth->logger cuts through the cache box, main->database clips the routes corner, several edges bundle under database; wide empty bands above the title and below the legend
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, legend title and entries in light ink; legend frame #242420; no dark-on-dark text
-      Data: node fills identical to the light render (Core #009E73); label ink identical per fill (dark on green/lilac/amber, light on blue), all readable; edges and arrowheads light grey and clearly visible
+      Chrome: title and legend text in light ink; legend frame #242420; no dark-on-dark text
+      Data: node fills identical to the light render; edges light grey and visible, the same edges through handlers, cache and routes
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -58,37 +63,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, legend 8/9 pt, node labels 8 pt bold; label ink chosen
-          per fill (dark on green/lilac/amber, light on blue), readable in both themes
+        comment: Title 12 pt, legend 8/9 pt, node labels 8 pt bold with a small margin
+          inside each box; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: No text collides with text; routes->validators runs behind the handlers
-          box under its label, main->database clips the routes corner, auth->logger
-          grazes cache (defect line)
+        comment: routes->validators runs through the handlers box just under its label,
+          auth->logger cuts the cache box, main->database clips the routes corner
+          (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Filled -|> arrowheads at mutation_scale 11 clearly visible and proportionate
-          to the boxes in both themes; legend swatches match the node fills
+        comment: Filled -|> arrowheads at mutation_scale 11 clearly visible and in
+          proportion to the boxes; edges 1.0 lw at alpha 0.75 visible in both themes;
+          legend swatches match node fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus text labels on every node; direction carried by
-          arrowheads, not by color
+        comment: Imprint hues plus a text label on every node; direction carried by
+          arrowheads, not color
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canonical 3200x1800; layered graph spans most of the width, legend
-          centered below, nothing cut off
+        passed: false
+        comment: Graph sits in a narrow middle band; wide empty bands above the title
+          and below the legend (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,7 +109,7 @@ review:
         comment: 'Core = #009E73 first, Api/Utils/Tests in canonical Imprint order;
           #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct in both renders'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -111,25 +117,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Rounded FancyBboxPatch nodes sized to the longest label instead of
-          default circles give a clean diagram typography, beyond the baseline
+        comment: Rounded FancyBboxPatch boxes with per-fill label ink give a clean
+          diagram typography beyond the baseline
       - id: DE-02
         name: Visual Refinement
+        score: 2
+        max: 6
+        passed: false
+        comment: Nodes on a regular column grid and legend out of the data, but several
+          edges are tangled through boxes
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Nodes aligned on a regular column/row grid, legend as a single centered
-          row below the graph and out of the data
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
-        max: 6
-        passed: false
         comment: 'Layered left-to-right flow chosen by the implementation: importers
-          and tests on the left, leaf utilities (logger, helpers) on the right, so
-          dependency direction reads at a glance'
+          and tests on the left, leaf utilities on the right'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,26 +145,25 @@ review:
         comment: Directed network graph with arrows from importer to imported module
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: C1 arrowheads at the target border, C2 one arrow style, C4 hierarchical
-          layout with no axes and thin grey edges, C5 labels readable and edges out
-          of the text; C3 n/a (no bidirectional pair)
+        passed: false
+        comment: 'C1, C2, C5 met; C4 missed: edges pass through handlers, cache and
+          routes so they seem to start or end there (defect line); C3 n/a'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 22 edges drawn source to target; all 13 nodes shown; positions
-          from a layout (layout-positioned type)
+        comment: All 22 edges drawn source to target, all 13 nodes shown; layout-positioned
+          type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'network-directed · python · matplotlib · anyplot.ai'; legend
-          'Module type' with readable group names
+          'Module type' keys the node color
     data_quality:
       score: 15
       max: 15
@@ -170,21 +174,21 @@ review:
         max: 6
         passed: true
         comment: Hubs with many incoming edges (logger, database), source-only test
-          modules, sinks, multi-level dependency chains
+          modules, sinks, multi-level chains, a long-range edge
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible software module dependency graph with real-sounding module
-          names
+        comment: Plausible software module dependency graph with invented, realistic
+          module names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 13 nodes and 22 edges, inside the spec's 10-50 node range; no Check
-          values in the spec
+        comment: 13 nodes and 22 edges, inside the 10-50 range; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -194,9 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens, column constants, data ending in df, layout,
-          nodes, edges, legend, save; label_ink and boxes_hit are short math/layout
-          helpers above their first use'
+        comment: Top to bottom; label_ink and boxes_hit are short layout/math helpers
+          above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,21 +211,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, pyplot, patches, FancyArrowPatch, FancyBboxPatch
-          all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Layered layout written out is appropriate (no graph-layout call in
-          matplotlib); no dead code
+        comment: Layered layout and bend search written out is appropriate (matplotlib
+          has no graph-layout call); no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'
+        comment: Saves plot-{THEME}.png at dpi=400
     library_mastery:
       score: 7
       max: 10
@@ -233,18 +235,25 @@ review:
         max: 5
         passed: false
         comment: Axes-level patches; FancyArrowPatch with patchA/patchB lets matplotlib
-          clip each arrow to the node box
+          clip each arrow to its node box
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
         comment: FancyBboxPatch round boxstyle plus FancyArrowPatch arc3 connectionstyle
-          and patch-based clipping, matplotlib's own arrow machinery
+          and patch clipping, matplotlib's own arrow machinery
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-9e27273498
   rendered_at: '2026-12-04T07:28:27Z'
+  last_kept:
+    pr: 26251
+    code: regression
+    note: '#26251 was kept because the review found it worse than the live version
+      here: The ''test_routes'' label now fills its box edge to edge and touches the
+      outline; it had a small margin before (test_routes node, both renders). Keep
+      these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
