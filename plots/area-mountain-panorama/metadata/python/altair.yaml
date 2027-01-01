@@ -2,62 +2,50 @@ library: altair
 language: python
 specification_id: area-mountain-panorama
 created: '2026-04-25T01:22:56Z'
-updated: '2026-12-03T22:02:25Z'
+updated: '2027-01-01T00:13:30Z'
 generated_by: claude-sonnet
-workflow_run: 47211358550
+workflow_run: 53057983825
 issue: 5365
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/altair/plot-dark.html
-quality_score: 73
+quality_score: 89
 review:
   strengths:
-  - Native Vega-Lite linear gradient object as the sky rect colour, with theme-adaptive
+  - 'Ridge lines are the supplied swisstopo DHM25 values drawn as they are: the Eiger-Mönch-Jungfrau
+    outline with its shoulders, notches and unnamed tops is recognizable from Männlichen'
+  - Four alt.layer area marks from far to near share one scale and fill to a Y2 datum
+    floor; rock tones interpolate toward the sky so each layer stands apart in both
+    themes
+  - Native Vega-Lite linear gradient object as the sky rect colour, with theme-specific
     dusk stops
-  - Matterhorn reads as the focal point through larger type and a heavier leader
-  - Seeded label search staggers 16 labels in tiers beside their leaders
+  - Seeded label search staggers nine name/height labels beside their leaders with
+    no leader through a label and nothing at the plot edge; Eiger in 17 px bold is
+    the focal point
+  - Summit tooltips (name, height) in the HTML output
   weaknesses:
-  - 'SC-01 (both): the chart is an elevation profile with a meters axis, not the view
-    from one observer → plot the viewing angle over the compass bearing from a named
-    viewpoint. Likely cause: the data models summit elevations along a sweep instead
-    of view angles.'
-  - 'SC-02, DQ-02 (both): the skyline is a row of invented straight-flanked triangles
-    under real summit names (C1) → compute the ridge lines from an official elevation
-    model such as swisstopo DHM25. Likely cause: summed tent functions with random
-    sub-tents.'
-  - 'SC-02, DQ-01 (both): only one ridge layer is drawn (C2) → two to four layers
-    at different distances, filled to the lower edge, the nearest darkest. Likely
-    cause: a single mark_area.'
-  - 'SC-02 (both): a vertical axis in meters is shown (C4) and neither the source
-    of the heights nor the viewpoint is named (C5) → hide the y axis, print ''Heights:
-    © swisstopo'' inside the picture and name the viewpoint in the title. Likely cause:
-    y axis with values=y_ticks; no source text layer.'
-  - 'SC-03 (both): the vertical position maps elevation in meters instead of the viewing
-    angle → map view_angle_deg. Likely cause: ELEVATION on the y encoding.'
-  - 'VQ-02, SC-02 (both): Castor''s leader runs through the Liskamm name and its 4527
-    m label → no leader through another label. Likely cause: clashes() weighs a crossing
-    at 3 against 5 for text overlap with no hard constraint.'
-  - 'VQ-05 (both): the Weisshorn label hangs past the plot''s left edge into the axis
-    margin → keep labels inside the plot area. Likely cause: view_lo = min + 8 leaves
-    too little room for a left-running label.'
+  - 'Suggestion: drop the unused IMPRINT_PALETTE constant (line 25); no series draws
+    from it.'
+  - 'Suggestion: in the dark render the nearest ridge (#06120F) and ridge 2 sit close
+    in lightness; a slightly lighter ridge 2 would separate them more.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; plot area a dusk gradient (violet zenith, rose, peach horizon)
-      Chrome: title 'Wallis Panorama · area-mountain-panorama · python · altair · anyplot.ai' and grey subtitle top-left in dark ink; 'Elevation (m)' axis with ticks 3,000-4,500; x axis hidden; all readable
-      Data: one dark green silhouette (#0B3B30) with a #009E73 ridge line and gold alpenglow rim; 16 straight-flanked triangular summits; grey leaders up to bold name and height labels in staggered tiers; Matterhorn larger with a thick ink leader; Castor's leader crosses the Liskamm label; Weisshorn label hangs left of the plot area
+      Background: warm off-white #FAF8F1 page; plot area a dusk gradient from lavender zenith through rose to peach at the horizon
+      Chrome: bold dark title 'Eiger, Mönch and Jungfrau from Männlichen · area-mountain-panorama · python · altair · anyplot.ai' top-left; x axis with ticks 100°-220° every 20° and bold title 'Bearing from Männlichen (° clockwise from north)'; no y axis; 'Heights: © swisstopo' in light print on the near rock lower right; all readable
+      Data: four filled ridge layers, near ridge dark green #0B3B30, farther ones stepping through slate to lavender toward the sky; real outline with Eiger, Mönch and Jungfrau rising highest; nine dark summit dots with thin grey leaders up to staggered labels (name in ink, height in soft ink below), Eiger larger and bold
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; plot gradient navy, aubergine, copper horizon
-      Chrome: title, subtitle, axis title and ticks in light ink, readable; no dark-on-dark
-      Data: ridge line #009E73 identical to light; silhouette #0E4A3B, rim rose-copper; leaders and labels light; same layout
+      Background: warm near-black #1A1A17 page; plot gradient from deep navy zenith through aubergine to a dull rose horizon
+      Chrome: title, tick labels, axis title and source note in light ink, all readable; no dark-on-dark
+      Data: same four layers in dark tones (near ridge almost black, far ridge slate blue), each distinct against the next and the sky; summit dots and leaders light; identical layout and labels to the light render
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,96 +53,100 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 15 px, subtitle 13, labels 10, focal 15/12; readable in both
-          themes
+        comment: Title 15 px bold, Eiger 17 px bold, names 11, heights 10, ticks 10,
+          axis title 12, source 11; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Castor's leader runs through the Liskamm name and height (defect
-          line)
+        passed: true
+        comment: No text collides; every leader clears every label, including the
+          tight Mittaghorn/Grosshorn/Breithorn group
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Silhouette, rim, ridge line and leaders visible in both themes
+        comment: Four ridge layers distinct from each other and from the sky in both
+          themes; summit dots and leaders visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series, strong contrast
+        comment: Layers separated by lightness, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Weisshorn label hangs past the plot's left edge into the axis margin
-          (defect line)
+        passed: true
+        comment: Chart fills the 3200x1800 canvas, labels inside the plot area, skyline
+          uses most of the height below the label tiers
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis title with unit
+        comment: Bearing axis titled with viewpoint and unit; no vertical axis as
+          the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ridge line #009E73, backgrounds correct'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; rock tones fade into the sky as the
+          spec''s depth effect; theme-correct chrome'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: false
-        comment: Dusk gradient with an alpenglow rim along the ridge, subtitle hierarchy,
-          focal type scale
+        passed: true
+        comment: 'Beyond baseline: dusk sky gradient with theme-specific stops, rock
+          tones interpolated toward the sky colour for aerial perspective, soft-ink
+          heights under ink names'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Labels hang beside their leaders on a chosen side; view stroke and
-          grid removed
+        passed: true
+        comment: 'Beyond baseline: each ridge carries a thin rim blended toward the
+          sky, labels run beside their leaders on a chosen side, ticks every 20 degrees
+          with a degree sign, view stroke removed'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: false
-        comment: Subtitle frames the 16 summits; heavy ink leader marks the Matterhorn
+        passed: true
+        comment: Eiger emphasis is asked for by C5; no further hierarchy chosen
     spec_compliance:
-      score: 8
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: An elevation profile with a meters axis, not the view from one point
-          (defect line)
+        passed: true
+        comment: A panorama of view angle over bearing from one named viewpoint
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: C1 missed (invented triangles), C2 missed (one layer), C4 missed
-          (meters axis), C5 missed (no source note), no viewpoint named; C3 partly
-          met
+        passed: true
+        comment: 'C1-C5 all met: real DHM25 outline, four filled layers fading to
+          the sky, leaders to name+height labels staggered, no y axis, source note
+          inside, Eiger bold, viewpoint in title'
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Vertical position is elevation in meters, not the viewing angle (defect
-          line)
+        passed: true
+        comment: x = bearing, y = view angle, marks at their data values, layers filled
+          to the -6.45 floor
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,27 +154,29 @@ review:
         passed: true
         comment: Descriptive prefix + mandated title; legend N/A
     data_quality:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: No depth layers, no hidden range, no near ridge (defect line)
+        passed: true
+        comment: Near ridge hiding part of the range, notches, shoulders and unnamed
+          tops, nine summits across 136 degrees
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Real summit names on an invented outline (defect line)
+        passed: true
+        comment: Real view from Männlichen with swisstopo data
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Summit heights plausible for the Valais 4000ers
+        comment: Ridge values match the supplied DHM25 lines exactly (454 per ridge,
+          checked); summit heights match swissNAMES3D values
     code_quality:
       score: 10
       max: 10
@@ -192,31 +186,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; clashes() a short helper
+        comment: Top to bottom; mix(), label_centre() and cost() are short colour/layout
+          helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded
+        comment: Deterministic data, seeded label search
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Annealing search has no library equivalent
+        comment: Label search is a layout computation with no Vega-Lite equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html, current API
     library_mastery:
       score: 7
       max: 10
@@ -225,30 +220,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: alt.layer with shared scales, escaped typed encodings, clip=True
+        passed: true
+        comment: alt.layer with shared scales, Y2 datum floor, escaped typed encodings,
+          size with scale=None, clip=True
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: Vega-Lite gradient object as the rect colour; tooltips in the HTML
+        passed: true
+        comment: Vega-Lite gradient object as the sky rect colour; summit tooltips
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
-  rendered_at: '2026-12-03T21:58:32Z'
-  last_kept:
-    pr: 25181
-    code: regression
-    note: '#25181 was kept because the review found it worse than the live version
-      here: The title shrank from 15 px to 11 px and now reads smaller than the axis
-      title (title, both renders). Keep these as the live version has them.'
+  rendered_at: '2027-01-01T00:08:58Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - annotations
   - layer-composition
+  - annotations
+  - gradient-fill
   - hover-tooltips
   - html-export
   - manual-ticks
@@ -257,7 +249,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - gradient-fill
   - custom-colormap
-  - edge-highlighting
   - minimal-chrome
