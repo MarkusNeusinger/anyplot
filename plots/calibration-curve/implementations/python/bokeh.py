@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 calibration-curve: Calibration Curve
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-20
@@ -74,13 +74,22 @@ p = figure(
 )
 
 # Diagonal reference line (perfect calibration)
-p.line([0, 1], [0, 1], line_color=INK_SOFT, line_dash="dashed", line_width=4, legend_label="Perfect Calibration")
+diagonal = p.line(
+    [0, 1], [0, 1], line_color=INK_SOFT, line_dash="dashed", line_width=4, legend_label="Perfect Calibration"
+)
 
 source = ColumnDataSource(bins)
-p.add_tools(HoverTool(tooltips=[("Predicted", "@x{0.00}"), ("Observed", "@y{0.00}"), ("Count", "@count")]))
 
 p.line("x", "y", source=source, line_color=IMPRINT_PALETTE[0], line_width=6, legend_label="Classifier")
-p.scatter("x", "y", source=source, size=28, color=IMPRINT_PALETTE[0], fill_alpha=0.9, line_color=PAGE_BG, line_width=2)
+points = p.scatter(
+    "x", "y", source=source, size=28, color=IMPRINT_PALETTE[0], fill_alpha=0.9, line_color=PAGE_BG, line_width=2
+)
+
+# One hover tool per layer, each showing only the fields its layer has
+p.add_tools(
+    HoverTool(renderers=[points], tooltips=[("Predicted", "@x{0.00}"), ("Observed", "@y{0.00}"), ("Count", "@count")]),
+    HoverTool(renderers=[diagonal], tooltips=[("Perfect calibration", "observed = predicted")], line_policy="nearest"),
+)
 
 # Metrics annotation
 p.add_layout(
@@ -123,6 +132,7 @@ p.outline_line_color = INK_SOFT
 p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.location = "bottom_right"
+p.legend.click_policy = "hide"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.background_fill_alpha = 0.95
 p.legend.border_line_color = INK_SOFT
@@ -150,6 +160,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
