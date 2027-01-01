@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-stacked-grouped: Grouped Stacked Bar Chart (Clustered Stacked Bars)
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-23
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import math
@@ -116,7 +116,7 @@ plot = (
         width=STACK_WIDTH,
         color=PAGE_BG,
         size=0.4,
-        tooltips=layer_tooltips().title(f"@{{{ROOM}}} · @{{{STAGE}}}").line(f"@{{{COST_TYPE}}}|@{{{SPEND}}}"),
+        tooltips=layer_tooltips().title(f"@{{{ROOM}}} · @{{{STAGE}}}").line(f"@{{{COST_TYPE}}}: @{{{SPEND}}}"),
     )
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.6)
     + geom_text(
