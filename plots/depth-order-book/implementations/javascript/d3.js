@@ -27,7 +27,7 @@ const ASK = "ask";
 // Data: replace this block with your own records, one object per row
 let lcg = 42; // Park-Miller LCG: deterministic, no Date or Math.random
 const rnd = () => { lcg = (lcg * 16807) % 2147483647; return lcg / 2147483647; };
-// BTC/USD snapshot, 5 USD tick: bid levels step down from 59,990, ask levels step up from 60,010
+// ZORNIQ/USD snapshot (an invented coin), 5 USD tick: bid levels step down from 59,990, ask levels step up from 60,010
 const levels = (side, best, step, walls) => d3.range(50).map((i) => ({
   [PRICE]: best + step * i * 5,
   [QUANTITY]: (0.4 + rnd() * 1.6) * (walls.includes(i) ? 7 : 1), // resting support / resistance walls
@@ -95,31 +95,53 @@ g.append("rect")
   .attr("fill-opacity", 0.4);
 
 // Step-area and step-line generators (curveStepAfter gives left-continuous staircase)
-const areaGen = d3.area().curve(d3.curveStepAfter)
+// Bids ascend worst→best, so curveStepBefore puts each rise exactly at its level's price and
+// extends the plateau to the left, to the next worse level; asks ascend best→worst, so
+// curveStepAfter does the same toward the right.
+const areaFor = (curve) => d3.area().curve(curve)
   .x(d => x(d.atPrice)).y0(ih).y1(d => y(d.cumTotal));
-const lineGen = d3.line().curve(d3.curveStepAfter)
+const lineFor = (curve) => d3.line().curve(curve)
   .x(d => x(d.atPrice)).y(d => y(d.cumTotal));
 
 // Bid semi-transparent fill
 g.append("path").datum(bidAreaData)
   .attr("fill", BID_COLOR).attr("fill-opacity", BID_FILL_OPACITY)
-  .attr("d", areaGen);
+  .attr("d", areaFor(d3.curveStepBefore));
 // Bid outline stroke
 g.append("path").datum(bidAreaData)
   .attr("fill", "none").attr("stroke", BID_COLOR).attr("stroke-width", 2)
-  .attr("d", lineGen);
+  .attr("d", lineFor(d3.curveStepBefore));
 
 // Ask semi-transparent fill
 g.append("path").datum(askAreaData)
   .attr("fill", ASK_COLOR).attr("fill-opacity", ASK_FILL_OPACITY)
-  .attr("d", areaGen);
+  .attr("d", areaFor(d3.curveStepAfter));
 // Ask outline stroke
 g.append("path").datum(askAreaData)
   .attr("fill", "none").attr("stroke", ASK_COLOR).attr("stroke-width", 2)
-  .attr("d", lineGen);
+  .attr("d", lineFor(d3.curveStepAfter));
+
+// Hover: one invisible hit area per level, spanning its plateau up to the cumulative height
+const tip = d3.select("#container").append("div")
+  .style("position", "absolute").style("pointer-events", "none").style("display", "none")
+  .style("padding", "6px 10px").style("border-radius", "4px").style("font-size", "14px")
+  .style("background", t.elevatedBg).style("color", t.ink).style("border", `1px solid ${t.grid}`);
+const hitAreas = (levelRows, sideName, xEdge) => levelRows.map((d, i) => {
+  const next = levelRows[i + 1] ? levelRows[i + 1].atPrice : d.atPrice + (d.atPrice - levelRows[i - 1].atPrice);
+  return { ...d, side: sideName, x0: Math.min(xEdge(d.atPrice), xEdge(next)), x1: Math.max(xEdge(d.atPrice), xEdge(next)) };
+});
+g.selectAll(".hit").data([...hitAreas(bidLevels, "Bid", x), ...hitAreas(askLevels, "Ask", x)]).join("rect")
+  .attr("class", "hit").attr("fill", "transparent")
+  .attr("x", d => d.x0).attr("width", d => d.x1 - d.x0)
+  .attr("y", d => y(d.cumTotal)).attr("height", d => ih - y(d.cumTotal))
+  .on("mousemove", (event, d) => tip.style("display", "block")
+    .style("left", `${event.offsetX + 14}px`).style("top", `${event.offsetY + 14}px`)
+    .text(`${d.side} at $${plainPrice(d.atPrice)} · cumulative ${plainPrice(d.cumTotal)} ZORNIQ`))
+  .on("mouseleave", () => tip.style("display", "none"));
 
 // Wall annotations — D3 data join renders callout lines + price labels at support/resistance
-const priceLabel = d3.format("$,");
+const priceLabel = d3.format("$,.2~f");
+const plainPrice = d3.format(",.2~f");
 const WALL_TICK_LEN = 34;
 
 g.selectAll(".bid-wall").data(bidWalls).join("g")
@@ -130,7 +152,7 @@ g.selectAll(".bid-wall").data(bidWalls).join("g")
     .attr("stroke", BID_COLOR).attr("stroke-width", 1.5).attr("opacity", 0.7))
   .call(sel => sel.append("text")
     .attr("x", d => x(d.atPrice)).attr("y", d => y(d.cumTotal) - WALL_TICK_LEN - 5)
-    .attr("text-anchor", "middle").attr("fill", BID_COLOR)
+    .attr("text-anchor", "middle").attr("fill", t.ink)
     .style("font-size", "14px").style("font-weight", "500")
     .text(d => priceLabel(d.atPrice)));
 
@@ -142,7 +164,7 @@ g.selectAll(".ask-wall").data(askWalls).join("g")
     .attr("stroke", ASK_COLOR).attr("stroke-width", 1.5).attr("opacity", 0.7))
   .call(sel => sel.append("text")
     .attr("x", d => x(d.atPrice)).attr("y", d => y(d.cumTotal) - WALL_TICK_LEN - 5)
-    .attr("text-anchor", "middle").attr("fill", ASK_COLOR)
+    .attr("text-anchor", "middle").attr("fill", t.ink)
     .style("font-size", "14px").style("font-weight", "500")
     .text(d => priceLabel(d.atPrice)));
 
@@ -159,12 +181,12 @@ g.append("text")
   .attr("x", midX - 12).attr("y", 22)
   .attr("text-anchor", "end").attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text(`Mid: $${d3.format(",")(MID_PRICE)}`);
+  .text(`Mid: $${plainPrice(MID_PRICE)}`);
 g.append("text")
   .attr("x", midX - 12).attr("y", 44)
   .attr("text-anchor", "end").attr("fill", t.inkSoft)
   .style("font-size", "13px")
-  .text(`Spread: $${BEST_ASK - BEST_BID}`);
+  .text(`Spread: $${plainPrice(BEST_ASK - BEST_BID)}`);
 
 // X-axis
 const xAxis = g.append("g")
@@ -192,7 +214,7 @@ g.append("text")
   .attr("transform", `translate(-65,${ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle").attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Cumulative Volume (BTC)");
+  .text("Cumulative Volume (ZORNIQ)");
 
 // Legend (top-right of plot area)
 const legendX = iw - 210;
