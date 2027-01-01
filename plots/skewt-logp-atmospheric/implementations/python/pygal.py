@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 88/100 | Updated: 2027-01-01
@@ -138,7 +138,7 @@ for column, r in zip(mixing.T, MIXING_RATIOS, strict=True):
     x_best, lp_best = anchors[np.argmax(gap)]
     mixing_labels.append({"value": (float(x_best), float(lp_best)), "label": f"{r:g}"})
 
-LABEL_FS = 34
+LABEL_FS = 44
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
