@@ -37,18 +37,18 @@ WEIGHT      <- "Weight (kg)"                                    # role: measurem
 PATIENT_AGE <- "Patient age (months)"                           # role: patient_age
 PATIENT_WT  <- "Patient weight (kg)"                            # role: patient_value
 
-# Data: synthetic WHO-style weight-for-age for girls, 0-60 months; replace with your own table
+# Data: synthetic weight-for-age for girls, 0-60 months, close to the WHO reference; replace with your own table
 set.seed(42)
 age_months   <- 0:60
 z_scores     <- c(-1.880, -1.280, -0.675, 0, 0.675, 1.280, 1.880)
 p50_fn       <- splinefun(c(0, 1, 3, 6, 12, 24, 36, 48, 60),
                           c(3.2, 4.2, 5.8, 7.3, 8.9, 11.5, 13.9, 16.1, 18.2), method = "monoH.FC")
-sd_fn        <- function(t) 0.45 + 0.12 * sqrt(t)
+spread_fn    <- function(t) 0.121 + 0.032 * exp(-t / 5) + 0.028 * (t / 60)^3
+pct_fn       <- function(t, z) p50_fn(t) * (1 - 0.3 * spread_fn(t) * z)^(-1 / 0.3)  # skewed: wider above the median
 patient_ages <- c(0, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36, 42, 48, 54, 60)
-patient_wt   <- p50_fn(patient_ages) - 0.45 * sd_fn(patient_ages) +
-  rnorm(length(patient_ages), 0, 0.10)
+patient_wt   <- pct_fn(patient_ages, -0.35) * (1 + rnorm(length(patient_ages), 0, 0.008))
 visit        <- match(age_months, patient_ages)
-curves       <- outer(age_months, z_scores, \(t, z) p50_fn(t) + z * sd_fn(t))
+curves       <- outer(age_months, z_scores, pct_fn)
 colnames(curves) <- PERCENTILES
 df <- tibble::tibble(
   !!AGE         := age_months,
@@ -98,10 +98,11 @@ p <- ggplot(df, aes(x = .data[[AGE]])) +
   scale_y_continuous(
     breaks       = scales::breaks_width(5),
     minor_breaks = scales::breaks_width(2.5),
-    expand       = expansion(mult = c(0.02, 0.05))
+    limits       = c(NA, ceiling(max(df[[PERCENTILES[7]]], na.rm = TRUE) / 5) * 5),
+    expand       = expansion(mult = c(0.02, 0))
   ) +
   labs(title = plot_title, x = "Age", y = WEIGHT) +
-  coord_cartesian(clip = "off") +
+  coord_cartesian(xlim = range(df[[AGE]]), expand = FALSE, clip = "off") +
   theme_minimal(base_size = 8) +
   theme(
     plot.background  = element_rect(fill = PAGE_BG, color = PAGE_BG),
