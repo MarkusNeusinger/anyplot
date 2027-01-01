@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -101,6 +101,7 @@ depth = np.random.exponential(5, len(bin_starts))
 for _, _name, exon_start, exon_end in exons[[LABEL, START, END]].itertuples(name=None):
     in_exon = (bin_starts >= exon_start) & (bin_starts <= exon_end)
     depth[in_exon] += np.random.exponential(40, in_exon.sum())
+depth = pd.Series(depth).rolling(5, center=True, min_periods=1).mean().to_numpy()  # mean of 5 neighbouring bins
 coverage = pd.DataFrame(
     {
         TRACK: "coverage",
@@ -109,7 +110,7 @@ coverage = pd.DataFrame(
         START: bin_starts,
         END: bin_starts + 200,
         STRAND: None,
-        VALUE: np.clip(depth, 0, 120),
+        VALUE: depth,
     }
 )
 
@@ -255,10 +256,19 @@ track_bg = pd.DataFrame(
 )
 divider_y = (track_bg["ymax"].to_numpy()[:-1] + track_bg["ymin"].to_numpy()[1:]) / 2
 divider_df = pd.DataFrame({"x": x_start, "xend": x_end, "y": divider_y, "yend": divider_y})
-label_x = x_start - 0.125 * span
+label_x = x_start - 0.15 * span
 track_labels_df = pd.DataFrame(
     {"x": label_x, "y": [tr["center"] for tr in tracks.values()], "label": [n.capitalize() for n in tracks]}
 )
+# Short ticks with numbers at the left edge of the two valued tracks
+tick_len = 0.008 * span
+value_ticks = []
+for name, top, unit in ((coverage_track, cov_plot_df["depth"].max(), "x"), (variant_track, 100, "")):
+    t = tracks[name]
+    for v in np.arange(0, top + 1e-9, 50):
+        y = t["center"] - t["half_h"] + v / top * 2 * t["half_h"]
+        value_ticks.append({"x": x_start - tick_len, "xend": x_start, "y": y, "label": f"{v:.0f}{unit}"})
+value_ticks_df = pd.DataFrame(value_ticks)
 # Value-scale notes under the names of the two valued tracks: the range their heights span
 scale_notes = {coverage_track: f"0–{cov_plot_df['depth'].max():.0f}x depth", variant_track: "0–100 QUAL"}
 scale_notes_df = pd.DataFrame(
@@ -285,11 +295,7 @@ subtitle = (
 # Peak coverage annotation at the deepest bin
 peak = cov_plot_df.loc[cov_plot_df["depth"].idxmax()]
 peak_annotation_df = pd.DataFrame(
-    {
-        "x": [peak["x"] + 0.02 * span],
-        "y": [tracks[coverage_track]["center"] + tracks[coverage_track]["half_h"] - 0.05],
-        "label": [f"Peak: {peak['depth']:.0f}x"],
-    }
+    {"x": [peak["x"] + 0.02 * span], "y": [peak["y"]], "label": [f"Peak: {peak['depth']:.0f}x"]}
 )
 
 # Highlight colors: amber (theme-independent focus), tinted per theme
@@ -330,10 +336,17 @@ plot = (
     )
     # Divider lines
     + geom_segment(
-        aes(x="x", xend="xend", y="y", yend="yend"), data=divider_df, color=INK_SOFT, size=0.3, linetype="dashed"
+        aes(x="x", xend="xend", y="y", yend="yend"),
+        data=divider_df,
+        color=INK_SOFT,
+        size=0.3,
+        linetype="dashed",
+        tooltips="none",
     )
     # Gene track: intron lines
-    + geom_segment(aes(x="x", xend="xend", y="y", yend="yend"), data=gene_intron_df, color=EXON_COLOR, size=1.0)
+    + geom_segment(
+        aes(x="x", xend="xend", y="y", yend="yend"), data=gene_intron_df, color=EXON_COLOR, size=1.0, tooltips="none"
+    )
     # Gene track: exon rectangles
     + geom_rect(
         aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
@@ -345,9 +358,11 @@ plot = (
         tooltips=layer_tooltips().line("Gene: @gene").line("Size: @exon_size"),  # noqa: F405
     )
     # Gene labels (italic, above exons)
-    + geom_text(aes(x="x", y="y", label="label"), data=gene_label_df, size=4, color=INK, fontface="italic")
+    + geom_text(
+        aes(x="x", y="y", label="label"), data=gene_label_df, size=4, color=INK, fontface="italic", tooltips="none"
+    )
     # Strand direction arrows
-    + geom_text(aes(x="x", y="y", label="label"), data=strand_df, size=3.5, color=INK_SOFT)
+    + geom_text(aes(x="x", y="y", label="label"), data=strand_df, size=3.5, color=INK_SOFT, tooltips="none")
     # Coverage: filled area
     + geom_ribbon(
         aes(x="x", ymin="ybase", ymax="y"),
@@ -360,10 +375,18 @@ plot = (
     )
     # Coverage peak annotation
     + geom_text(
-        aes(x="x", y="y", label="label"), data=peak_annotation_df, size=3.5, color=INK, fontface="bold", hjust=0
+        aes(x="x", y="y", label="label"),
+        data=peak_annotation_df,
+        size=3.5,
+        color=INK,
+        fontface="bold",
+        hjust=0,
+        tooltips="none",
     )
     # Variant lollipop stems
-    + geom_segment(aes(x="x", xend="x", y="y_base", yend="y_top", color="type"), data=var_plot_df, size=1.0)
+    + geom_segment(
+        aes(x="x", xend="x", y="y_base", yend="y_top", color="type"), data=var_plot_df, size=1.0, tooltips="none"
+    )
     # Variant lollipop heads
     + geom_point(
         aes(x="x", y="y_top", color="type"),
@@ -382,8 +405,31 @@ plot = (
         tooltips=layer_tooltips().line("@element").line("Size: @size_label"),  # noqa: F405
     )
     # Track labels in the left margin, clear of the data
-    + geom_text(aes(x="x", y="y", label="label"), data=track_labels_df, size=4.5, color=INK, fontface="bold", hjust=0)
-    + geom_text(aes(x="x", y="y", label="label"), data=scale_notes_df, size=3.2, color=INK_SOFT, hjust=0)
+    + geom_text(
+        aes(x="x", y="y", label="label"),
+        data=track_labels_df,
+        size=4.5,
+        color=INK,
+        fontface="bold",
+        hjust=0,
+        tooltips="none",
+    )
+    + geom_text(
+        aes(x="x", y="y", label="label"), data=scale_notes_df, size=3.2, color=INK_SOFT, hjust=0, tooltips="none"
+    )
+    # Value ticks at the left edge of the valued tracks
+    + geom_segment(
+        aes(x="x", xend="xend", y="y", yend="y"), data=value_ticks_df, color=INK_SOFT, size=0.5, tooltips="none"
+    )
+    + geom_text(
+        aes(x="x", y="y", label="label"),
+        data=value_ticks_df,
+        size=3,
+        color=INK_SOFT,
+        hjust=1,
+        nudge_x=-0.004 * span,
+        tooltips="none",
+    )
     # Scales
     + scale_color_manual(values=variant_colors, name="Variant Type\u2003")  # noqa: F405
     + scale_fill_manual(values=regulatory_colors, name="Regulatory\u2003")  # noqa: F405
@@ -412,7 +458,7 @@ plot = (
         legend_box="horizontal",
         legend_direction="horizontal",
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
-        panel_background=element_rect(fill=PAGE_BG),  # noqa: F405
+        panel_background=element_rect(fill=PAGE_BG, size=0),  # noqa: F405
         plot_margin=[10, 10, 5, 10],
     )
     + ggsize(800, 450)  # noqa: F405
