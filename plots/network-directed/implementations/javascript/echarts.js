@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-directed: Directed Network Graph
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -62,11 +62,26 @@ const nodes = names.map((name) => ({
 }));
 
 // Heavier edges get a thicker stroke; the heaviest stand out in opacity too.
-const edges = data.map((d) => ({
-  source: d[SOURCE],
-  target: d[TARGET],
-  lineStyle: { width: 1 + d[WEIGHT] / 2.2, opacity: d[WEIGHT] >= maxWeight - 1 ? 0.85 : 0.5 },
-}));
+// In a two-way pair the heavier direction runs nearly straight and the lighter one keeps the curve,
+// so both arrowheads can be told apart.
+const weightOf = new Map(data.map((d) => [`${d[SOURCE]}|${d[TARGET]}`, d[WEIGHT]]));
+const edges = data.map((d) => {
+  const back = weightOf.get(`${d[TARGET]}|${d[SOURCE]}`);
+  const straight = back !== undefined && d[WEIGHT] > back;
+  return {
+    source: d[SOURCE],
+    target: d[TARGET],
+    value: d[WEIGHT],
+    lineStyle: { width: 1 + d[WEIGHT] / 2.2, opacity: d[WEIGHT] >= maxWeight - 1 ? 0.85 : 0.5, curveness: straight ? 0 : 0.2 },
+  };
+});
+
+const weights = data.map((d) => d[WEIGHT]);
+const links = names.map((n) => degree[n]);
+const subtitle =
+  "Arrows run from importer to imported module · " +
+  `thicker, stronger line: more imports (${Math.min(...weights)} to ${Math.max(...weights)}) · ` +
+  `larger node: more links (${Math.min(...links)} to ${Math.max(...links)})`;
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -78,6 +93,17 @@ chart.setOption({
     text: "network-directed · javascript · echarts · anyplot.ai",
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
+    subtext: subtitle,
+    subtextStyle: { color: t.inkSoft, fontSize: 16 },
+    itemGap: 10,
+  },
+  tooltip: {
+    trigger: "item",
+    confine: true,
+    formatter: (p) =>
+      p.dataType === "edge"
+        ? `${p.data.source} imports ${p.data.target}<br/>${p.data.value} imports`
+        : `${p.name}<br/>${degree[p.name]} links · ${groupOf[p.name]}`,
   },
   legend: {
     data: groups,
@@ -92,7 +118,7 @@ chart.setOption({
       circular: { rotateLabel: true },
       left: 190,
       right: 190,
-      top: 150,
+      top: 175,
       bottom: 200,
       categories: groups.map((name) => ({ name })),
       data: nodes,
