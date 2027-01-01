@@ -15,10 +15,10 @@ const AWAY_TEAM = "Summit Bears";
 const FINAL_SCORE = [112, 101];
 const BASELINE = 50; // even odds
 const EVENTS = [
-  { minute: 13, label: `${AWAY_TEAM} run`, dir: 1, align: "right" },
-  { minute: 21, label: `${AWAY_TEAM} +12`, dir: 1, align: "center" },
-  { minute: 27, label: "Vega 3-PTR", dir: 1, align: "left" },
-  { minute: 39, label: "Okoro putback", dir: -1, align: "right" },
+  { minute: 13, team: AWAY_TEAM, label: `${AWAY_TEAM} run`, dir: 1, align: "right" },
+  { minute: 21, team: AWAY_TEAM, label: `${AWAY_TEAM} +6`, dir: 1, align: "center" },
+  { minute: 27, team: HOME_TEAM, label: "Hawks 3-PTR", dir: 1, align: "left" },
+  { minute: 39, team: HOME_TEAM, label: "Hawks putback", dir: -1, align: "right" },
 ];
 
 // Data: replace this block with your own records, one object per row
@@ -38,12 +38,17 @@ const data = (() => {
     if (m < 30) return 0.29 + (m - 24) * 0.038;
     if (m < 36) return 0.518 + (m - 30) * 0.008;
     if (m < 42) return 0.566 + (m - 36) * 0.038;
-    return 0.794 + (m - 42) * 0.017;
+    // Closing run: ~93 % at minute 45, ~98 % at minute 47, 100 % at the final buzzer
+    if (m < 45) return 0.794 + (m - 42) * 0.0453;
+    if (m < 47) return 0.93 + (m - 45) * 0.025;
+    return 0.98 + (m - 47) * 0.02;
   };
   const n = 97; // one point per 30 seconds of a 48-minute game
   return Array.from({ length: n }, (_, i) => {
     const m = (i / (n - 1)) * 48;
-    const prob = Math.min(0.98, Math.max(0.02, trendAt(m) + (lcg() - 0.5) * 0.055));
+    // Noise fades out after minute 42 so the line converges on the 100 % finish
+    const noise = (lcg() - 0.5) * 0.055 * (m <= 42 ? 1 : Math.max(0, (48 - m) / 6) ** 2);
+    const prob = Math.min(1, Math.max(0.02, trendAt(m) + noise));
     return { [MINUTE]: +m.toFixed(2), [WIN_PROB]: +(prob * 100).toFixed(1) };
   });
 })();
@@ -100,8 +105,7 @@ const quarterPlugin = {
       );
       const ex = scales.x.getPixelForValue(closest.x);
       const ey = scales.y.getPixelForValue(closest.y);
-      const isAbove = closest.y >= BASELINE;
-      const color = isAbove ? homeColor : awayColor;
+      const color = ev.team === AWAY_TEAM ? awayColor : homeColor;
       const dir = ev.dir;
       const connLen = 24;
 
@@ -122,8 +126,8 @@ const quarterPlugin = {
       ctx.setLineDash([]);
 
       // Event label
-      ctx.fillStyle = color;
-      ctx.font = "13px sans-serif";
+      ctx.fillStyle = t.ink;
+      ctx.font = "14px sans-serif";
       ctx.textAlign = ev.align;
       const labelY = dir < 0 ? ey - connLen - 6 : ey + connLen + 12;
       const shift = ev.align === "right" ? 6 : ev.align === "left" ? -6 : 0;
@@ -131,18 +135,20 @@ const quarterPlugin = {
     });
 
     // HOME / AWAY directional labels
+    // Right edge sits just left of the Q4 divider, clear of the closing run
+    const cueRight = scales.x.getPixelForValue(xMin + 3 * quarterLen) - 10;
     ctx.font = "bold 14px sans-serif";
     ctx.textAlign = "right";
     ctx.fillStyle = homeColor;
-    ctx.fillText("HOME WINS ↑", ca.right - 10, ca.top + 22);
+    ctx.fillText("HOME WINS ↑", cueRight, ca.top + 22);
     ctx.fillStyle = awayColor;
-    ctx.fillText("AWAY WINS ↓", ca.right - 10, ca.bottom - 14);
+    ctx.fillText("AWAY WINS ↓", cueRight, ca.bottom - 14);
 
     // Final score
     ctx.fillStyle = t.ink;
     ctx.font = "bold 15px sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText(`Final: ${HOME_TEAM} ${FINAL_SCORE[0]} – ${AWAY_TEAM} ${FINAL_SCORE[1]}`, ca.right - 10, ca.top + 44);
+    ctx.fillText(`Final: ${HOME_TEAM} ${FINAL_SCORE[0]} – ${AWAY_TEAM} ${FINAL_SCORE[1]}`, cueRight, ca.top + 44);
 
     ctx.restore();
   },
@@ -185,7 +191,15 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     layout: { padding: { top: 30, right: 32, bottom: 20, left: 10 } },
+    interaction: { mode: "nearest", axis: "x", intersect: false },
     plugins: {
+      tooltip: {
+        filter: (item) => item.datasetIndex === 0,
+        callbacks: {
+          title: (items) => `Minute ${items[0].parsed.x.toFixed(1)}`,
+          label: (item) => `${HOME_TEAM} win probability: ${item.parsed.y.toFixed(1)}%`,
+        },
+      },
       title: {
         display: true,
         text: "line-win-probability · javascript · chartjs · anyplot.ai",
