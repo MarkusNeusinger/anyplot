@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-map-geographic: Scatter Map with Geographic Points
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 75/100 | Updated: 2026-11-22
+#' Quality: 68/100 | Updated: 2026-11-22
 
 library(ggplot2)
 library(dplyr)
