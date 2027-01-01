@@ -1,11 +1,13 @@
 """ anyplot.ai
 bar-feature-importance: Feature Importance Bar Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-20
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
+import math
 import os
 import sys
+from itertools import pairwise
 
 
 # Avoid shadowing the pygal package by temporarily removing this directory from path during import
@@ -32,9 +34,12 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette: all eight positions, canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Constants: Imprint sequential ramp, weakest bar to strongest bar
-SEQ_LOW = "#4467A3"
-SEQ_HIGH = "#009E73"
+# Imprint sequential ramp for marks (bars on the page), weakest bar to strongest bar
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Columns: set these to your table's column names
 FEATURE = "Feature"  # role: feature
@@ -63,11 +68,16 @@ df = pd.DataFrame(
 
 
 # Plot: reads only df and the constants above
-def lerp_hex(c0, c1, t):
-    """Linear RGB interpolation between two hex colors."""
-    a = [int(c0[i : i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c1[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b, strict=True))
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
 
 # pygal draws the first label at the bottom, so ascending order puts the highest bar on top
@@ -77,7 +87,7 @@ span = (high - low) or 1.0
 bar_data = [
     {
         "value": None if pd.isna(v) else float(v),
-        "color": lerp_hex(SEQ_LOW, SEQ_HIGH, 0.0 if pd.isna(v) else (v - low) / span),
+        "color": ramp_color(SEQ_MARKS, float("nan") if pd.isna(v) else (v - low) / span),
     }
     for v in table[IMPORTANCE]
 ]
@@ -88,16 +98,20 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=tuple(IMPRINT_PALETTE),
     value_colors=(INK,),
     value_label_colors=(INK,),
     font_family="sans-serif",
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=40,
     stroke_width=2.5,
+    opacity="1",
+    stroke_opacity="1",
 )
 
 chart = pygal.HorizontalBar(
@@ -114,8 +128,18 @@ chart = pygal.HorizontalBar(
     value_formatter=lambda x: f"{x:.3f}",
     range=(0, high * 1.15),
     margin=50,
-    spacing=10,
+    spacing=40,
     truncate_label=-1,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # value labels start just right of the bar end (the text x is already 20 px past it)
+        "inline:.text-overlay text.value { text-anchor: start; }",
+        # guide lines go; the zero line and the bottom axis line stay
+        "inline:.axis .guide.line { display: none; }",
+        # value-axis numbers clear of the axis line
+        "inline:.axis.x text { transform: translate(0, 15px); }",
+    ],
 )
 chart.x_labels = table[FEATURE].tolist()
 chart.add(IMPORTANCE, bar_data)
