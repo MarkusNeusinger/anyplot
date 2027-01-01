@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -31,11 +31,15 @@ SEQ_FIELDS = (
 )
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
-# Constants
-FBLOCK_START = 2  # f-block rows start under group 3 (x index 2)
-FBLOCK_NAMES = ["Lanthanides", "Actinides"]  # the detached series, in period order
+# Constants: the fixed frame of the periodic table
+N_GROUPS = 18
+N_PERIODS = 7
+FBLOCK_START = 2  # the detached rows start under group 3 (x index 2)
+# period -> (row name, first atomic number, last atomic number)
+FBLOCK = {6: ("Lanthanides", 57, 71), 7: ("Actinides", 89, 103)}
 GAP = 0.06
 TILE_SIZE = 1 - GAP
+TILE_IN = 0.405  # tile edge in inches: 18 tiles fill 91 % of the 8 in canvas width
 
 # Columns: set these to your table's column names
 SYMBOL = "Symbol"  # role: symbol
@@ -171,40 +175,49 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-group_values = np.sort(df[GROUP].dropna().unique())
-period_values = np.sort(df[PERIOD].unique())
-n_groups = len(group_values)
-n_periods = len(period_values)
-top = n_periods + 3  # y of the upper edge of period 1; two empty rows separate the f-block
+top = N_PERIODS + 0.5 + len(FBLOCK)  # upper edge of period 1: the detached rows and half an empty row sit below
 vmin, vmax = df[VALUE].min(), df[VALUE].max()
 norm = Normalize(vmin=vmin, vmax=vmax)
 
-# Tile positions come from the fixed table layout (the rank of its group and period), never from the values
+# Every element sits at its true group and period; the detached rows are placed by atomic number
 tiles = df.copy()
-is_f = tiles[GROUP].isna()
-period_rank = tiles[PERIOD].rank(method="dense") - 1  # 0 for the first period
-tiles["x"] = tiles[GROUP].rank(method="dense") - 1
-tiles.loc[is_f, "x"] = FBLOCK_START + tiles[is_f].groupby(PERIOD).cumcount()
-tiles["y"] = np.where(is_f, n_periods - 1 - period_rank, top - 1 - period_rank)
+tiles["tile_x"] = tiles[GROUP].astype(float) - 1
+tiles["tile_y"] = top - tiles[PERIOD].astype(float)
+for i, (period, (_, first_z, _)) in enumerate(FBLOCK.items()):
+    row = tiles[GROUP].isna() & (tiles[PERIOD] == period)
+    tiles.loc[row, "tile_x"] = FBLOCK_START + tiles.loc[row, ATOMIC_NUMBER].astype(float) - first_z
+    tiles.loc[row, "tile_y"] = len(FBLOCK) - 1 - i
+tiles = tiles.dropna(subset=["tile_x", "tile_y"])
+# Only positions inside the table frame are drawn
+tiles = tiles[tiles["tile_x"].between(0, N_GROUPS - 1) & tiles["tile_y"].between(0, top - 1)]
+symbol_of = dict(zip(df[ATOMIC_NUMBER], df[SYMBOL], strict=False))
 
-# Landscape 3200×1800 (figsize=(8, 4.5) × dpi=400)
-fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-ax = fig.add_axes([0.01, 0.15, 0.98, 0.80])
+# Landscape 3200×1800 (figsize=(8, 4.5) × dpi=400); equal tiles of TILE_IN inches
+FIG_W, FIG_H = 8.0, 4.5
+xlim = (-0.3, N_GROUPS + 0.05)
+ylim = (-0.05, top + 0.7)
+ax_w, ax_h = (xlim[1] - xlim[0]) * TILE_IN, (ylim[1] - ylim[0]) * TILE_IN
+fig = plt.figure(figsize=(FIG_W, FIG_H), dpi=400, facecolor=PAGE_BG)
+ax = fig.add_axes([(FIG_W - ax_w) / 2 / FIG_W, 0.05 / FIG_H, ax_w / FIG_W, ax_h / FIG_H])
 ax.set_facecolor(PAGE_BG)
-ax.set_xlim(-0.25, n_groups + 0.1)
-ax.set_ylim(-0.6, top + 0.2)
+ax.set_xlim(*xlim)
+ax.set_ylim(*ylim)
 ax.set_aspect("equal")
 ax.axis("off")
 
-# Period labels (left margin) and group labels (top)
-for i, p in enumerate(period_values):
-    ax.text(-0.12, top - i - 0.5, f"{p:g}", fontsize=3.6, color=INK_MUTED, ha="right", va="center")
-for i, g in enumerate(group_values):
-    ax.text(i + 0.5, top, f"{g:g}", fontsize=3.6, color=INK_MUTED, ha="center", va="bottom")
+# Group numbers (top) and period numbers (left)
+for g in range(1, N_GROUPS + 1):
+    ax.text(g - 0.5, top + 0.05, str(g), fontsize=6.5, color=INK_MUTED, ha="center", va="bottom")
+for p in range(1, N_PERIODS + 1):
+    ax.text(-0.1, top - p + 0.5, str(p), fontsize=6.5, color=INK_MUTED, ha="right", va="center")
+
+# Rectangles that text must stay clear of: the colorbar block above groups 3 to 12, then every tile
+blocked = [(FBLOCK_START, top - 3, N_GROUPS - 6, top)]
 
 # Tiles: colored by value, grey outlined tiles for elements without one
-for row in tiles.itertuples(index=False):
-    z, sym, en, x, y = row[0], row[1], row[4], row.x, row.y
+for z, sym, en, x, y in zip(
+    tiles[ATOMIC_NUMBER], tiles[SYMBOL], tiles[VALUE], tiles["tile_x"], tiles["tile_y"], strict=False
+):
     if pd.notna(en):
         rgba = imprint_seq(norm(en))
         lum = 0.299 * rgba[0] + 0.587 * rgba[1] + 0.114 * rgba[2]
@@ -225,27 +238,17 @@ for row in tiles.itertuples(index=False):
             zorder=2,
         )
     )
-    ax.text(
-        x + GAP / 2 + 0.07,
-        y + TILE_SIZE + GAP / 2 - 0.07,
-        str(z),
-        fontsize=3.6,
-        color=tiny_tc,
-        ha="left",
-        va="top",
-        zorder=3,
-    )
-    ax.text(x + 0.5, y + 0.52, sym, fontsize=5.8, color=tc, ha="center", va="center", fontweight="bold", zorder=3)
+    blocked.append((x, y, x + 1, y + 1))
+    ax.text(x + 0.08, y + 0.93, f"{z:g}", fontsize=5.5, color=tiny_tc, ha="left", va="top", zorder=3)
+    ax.text(x + 0.5, y + 0.5, sym, fontsize=8.5, color=tc, ha="center", va="center", fontweight="bold", zorder=3)
     if pd.notna(en):
-        ax.text(
-            x + 0.5, y + GAP / 2 + 0.09, f"{en:.2f}", fontsize=3.4, color=tiny_tc, ha="center", va="bottom", zorder=3
-        )
+        ax.text(x + 0.5, y + 0.07, f"{en:.2f}", fontsize=5.5, color=tiny_tc, ha="center", va="bottom", zorder=3)
 
 # Placeholder tiles in the group-3 column of periods 6 and 7, and the labels of the detached rows
-for (_, series), name in zip(tiles[is_f].groupby(PERIOD), FBLOCK_NAMES, strict=False):
-    first, last = series.iloc[0], series.iloc[-1]
-    fy = first.y  # row of the detached series; its placeholder sits three rows up, in its own period
-    xp, yp = FBLOCK_START, fy + 3
+for i, (period, (name, first_z, last_z)) in enumerate(FBLOCK.items()):
+    first_sym, last_sym = symbol_of.get(first_z, first_z), symbol_of.get(last_z, last_z)
+    fy = len(FBLOCK) - 1 - i
+    xp, yp = FBLOCK_START, top - period
     ax.add_patch(
         mpatches.Rectangle(
             (xp + GAP / 2, yp + GAP / 2),
@@ -258,68 +261,60 @@ for (_, series), name in zip(tiles[is_f].groupby(PERIOD), FBLOCK_NAMES, strict=F
             zorder=2,
         )
     )
-    ax.text(
-        xp + 0.5,
-        yp + 0.62,
-        f"{first[SYMBOL]}–{last[SYMBOL]}",
-        fontsize=3.8,
-        color=INK_SOFT,
-        ha="center",
-        va="center",
-        zorder=3,
-    )
-    ax.text(
-        xp + 0.5,
-        yp + 0.30,
-        f"{first[ATOMIC_NUMBER]}–{last[ATOMIC_NUMBER]}",
-        fontsize=3.4,
-        color=INK_SOFT,
-        ha="center",
-        va="center",
-        zorder=3,
-    )
-    ax.text(FBLOCK_START - 0.5, fy + 0.5, name, fontsize=3.6, color=INK_MUTED, ha="center", va="center", rotation=90)
+    blocked.append((xp, yp, xp + 1, yp + 1))
+    ax.text(xp + 0.5, yp + 0.62, f"{first_sym}–{last_sym}", fontsize=6.5, color=INK_SOFT, ha="center", va="center")
+    ax.text(xp + 0.5, yp + 0.28, f"{first_z}–{last_z}", fontsize=5.5, color=INK_SOFT, ha="center", va="center")
+    ax.text(FBLOCK_START - 0.1, fy + 0.5, name, fontsize=6.5, color=INK_MUTED, ha="right", va="center")
 
-# Annotations: the extremes of the colour scale, found from the data
-arrow = {"arrowstyle": "-", "color": INK_MUTED, "lw": 0.5, "shrinkA": 0, "shrinkB": 1}
-hi = tiles.loc[tiles[VALUE].idxmax()]
-lo = tiles.loc[tiles[VALUE].idxmin()]
-ax.annotate(
-    f"highest ({hi[VALUE]:.2f})",
-    xy=(hi.x + 0.5, hi.y + 1),
-    xytext=(0, 9),
-    textcoords="offset points",
-    fontsize=3.2,
-    color=INK_SOFT,
-    ha="center",
-    va="bottom",
-    arrowprops=arrow,
-    zorder=5,
-)
-ax.annotate(
-    f"lowest ({lo[VALUE]:.2f})",
-    xy=(lo.x + 0.5, lo.y),
-    xytext=(0, -9),
-    textcoords="offset points",
-    fontsize=3.2,
-    color=INK_SOFT,
-    ha="center",
-    va="top",
-    arrowprops=arrow,
-    zorder=5,
-)
+# Annotations: the extremes of the value scale, found from the data, in the first free spot next to their tile
+CALLOUT_FS = 6
+CHAR_W = 0.105  # width of one 6 pt character in tile units
+CALLOUT_H = 0.3
+valued = tiles.dropna(subset=[VALUE])
+ABOVE, BELOW = 1.05, -0.05 - CALLOUT_H  # bottom edge of the callout relative to its tile's bottom edge
+for label, extreme, offsets in (
+    ("highest", valued.nlargest(1, VALUE), (ABOVE, BELOW)),
+    ("lowest", valued.nsmallest(1, VALUE), (BELOW, ABOVE)),
+):
+    if extreme.empty:
+        continue
+    t = extreme.iloc[0]
+    text = f"{label} ({t[VALUE]:.2f})"
+    w = CHAR_W * len(text)
+    options = []
+    for dy in offsets:
+        for ha, x0 in (("left", t.tile_x), ("right", t.tile_x + 1 - w), ("center", t.tile_x + 0.5 - w / 2)):
+            options.append((ha, x0, t.tile_y + dy))
+    free = [
+        o
+        for o in options
+        if xlim[0] <= o[1]
+        and o[1] + w <= xlim[1]
+        and ylim[0] <= o[2]
+        and o[2] + CALLOUT_H <= top
+        and not any(
+            o[1] < bx1 and o[1] + w > bx0 and o[2] < by1 and o[2] + CALLOUT_H > by0 for bx0, by0, bx1, by1 in blocked
+        )
+    ]
+    ha, x0, y0 = (free or options)[0]
+    anchor = {"left": x0, "right": x0 + w, "center": x0 + w / 2}[ha]
+    ax.text(anchor, y0 + CALLOUT_H / 2, text, fontsize=CALLOUT_FS, color=INK_SOFT, ha=ha, va="center", zorder=5)
 
 # Style: title fontsize scales with its length
 title = "Electronegativity · heatmap-periodic-table · python · matplotlib · anyplot.ai"
 title_fs = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
-ax.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=6)
+ax.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=3)
 
-# Colorbar: ticks at round values plus the data extremes
-cbar_ax = fig.add_axes([0.22, 0.095, 0.56, 0.03])
+# Colorbar: in the empty space above groups 3 to 12, ticks at round values plus the data extremes
+bar_x0, bar_x1 = FBLOCK_START + 0.3, N_GROUPS - 6 - 0.3
+bar_y0, bar_y1 = top - 1.65, top - 1.35
+data_to_fig = ax.transData + fig.transFigure.inverted()
+(fx0, fy0), (fx1, fy1) = data_to_fig.transform([(bar_x0, bar_y0), (bar_x1, bar_y1)])
+cbar_ax = fig.add_axes([fx0, fy0, fx1 - fx0, fy1 - fy0])
 sm = plt.cm.ScalarMappable(cmap=imprint_seq, norm=norm)
 sm.set_array([])
 cbar = fig.colorbar(sm, cax=cbar_ax, orientation="horizontal")
-cbar.set_label(VALUE, fontsize=8, color=INK, labelpad=3)
+cbar_ax.set_title(VALUE, fontsize=8, color=INK, pad=3)
 round_ticks = MaxNLocator(6).tick_values(vmin, vmax)
 round_ticks = round_ticks[(round_ticks > vmin) & (round_ticks < vmax)]
 ticks = np.unique(np.round(np.concatenate([[vmin], round_ticks, [vmax]]), 2))
