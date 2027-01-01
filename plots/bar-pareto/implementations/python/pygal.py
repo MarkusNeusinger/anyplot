@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -65,6 +65,7 @@ custom_style = Style(
     value_font_size=36,
     legend_font_size=44,
     stroke_width=2.5,
+    opacity="1",
 )
 
 chart = pygal.Bar(
@@ -89,7 +90,6 @@ chart = pygal.Bar(
     rounded_bars=6,
     truncate_label=-1,
     x_label_rotation=30,
-    js=[],
 )
 
 chart.x_labels = categories
@@ -114,6 +114,8 @@ for i in reversed(range(len(bar_rects))):
 plot_dx, plot_dy = (
     float(v) for v in re.search(r'<g transform="translate\(([\d.]+),\s*([\d.]+)\)" class="plot">', svg_str).groups()
 )
+# Width of the plot area: the percentage axis stands at its right edge
+plot_width = float(re.search(r'class="plot">\s*<rect x="0" y="0" width="([\d.]+)"', svg_str).group(1))
 
 # Extract bar geometry for overlay coordinate mapping
 bar_matches_pos = re.findall(r'<rect\s[^>]*class="rect reactive tooltip-trigger"[^>]*/>', svg_str)
@@ -155,13 +157,13 @@ for i, pct in enumerate(cumulative_pct):
 
 # 80% reference dashed line
 y_80 = y_base - THRESHOLD_PCT / 100.0 * plot_height
-x_left = bar_centers_x[0] - 80
-x_right = bar_centers_x[-1] + 90
+x_left = 0.0  # count axis
+x_right = plot_width  # percentage axis
 
 ref_line_svg = f'''
 <g id="reference-80">
   <line x1="{x_left:.1f}" y1="{y_80:.1f}" x2="{x_right:.1f}" y2="{y_80:.1f}"
-    stroke="{COLOR_THRESHOLD}" stroke-width="4" stroke-dasharray="20,12" opacity="0.9" />
+    stroke="{COLOR_THRESHOLD}" stroke-width="7" stroke-dasharray="28,16" />
 </g>
 '''
 
@@ -177,22 +179,15 @@ cumulative_svg = f'''
 
 for i, (cx, cy) in enumerate(cum_points):
     pct_val = cumulative_pct[i]
-    bar_top = bar_tops_y[i]
-    lx = cx + 22
+    # Above left of the marker: the line arrives from below left and leaves up right
+    lx = cx - 22
     ly = cy - 28
-    anchor = "start"
-    if abs(cy - bar_top) < 70:
-        ly = min(cy - 50, bar_top - 38)
-    if i >= len(cum_points) - 2:
-        lx = cx - 22
-        anchor = "end"
-    if i == 1:
-        lx = cx - 22
-        ly = cy - 28
-        anchor = "end"
-    # Prevent label from creeping into the title / top margin area
-    if ly < y_plot_top + 50:
-        ly = cy + 42  # flip below the dot
+    anchor = "end"
+    # Below right where the dashed 80% line would meet the label
+    if ly - 30 < y_80 + 10 and ly + 10 > y_80 - 10:
+        lx = cx + 22
+        ly = cy + 42
+        anchor = "start"
     cumulative_svg += f'''
   <circle cx="{cx:.1f}" cy="{cy:.1f}" r="10"
     fill="{COLOR_LINE}" stroke="{PAGE_BG}" stroke-width="3" />
@@ -205,7 +200,7 @@ for i, (cx, cy) in enumerate(cum_points):
 cumulative_svg += "</g>"
 
 # Secondary y-axis on the right for cumulative percentage
-right_edge = bar_centers_x[-1] + 90
+right_edge = plot_width
 sec_axis_svg = '<g id="secondary-y-axis">'
 
 for pct in [0, 20, 40, 60, 80, 100]:
@@ -226,10 +221,10 @@ sec_axis_svg += f'''
 '''
 
 mid_y = (y_base + y_plot_top) / 2
-title_x = right_edge + 200
+title_x = right_edge + 230
 sec_axis_svg += f'''
   <text x="{title_x:.1f}" y="{mid_y:.1f}"
-    fill="{COLOR_LINE}" font-size="42" font-family="sans-serif"
+    fill="{COLOR_LINE}" font-size="66" font-family="sans-serif"
     text-anchor="middle"
     transform="rotate(-90, {title_x:.1f}, {mid_y:.1f})">Cumulative %</text>
 '''
@@ -261,7 +256,7 @@ legend_svg = f'''
 
   <line x1="{legend_cx + 280:.1f}" y1="{legend_y:.1f}"
     x2="{legend_cx + 330:.1f}" y2="{legend_y:.1f}"
-    stroke="{COLOR_THRESHOLD}" stroke-width="3" stroke-dasharray="12,7" />
+    stroke="{COLOR_THRESHOLD}" stroke-width="7" stroke-dasharray="14,8" />
   <text x="{legend_cx + 342:.1f}" y="{legend_y + 10:.1f}"
     fill="{INK}" font-size="32" font-family="sans-serif">80% Threshold</text>
 </g>
