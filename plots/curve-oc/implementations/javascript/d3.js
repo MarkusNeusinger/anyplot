@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-oc: Operating Characteristic (OC) Curve
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -100,8 +100,8 @@ for (const { px, label } of vRefs) {
 
 // --- Horizontal reference lines: producer / consumer risk ---------------------
 const hRefs = [
-  { pa: 1 - PRODUCER_RISK, label: `1−α = ${d3.format(".0%")(1 - PRODUCER_RISK)}` },
-  { pa: CONSUMER_RISK, label: `β = ${d3.format(".0%")(CONSUMER_RISK)}` },
+  { pa: 1 - PRODUCER_RISK, label: `Target: ${d3.format(".0%")(1 - PRODUCER_RISK)} acceptance` },
+  { pa: CONSUMER_RISK, label: `Target: ${d3.format(".0%")(CONSUMER_RISK)} acceptance` },
 ];
 for (const { pa, label } of hRefs) {
   g.append("line")
@@ -133,6 +133,30 @@ for (const plan of plans) {
     .attr("d", lineGen);
 }
 
+// --- Tooltip: wide invisible hit paths over each curve -------------------------
+const tip = d3.select("#container").append("div")
+  .style("position", "absolute").style("pointer-events", "none").style("display", "none")
+  .style("background", t.elevatedBg).style("color", t.ink).style("border", `1px solid ${t.grid}`)
+  .style("border-radius", "4px").style("padding", "6px 10px").style("font-size", "14px");
+const nearest = d3.bisector((d) => d[FRACTION]).center;
+for (const plan of plans) {
+  const rows = valid.filter((d) => d[PLAN] === plan);
+  g.append("path")
+    .datum(rows)
+    .attr("fill", "none").attr("stroke", "transparent").attr("stroke-width", 24)
+    .attr("pointer-events", "stroke")
+    .attr("d", lineGen)
+    .on("mousemove", (event) => {
+      const [mx] = d3.pointer(event, g.node());
+      const d = rows[nearest(rows, x.invert(mx))];
+      const box = document.querySelector("#container").getBoundingClientRect();
+      tip.style("display", "block")
+        .style("left", `${event.clientX - box.left + 14}px`).style("top", `${event.clientY - box.top + 14}px`)
+        .text(`${plan}: p = ${d3.format(".1%")(d[FRACTION])}, Pa = ${d3.format(".1%")(d[PROB_ACCEPT])}`);
+    })
+    .on("mouseleave", () => tip.style("display", "none"));
+}
+
 // --- Risks read off the first plan's curve ------------------------------------
 const riskRows = valid.filter((d) => d[PLAN] === plans[0]);
 const riskAt = (px) => {
@@ -152,22 +176,33 @@ g.append("line")
   .attr("stroke", riskColor).attr("stroke-width", 6).attr("stroke-linecap", "round").attr("opacity", 0.55);
 g.append("circle").attr("cx", x(AQL)).attr("cy", y(paAql)).attr("r", 8)
   .attr("fill", riskColor).attr("stroke", t.pageBg).attr("stroke-width", 2.5);
+const planRisk = plans[0];
+// Label sits in the free space below all curves at low p, joined by a leader line
+const alphaLabel = { x: x(AQL) - 24, y: y(0.52) };
+g.append("line")
+  .attr("x1", x(AQL)).attr("y1", y(paAql)).attr("x2", alphaLabel.x - 30).attr("y2", alphaLabel.y - 20)
+  .attr("stroke", t.ink).attr("stroke-width", 1.5);
 halo(g.append("text")
-  .attr("x", x(AQL) - 16).attr("y", y(paAql) + 5)
+  .attr("x", alphaLabel.x).attr("y", alphaLabel.y)
   .attr("text-anchor", "end")
   .attr("fill", t.ink)
   .style("font-size", "15px").style("font-weight", "600")
-  .text(`α = ${d3.format(".0%")(1 - paAql)}`));
+  .text(`α = ${d3.format(".0%")(1 - paAql)} (${planRisk})`));
 
 // Consumer's risk: the curve's height at LTPD
 g.append("circle").attr("cx", x(LTPD)).attr("cy", y(paLtpd)).attr("r", 8)
   .attr("fill", riskColor).attr("stroke", t.pageBg).attr("stroke-width", 2.5);
+// Label sits in the free space above the tail of the curves, joined by a leader line
+const betaLabel = { x: x(LTPD) + 40, y: y(0.34) };
+g.append("line")
+  .attr("x1", x(LTPD)).attr("y1", y(paLtpd)).attr("x2", betaLabel.x - 6).attr("y2", betaLabel.y + 8)
+  .attr("stroke", t.ink).attr("stroke-width", 1.5);
 halo(g.append("text")
-  .attr("x", x(LTPD) + 16).attr("y", y(paLtpd) - 12)
+  .attr("x", betaLabel.x).attr("y", betaLabel.y)
   .attr("text-anchor", "start")
   .attr("fill", t.ink)
   .style("font-size", "15px").style("font-weight", "600")
-  .text(`β = ${d3.format(".0%")(paLtpd)}`));
+  .text(`β = ${d3.format(".0%")(paLtpd)} (${planRisk})`));
 
 // --- Axes ---------------------------------------------------------------------
 const xAxis = g.append("g")
