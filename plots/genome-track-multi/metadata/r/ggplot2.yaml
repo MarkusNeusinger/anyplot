@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: genome-track-multi
 created: '2026-06-02T08:14:39Z'
-updated: '2027-01-01T17:58:30Z'
+updated: '2027-01-01T18:06:27Z'
 generated_by: claude-sonnet
-workflow_run: 53176038290
+workflow_run: 53177060505
 issue: 4422
 language_version: 4.6.1
 library_version: 4.0.3
@@ -27,42 +27,37 @@ review:
   - Coverage generated with elevated depth over the exons, so the filled area visibly
     echoes the gene structure above it
   - A labeller function names each quantitative track's quantity on a second strip
-    line ('read depth (×)', 'quality score') and leaves other tracks with their name
-    alone
+    line ('read depth (×)', 'quality score')
   - 'Both promoters sit at their genes'' transcription starts: the + gene''s at its
     left end, the - gene''s spanning its right end'
   weaknesses:
-  - 'VQ-01 (both): the Coverage and Variants value tick labels (0/100/200, 0/50/100)
-    are set at 7 pt, below the style guide''s 8 pt axis.text and visibly smaller than
-    the 8 pt x ticks → 8 pt (+1 pt). Likely cause: axis.text.y = element_text(size
-    = 7).'
   - 'Suggestion: split the untitled fill legend into a ''Gene'' and a ''Regulatory
     element'' legend so the two kinds of keys are not mixed.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; strip label column and legend boxes on the slightly lighter ELEVATED_BG
-      Chrome: title 'genome-track-multi · r · ggplot2 · anyplot.ai' top left in dark ink; bold strip labels Genes / 'Coverage / read depth (×)' / 'Variants / quality score' / Regulatory, each inside its box; value ticks 0/100/200 and 0/50/100 with subtle horizontal grid; x ticks 1.000-1.100 and axis title 'chr12 position (Mb)'; bottom legends (ANYP1 (+), ANYP2 (-), Enhancer, Promoter; Variant: Indel, SNP) - all readable
-      Data: #009E73 ANYP1 exons (3) and lavender ANYP2 exons (2) with dark intron lines and chevrons (right for ANYP1, left for ANYP2), italic gene names above; blue filled coverage area from zero with peaks over the exons; ochre SNP and rose indel lollipops from the baseline; opaque red Promoter boxes at 1.006-1.011 and 1.093-1.098 Mb (the latter spanning ANYP2's right end) and a cyan Enhancer box, bold labels below, all inside the panel
+      Chrome: title 'genome-track-multi · r · ggplot2 · anyplot.ai' top left in dark ink; bold strip labels Genes / 'Coverage / read depth (×)' / 'Variants / quality score' / Regulatory inside their boxes; value ticks 0/100/200 and 0/50/100 now at the same 8 pt as the x ticks 1.000-1.100; axis title 'chr12 position (Mb)'; bottom legends (ANYP1 (+), ANYP2 (-), Enhancer, Promoter; Variant: Indel, SNP) - all readable
+      Data: #009E73 ANYP1 exons (3) and lavender ANYP2 exons (2) with dark intron lines and chevrons (right for ANYP1, left for ANYP2), italic gene names above; blue filled coverage area from zero with peaks over the exons; ochre SNP and rose indel lollipops from the baseline; red Promoter boxes and a cyan Enhancer box with bold labels below
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; strip and legend boxes on #242420
-      Chrome: title, strip labels (both lines), value and x ticks, axis title and legend text in light ink; intron lines and chevrons light; no dark-on-dark text
-      Data: gene, variant, promoter and enhancer colors identical to the light render and to their legend keys; the coverage area reads darker over the dark page but clearly visible
+      Chrome: title, strip labels, value and x ticks, axis title and legend text in light ink; intron lines and chevrons light; no dark-on-dark text
+      Data: gene, variant, promoter and enhancer colors identical to the light render and their legend keys; the coverage area reads darker over the dark page but clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 12 pt, axis title 10 pt, x ticks 8 pt, bold 9 pt strips, gene
-          and regulatory labels ~8 pt, all readable in both themes; but the value
-          ticks are 7 pt, below the 8 pt reference (defect line)
+        passed: true
+        comment: Title 12 pt, axis title 10 pt, x and value ticks 8 pt, bold 9 pt
+          strip labels, gene and regulatory labels about 8 pt; all readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -97,17 +92,17 @@ review:
         max: 2
         passed: true
         comment: x axis 'chr12 position (Mb)' with unit; strips name the quantities
-          'read depth (×)' and 'quality score' under Coverage and Variants
+          'read depth (×)' and 'quality score'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'ANYP1 = #009E73 first, other categories on Imprint positions 2,
-          4, 5, 6, 7; regulatory boxes opaque, identical to their legend keys in both
-          themes; backgrounds #FAF8F1 / #1A1A17, chrome flips'
+        comment: 'ANYP1 = #009E73 first; other categories on Imprint positions 2-7;
+          backgrounds #FAF8F1 / #1A1A17, chrome flips, data colors identical across
+          themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,7 +114,7 @@ review:
           italic gene symbols (genetics convention), bold track names'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: 'Chosen refinements: regulatory labels set below their boxes, per-track
@@ -148,18 +143,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 present: left track labels (C1), exon boxes
-          + intron lines + strand chevrons (C2), filled coverage from zero with a
-          value axis (C3), lollipops from the baseline with the quantity named and
-          scaled (C4), coloured regulatory boxes named by labels and legend (C5)'
+        comment: 'All Notes and C1-C5 present: left track labels, exon boxes + intron
+          lines + strand chevrons, filled coverage from zero with a value axis, lollipops
+          from the baseline with the quantity named and scaled, colored regulatory
+          boxes named by labels and legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Features drawn start to end on a shared 1.000-1.100 Mb axis; coverage
-          and variant values readable off 0/100/200 and 0/50/100 ticks; lollipops
-          and area from zero
+          and quality readable off 0/100/200 and 0/50/100 ticks; area and lollipops
+          from zero
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -191,9 +186,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: ANYP1 (+) promoter 1,006,000-1,011,000 spans its start
-          1,010,000; ANYP2 (-) promoter 1,093,000-1,098,000 spans its right end 1,095,000
-          (Notes bullet); coverage ~40-245x, Phred-like qualities 30-95, exons 8-15
-          kb; no Check values in the spec'
+          1,010,000; ANYP2 (-) promoter 1,093,000-1,098,000 spans its right end 1,095,000;
+          coverage ~40-245x, Phred-like qualities 30-95; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -204,8 +198,8 @@ review:
         max: 3
         passed: true
         comment: Constants -> column constants -> Data block -> plot preparation ->
-          plot -> save, all top level; lambdas passed to lapply/vapply and short breaks/labeller
-          helpers only
+          plot -> save, top level; only lambdas passed to lapply/vapply and short
+          breaks/labeller helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -248,17 +242,19 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: A function-valued breaks argument that gives each free-y facet its
-          own value ticks and leaves the layout tracks bare
+        comment: A function-valued breaks argument gives each free-y facet its own
+          value ticks and leaves the layout tracks bare; a labeller function adds
+          the quantity line to strips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2027-01-01T17:54:27Z'
+  rendered_at: '2027-01-01T18:03:34Z'
 impl_tags:
   dependencies:
   - ragg
   techniques:
   - faceting
+  - layer-composition
   - annotations
   patterns:
   - data-generation
@@ -266,4 +262,4 @@ impl_tags:
   dataprep: []
   styling:
   - publication-ready
-  - alpha-blending
+  - grid-styling

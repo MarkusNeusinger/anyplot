@@ -172,9 +172,7 @@ with the theme's stops already chosen (style guide, "Continuous Data"):
 `t.seqFields` / `t.divFields` for colored cells that fill the plot (a matrix or
 heatmap), `t.seqMarks` / `t.divMarks` for points, lines, outlines and bars on the
 page — most Chart.js charts. The diverging midpoint is the page for fields and
-a grey that keeps 3:1 for marks. `t.seq` (the first release's two-stop ramp) and
-`t.div` (the diverging colors without positions) stay only so old files render
-as before; never use them in new code.
+a grey that keeps 3:1 for marks.
 Chart.js has no color scale, so color each element yourself:
 
 ```js
