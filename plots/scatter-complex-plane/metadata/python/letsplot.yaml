@@ -2,64 +2,55 @@ library: letsplot
 language: python
 specification_id: scatter-complex-plane
 created: '2026-03-04T20:23:02Z'
-updated: '2026-11-26T10:29:57Z'
+updated: '2027-01-01T16:54:12Z'
 generated_by: claude-sonnet
-workflow_run: 45800221732
+workflow_run: 53167345276
 issue: 4427
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 88
 review:
   strengths:
-  - Unit circle is a dashed path over a faint Imprint-green disc, circular thanks
-    to coord_fixed, with all five roots exactly on it
-  - 'Two-level annotation hierarchy: bold category-colored point name above the soft-ink
-    rectangular form'
-  - Hollow page-filled markers let the vectors visibly terminate at each point while
-    keeping the data color
+  - Whole arrowheads end exactly at each hollow ring's edge, so every vector reads
+    as magnitude and phase in both themes
+  - 'Two-level annotation: bold category-colored name above the soft-ink rectangular
+    form, each label placed beside its own point and clear of vectors, axes and the
+    dashed circle'
+  - Dashed unit circle over a faint Imprint-green disc, circular through coord_fixed,
+    with all five roots exactly on it
+  - Documented one-panel gggrid wrap paints the whole 2400x2400 canvas in the page
+    color, with the legend below a ~1900 px square plane
   - layer_tooltips exposes category, rectangular and polar forms in the interactive
-    HTML version
-  - Theme tokens carried through every chrome element; both renders read cleanly
+    HTML
   weaknesses:
-  - 'VQ-05 (both): coord_fixed narrows the plot box and leaves transparent strips
-    about 250 px tall across the top and bottom of the 2400x2400 canvas → the whole
-    canvas in the page color. Likely cause: no one-panel gggrid([plot]) + ggsize(600,
-    600) + theme(plot_background=PAGE_BG) wrapper around the fixed-aspect plot.'
-  - 'VQ-02 (both): the vector to z3 runs through the ''0.31+0.95i'' label of omega1,
-    the vector to z2 through ''-0.81−0.59i'' of omega3, and omega2''s ''-0.81+0.59i''
-    touches z6''s ring → labels clear of vectors and markers. Likely cause: the hand-rolled
-    repulsion only separates labels from each other, not from vectors or points.'
-  - 'SC-02 (both): the open arrowheads end inside the hollow markers and are covered
-    by them, showing only as small ticks around each ring, so the vectors do not read
-    as arrows (C3) → heads visible at the point''s edge. Likely cause: geom_segment
-    ends at the exact point while geom_point size=5 with stroke 2 draws over the head.'
-  - 'VQ-03 (both): every legend key shows a stray letter ''a'' over the circle glyph
-    → plain circle-and-line keys. Likely cause: the two geom_text layers mapped to
-    color contribute to the legend; set show_legend=False on them.'
-  - 'CQ-04 (code): lines 65–86 hand-write an O(n²) 20-pass label repulsion loop →
-    geom_text_repel (lets-plot 4) places the labels next to their points. Likely cause:
-    manual label_x/label_y offsets instead of the library''s repel geom.'
-  - 'Suggestion: show the polar form (r, θ) beside the rectangular form, the Notes''
-    option, for the roots of unity.'
+  - 'VQ-02 (both): the legend title ''Category'' runs into the first key glyph with
+    no gap → at least a few px of space between title and keys. Likely cause: legend_position=''bottom''
+    puts the title inline without spacing; a legend_title margin or legend_title_position/newline
+    would clear it.'
+  - 'Suggestion: z2 (-2.00−1.40i) lies almost on the ray through ω3, so its vector
+    runs through ω3''s ring and over ω3''s arrowhead; an arbitrary point off that
+    ray would keep every arrowhead unobstructed.'
+  - 'Suggestion: add the polar form (r, θ) beside the rectangular form for the roots
+    of unity, the Notes'' option.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 over the plot box; transparent strips ~250 px across the top and bottom of the canvas (fixed aspect)
-      Chrome: bold title 'scatter-complex-plane · python · letsplot · anyplot.ai', italic subtitle, 'Real Part'/'Imaginary Part' axis titles, integer ticks -3..3 in dark ink; legend 'Category' on elevated box; all readable
-      Data: five #009E73 roots of unity on a dashed unit circle over a faint green disc, six #C475FD arbitrary points, one #4467A3 sum point; vectors from origin with alpha; bold colored names and rectangular forms beside each point
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, no strips
+      Chrome: bold title 'scatter-complex-plane · python · letsplot · anyplot.ai', italic subtitle, 'Real Part'/'Imaginary Part' axis titles, integer ticks -3..3 in dark ink, subtle grid; legend 'Category' below the plane on an elevated box; all readable
+      Data: five #009E73 roots of unity on a dashed dark-grey unit circle over a faint green disc, six #C475FD arbitrary points, one #4467A3 sum point, all hollow rings; vectors from the origin ending in closed arrowheads at each ring; bold colored name over soft-ink rectangular form beside each point
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 over the plot box; same transparent top/bottom strips
-      Chrome: title, subtitle, axis titles and ticks in light ink, dashed circle light grey; no dark-on-dark text
-      Data: identical categorical colors (#009E73, #C475FD, #4467A3) to the light render; vectors darker blend on dark page
+      Background: warm near-black #1A1A17 across the whole canvas
+      Chrome: title, subtitle, axis titles, ticks and legend text in light ink; dashed circle light grey; no dark-on-dark text
+      Data: categorical colors identical to the light render (#009E73, #C475FD, #4467A3); ring fills follow the page color
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -67,52 +58,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 14, axis titles 12, ticks 10, annotations 3.5-4
-          mm); all text readable in both themes
+        comment: 'Explicit sizes: title 14, axis titles 12, ticks 10, name labels
+          ~10 px, rectangular forms ~9 px; all readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: false
-        comment: Vectors to z3 and z2 cross the rectangular-form labels of omega1
-          and omega3; omega2's label touches z6's ring (defect line)
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Points and vectors well sized for 12 points; legend keys carry a
-          stray 'a' glyph from the text layers (defect line)
+        comment: The legend title 'Category' touches the first key glyph (defect line);
+          all point labels clear of vectors, rings, axes and the dashed circle
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 12 points as 5-size hollow rings with 2 px stroke, closed arrowheads
+          visible at every ring; legend keys clean ring-and-line glyphs
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue Imprint hues are CVD-distinguishable, category
-          also carried by labels
+        comment: Green/purple/blue Imprint hues CVD-distinguishable; category also
+          carried by the label text
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Fixed aspect leaves transparent strips (~250 px) across the top and
-          bottom of the 2400x2400 canvas (defect line)
+        passed: true
+        comment: Whole 2400x2400 canvas in the page color; the square plane is about
+          1900 px with the legend below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Real Part'' / ''Imaginary Part'' descriptive; dimensionless, no
-          unit needed'
+        comment: '''Real Part'' / ''Imaginary Part'' descriptive; dimensionless quantities
+          need no unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in order, #009E73 first; plot background #FAF8F1
-          / #1A1A17; chrome theme-correct in both renders'
+        comment: 'Imprint positions 1-3 in canonical order, #009E73 first; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -120,25 +111,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: subtle green-tinted unit disc, two-level label
-          hierarchy (bold category-colored name over soft-ink rectangular form), italic
+        comment: 'Beyond baseline: two-level label hierarchy (bold category-colored
+          name over soft-ink rectangular form), faint Imprint-green unit disc, italic
           subtitle'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: hollow page-filled markers so vectors read into
-          the rings, softened vector alpha, axes drawn through the origin in ink'
+        comment: 'Beyond baseline: hollow page-filled rings with arrowhead tips stopping
+          at the ring edge, labels placed clear of every vector, axis and the circle,
+          integer grid chosen for the plane'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The sum omega1+omega2 gets its own category color, making complex
-          addition a visible focal point beyond the Notes
+        comment: The sum ω1+ω2 gets its own category color, making complex addition
+          a focal point beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,25 +141,26 @@ review:
         comment: Correct Argand diagram
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Axes through origin, dashed unit circle, equal aspect, rectangular-form
-          labels, colored categories present; arrowheads hidden under the markers
-          (C3, defect line)
+        passed: true
+        comment: Axes through origin with ticks (C1), dashed unit circle with equal
+          aspect (C2), closed arrowheads visible at each point (C3), rectangular forms
+          beside each point (C4), categories colored (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their exact coordinates (only text labels are repelled);
-          axes span the data with integer ticks
+        comment: Points at their exact coordinates; only the text labels are placed;
+          symmetric ±3.2 axes with integer ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend 'Category' with readable entries
+        comment: Title format correct with descriptive subtitle; legend 'Category'
+          with readable entries
     data_quality:
       score: 15
       max: 15
@@ -177,24 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Roots of unity on the circle, arbitrary points in all quadrants,
-          a sum point: all aspects shown'
+        comment: 'Roots of unity on the circle, arbitrary points in all quadrants
+          and a sum point: all aspects shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Textbook mathematical content: 5th roots of unity and complex addition,
-          neutral'
+        comment: 'Textbook mathematics: 5th roots of unity and complex addition, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: omega_k at (cos 72k deg, sin 72k deg), e.g. omega1 0.31+0.95i;
-          sum omega1+omega2 = -0.50+1.54i read off render and computed in code'
+        comment: 'Checked: ω1 = 0.31+0.95i = (cos72°, sin72°) in code and render;
+          ω1+ω2 = -0.50+1.54i computed from the roots and read off the render'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -202,14 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Column constants with role comments, Data block and Plot marker;
-          no functions
+        comment: Column constants, Data block, Plot marker; one short clearance()
+          helper above its first use; no entry-point function
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data
+        comment: Fully deterministic data and placement
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -218,17 +210,18 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-written O(n^2) label repulsion loop where geom_text_repel exists
-          (defect line)
+        passed: true
+        comment: The label-placement search avoids vectors, axes and the circle, which
+          geom_text_repel does not compute; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html with the
+          current export API
     library_mastery:
       score: 7
       max: 10
@@ -238,19 +231,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic layered grammar, coord_fixed, scale_color_manual, theme
-          tokens
+        comment: Idiomatic layered grammar, coord_fixed with the documented one-panel
+          gggrid canvas wrap, scale_color_manual, geom_segment with arrow()
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips with title, lines and format for the HTML version
-          (rectangular and polar forms on hover)
+        comment: layer_tooltips with title, lines and formats shows category, rectangular
+          and polar forms on hover in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T10:26:20Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e7a8e5a653
+  rendered_at: '2027-01-01T16:50:10Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -264,3 +257,5 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
+  - grid-styling

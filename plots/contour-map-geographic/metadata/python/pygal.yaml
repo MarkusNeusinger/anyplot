@@ -12,49 +12,53 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 74
 review:
   strengths:
-  - Overlay is registered on pygal's own tick guides (polyfit of guide pixel vs value),
-    so fills, isobars and coastlines sit exactly on the lon/lat axis
-  - contourpy computes both the isobars and the filled band polygons, giving bands
-    that follow the lines exactly
-  - Opaque bands with a stepped colorbar whose swatches and ticks match the map levels
-    one to one, titled Pressure (hPa)
-  - Ochre coastlines above the fill and a heavy/thin isobar weight split keep basemap
-    and contours distinct in both themes
-  - Theme-correct imprint_seq fields stops in both renders; boxed labels use the elevated
-    surface token
-  - Isobar labels placed on vertices of their own line, kept clear of the edges and
-    of each other
+  - Overlay registered on pygal's own tick guides, so fills, isobars and coastlines
+    sit on the lon/lat axis
+  - contourpy computes both the isobars and the filled band polygons; stepped colorbar
+    swatches equal the map fills
+  - The map keeps a true aspect ratio (a degree of longitude about cos 42° of a degree
+    of latitude)
+  - Theme-correct imprint_seq fields stops in both renders; ochre coastlines above
+    the fill
   weaknesses:
-  - 'SC-02 (both): C1 — the isobars are jagged polylines with spurious noise islands
-    (tiny closed loops near 122°E/50°N, 237°E/54°N and 139°E/20°N) instead of smooth
-    isolines → a smooth field so each level traces one clean line (noise sd about
-    0.1 hPa or less, or smooth the grid before contouring). Likely cause: rng.normal(0,
-    0.3, field.shape) added to the 40 x 40 field.'
-  - 'DQ-02 (both): the basemap reads as a sketch rather than the North Pacific rim:
-    Japan is one open polyline, the Alaska coast runs flat along 60°N from 205°E to
-    220°E, Kamchatka is a closed hexagon → coastline vertices that follow the real
-    shapes (more points per segment). Likely cause: the hand-typed COASTLINES list.'
-  - 'Suggestion: label the heavy isobars (996, 1004, 1012, 1020, 1028) or make the
-    labelled 8 hPa levels the heavy ones; the `level % (ISOBAR_STEP * MAJOR_EVERY)
-    == 0` filter currently selects only the thin lines.'
+  - 'VQ-02 (both): the 1008 label box (about 133°E/47°N) and the 1016 label box (about
+    237°E/40°N) sit on top of the ochre coastline strokes → place labels where no
+    coastline runs under the box. Likely cause: the label placement checks edges and
+    other labels but not the coastlines.'
+  - 'SC-02 (both): C1 — the coastlines are invented sketches, not the real outlines
+    the Notes ask for: Japan is one open zigzag, Kamchatka a closed hexagon, the Alaska
+    coast runs flat along 60°N from 205°E to 220°E and the Aleutians are one line
+    → real simplified outlines (for example Natural Earth). Likely cause: the hand-typed
+    COASTLINES list.'
+  - 'SC-02 (both): C1 — the isobars are jagged polylines with noise islands (tiny
+    closed loops near 122°E/50°N, 237°E/53°N and 139°E/20°N) instead of smooth isolines
+    → a smooth field. Likely cause: rng.normal(0, 0.3, field.shape) added to the 40
+    x 40 field.'
+  - 'LM-01 (code): the file draws the data — chart.add("", [(lon_min, lat_min), (lon_max,
+    lat_max)]) with dots_size=0 is a placeholder, and the bands, isobars, coastlines
+    and labels are SVG markup appended to the rendered output → hand the isobars and
+    coastlines to chart.add() as XY line series if pygal is to draw them. Likely cause:
+    base_svg.replace("</svg>", ...) overlay.'
+  - 'Suggestion: label the heavy isobars (996, 1004, 1012, 1020, 1028) so the line
+    hierarchy and the labels agree.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page and plot area.
-      Chrome: title "North Pacific Pressure Isobars · contour-map-geographic · python · pygal · anyplot.ai" in dark ink, axis titles "Longitude (°E)" / "Latitude (°N)", ticks 120-240 and 20-60, colorbar titled "Pressure (hPa)" with ticks 996-1028 — all dark text, readable.
-      Data: opaque filled bands from the light end of imprint_seq (#66E2B2 mint, the Aleutian low near 185°E/55°N) through #009E73 to deep navy/violet (the subtropical high near 200°E/33°N); heavy near-black isobars every 8 hPa alternating with thin soft-ink ones at 4 hPa; ochre #BD8233 coastlines (Asia, Japan, Kamchatka, Aleutians, Alaska, west coast of North America); boxed labels 1000, 1008, 1016, 1024 on their lines. Isolines are jagged with a few tiny noise loops.
+      Background: warm off-white #FAF8F1.
+      Chrome: title "North Pacific Pressure Isobars · contour-map-geographic · python · pygal · anyplot.ai", axis titles "Longitude (°E)" / "Latitude (°N)", ticks, colorbar "Pressure (hPa)" 996-1028; all dark text, readable.
+      Data: opaque imprint_seq bands, mint at the Aleutian Low through #009E73 to navy and violet at the Pacific High; heavy near-black and thin soft-ink isobars, jagged, with tiny noise loops near 122°E/50°N, 237°E/53°N and 139°E/20°N; ochre coastlines as a few straight hand-typed polylines (Japan an open zigzag, Kamchatka a hexagon, Alaska flat along 60°N, the Aleutians a line through the low); boxed labels 1000, 1008, 1016, 1024 on the thin isobars, the 1008 and 1016 boxes on top of coastline strokes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and colorbar labels in light ink, all readable; no dark-on-dark text.
-      Data: the dark imprint_seq fields stops (dark olive #404C02 at the low through #009E73 to pale lavender #CDD9FF at the high), as the theme requires for a continuous ramp; isobars in light ink, coastlines in the same ochre as light; labels on dark elevated boxes with light text.
+      Data: dark imprint_seq stops (olive at the low to lavender at the high), light-ink isobars, the same ochre coastlines, dark elevated label boxes with light text.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -62,14 +66,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis titles, ticks, colorbar ticks and isobar labels readable
-          in both themes; explicit sizes
+        comment: Title 50, ticks 44, colorbar 38-40, isobar labels 38 bold; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No text collisions; label boxes sit on their own lines
+        comment: The 1008 and 1016 label boxes sit on top of coastline strokes (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,53 +87,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Single-hue-to-dark sequential ramp, lightness-ordered, CVD-safe
+        comment: Lightness-ordered sequential ramp, CVD-safe; ochre basemap distinct
+          from the green-blue fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, map plus colorbar fill the canvas, nothing cut off
+        comment: Map and colorbar fill the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°E), Latitude (°N) with units
+        comment: Longitude (°E), Latitude (°N), colorbar Pressure (hPa)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields stops per theme, Imprint ochre coastlines, correct
-          page backgrounds
+        comment: imprint_seq fields stops per theme (light mint→violet, dark olive→lavender),
+          Imprint ochre coastlines, correct backgrounds
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Heavy/thin isobar hierarchy and a distinct ochre basemap stroke over
-          opaque bands
+        passed: false
+        comment: 'Style-guide baseline: the heavy/thin hierarchy exists but the crude
+          polyline basemap undercuts it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Colorbar ticks aligned exactly on the band edges, coastlines clipped
-          to the map
+        passed: false
+        comment: 'Baseline: the map is unstretched, but jagged isolines and noise
+          islands leave the surface unrefined'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: labels sit on the thin isobars while the heavy ones stay
-          unlabelled, so the line hierarchy guides nothing'
+        comment: 'Default: the labels sit on the thin isobars while the heavy ones
+          stay unlabelled, so the hierarchy guides nothing'
     spec_compliance:
-      score: 14
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -136,30 +142,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled + line contours over a coastline basemap
+        comment: Filled + line contours over a real coastline basemap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 1
         max: 4
-        passed: true
-        comment: 'Labels, colorbar with variable/unit, 4 hPa interval, basemap all
-          present; C1 smoothness missed: jagged lines with noise islands (defect line)'
+        passed: false
+        comment: 'C1 missed twice: hand-typed coastlines are invented shapes, not
+          real outlines, and the isolines are jagged with noise islands (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Overlay registered on pygal's own tick guides; colorbar swatches
-          equal the band fills
+          equal the band fills; 4 hPa levels computed from the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; colorbar titled Pressure
-          (hPa)
+        comment: Correct title with descriptive prefix; colorbar titled Pressure (hPa)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -167,21 +172,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Closed high and low, gradient zones, lines off the map edge
+        comment: Closed high and low, steep and flat zones, filled bands and lines,
+          lines off the map edge
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible North Pacific pressure scenario, but crude coastline geometry
-          (defect line)
+        comment: North Pacific High and Aleutian Low at realistic positions and strengths
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About 993-1030 hPa, 4 hPa isobars as the Notes suggest; levels computed
-          from the data
+        comment: About 993-1030 hPa, 4 hPa isobars; levels derived from the data range
     code_quality:
       score: 10
       max: 10
@@ -209,7 +213,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: contourpy computes lines and filled polygons
+        comment: contourpy computes lines and filled polygons; the long coastline
+          block is data the basemap needs
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,26 +222,36 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: pygal.XY with Style theming supplies the axis frame; map layers are
-          SVG injection
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: 'The file draws the data: an invisible two-point XY series starts
+          pygal, and fills, isobars, coastlines and labels are SVG written into the
+          output (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: '0: the file draws the data itself'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
   rendered_at: '2026-11-27T16:12:07Z'
+  last_kept:
+    pr: 25885
+    code: regression
+    note: '#25885 was kept because the review found it worse than the live version
+      here: Coastlines now run about 1° past the filled grid onto the page margin,
+      where the predecessor''s basemap ended inside the map (top edge (Chukotka, Alaska),
+      right edge (California) and bottom edge (Hawai. Keep these as the live version
+      has them.'
+  drawn_by_file: file
 impl_tags:
   dependencies:
   - contourpy
