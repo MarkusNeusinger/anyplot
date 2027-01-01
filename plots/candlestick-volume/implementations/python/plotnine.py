@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 candlestick-volume: Stock Candlestick Chart with Volume
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -118,7 +118,7 @@ plot = (
     + scale_y_continuous(labels=axis_labels)
     + scale_color_manual(values=direction_colors)
     + scale_fill_manual(values=direction_colors)
-    + labs(title="NWE daily · candlestick-volume · python · plotnine · anyplot.ai", x=DATE, y="")
+    + labs(title="Daily OHLC and Volume ·candlestick-volume · python · plotnine · anyplot.ai", x=DATE, y="")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
