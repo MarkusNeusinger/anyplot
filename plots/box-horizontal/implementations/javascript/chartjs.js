@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-horizontal: Horizontal Box Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -169,6 +169,20 @@ new Chart(canvas, {
         font: { size: 22 },
       },
       legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label(item) {
+            const ep = endpoints[item.dataIndex];
+            const ms = (v) => `${Number(v.toFixed(2))} ms`;
+            return [
+              `Median: ${ms(ep.median)}`,
+              `Interquartile range: ${ms(ep.q1)} to ${ms(ep.q3)}`,
+              `Whiskers: ${ms(ep.whiskerMin)} to ${ms(ep.whiskerMax)}`,
+              `Outliers: ${ep.outliers.length}`,
+            ];
+          },
+        },
+      },
     },
     scales: {
       x: {
