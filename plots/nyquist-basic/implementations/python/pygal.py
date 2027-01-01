@@ -1,7 +1,7 @@
 """anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-01
+Quality: pending | Updated: 2027-01-01
 """
 
 import math
