@@ -1,7 +1,7 @@
 """ anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -27,8 +27,10 @@ PATTERN_FG = "rgba(26,26,23,0.5)"
 BAR_EDGE = "rgba(26,26,23,0.55)"
 
 # Constants: fill patterns approximating FGDC/USGS symbols (dots, dashes, plus grid, diagonals, cross-hatch),
-# assigned to lithologies in order of first appearance, as (plotly pattern shape, pattern size)
+# assigned to lithologies in LITHOLOGY_ORDER (then any further ones in order of appearance),
+# as (plotly pattern shape, pattern size)
 PATTERNS = [(".", 9), ("-", 7), ("+", 9), ("/", 7), ("x", 11)]
+LITHOLOGY_ORDER = ["Sandstone", "Shale", "Limestone", "Siltstone", "Conglomerate"]
 # Schematic column geometry on the hidden x axis: centre, bar width, label gaps
 COLUMN_X = 1.0
 COLUMN_WIDTH = 0.6
@@ -42,25 +44,26 @@ FORMATION = "Formation"  # role: formation
 AGE = "Age"  # role: age
 DEPTH = "Depth (m)"  # role: extra
 
-# Data: synthetic sedimentary section based on Western Interior Seaway formations
+# Data: synthetic sedimentary section with invented formation names
 df = pd.DataFrame(
     [
-        (0, 15, "Sandstone", "Dakota Fm", "Late Cretaceous"),
-        (15, 30, "Shale", "Graneros Sh", "Late Cretaceous"),
-        (30, 50, "Limestone", "Greenhorn Ls", "Late Cretaceous"),
-        (50, 62, "Shale", "Carlile Sh", "Late Cretaceous"),
-        (62, 78, "Siltstone", "Niobrara Fm", "Late Cretaceous"),
-        (78, 100, "Limestone", "Fort Hays Ls", "Late Cretaceous"),
-        (100, 125, "Sandstone", "Fox Hills Ss", "Maastrichtian"),
-        (125, 148, "Conglomerate", "Lance Fm", "Maastrichtian"),
-        (148, 170, "Shale", "Fort Union Fm", "Paleocene"),
-        (170, 195, "Sandstone", "Wasatch Fm", "Eocene"),
+        (0, 15, "Conglomerate", "Kettledrum Cgl", "Eocene"),
+        (15, 30, "Siltstone", "Fort Juniper Fm", "Paleocene"),
+        (30, 50, "Shale", "Lockstep Fm", "Late Cretaceous"),
+        (50, 62, "Sandstone", "Fiddlehead Ss", "Late Cretaceous"),
+        (62, 78, "Shale", "Plumline Sh", "Late Cretaceous"),
+        (78, 100, "Limestone", "Noonstone Fm", "Late Cretaceous"),
+        (100, 125, "Shale", "Cinderpath Sh", "Late Cretaceous"),
+        (125, 148, "Limestone", "Goldcrest Ls", "Late Cretaceous"),
+        (148, 170, "Shale", "Gravelpit Sh", "Late Cretaceous"),
+        (170, 195, "Sandstone", "Doorstep Fm", "Late Cretaceous"),
     ],
     columns=[TOP, BOTTOM, LITHOLOGY, FORMATION, AGE],
 )
 
 # Plot
-lithologies = list(df[LITHOLOGY].unique())
+lithologies = [lith for lith in LITHOLOGY_ORDER if lith in set(df[LITHOLOGY])]
+lithologies += [lith for lith in df[LITHOLOGY].unique() if lith not in lithologies]
 styles = {
     lith: {
         "color": IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
