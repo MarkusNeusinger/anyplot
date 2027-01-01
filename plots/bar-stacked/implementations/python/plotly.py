@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-stacked: Stacked Bar Chart
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-05
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -122,6 +122,9 @@ fig.update_layout(
         "xanchor": "left",
         "y": 1,
         "yanchor": "top",
+        # Plain key: hiding a component would leave the totals and growth annotations stale
+        "itemclick": False,
+        "itemdoubleclick": False,
     },
 )
 

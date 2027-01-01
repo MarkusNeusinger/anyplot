@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-stacked: Stacked Bar Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -50,9 +50,15 @@ const totals = months.map((_, i) =>
 );
 const avgTotal = Math.round(totals.reduce((a, b) => a + b, 0) / totals.length);
 const subs = columns[0];
-const subsGrowthPct = Math.round(
-  ((subs[subs.length - 1] - subs[0]) / subs[0]) * 100
-);
+const subsFirst = subs[0];
+const subsLast = subs[subs.length - 1];
+const showGrowth = months.length > 1 && !!subsFirst && subsLast != null;
+const subsGrowthPct = showGrowth
+  ? Math.round(((subsLast - subsFirst) / subsFirst) * 100)
+  : 0;
+const growthText = `${subsGrowthPct < 0 ? "\u2212" : "+"}${Math.abs(
+  subsGrowthPct
+)}%\nvs ${months[0]}`;
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -72,6 +78,7 @@ chart.setOption({
   legend: {
     top: 70,
     data: products,
+    selectedMode: false,
     textStyle: { color: t.ink, fontSize: 16 },
   },
   tooltip: {
@@ -81,7 +88,7 @@ chart.setOption({
       const idx = params[0].dataIndex;
       const total = totals[idx];
       const rows = params
-        .filter((p) => p.seriesName !== "Total")
+        .filter((p) => p.seriesName !== "Total" && p.value != null)
         .map(
           (p) =>
             `${p.marker} ${p.seriesName}: $${p.value}K (${Math.round(
@@ -126,11 +133,14 @@ chart.setOption({
         label: {
           show: true,
           position: "inside",
-          color: "#FFFFFF",
-          fontSize: 12,
-          fontWeight: 600,
+          color: "#1A1A17",
+          fontSize: 16,
+          fontWeight: 700,
+          lineHeight: 20,
           formatter: (params) =>
-            params.dataIndex === months.length - 1 ? `+${subsGrowthPct}%` : "",
+            showGrowth && params.dataIndex === months.length - 1
+              ? growthText
+              : "",
         },
       }),
     })),
@@ -155,7 +165,9 @@ chart.setOption({
         lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
         label: {
           color: t.inkSoft,
-          fontSize: 12,
+          fontSize: 16,
+          backgroundColor: t.pageBg,
+          padding: [2, 6],
           formatter: `Avg total: $${avgTotal}K`,
           // Start of the line sits above the shorter January stack, clear of the bars.
           position: "insideStartTop",
