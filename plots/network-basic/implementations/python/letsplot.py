@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-05
@@ -207,7 +207,7 @@ for node in range(n):
     for dx, dy in sides:
         p = np.array([x + dx, y + dy])
         # keep labels inside the panel
-        if not (-0.04 < p[0] < 1.04 and -0.09 < p[1] < 1.09):
+        if not (-0.10 < p[0] < 1.04 and -0.09 < p[1] < 1.09):
             continue
         # sample across the label's width and height so a passing edge is detected anywhere on it
         probes = np.array(
@@ -216,11 +216,14 @@ for node in range(n):
         score = np.linalg.norm(probes[:, None, :] - nearest_on_segments(probes, arc_starts, arc_ends), axis=2).min()
         others = np.vstack([np.delete(positions, node, axis=0), np.column_stack([label_x, label_y]).reshape(-1, 2)])
         clearance = np.linalg.norm(probes[:, None, :] - (others * to_px)[None], axis=2).min() - 0.025
-        score = min(score, clearance, 0.03)
+        # a label belongs to its own node: it must stand clearly nearer to it than to any other node
+        own = np.linalg.norm((p - positions[node]) * to_px)
+        nearest_other = np.linalg.norm((p - np.delete(positions, node, axis=0)) * to_px, axis=1).min()
+        score = min(score, clearance, 0.03, (nearest_other - own) * 0.5)
         if score > best_score + 1e-6:
             best, best_score = (p[0], p[1]), score
     if best is None:  # no side fits inside the panel: the label goes above the node, clipped to the panel
-        best = (np.clip(x, -0.04, 1.04), np.clip(y + 0.075, -0.09, 1.09))
+        best = (np.clip(x, -0.10, 1.04), np.clip(y + 0.075, -0.09, 1.09))
     label_x.append(best[0])
     label_y.append(best[1])
 df_nodes[LABEL_X] = label_x
@@ -235,7 +238,7 @@ plot = (
         color=EDGE_COLOR,
         size=1.2,
         alpha=0.55,
-        curvature=CURVATURE,
+        curvature=-CURVATURE,
     )
     + geom_point(
         aes(x=X, y=Y, color=DEPARTMENT, size=CONNECTIONS),
@@ -252,7 +255,7 @@ plot = (
     + guides(
         color=guide_legend(override_aes={"size": 7}), size=guide_legend(override_aes={"color": INK_SOFT, "alpha": 0.8})
     )
-    + scale_x_continuous(limits=(-0.07, 1.07))
+    + scale_x_continuous(limits=(-0.13, 1.07))
     + scale_y_continuous(limits=(-0.1, 1.1))
     + labs(title="Office Social Network · network-basic · python · letsplot · anyplot.ai")
     + ggsize(800, 450)
