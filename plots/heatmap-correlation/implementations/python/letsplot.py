@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-correlation: Correlation Matrix Heatmap
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 82/100 | Updated: 2026-12-19
@@ -22,6 +22,7 @@ from lets_plot import (
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_color_identity,
     scale_fill_gradient2,
     theme,
@@ -110,7 +111,11 @@ title_fontsize = round(16 * min(1.0, 67 / len(title)))
 # Square canvas for a symmetric matrix (600x600 @ scale=4 -> 2400x2400)
 plot = (
     ggplot(long_df, aes(x=X_COL, y=Y_COL, fill=CORRELATION))
-    + geom_tile(color=PAGE_BG, size=1.5)
+    + geom_tile(
+        color=PAGE_BG,
+        size=1.5,
+        tooltips=layer_tooltips().line(f"{CORRELATION}|@label").line(f"Row|@{{{Y_COL}}}").line(f"Column|@{{{X_COL}}}"),
+    )
     + geom_text(aes(label="label", color="text_color"), size=4.5, fontface="bold", tooltips="none")
     + scale_color_identity()
     + scale_fill_gradient2(
