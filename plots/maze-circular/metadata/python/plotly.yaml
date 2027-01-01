@@ -2,68 +2,52 @@ library: plotly
 language: python
 specification_id: maze-circular
 created: '2026-01-16T07:19:16Z'
-updated: '2026-11-26T08:33:45Z'
+updated: '2027-01-01T09:08:05Z'
 generated_by: claude-sonnet
-workflow_run: 45783148590
+workflow_run: 53115990935
 issue: 3804
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/python/plotly/plot-dark.html
-quality_score: 73
+quality_score: 86
 review:
   strengths:
-  - 'Theme tokens threaded through every element: ink walls on #FAF8F1 in light and
-    light walls on #1A1A17 in dark, both at full contrast and print-friendly'
-  - Outer boundary drawn one step heavier than the consistent 3 px interior walls,
-    as the Notes allow
-  - 'Entry arrow and START label in #009E73 sit clear of each other and of the maze;
-    the green goal disc marks the center'
-  - More sectors in outer rings (6 to 42) keeps corridor widths even across radii
+  - 'The maze is a true spanning tree: a depth-first carve over rings whose sector
+    counts nest exactly (6, 12, 12, 24, 24, 24, 24), so every opening joins exactly
+    two cells and the goal ring has one gate, giving exactly one route from START
+    to the center'
+  - 'Theme tokens threaded through every element: near-black walls on #FAF8F1 and
+    light walls on #1A1A17 at full contrast, with the outer boundary one step heavier
+    than the 3 px interior walls'
+  - Walls drawn as three NaN-broken go.Scatter polylines, with round arcs sampled
+    per sector
+  - GOAL label and page-colored star on the green disc read as one goal marker inside
+    the goal ring, clear of every corridor
+  - The hidden solution route (visible='legendonly') with hovertemplates adds an on-demand
+    answer in the HTML without spoiling the printable puzzle
   weaknesses:
-  - 'SC-02, DQ-01 (both): the drawn walls do not form a single-route maze. An openings
-    check of the drawn walls gives 36 independent loops among the 168 cells when every
-    overlap counts as a passage; when the openings narrower than about 0.35 units,
-    which the wall stroke closes, are treated as sealed, there are 7 disconnected
-    regions and the center cannot be reached from the entry. Target: exactly one route
-    from the entry to the center, with no loop (−36 loops). Likely cause: an outward
-    DFS carve ("out") opens ring_walls[r-1][int(cs*SECTORS[r-1]/n)], which maps back
-    to a different inner sector, and each opening is drawn as one narrow outer-sector
-    arc that can straddle an inner radial wall. Carve and draw the openings from one
-    shared outer→inner sector mapping.'
-  - 'VQ-05 (both): the maze fills only about 46 % of the canvas width, and empty bands
-    sit above and below it on the square canvas → about 60–70 % (+15 to +25 points).
-    Likely cause: the axis range ±(OUTER_R + 4.5) adds 4.5 units of padding on every
-    side.'
-  - 'VQ-07 (both): the goal star is filled with #DDCC77, the amber warning anchor,
-    outside its semantic role and outside the Imprint categorical pool → an Imprint
-    or neutral token, for example the page color on the #009E73 goal disc. Likely
-    cause: marker color "#DDCC77".'
-  - 'CQ-04 (code): the BFS (lines 94–116) never reaches the innermost ring because
-    the passage graph it builds (lines 76–92) is disconnected (165 edges for 168 cells),
-    so `solution` is empty and the "Show Solution" trace draws a single point at the
-    center → one cell map shared by the DFS carve, the graph and the drawing, so that
-    the BFS path follows the drawn corridors. Likely cause: the inconsistent outer/inner
-    sector mapping between the "out" carve and the graph construction.'
-  - 'Suggestion: place the GOAL label next to the center marker rather than below
-    the maze, so the label and the goal read as one.'
+  - 'Suggestion: the legendonly entry renders ''Show Solution'' in plotly''s dimmed
+    style; a slightly stronger legend font color would make the toggle easier to spot.'
+  - 'Suggestion: the empty band between the legend and the maze could be tightened
+    by placing the legend lower-left, closer to the maze.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title "maze-circular · python · plotly · anyplot.ai" in dark ink at the top center; a bordered "Show Solution" legend box top left in INK_SOFT; START (right, beside the entry arrow) and GOAL (below the maze) in #009E73 sans-serif. All readable; START is clear of the arrow.
-      Data: near-black concentric ring walls and radial walls, 7 rings, outer boundary slightly heavier with an entry gap at 3 o'clock; green goal disc with an amber star at the center. The maze fills about 46 % of the canvas width.
+      Chrome: title "maze-circular · python · plotly · anyplot.ai" in dark ink at top center; bordered "Show Solution" legend top left (dimmed legendonly style, lilac dotted glyph); START in #009E73 right of the green entry arrow at 3 o'clock; GOAL in #009E73 inside the goal ring below the star. All text readable.
+      Data: near-black concentric round ring walls (7 rings) and radial walls of one thickness, a heavier outer boundary with the entry gap just above 3 o'clock; a green goal disc with a page-colored star cut at the center. The maze spans about two thirds of the canvas width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title in light ink, legend text in light grey on the elevated #242420 box, START/GOAL in the same #009E73. No dark-on-dark text.
-      Data: walls flip to light ink with the same geometry; green disc, amber star and the purple legend glyph are identical to the light render.
+      Chrome: title in light ink, legend text light grey on the elevated #242420 box, START/GOAL in the same #009E73. No dark-on-dark text.
+      Data: walls flip to light ink with identical geometry; green disc, arrow and purple legend glyph identical to the light render; star takes the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,47 +55,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, START/GOAL 20 px, legend 12 px; all text readable in
-          both themes
+        comment: Title 16 px, START/GOAL 14 px, legend 16 px at scale 4; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: START label sits clear of the entry arrow; no collisions
+        comment: GOAL sits in the goal ring below the star, START clear of its arrow,
+          legend clear of the maze
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Walls at 3 px (outer 4 px) clear in both themes; legend glyph visible
+        comment: Walls 3 px, outer boundary 4 px, full contrast in both themes; legend
+          glyph visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink-on-page walls give maximal contrast; green markers CVD-safe
+        comment: Ink-on-page walls; green markers and purple route are CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Maze uses only about 46 % of the canvas width (defect line)
+        passed: true
+        comment: Maze spans about two thirds of the square canvas, centered; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A for axes: no data axes on a maze; title present'
+        comment: N/A for axes (a maze has none); title present
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds and ink correct, #009E73 first; goal star uses the amber
-          anchor #DDCC77 (defect line)'
+        passed: true
+        comment: '#009E73 markers, Imprint #C475FD route, page-colored star, correct
+          backgrounds in both themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -122,20 +109,20 @@ review:
         comment: Style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Chrome hidden as required; floating legend box and loose spacing,
-          nothing beyond the baseline
+        comment: Nested sector counts (6/12/12/24...) keep corridor widths even, and
+          the goal ring is widened to host the star and GOAL label as one unit
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Entry and goal markers are what the Notes require; no hierarchy chosen
-          beyond them
+        comment: Entry and goal markers are what the Notes require; no hierarchy beyond
+          them
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,14 +130,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Circular maze with concentric rings and radial walls
+        comment: 'Circular maze: concentric ring walls, radial walls, ring openings'
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed: the drawn maze has loops or sealed regions, not exactly
-          one route (defect line); C1, C2, C4 met'
+        passed: true
+        comment: 'C1-C4 met: rings/sectors/openings, START at outer opening, GOAL
+          at center, one route (DFS spanning tree over nested sectors, single goal
+          opening), consistent walls with heavier boundary'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,19 +150,17 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entry 'Show Solution' is reader
-          text
+        comment: Mandated title; legend entry 'Show Solution' is reader text
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Rings, sectors, entry and goal shown, but solvability along one route,
-          the core property, fails (defect line)
+        passed: true
+        comment: All aspects shown, including more sectors outward and dead ends
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,9 +172,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 7 rings, 6 to 42 sectors, matching the spec's 7-ring medium example
+        comment: 7 rings, medium difficulty, as the spec example; openings ~1 unit
+          (~26 px) vs 3 px walls, pen-traceable
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -196,26 +183,27 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script with # Data / # Plot zones'
+        comment: Flat Data -> Plot -> Save; arc_runs is a short helper above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seed 42
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, numpy, plotly all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: BFS produces an empty solution because the passage graph is disconnected
-          (defect line)
+        passed: true
+        comment: Walls as three NaN-broken polylines; route read back from the carve
+          tree
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,33 +211,36 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html, current API
     library_mastery:
-      score: 4
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: go.Scatter polylines with NaN breaks (three wall traces instead of
+          hundreds), fill='toself' disc, axis-referenced arrow annotation
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: go.Scatter traces and add_annotation arrows; standard usage
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
-        max: 5
-        passed: false
-        comment: visible='legendonly' toggle exists but reveals an empty path, so
-          it earns no credit
+        comment: visible='legendonly' solution toggle in the HTML, custom hovertemplates
+          on route and goal
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-3ee145f960
-  rendered_at: '2026-11-26T08:29:10Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
+  rendered_at: '2027-01-01T09:03:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome

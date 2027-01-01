@@ -2,58 +2,46 @@ library: letsplot
 language: python
 specification_id: maze-circular
 created: '2026-01-16T07:19:57Z'
-updated: '2026-11-26T08:37:01Z'
+updated: '2027-01-01T09:08:05Z'
 generated_by: claude-sonnet
-workflow_run: 45783571200
+workflow_run: 53116384697
 issue: 3804
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - Maze generated as a DFS spanning tree over ring cells whose sector count grows
-    outward, giving long curved corridors and many dead ends
-  - 'Walls on theme ink tokens: near-black on the warm off-white page and cream on
-    the near-black page, with a heavier outer circle'
-  - START (Imprint green) and GOAL (Imprint lavender) labelled directly, the GOAL
-    inside a center cell large enough to hold it
-  - Wall weight mapped as data through scale_size_identity, coord_fixed keeps the
-    rings circular, and the plot sits in a page-colored gggrid
-  - HTML output adds layer_tooltips() on the markers and the ggtb() toolbar for zooming
-    into the maze
+  - Maze generated as a depth-first spanning tree over ring cells with 6, 12 and 24
+    sectors, every opening drawn for exactly one cell pair, so the drawn maze has
+    exactly one route from START to GOAL
+  - Walls merged into unbroken geom_path polylines of one interior thickness, with
+    only the outer circle twice as heavy, near-black on the warm off-white page and
+    cream on the near-black page
+  - START (Imprint green) right below the entry opening and GOAL (Imprint lavender)
+    inside the goal ring, clear of its line
+  - Wall table drawn by geom_path with group=wall and scale_size_identity; coord_fixed
+    keeps the rings circular and the plot sits in a page-colored gggrid
+  - HTML output keeps layer_tooltips() on START and GOAL only (tooltips='none' on
+    the walls) and adds the ggtb() toolbar for zooming into the maze
   weaknesses:
-  - 'SC-02 (both): the maze has loops: 164 openings between its 115 cells where a
-    single-route maze has exactly 114 (+50), so there is more than one way from START
-    to GOAL (spec: exactly one route, no second way through) → open only the 114 passages
-    of the spanning tree. Likely cause: the arc-wall loop (lines 108–125) drops a
-    ring''s whole outer arc for an inner sector when any one of its passages leads
-    outward, which opens it to every outer sector it borders, and the int(sector*ratio)
-    mapping (lines 63–72, 113–116) does not match the sectors'' real angular overlap
-    when the counts are not multiples (6→8, 8→12, 12→16 …); draw the outer arc per
-    overlapping (inner, outer) span and leave out only the span of the passage.'
-  - 'SC-02 (both): the outermost ring''s radial walls (the heavy spokes at about 1,
-    2, 4, 5, 7 and 11 o''clock and beside the entry) are drawn at the boundary weight
-    3.0 while every other interior wall is 1.5, so the interior walls are not one
-    consistent thickness → 1.5 for every radial wall, 3.0 only for the outer circle.
-    Likely cause: lw = 3.0 if ring == num_rings in the radial-wall loop (line 141).'
-  - 'Suggestion: a slightly larger START label would hold its own against the heavy
-    outer boundary.'
-  - 'Suggestion: an arrow or notch at the entry opening would tie START to the gap
-    more visibly than the label alone.'
+  - 'Suggestion: delete the duplicated `walls = []` line and its comment before the
+    circle loop; the first assignment is overwritten unused.'
+  - 'Suggestion: a small inward arrow at the entry opening would tie START to the
+    gap more visibly than the label alone.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 over the whole 2400x2400 canvas, no white strips.
-      Chrome: centered title 'maze-circular · python · letsplot · anyplot.ai' in dark ink, clearly readable; no axes, ticks or grid (theme_void).
-      Data: seven concentric rings of near-black walls with more sectors outward, a heavier outer circle (and heavier spokes in the outer ring), the entry gap at the bottom of the outer circle with a green #009E73 bold START label below it, and a lavender #C475FD bold GOAL label inside a center circle that holds it clear of the walls.
+      Background: warm off-white #FAF8F1 over the whole 2400x2400 canvas.
+      Chrome: centered title 'maze-circular · python · letsplot · anyplot.ai' in near-black, clearly readable; no axes, ticks or grid (theme_void).
+      Data: seven concentric rings of near-black walls (6, 12, 12, 24, 24, 24, 24 sectors) drawn as unbroken lines of one thickness, a twice-as-heavy outer circle open at the bottom, a green #009E73 bold START label right below the opening, and a lavender #C475FD bold GOAL label inside the goal ring, whose line has one opening at the upper right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 over the whole canvas.
-      Chrome: title in cream, clearly readable; no dark-on-dark text.
+      Chrome: title in cream #F0EFE8, clearly readable; no dark-on-dark text.
       Data: identical maze in cream walls; START green and GOAL lavender identical to the light render; only walls and title flipped.
       Legibility verdict: PASS
   criteria_checklist:
@@ -66,21 +54,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 and START/GOAL labels size 8 bold set explicitly; all text
-          readable in both themes
+        comment: Title size 16 and START/GOAL labels size 7 bold set explicitly; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: the enlarged 1.1-radius center cell holds the GOAL
-          label clear of its walls; START sits outside the boundary'
+        comment: 'No collisions: GOAL sits inside the 1.6-radius goal ring clear of
+          its line; START below the entry opening outside the boundary'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Walls solid and clearly visible in both themes; START and GOAL markers
+        comment: Walls solid and clearly visible in both themes; START and GOAL labels
           prominent
       - id: VQ-04
         name: Color Accessibility
@@ -94,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; the maze fills it comfortably with the title,
-          nothing cut off
+        comment: Square 2400x2400 canvas; the maze fills it comfortably under the
+          title, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,8 +96,8 @@ review:
         max: 2
         passed: true
         comment: 'START #009E73 (Imprint 1), GOAL #C475FD (Imprint 2), identical in
-          both renders; walls and title on INK tokens; page color #FAF8F1 / #1A1A17
-          over the whole canvas'
+          both renders; walls and title on INK tokens; page #FAF8F1 / #1A1A17 over
+          the whole canvas'
     design_excellence:
       score: 8
       max: 20
@@ -126,8 +114,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Heavier outer boundary is the option the Notes name; no further refinement
-          beyond the baseline
+        comment: Heavier outer circle is the option the Notes name; merged unbroken
+          wall lines follow the spec; nothing further
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -136,7 +124,7 @@ review:
         comment: Entry and goal marked as the Notes ask; no hierarchy chosen beyond
           them
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,20 +136,19 @@ review:
           openings between rings'
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: 'Two `A good version shows:` properties missed: the maze has loops,
-          so more than one route (C3), and the outer ring''s radial walls are drawn
-          at boundary weight, so interior walls are not one thickness (C4) (defect
-          lines)'
+        passed: true
+        comment: 'All Notes and A good version shows bullets met: one route (DFS spanning
+          tree, every opening drawn per cell pair, goal ring with one opening), interior
+          walls one thickness, outer circle heavier, entry and goal marked'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: N/A for data axes (position is construction); equal aspect via coord_fixed
-          keeps the rings circular
+        comment: N/A for data axes (position is construction); coord_fixed keeps the
+          rings circular
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -178,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows every aspect: rings with more sectors outward, radial walls,
-          ring openings, entry, goal, dead ends'
+        comment: 'Shows every aspect: rings with more sectors outward (6→12→24), radial
+          walls, ring openings, entry, goal, dead ends'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -191,7 +178,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: '7 rings, 6 to 28 sectors per ring: a sensible medium puzzle matching
+        comment: '7 rings, 6 to 24 sectors per ring: a sensible medium puzzle matching
           the Data example; no check values in the spec'
     code_quality:
       score: 10
@@ -202,14 +189,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: parameters, adjacency, DFS, wall geometry, plot,
-          save; no functions or classes'
+        comment: Linear script; only the short angle() and arc_points() math helpers
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(SEED=42) before the DFS
+        comment: np.random.default_rng(SEED=42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -238,25 +225,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Grammar beyond the mandated pattern: mapped wall weight through
-          scale_size_identity and marker colors through scale_color_identity on geom_segment/geom_text
-          layers'
+        passed: true
+        comment: Walls as one data frame of polylines drawn by geom_path with group=wall,
+          thickness mapped through scale_size_identity and marker colors through scale_color_identity,
+          coord_fixed for circular rings
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() on the markers and the ggtb() toolbar for zoom and
-          pan in the HTML output
+        comment: layer_tooltips() on START/GOAL with tooltips='none' on the walls,
+          and the ggtb() toolbar for zooming into the maze in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T08:32:23Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e7a8e5a653
+  rendered_at: '2027-01-01T09:04:37Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
