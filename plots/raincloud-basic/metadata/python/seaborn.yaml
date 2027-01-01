@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: raincloud-basic
 created: '2025-12-25T08:28:01Z'
-updated: '2026-12-26T03:26:51Z'
+updated: '2027-01-01T23:02:00Z'
 generated_by: claude-sonnet
-workflow_run: 51889508762
+workflow_run: 53212521556
 issue: 1876
 language_version: 3.14.11
 library_version: 0.13.2
@@ -12,35 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/raincloud
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - 'Raincloud metaphor unambiguous in both renders: each half-violin cloud rises
     just above its baseline, a page-filled box with ink outline sits on the baseline,
     and translucent rain forms a narrow band below'
+  - Each cloud spans exactly from its lowest to its highest point (cut=0) and is lifted
+    whole, so the full density shape is kept and the Lecture group's two subgroups
+    and dip read correctly
   - Neutral ink-on-page boxes stand out against every saturated cloud in both themes,
     so median, quartiles and capped whiskers read at a glance
-  - 'Data chosen so the Lecture group is bimodal: its box looks ordinary while cloud
-    and rain show two subgroups'
-  - seaborn KDE controls (density_norm='width', bw_adjust, cut) and saturation=1 give
-    smooth clouds in the exact Imprint colors
+  - seaborn KDE controls (density_norm='width', bw_adjust, cut=0) and saturation=1
+    give smooth clouds in the exact Imprint colors
   - Theme tokens threaded through every chrome element; both renders pass the legibility
     check with identical data colors
   weaknesses:
-  - 'Suggestion: the Flipped cloud thins to nothing near 86 while rain reaches 89
-    and a lone 96; a slightly larger bw_adjust for that group''s tail, or a cut tuned
-    per data range, would let the cloud reach closer to its outermost points.'
+  - 'Suggestion: the Lecture cloud ends in a tall upright edge at 86.5; a slightly
+    smaller bw_adjust would let it fall further before the cut while keeping its extent.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'raincloud-basic · python · seaborn · anyplot.ai' at 12 pt in dark ink, centered at the top; axis titles 'Exam score (points)' and 'Teaching method' at 10 pt; tick labels 40-100 and the three method names at 9 pt in INK_SOFT; top and right spines removed; subtle vertical grid. All text readable.
-      Data: horizontal raincloud, Lecture (#009E73) at the bottom, Flipped (#C475FD) in the middle, Project-based (#4467A3) at the top, each cloud in its full palette color with no outline. Half-violin clouds rise from just above the baseline; page-filled boxes with dark ink outlines, heavier medians and capped whiskers sit on the baseline; jittered translucent rain forms a narrow band below. Lecture is clearly bimodal (peaks near 56 and 80, dip near 68); Flipped broad with a lone point near 96; Project-based centered near 81. Groups keep clear of each other. First series #009E73.
+      Chrome: title 'raincloud-basic · python · seaborn · anyplot.ai' at 12 pt in dark ink, centered; axis titles 'Exam score (points)' and 'Teaching method' at 10 pt; ticks 50-90 and the three method names at 9 pt in INK_SOFT; top and right spines removed; subtle vertical grid. All text readable.
+      Data: horizontal raincloud, Lecture (#009E73) bottom, Flipped (#C475FD) middle, Project-based (#4467A3) top, clouds in full palette color without outline. Each half-violin is lifted whole so its flat edge sits just above the page-filled, ink-outlined box and spans exactly its data: Lecture 44-86 (bimodal, peaks near 56 and 80, dip at about a third of the peaks), Flipped 56-96 thinning toward a lone point at 96, Project-based 69-97. Boxes with heavier medians and capped whiskers on the baseline; translucent jittered rain in a narrow band below. Groups clear of each other. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles and tick labels in light ink (#F0EFE8 / #B8B7B0), all readable; spines light, grid subtle; no dark-on-dark text.
-      Data: same three Imprint cloud colors as the light render; boxes flip to near-black fill with light ink outlines and medians, clearly visible; rain points visible though dimmer at alpha 0.55; brand green clearly visible; layout identical.
+      Data: same three Imprint cloud colors as light; boxes flip to near-black fill with light ink outlines and medians, clearly visible; rain visible though dimmer at alpha 0.55; brand green visible; layout identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -98,7 +98,7 @@ review:
           #C475FD, #4467A3 in canonical order); backgrounds #FAF8F1 / #1A1A17; data
           colors identical across themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -107,16 +107,15 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: page-filled boxes with ink outlines and a heavier
-          median form a neutral statistics layer between the saturated clouds and
-          translucent rain, a clear three-level hierarchy'
+          butt-capped median form a neutral statistics layer between the saturated
+          clouds and the translucent rain'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Value-axis-only grid chosen for the horizontal layout, page-colored
-          edge rings on the rain, a hairline gap between cloud base and box top so
-          neither swallows the other
+        comment: Value-axis-only grid chosen for the horizontal layout; page-colored
+          edge rings separate overlapping rain points
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,18 +139,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 horizontal, cloud up, box on baseline, rain below; C2 clouds span
-          the rain and thin toward lone points; C3 half violin with flat edge just
-          above the baseline, box hides no dip, groups clear; C4 narrow translucent
-          rain band; C5 no extra layers; whiskers end at observations (44.3/86.5,
-          56/89, 69/94.8) and stay visible below the cloud edge
+        comment: 'C1 horizontal, cloud up, box on baseline, rain below; C2 each cloud
+          spans its rain exactly (cut=0: Lecture 44-86, Flipped 56-96, Project-based
+          69-97) and shows the group''s shape; C3 half violin lifted whole with flat
+          edge just above the box, Lecture dip readable, groups clear; C4 narrow translucent
+          rain band; C5 no extra layers; whiskers end at observations'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = score, y = method; axis 40-100 covers all data with ticks every
-          10; rain offset is the layout the spec asks for
+        comment: x = score, y = method; ticks every 10; rain offset below the box
+          is the layout the spec asks for; cloud lift is the 'a little above' the
+          Notes allow
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -175,14 +175,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Exam scores by teaching method: real, neutral education scenario'
+        comment: 'Exam scores by teaching method: plausible, neutral education scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: scores clipped to 0-100, render shows 44-97, 80 per group
-          within 20-300; cloud cut below 100; no check values in the spec'
+          within 20-300; no check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -192,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: column constants, one Data block, a Plot block reading
-          only df'
+        comment: 'Flat script: theme tokens, column constants, one Data block, a Plot
+          block reading only df; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,7 +212,7 @@ review:
         max: 2
         passed: true
         comment: KDE, quartiles, whiskers and jitter computed by seaborn; only the
-          half-clip and rain offset are hand-done, which no call provides
+          half-violin path edit and rain offset are hand-done, which no call provides
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,13 +237,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: seaborn's violin KDE controls (density_norm='width', bw_adjust=0.8,
-          cut=1.2, saturation=1) shape the clouds; the half-clip itself is matplotlib
-          path editing
+        comment: seaborn's violin KDE controls (density_norm='width', bw_adjust) shape
+          the clouds; the half-violin itself is matplotlib path editing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-26T03:22:58Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-01T22:58:34Z'
 impl_tags:
   dependencies: []
   techniques:
