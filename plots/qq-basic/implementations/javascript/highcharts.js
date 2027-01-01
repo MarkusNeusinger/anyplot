@@ -1,7 +1,7 @@
 // anyplot.ai
 // qq-basic: Basic Q-Q Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -96,6 +96,14 @@ Highcharts.chart("container", {
   legend: { itemStyle: { color: t.inkSoft, fontSize: "14px" },
             itemHoverStyle: { color: t.ink } },
   plotOptions: { series: { animation: false } },
+  tooltip: {
+    headerFormat: "",
+    pointFormatter() {
+      return `<b>${this.series.name}</b><br/>` +
+        `Theoretical quantile (z-score): ${Highcharts.numberFormat(this.x, 2)}<br/>` +
+        `Sample quantile (z-score): ${Highcharts.numberFormat(this.y, 2)}`;
+    },
+  },
   series: [
     {
       name: "Reference (y = x)",
