@@ -1,11 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-28
 """
 
 import os
+import re
 
+import cairosvg
 import numpy as np
 import pandas as pd
 import pygal
@@ -44,13 +46,7 @@ confirmed_frac = np.clip(0.6 + 0.15 * np.sin(days / 15), 0.45, 0.75)
 probable_frac = np.clip(0.25 + 0.05 * np.cos(days / 10), 0.15, 0.35)
 suspect_frac = 1.0 - confirmed_frac - probable_frac
 
-events = {
-    10: "Cluster Identified",
-    28: "Contact Tracing",
-    42: "Quarantine Order",
-    62: "Vaccination Drive",
-    80: "Outbreak Contained",
-}
+events = {10: "Cluster Identified", 28: "Contact Tracing", 42: "Quarantine Order", 62: "Vaccination Drive"}
 event_by_day = [events.get(i) for i in range(n_days)]
 
 df = pd.DataFrame(
@@ -71,23 +67,16 @@ n_bins = len(table)
 event_rows = df.drop_duplicates(ONSET_DATE).reset_index(drop=True)[EVENT_LABEL]
 intervention_idx = [i for i, label in enumerate(event_rows) if isinstance(label, str)]
 
-# X-axis labels: intervention dates get a triangle marker + event name
-date_labels = [
-    f"▼ {event_rows[i]}" if i in intervention_idx else d.strftime("%b %d") for i, d in enumerate(table.index)
-]
-
-# Major labels: first and last date plus interventions, without crowding an intervention
-major_idx = sorted(
-    set(intervention_idx) | {i for i in (0, n_bins - 1) if all(abs(i - iv) > 5 for iv in intervention_idx)}
-)
-major_labels = [date_labels[i] for i in major_idx]
+# X-axis labels: one date per day, a major tick every week from the first day
+date_labels = [d.strftime("%b %d") for d in table.index]
+major_labels = date_labels[::7]
 
 # Series with rich tooltip dicts for the interactive HTML
 series = {name: [] for name in table.columns}
 for i, day in enumerate(table.index):
     tip = f"{day.strftime('%b %d, %Y')} — {int(day_totals.iloc[i])} total cases"
     if i in intervention_idx:
-        tip = f"⚠ {event_rows[i]}\n{tip}"
+        tip = f"{event_rows[i]}\n{tip}"
     for name in table.columns:
         count = table[name].iloc[i]
         series[name].append({"value": None if pd.isna(count) else int(count), "label": tip})
@@ -129,16 +118,15 @@ chart = pygal.StackedBar(
     legend_box_size=28,
     legend_at_bottom_columns=3,
     margin=60,
-    margin_bottom=180,
     margin_right=80,
-    spacing=2,
-    rounded_bars=3,
+    margin_bottom=110,
+    spacing=0,
     truncate_legend=-1,
     truncate_label=-1,
-    x_label_rotation=45,
+    x_label_rotation=0,
     show_minor_x_labels=False,
     print_values=False,
-    range=(0, int(day_totals.max() * 1.1)),
+    range=(0, int(day_totals.max() * 1.4)),  # headroom for the event names above the bars
     value_formatter=lambda x: f"{int(x):,}" if x else "",
 )
 
@@ -148,6 +136,35 @@ chart.x_labels_major = major_labels
 for name in table.columns:
     chart.add(str(name), series[name])
 
-chart.render_to_png(f"plot-{THEME}.png")
-with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(chart.render())
+# Event lines: dashed, in the text color, in front of the bars, each name above its line
+svg = chart.render().decode("utf-8")
+plot_tag = re.search(r'<g transform="translate\(([\d.]+), ([\d.]+)\)" class="plot">', svg)
+bar_rects = re.findall(
+    r'<rect x="([\d.]+)" y="([\d.]+)" rx="0" ry="0" width="([\d.]+)" height="([\d.]+)"[^>]*class="rect reactive', svg
+)
+bar_x = [float(x) + float(w) / 2 for x, _, w, _ in bar_rects[:n_bins]]
+plot_h = float(bar_rects[0][1]) + float(bar_rects[0][3])  # the x axis: bottom of the first series
+overlay = ""
+for i in intervention_idx:
+    x = bar_x[i]
+    overlay += (
+        f'<line x1="{x:.1f}" y1="70" x2="{x:.1f}" y2="{plot_h:.1f}" stroke="{INK}" stroke-width="5" '
+        f'stroke-dasharray="22 14" />'
+        f'<text x="{x:.1f}" y="50" text-anchor="middle" fill="{INK}" font-size="40" '
+        f'font-family="Consolas, Liberation Mono, Menlo, Courier, monospace">{event_rows[i]}</text>'
+    )
+marker = '<g transform="translate(%s, %s)" class="plot overlay">' % (plot_tag.group(1), plot_tag.group(2))
+svg = svg.replace(
+    marker, f'<g transform="translate({plot_tag.group(1)}, {plot_tag.group(2)})">{overlay}</g>' + marker, 1
+)
+
+# Move the legend down so the x-axis title stands clear of it
+svg = re.sub(
+    r'(<g transform="translate\()([\d.]+), ([\d.]+)(\)" class="legends")',
+    lambda m: f"{m.group(1)}{m.group(2)}, {float(m.group(3)) + 45:.1f}{m.group(4)}",
+    svg,
+)
+
+cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(svg)
