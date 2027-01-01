@@ -37,10 +37,10 @@ const rows = [];
     return mean + sd * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   };
   const spec = [
-    { clinic: "Clinic A", before: [52, 14], after: [68, 10] },
-    { clinic: "Clinic B", before: [48, 16], after: [64, 12] },
-    { clinic: "Clinic C", before: [58, 12], after: [70, 9] },
-    { clinic: "Clinic D", before: [45, 18], after: [60, 14] },
+    { clinic: "Riverside", before: [52, 14], after: [68, 10] },
+    { clinic: "Northgate", before: [48, 16], after: [64, 12] },
+    { clinic: "Harbor View", before: [58, 12], after: [70, 9] },
+    { clinic: "Westfield", before: [45, 18], after: [60, 14] },
   ];
   for (const s of spec) {
     for (const [phase, [mean, sd]] of [
@@ -178,13 +178,14 @@ Highcharts.chart("container", {
   series: [
     ...areaSeries,
     ...phases.map((phase, p) => ({
-      name: `Median (${phase})`,
+      name: "Median",
       type: "scatter",
       color: t.ink,
       data: medianPoints[p],
       marker: { symbol: "diamond", radius: 5, lineWidth: 1.5, lineColor: t.pageBg },
-      showInLegend: false,
-      tooltip: { headerFormat: "", pointFormat: `{series.name} · ${SCORE} {point.x:.1f}` },
+      // one legend key for both median series
+      ...(p === 0 ? { showInLegend: true } : { linkedTo: ":previous" }),
+      tooltip: { headerFormat: "", pointFormat: `Median, ${phase} · ${SCORE} {point.x:.1f}` },
     })),
   ],
 });
