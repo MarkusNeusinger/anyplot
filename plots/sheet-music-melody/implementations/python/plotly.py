@@ -1,4 +1,4 @@
-"""anyplot.ai
+""" anyplot.ai
 sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Created: 2027-01-01
