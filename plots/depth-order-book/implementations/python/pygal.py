@@ -1,7 +1,7 @@
 """ anyplot.ai
 depth-order-book: Order Book Depth Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -151,9 +151,15 @@ chart.add(
     show_dots=False,
     stroke_style={"width": 3, "dasharray": "12,6", "linecap": "round"},
 )
+
+
 # Dot callouts at the largest resting order on each side
-chart.add("Bid wall", [bid_wall_dot], fill=False, show_dots=True, stroke=False, dots_size=30)
-chart.add("Ask wall", [ask_wall_dot], fill=False, show_dots=True, stroke=False, dots_size=30)
+def wall_tip(p):
+    return f"{p[1]:,.0f} BTC cumulative at ${p[0]:,.0f}"
+
+
+chart.add("Bid wall", [bid_wall_dot], fill=False, show_dots=True, stroke=False, dots_size=30, formatter=wall_tip)
+chart.add("Ask wall", [ask_wall_dot], fill=False, show_dots=True, stroke=False, dots_size=30, formatter=wall_tip)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
