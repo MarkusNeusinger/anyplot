@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 drawdown-basic: Drawdown Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-26
@@ -95,32 +95,37 @@ p = figure(
     min_border_right=50,
 )
 
-# HoverTool for the HTML artifact
-hover = HoverTool(
-    tooltips=[(DATE, f"@{{{DATE}}}{{%F}}"), (DRAWDOWN, f"@{{{DRAWDOWN}}}{{0.2f}}%")],
-    formatters={f"@{{{DATE}}}": "datetime"},
-)
-p.add_tools(hover)
+# Hover boxes for the HTML artifact: one tool per layer, each listing only its own renderers
+hover_fields = {
+    "tooltips": [(DATE, f"@{{{DATE}}}{{%F}}"), (DRAWDOWN, f"@{{{DRAWDOWN}}}{{0.2f}}%")],
+    "formatters": {f"@{{{DATE}}}": "datetime"},
+}
 
 # Filled drawdown area: stronger alpha on the dark page so the fill still registers
 fill_alpha = 0.35 if THEME == "light" else 0.55
 p.varea(x=DATE, y1="zero", y2=DRAWDOWN, source=source, fill_color=DRAWDOWN_COLOR, fill_alpha=fill_alpha)
 
 # Drawdown line
-p.line(x=DATE, y=DRAWDOWN, source=source, line_color=DRAWDOWN_COLOR, line_width=3, legend_label="Drawdown")
+line_renderer = p.line(
+    x=DATE, y=DRAWDOWN, source=source, line_color=DRAWDOWN_COLOR, line_width=3, legend_label="Drawdown"
+)
+p.add_tools(HoverTool(renderers=[line_renderer], mode="vline", **hover_fields))
 
 # Zero baseline
 p.add_layout(Span(location=0, dimension="width", line_color=INK_SOFT, line_width=2))
 
 # Maximum drawdown marker and label
-p.scatter(
-    x=[max_dd_date],
-    y=[max_dd_value],
+trough_source = ColumnDataSource(df.loc[[trough], [DATE, DRAWDOWN]])
+trough_renderer = p.scatter(
+    x=DATE,
+    y=DRAWDOWN,
+    source=trough_source,
     size=20,
     color=MAX_DD_COLOR,
     marker="circle",
     legend_label=f"Max DD: {max_dd_value:.1f}%",
 )
+p.add_tools(HoverTool(renderers=[trough_renderer], **hover_fields))
 p.add_layout(
     Label(
         x=max_dd_date,
@@ -135,13 +140,21 @@ p.add_layout(
 
 # Recovery (new high) markers on the zero line
 if len(recovery):
-    p.scatter(
-        x=recovery[DATE],
-        y=np.zeros(len(recovery)),
+    recovery_renderer = p.scatter(
+        x=DATE,
+        y="zero",
+        source=ColumnDataSource(recovery[[DATE]].assign(zero=0.0)),
         size=24,
         color=RECOVERY_COLOR,
         marker="triangle",
         legend_label="New High",
+    )
+    p.add_tools(
+        HoverTool(
+            renderers=[recovery_renderer],
+            tooltips=[(DATE, f"@{{{DATE}}}{{%F}}"), ("New high", "drawdown back at 0")],
+            formatters={f"@{{{DATE}}}": "datetime"},
+        )
     )
 
 # Statistics block in a callout box, placed in screen fractions
@@ -172,6 +185,7 @@ p.yaxis.major_label_text_font_size = "34pt"
 
 # Legend
 p.legend.location = "bottom_left"
+p.legend.click_policy = "hide"
 p.legend.label_text_font_size = "34pt"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
@@ -218,6 +232,10 @@ for arg in (
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme's page color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 screenshot = driver.execute_cdp_cmd(
     "Page.captureScreenshot",
