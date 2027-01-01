@@ -1398,10 +1398,11 @@ def review_regressions(inp: GateInput, payload: Mapping[str, Any], *, flags: boo
     On a ``-basic`` spec only a change request that exists and that the review
     says it applied may swap the scenario or add encodings. One that opens with
     ``New example:`` (``new_example_requested``) may swap the scenario even
-    when the review says another point of it was missed: the swap was asked
-    for, and the missed point costs what it costs in the scores. ``_judge``
-    keeps on any of these; ``adapt_assess`` turns the route off on the listed
-    ones.
+    when the review says a point of it was missed: the swap was asked for, and
+    the missed point costs what it costs in the scores. The gate doesn't know
+    which point that was, so a subject other than the requested one passes here
+    too; it still needs a carrier like any other version. ``_judge`` keeps on
+    any of these; ``adapt_assess`` turns the route off on the listed ones.
     ``flags=False`` leaves out the two read from ``scenario_changed`` and
     ``encodings_added``: on the adapt route the renders are within
     ``IDENTITY_BOUND``, and for an identical picture the render record wins

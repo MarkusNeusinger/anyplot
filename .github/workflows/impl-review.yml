@@ -676,7 +676,7 @@ jobs:
             # A request that opens with "New example:" asks for another
             # subject itself, so on a -basic spec the gate doesn't count the
             # new one as a regression.
-            if grep -qiE '^New example:' <<< "$CR"; then
+            if grep -qiE '^[[:space:]]*New example:' <<< "$CR"; then
               echo "new_example=true" >> $GITHUB_OUTPUT
             fi
           else

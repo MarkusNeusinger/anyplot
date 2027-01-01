@@ -5,4 +5,4 @@
   of the change request missed, so it kept old pictures although the new ones were better, a radar chart with 78
   points against 86 for one. The proposal was to accept the new subject when the request explicitly asks for it.
 - Decided: yes. Every other condition of the gate stays.
-- Where: `docs/workflows/overview.md`
+- Where: #25194

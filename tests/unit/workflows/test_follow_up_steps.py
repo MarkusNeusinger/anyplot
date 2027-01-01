@@ -860,6 +860,7 @@ class TestRegenContextRun:
         [
             ("New example: reservoir levels by month; keep the layout.", True),
             ("new example: reservoir levels by month", True),
+            ("  New example: reservoir levels by month", True),
             ("Fix the legend. New example: reservoir levels", False),
             ("Use a different data scenario from the sibling.", False),
         ],
