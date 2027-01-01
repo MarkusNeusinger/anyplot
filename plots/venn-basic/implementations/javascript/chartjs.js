@@ -188,6 +188,8 @@ Chart.Interaction.modes.region = (chart, e) => {
   return datasetIndex < 0 ? [] : [{ element: chart.getDatasetMeta(datasetIndex).data[0], datasetIndex, index: 0 }];
 };
 Chart.Tooltip.positioners.region = function (items) {
+  // Chart.js also asks while the pointer is over no region (no items).
+  if (!items.length) return false;
   return placed.get(this.chart.data.datasets[items[0].datasetIndex].mask) ?? false;
 };
 
