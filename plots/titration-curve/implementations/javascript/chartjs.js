@@ -10,8 +10,11 @@ const VOLUME = "volume_ml";  // role: volume_ml
 const PH = "ph";  // role: ph
 
 // Data: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH (strong acid / strong base)
-const data = Array.from({ length: 101 }, (_, i) => {
-    const v = i * 0.5;
+// Volumes in tenths of a mL: steps of 0.1 mL from 21 to 29 mL, 0.5 mL elsewhere (165 points)
+const tenths = [];
+for (let k = 0; k <= 500; k += k >= 210 && k < 290 ? 1 : 5) tenths.push(k);
+const data = tenths.map((k) => {
+    const v = k / 10;
     const netAcid = (0.1 * 25 - 0.1 * v) / 1000;  // mol of acid left (negative: excess base)
     const totalVol = (25 + v) / 1000;
     let ph;
@@ -89,7 +92,7 @@ new Chart(canvas, {
                 backgroundColor: 'transparent',
                 borderWidth: 3,
                 pointRadius: 0,
-                tension: 0.2,
+                tension: 0,
                 yAxisID: 'y',
             },
             {
@@ -100,7 +103,7 @@ new Chart(canvas, {
                 borderWidth: 2,
                 borderDash: [6, 3],
                 pointRadius: 0,
-                tension: 0.2,
+                tension: 0,
                 yAxisID: 'y2',
             },
         ],
@@ -148,7 +151,7 @@ new Chart(canvas, {
                     color: t.ink,
                     font: { size: 14 },
                 },
-                ticks: { color: t.inkSoft, font: { size: 14 } },
+                ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 2 },
                 grid: { color: t.grid },
                 border: { display: false },
                 min: 0,
@@ -163,11 +166,11 @@ new Chart(canvas, {
                     color: t.palette[1],
                     font: { size: 14 },
                 },
-                ticks: { color: t.inkSoft, font: { size: 14 } },
+                ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 5 },
                 grid: { drawOnChartArea: false },
                 border: { display: false },
                 min: 0,
-                max: Math.ceil(Math.max(...derivatives) / 2) * 2,
+                max: Math.ceil((Math.max(...derivatives) * 1.05) / 5) * 5,
             },
         },
     },
