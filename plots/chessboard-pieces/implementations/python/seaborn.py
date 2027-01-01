@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chessboard-pieces: Chess Board with Pieces for Position Diagrams
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-22
@@ -16,12 +16,8 @@ import seaborn as sns
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-
-# Imprint palette (the board and pieces use chess-specific tones instead)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
 FILES = "abcdefgh"
@@ -54,10 +50,8 @@ position = {
     "g2": "P",
     "h2": "P",
     "c4": "B",
-    "f3": "N",
     "g5": "N",
     "a8": "r",
-    "b8": "n",
     "c8": "b",
     "d8": "q",
     "e8": "k",
@@ -66,20 +60,19 @@ position = {
     "a7": "p",
     "b7": "p",
     "c7": "p",
-    "e7": "p",
+    "e5": "p",
     "f7": "p",
     "g7": "p",
     "h7": "p",
     "d5": "n",
-    "f6": "n",
     "c6": "n",
 }
 df = pd.DataFrame({SQUARE: list(position.keys()), PIECE: list(position.values())})
 
 # Plot
-# Board shade per cell: row 0 is rank 8; the h1 corner (row 7, col 7) is a light square (0)
+# Board shade per cell: row 0 is rank 8; a1 (row 7, col 0) is a dark square (1), h1 (row 7, col 7) a light one (0)
 rows, cols = np.indices((8, 8))
-board = (rows + cols + 1) % 2
+board = (rows + cols) % 2
 
 sns.set_theme(
     style="ticks",
