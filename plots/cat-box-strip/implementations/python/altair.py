@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 cat-box-strip: Box Plot with Strip Overlay
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-21
@@ -66,6 +66,34 @@ boxplot = (
     .encode(
         x=alt.X(dept_field, type="nominal", title=DEPARTMENT, sort=None, axis=x_axis),
         y=alt.Y(score_field, type="quantitative", title=QUALITY_SCORE, scale=y_scale, axis=y_axis),
+        tooltip=alt.value(None),
+    )
+)
+
+# Invisible bar over each box (whisker to whisker) that carries the rounded summary for the hover box
+whisker_stats = (
+    alt.Chart(plot_df)
+    .transform_aggregate(
+        q1=f"q1({score_field})",
+        median=f"median({score_field})",
+        q3=f"q3({score_field})",
+        low=f"min({score_field})",
+        high=f"max({score_field})",
+        groupby=[dept_field],
+    )
+    .mark_bar(size=80, opacity=0)
+    .encode(
+        x=alt.X(dept_field, type="nominal", sort=None),
+        y=alt.Y("low", type="quantitative"),
+        y2="high",
+        tooltip=[
+            alt.Tooltip(dept_field, type="nominal", title=DEPARTMENT),
+            alt.Tooltip("high", type="quantitative", title="Max " + QUALITY_SCORE, format=".1f"),
+            alt.Tooltip("q3", type="quantitative", title="Q3 " + QUALITY_SCORE, format=".1f"),
+            alt.Tooltip("median", type="quantitative", title="Median " + QUALITY_SCORE, format=".1f"),
+            alt.Tooltip("q1", type="quantitative", title="Q1 " + QUALITY_SCORE, format=".1f"),
+            alt.Tooltip("low", type="quantitative", title="Min " + QUALITY_SCORE, format=".1f"),
+        ],
     )
 )
 
@@ -84,7 +112,7 @@ strip = (
 )
 
 chart = (
-    alt.layer(boxplot, strip)
+    alt.layer(boxplot, whisker_stats, strip)
     .properties(
         width=620,
         height=320,
