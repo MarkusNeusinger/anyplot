@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-basic: Basic Box Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Quality: pending | Updated: 2026-12-14
 
 // The core bundle (no highcharts-more) has no "boxplot" series type, so the box
 // is built from two stacked "column" series (an invisible floor up to Q1, then
