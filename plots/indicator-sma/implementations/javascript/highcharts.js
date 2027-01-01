@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-sma: Simple Moving Average (SMA) Indicator Chart
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -148,8 +148,8 @@ Highcharts.chart("container", {
       const lines = [`<b>${Highcharts.dateFormat("%b %e, %Y", this.x)}</b>`];
       this.points.forEach((p) => {
         let delta = "";
-        if (closePoint && p.series.name !== "Close") {
-          const deltaPct = ((closePoint.y - p.y) / p.y) * 100;
+        if (closePoint && closePoint.y && p.series.name !== "Close") {
+          const deltaPct = ((p.y - closePoint.y) / closePoint.y) * 100;
           delta = ` <span style="color:${t.inkSoft}">(${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(1)}% vs Close)</span>`;
         }
         lines.push(`<span style="color:${p.color}">●</span> ${p.series.name}: <b>$${p.y.toFixed(2)}</b>${delta}`);
@@ -161,9 +161,9 @@ Highcharts.chart("container", {
     series: { animation: false, marker: { enabled: false } },
   },
   series: [
-    { name: "Close", data: toSeries(CLOSE), lineWidth: 2.5, color: t.palette[0], zIndex: 4 },
-    { name: smaName(SMA_SHORT), data: toSeries(SMA_SHORT), lineWidth: 1.5, dashStyle: "Solid", color: t.palette[1], zIndex: 3 },
-    { name: smaName(SMA_MEDIUM), data: toSeries(SMA_MEDIUM), lineWidth: 1.5, dashStyle: "ShortDash", color: t.palette[2], zIndex: 2 },
-    { name: smaName(SMA_LONG), data: toSeries(SMA_LONG), lineWidth: 1.75, dashStyle: "LongDash", color: t.palette[3], zIndex: 1 },
+    { name: "Close", data: toSeries(CLOSE), lineWidth: 4.5, color: t.palette[0], zIndex: 4 },
+    { name: smaName(SMA_SHORT), data: toSeries(SMA_SHORT), lineWidth: 3, dashStyle: "Solid", color: t.palette[1], zIndex: 3 },
+    { name: smaName(SMA_MEDIUM), data: toSeries(SMA_MEDIUM), lineWidth: 3, dashStyle: "ShortDash", color: t.palette[2], zIndex: 2 },
+    { name: smaName(SMA_LONG), data: toSeries(SMA_LONG), lineWidth: 3, dashStyle: "LongDash", color: t.palette[3], zIndex: 1 },
   ],
 });
