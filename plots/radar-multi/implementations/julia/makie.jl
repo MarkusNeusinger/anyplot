@@ -1,7 +1,7 @@
 # anyplot.ai
 # radar-multi: Multi-Series Radar Chart
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-08
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 82/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -109,13 +109,14 @@ for (s, (vertex_x, vertex_y)) in enumerate(vertices)
                   strokewidth = 1.5, strokecolor = PAGE_BG, label = series_names[s])
 end
 
-# Radial value labels in the empty sector between the first two axes, drawn
-# after the series so the fills never tint them
-label_angle = (angles[1] + angles[2]) / 2
-for ring in ring_values[1:(end - 1)]
-    text!(ax, ring * cos(label_angle), ring * sin(label_angle);
-          text = string(round(Int, ring)), color = INK_MUTED, fontsize = 14,
-          align = (:center, :center))
+# Ring values beside the corner of each ring on the fourth axis (Creativity),
+# drawn after the series so the fills never tint them
+label_axis = min(4, n_axes)
+label_offset = 0.03 * max_value
+for ring in ring_values
+    text!(ax, ring * cos(angles[label_axis]) - label_offset, ring * sin(angles[label_axis]);
+          text = string(round(Int, ring)), color = INK_SOFT, fontsize = 16,
+          align = (:right, :center))
 end
 
 Legend(fig[2, 1], ax; orientation = :horizontal, framevisible = false,
