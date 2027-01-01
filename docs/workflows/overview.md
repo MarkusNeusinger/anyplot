@@ -416,8 +416,8 @@ Each rule is a text pattern over the code. It says what the code contains, not w
 | `colormap` | A named library colormap, such as `viridis` or `Blues`, sits in a colormap position. Only the two Imprint colormaps are allowed. |
 | `palette` | The code holds a six-digit hex that is neither an Imprint colour, nor an anchor, nor a theme token of `prompts/default-style-guide.md`. |
 | `tile-source` | The code loads map tiles from a provider that "Map sources" in `prompts/plot-generator.md` excludes: by its host, by a built-in style or provider name such as `carto-positron`, or as the library's default. A credit or a label that only names the provider doesn't count. This rule decides more than the record: see [Tile source check](#tile-source-check). |
-| `small-text` | A font size written as a number is below 90 % of the library's tick-label size in "Text Sizes" of `prompts/default-style-guide.md`, which is also the review's reference for annotations. Sizes that the library prompt gives itself, such as pygal's value labels, don't count, and a size in a name or an expression isn't judged. |
-| `unused-name` | A name bound at the top level is never read, such as a palette or a theme token copied from the template. A column constant with a `# role:` comment is exempt, because the Data block convention asks for it, and so is a name bound to a call, which may draw. |
+| `small-text` | A font size written as a number is below 90 % of the library's tick-label size in "Text Sizes" of `prompts/default-style-guide.md`, which is also the review's reference for annotations. Sizes that the library prompt gives itself, such as pygal's value labels, don't count, and a size in a name, in an expression or in a unit such as `rem` isn't judged. |
+| `unused-name` | A name bound at the top level is never read, such as a palette or a theme token copied from the template. A column constant with a `# role:` comment is exempt, because the Data block convention asks for it, and so is a name whose statement calls anything, which may draw. An unused import isn't judged. |
 | `drawing-functions` | In JavaScript, the file's named functions hold more than 40 lines of its drawing together. What CQ-01 exempts doesn't count: a MUI X component or a function that reads the chart's hooks, a Chart.js plugin, an ECharts `renderItem`, and a function that computes without drawing. Python files have the function rule of `core/adaptability.py`. |
 
 Then one rule per setting that a library prompt states as mandatory, as a hard rule, or as forbidden, where the source shows it. Each rule applies to its library only and carries the prompt's own words, which a unit test keeps in the prompt:
@@ -494,7 +494,7 @@ The last three base rules and the token part of `retired-ramp` come from the def
 | Rule | Versions with the defect named in the review | Of these, found by the rule | Other versions it lists | Files on `main` |
 |---|---|---|---|---|
 | `small-text` | 20 | 18 | 14 of 146 | 583 |
-| `unused-name` | 8 (any dead code) | 5 | 12 of 158 | 456 |
+| `unused-name` | 8 (any dead code) | 4 | 12 of 158 | 454 |
 | `drawing-functions` | 14 of 80 in JavaScript | 10 | 0 of 66 | 16 |
 | `retired-ramp`, tokens only | 12 of 80 in JavaScript (any defect of a ramp) | 5 | 1 of 68 | 13 |
 

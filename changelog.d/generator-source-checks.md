@@ -7,7 +7,7 @@
   JavaScript file's named functions), and `retired-ramp` also finds the
   JavaScript tokens `t.seq` and `t.div`. They come from the defects the review
   named most often in the 166 versions `daily-regen` produced in December; on
-  those versions, the rules find 18 of 20 small texts, 5 of 8 cases of dead
+  those versions, the rules find 18 of 20 small texts, 4 of 8 cases of dead
   code and 10 of 14 drawings held in functions. An unused name and a retired
   token must be fixed. The other two are advisory, because the rubric judges a
   size by how it reads and sets no limit on length. (#25763)

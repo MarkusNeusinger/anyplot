@@ -33,6 +33,7 @@ from automation.scripts.contract_check import (
     drawing_functions,
     notice_line,
     reason,
+    retired_ramp_tokens,
     selfcheck_lines,
     small_text,
     spec_shape,
@@ -375,7 +376,12 @@ def test_the_palette_rule_lists_what_it_found():
         ("muix", "<text style={{ fontSize: 12 }} fontSize={10}>", ["10", "12"]),
         # Close to the reference, hidden text, and a size the code computes.
         ("matplotlib", "ax.text(0, 0, s, fontsize=7.5)\nax.tick_params(labelsize=0)\nf(fontsize=7 * scale)", []),
+        ("matplotlib", "ax.text(0, 0, s, fontsize=6 + 6)\nf(fontsize=6 - shrink)", []),
         ("highcharts", 'style: { fontSize: "13px" }', []),
+        ("d3", 'text.style("font-size", 6 + 8);', []),
+        # A unit whose size in px the code alone doesn't tell.
+        ("d3", 'text.style("font-size", "1rem").style("font-size", "1.2em").style("font-size", "90%");', []),
+        ("highcharts", 'style: { fontSize: "11pt" }', []),
         # Marks have sizes too, and another unit in another library.
         ("plotnine", "geom_point(size=2) + geom_line(size=1)", []),
         ("ggplot2", "geom_text(aes(label = n), size = 2.5) + geom_point(size = 1)", []),
@@ -428,6 +434,17 @@ def test_the_text_references_are_the_prompts_tick_label_sizes():
         ("python", "legend = ax.legend(loc=2)\nbar = (\n    fig.colorbar(im)\n)\n", []),
         ("julia", "cb = Colorbar(fig[1, 2], hm)\nl = lines!(ax, x, y)\n", []),
         ("javascript", "const chart = new Chart(ctx, config);\nconst g = svg.append('g');\n", []),
+        # So does one inside brackets, in another call, in a container or behind a condition.
+        ("python", "legend = (ax.legend())\nlines = list(ax.plot(x, y))\nbars = [\n    ax.bar(x, y),\n]\n", []),
+        ("python", "note = ax.text(0, 0, s) if wide else None\n", []),
+        ("javascript", 'const labels = [svg.append("text")];\nconst all = { ...draw() };\n', []),
+        ("javascript", "const marks = (() => {\n  draw();\n})();\n", []),
+        ("r", 'labels <- c(grid::grid.text("A"))\nparts <- list(\n  a = draw()\n)\n', []),
+        ("julia", "parts = [lines!(ax, x, y)]\n", []),
+        # A JavaScript function runs only when it is called, and a word before a bracket is no call.
+        ("javascript", "const dot = (x) => svg.append(x);\n", ["dot"]),
+        ("python", "RATIO = 1 if (WIDTH > 2) else (3)\n", ["RATIO"]),
+        ("javascript", "const SIZES = {\n  title: 22,\n};\n", ["SIZES"]),
         # The Data block convention asks for a column constant per role, read or not.
         ("python", 'LIMIT = "Threshold"  # role: threshold\n', []),
         ("python", 'SALES = [\n    "A",\n    "B",\n]  # role: value\n', []),
@@ -506,6 +523,15 @@ def test_a_replaced_ramp_token_is_a_retired_ramp(read, tokens):
     renamed = re.sub(r"\bt(?=\.| =)", "look", source)
     assert "look.ink" in renamed and "const look =" in renamed
     assert violations(renamed, spec_id=SPEC, language="javascript", library="d3") == found
+
+
+@pytest.mark.parametrize("name", ["t", "tokens"])
+def test_the_files_own_data_is_no_harness_token(name):
+    """Only what the file binds to ``ANYPLOT_TOKENS`` is a token object, whatever a name suggests."""
+    own = f"const {name} = {{ seq: [1, 2], div: [3] }};\nplot({name}.seq, {name}.div);\n"
+    assert retired_ramp_tokens(own) == []
+    assert retired_ramp_tokens("const ink = window.ANYPLOT_TOKENS.ink;\nplot(ink.seq);\n") == []
+    assert len(retired_ramp_tokens(own.replace("{ seq: [1, 2], div: [3] }", "window.ANYPLOT_TOKENS"))) == 2
 
 
 # --- the record ----------------------------------------------------------------------------------

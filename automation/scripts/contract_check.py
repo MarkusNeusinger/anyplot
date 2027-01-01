@@ -54,7 +54,7 @@ rule says what the code contains, not what the render shows:
 - ``unused-name``: a name bound at the top level is never read, such as a
   palette or a theme token copied from the template. A column constant with a
   ``# role:`` comment is exempt, because the Data block convention asks for
-  it, and so is a name bound to a call, which may draw.
+  it, and so is a name whose statement calls anything, which may draw.
 - ``drawing-functions``: in JavaScript, the named functions of the file hold
   more than 40 lines of its drawing together. Advisory, because CQ-01 of
   ``prompts/quality-criteria.md`` has no line threshold. What that rule
@@ -232,7 +232,10 @@ RETIRED_RAMP_STOPS = ("002850", "00573D", "007755")
 RETIRED_RAMP_RE = re.compile(r"#(?:" + "|".join(RETIRED_RAMP_STOPS) + r")(?:[0-9A-Fa-f]{2})?\b", re.IGNORECASE)
 # The harness tokens of the ramps before the per-theme ones, each with the tokens that replaced it.
 RETIRED_RAMP_TOKENS = {"seq": "`t.seqFields` or `t.seqMarks`", "div": "`t.divFields` or `t.divMarks`"}
-_JS_TOKENS_NAME_RE = re.compile(r"\b(?:const|let|var)\s+(\w+)\s*(?::[^=\n]+)?=[^;\n]*\bANYPLOT_TOKENS\b")
+# A file gives the tokens a name of its own, mostly `t`. One token bound to a name (`ANYPLOT_TOKENS.ink`) is no such name.
+_JS_TOKENS_NAME_RE = re.compile(
+    r"\b(?:const|let|var)\s+(\w+)\s*(?::[^=\n]+)?=[^;\n]*\bANYPLOT_TOKENS\b(?!\s*(?:\??\.|\[))"
+)
 
 # prompts/default-style-guide.md: the eight Imprint hues, the amber anchor, the
 # stops of the continuous ramps, the ink and muted pairs, and the page,
@@ -1183,7 +1186,7 @@ def data_block_gaps(language: str, body: str, shape: str | None) -> list[str]:
 def retired_ramp_tokens(code: str) -> list[str]:
     """Each token of a replaced ramp that the JavaScript ``code`` reads, with the tokens to take instead."""
     code = _js_without_strings(code)
-    names = "|".join(["t", "tokens", "ANYPLOT_TOKENS", *map(re.escape, _JS_TOKENS_NAME_RE.findall(code))])
+    names = "|".join(["ANYPLOT_TOKENS", *map(re.escape, _JS_TOKENS_NAME_RE.findall(code))])
     # A spread (`...t.seq`) is a read; `point.t.seq` is another name.
     read = set(re.findall(rf"(?<![\w$])(?<!(?<!\.\.)\.)(?:window\.)?(?:{names})\??\.(seq|div)(?![\w$])", code))
     return [f"`t.{token}` → {instead}" for token, instead in RETIRED_RAMP_TOKENS.items() if token in read]
@@ -1197,8 +1200,8 @@ class TextSize(NamedTuple):
     pattern: re.Pattern[str]
 
 
-# The number, never as a factor of an expression (`8 * scale`), and the arguments of a call before it.
-_SIZE = r"(\d+(?:\.\d+)?)(?![\d.]|\s*[*/])"
+# The number, never as the start of an expression (`8 * scale`, `6 + 2`), and the arguments of a call before it.
+_SIZE = r"(\d+(?:\.\d+)?)(?![\d.]|\s*[*/+-])"
 _ARGS = r"(?:[^()]|\([^()]*\))*?"
 _IS = r"[\"']?\s*[=:]\s*"
 # The theme's base text (`text = element_text(size = 7)`) is the prompts' own 7 pt.
@@ -1225,10 +1228,12 @@ _SCALE_SIZES = _text_sizes(
     rf"font{_IS}(?:dict\(|\{{)[^)}}]*?\bsize{_IS}{_SIZE}",
     rf"\bmark_text\({_ARGS}(?<!\w)size\s*=\s*{_SIZE}",
 )
+# A number alone is px. Any other unit (`rem`, `em`, `%`, `pt`) is not judged, because its size depends on the page or
+# would have to be converted.
 _CSS_SIZES = _text_sizes(
     14,
     "px",
-    rf"(?:fontsize|font-size)[\"']?\s*[,:=]\s*[{{\"'`]?\s*{_SIZE}",
+    rf"(?:fontsize|font-size)[\"']?\s*[,:=]\s*[{{\"'`]?\s*{_SIZE}(?:px\b|(?![a-z%]))",
     rf"\bfont[\"']?\s*[,:=]\s*[`\"'][^`\"'\n]*?{_SIZE}px",
 )
 TEXT_SIZES: dict[str, tuple[TextSize, ...]] = {
@@ -1279,27 +1284,42 @@ _READS: dict[str, str] = {
     "julia": r"(?<!\w)(?<!(?<!\.\.)\.){}(?!\w)",
     "javascript": r"(?<![\w$])(?<!(?<!\.\.)\.){}(?![\w$])",
 }
-# What the line may go on with when the value is a call, or not on this line: a legend, a colour bar or a chart is
-# often bound to a name nobody reads, and the call has to stay. R's `if (` and vectors, and a list's own call, are values.
-_CALL_RE = re.compile(r"(?!(?:if\b|c\(|list\())(?:(?:new|await)\s+)?[A-Za-z_$][\w$.]*!?\s*\(|[({]?\s*$")
+# The rest of a top-level statement after its first line: the lines that are indented or only close a bracket.
+_STATEMENT = r"[^\n]*(?:\n[ \t)\]}][^\n]*)*"
+# A call, with the name it calls. Words that stand before a bracket without calling anything are no calls, and neither
+# are R's vectors and lists.
+_CALL_RE = re.compile(r"(?<![\w$])([A-Za-z_$][\w$.]*)!?\s*\(|[)\]]\s*\(")
+_NO_CALLS = frozenset({"if", "else", "elseif", "for", "in", "of", "is", "isa", "and", "or", "not", "return", "typeof"})
+_R_VALUES = frozenset({"c", "list"})
+
+
+def _calls(language: str, statement: str) -> bool:
+    """Whether ``statement`` calls anything. A JavaScript function on its right only runs when someone calls it."""
+    if language == "javascript" and _JS_FUNCTION_RE.match(statement):
+        return False
+    exempt = _NO_CALLS | _R_VALUES if language == "r" else _NO_CALLS
+    return any(match[1] not in exempt for match in _CALL_RE.finditer(statement))
 
 
 def unused_names(language: str, body: str) -> list[str]:
     """The top-level names of ``body`` (the file without its header) that are bound to a value and never read.
 
-    A mention in a string counts as a read, because a formula, a query or an f-string reads names there.
+    A mention in a string counts as a read, because a formula, a query or an f-string reads names there. A statement
+    with a call anywhere in it is never listed: a legend, a colour bar or a chart is often bound to a name nobody
+    reads, and deleting the line would take it out of the picture.
     """
     code = strip_comments(language, body)
     emptied = {"python": _without_strings, "javascript": _js_without_strings}.get(language, str)(code)
     names = []
-    for name, value in _BINDING_RES[language].findall(emptied):
-        if name.strip("_") == "" or _CALL_RE.match(value):
+    for binding in _BINDING_RES[language].finditer(emptied):
+        name = binding[1]
+        statement = re.compile(_STATEMENT).match(emptied, binding.start())
+        if name.strip("_") == "" or statement is None or _calls(language, statement[0]):
             continue
         if len(re.findall(_READS[language].replace("{}", re.escape(name)), code)) != 1:
             continue
-        # The whole statement: its first line, then the lines that are indented or only close a bracket.
-        statement = re.search(rf"^(?:\w+[ \t]+)?{re.escape(name)}\b[^\n]*(?:\n[ \t)\]}}][^\n]*)*", body, re.MULTILINE)
-        if statement is None or not re.search(r"(?:#|//)\s*role:", statement[0]):
+        written = re.search(rf"^(?:\w+[ \t]+)?{re.escape(name)}\b{_STATEMENT}", body, re.MULTILINE)
+        if written is None or not re.search(r"(?:#|//)\s*role:", written[0]):
             names.append(name)
     return names
 
