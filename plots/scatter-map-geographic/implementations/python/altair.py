@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
-Library: altair 6.1.0 | Python 3.13.13
-Quality: pending | Updated: 2026-05-18
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
