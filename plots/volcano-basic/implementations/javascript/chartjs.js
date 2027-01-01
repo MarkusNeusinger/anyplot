@@ -244,8 +244,12 @@ new Chart(canvas, {
         borderWidth: 1,
         displayColors: false,
         callbacks: {
-          title: (items) => items[0].raw.name,
-          label: (item) => [`log2 fold change: ${item.raw.x.toFixed(2)}`, `-log10 p: ${item.raw.y.toFixed(2)}`],
+          // the filter can leave no items (pointer nearest a cutoff line), so guard every read
+          title: (items) => (items.length && items[0].raw ? items[0].raw.name : ""),
+          label: (item) =>
+            item.raw
+              ? [`log2 fold change: ${item.raw.x.toFixed(2)}`, `-log10 p: ${item.raw.y.toFixed(2)}`]
+              : "",
         },
       },
     },
