@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-stock-comparison: Stock Price Comparison Chart
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 89/100 | Updated: 2027-01-01
+// Quality: 88/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -111,7 +111,7 @@ chart.setOption({
     type: "value",
     min: yMin,
     max: yMax,
-    name: `Rebased Price (Start = ${BASE})`,
+    name: `Performance index (start = ${BASE})`,
     nameLocation: "middle",
     nameGap: 60,
     nameRotate: 90,
