@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -54,7 +54,7 @@ sns.set_theme(
     },
 )
 
-# Constants: basemap geometry of the Tokyo Bay shoreline as (longitude, latitude), simplified
+# Constants: basemap geometry of the Tokyo Bay shoreline and JR rail lines as (longitude, latitude), simplified
 BAY_SHORE = [
     (139.700, 35.480),
     (139.740, 35.580),
@@ -63,6 +63,14 @@ BAY_SHORE = [
     (139.785, 35.645),
     (139.800, 35.652),
     (139.900, 35.640),
+]
+RAIL_LINES = [
+    # JR Yamanote west side: Shibuya, Harajuku, Yoyogi, Shinjuku, Shin-Okubo, Takadanobaba
+    [(139.702, 35.658), (139.703, 35.670), (139.702, 35.683), (139.700, 35.690), (139.700, 35.701), (139.704, 35.713)],
+    # JR Chuo line: Shinjuku, Yotsuya, Ochanomizu, Kanda, Tokyo
+    [(139.700, 35.690), (139.730, 35.686), (139.765, 35.700), (139.771, 35.692), (139.767, 35.681)],
+    # JR Yamanote east side: Ueno, Akihabara, Kanda, Tokyo, Yurakucho, Shimbashi
+    [(139.777, 35.713), (139.774, 35.698), (139.771, 35.692), (139.767, 35.681), (139.763, 35.675), (139.758, 35.666)],
 ]
 BAY_FLOOR = 35.480  # southern edge of the water polygon
 BAY_EAST = 139.950  # eastern edge of the water polygon
@@ -104,6 +112,10 @@ water_lon = [*shore_lon, BAY_EAST, BAY_EAST, shore_lon[0]]
 water_lat = [*shore_lat, shore_lat[-1], BAY_FLOOR, BAY_FLOOR]
 ax.fill(water_lon, water_lat, color=IMPRINT_PALETTE[5], alpha=0.16, linewidth=0, zorder=0)
 ax.plot(shore_lon, shore_lat, color=INK_SOFT, linewidth=1.4, zorder=1)
+# Basemap: rail lines that run through the hot spots
+for line in RAIL_LINES:
+    rail_lon, rail_lat = zip(*line, strict=True)
+    ax.plot(rail_lon, rail_lat, color=INK_SOFT, linewidth=1.0, linestyle=(0, (5, 2)), alpha=0.8, zorder=1)
 
 # KDE geographic heatmap, translucent so the shoreline shows through
 sns.kdeplot(
