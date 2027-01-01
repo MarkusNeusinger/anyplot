@@ -23,7 +23,7 @@ const Y_PAD_SHARE = 0.06; // share of the price range added above and below the 
 
 // Columns: set these to your data's column names
 const DATE = "Trading date"; // role: date
-const CLOSE = "AURA close (USD)"; // role: close
+const CLOSE = "Close price (USD)"; // role: close
 const SMA_SHORT = "SMA 20 (USD)"; // role: sma_short
 const SMA_MEDIUM = "SMA 50 (USD)"; // role: sma_medium
 const SMA_LONG = "SMA 200 (USD)"; // role: sma_long
@@ -131,12 +131,12 @@ const MARK_PX = 8; // half the width of a crossover triangle
 
 // One stroke style per series, shared by the plotted line and its legend sample
 const STROKES = {
-  close: { width: 3, dash: undefined },
+  close: { width: 4.5, dash: undefined },
   smaShort: { width: 2, dash: "8 5" },
-  smaMedium: { width: 2.75, dash: "2 4" },
+  smaMedium: { width: 3, dash: "18 5" },
   smaLong: { width: 2.25, dash: undefined },
 };
-const SAMPLE_W = 40;
+const SAMPLE_W = 44;
 const SAMPLE_H = 10;
 
 // The built-in "line" mark is a short solid bar; this sample carries the series' dash pattern
@@ -251,7 +251,7 @@ export default function Chart() {
             min: yLow - yPad,
             max: yHigh + yPad,
             width: 84,
-            label: CLOSE,
+            label: "Price (USD)",
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
           },
