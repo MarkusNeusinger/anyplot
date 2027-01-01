@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: pdp-basic
 created: '2026-09-05T10:27:43Z'
-updated: '2026-12-18T23:40:29Z'
+updated: '2027-01-01T22:24:28Z'
 generated_by: claude-sonnet
-workflow_run: 50411276553
+workflow_run: 53208191175
 issue: 2922
 language_version: 22.24.0
 library_version: 7.9.2
@@ -15,33 +15,31 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pdp-basic
 quality_score: 85
 review:
   strengths:
-  - Partial dependence drawn with d3.line and the band with d3.area, both on d3.curveMonotoneX
+  - Partial dependence drawn with d3.line and the band with d3.area, both on d3.curveMonotoneX,
     so the curve passes every one of the 70 grid values without overshoot
   - 'Basic variant kept: one line, one band behind it, and only the zero line a centered
     plot allows'
   - Y axis title 'Partial Dependence (Δ Predicted Price, $k)' with signed '+' ticks
     makes the zero-centering explicit
-  - Direct 'prediction interval' label keys the band without a single-series legend
+  - Direct '95% confidence interval' label names the band true to its bounds without
+    a single-series legend
+  - Transparent circles with SVG <title> at every grid value give PD and interval
+    read-outs on hover in the HTML
   - 'Theme tokens threaded through all chrome; #009E73 identical in both renders'
-  - Flat column-constant Data block with .defined() and ?? fallbacks, so the plot
-    reads only data and constants
   weaknesses:
-  - 'Suggestion: a slightly higher band opacity in the dark render (about 0.22) would
-    give the band a touch more presence on #1A1A17 while staying lighter than the
-    line.'
   - 'Suggestion: the `band`/`hasBand` pair computes the same filter twice; `band.length
     > 0` would do.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: bold dark title 'pdp-basic · javascript · d3 · anyplot.ai' centered at top; dark axis titles 'Living Area (sq ft)' and rotated 'Partial Dependence (Δ Predicted Price, $k)'; grey tick labels (x 1,000-4,000, y -200 to +150 with signed '+'); dashed light-grey zero line; small 'prediction interval' label at top right above the band. All text readable.
+      Chrome: bold dark title 'pdp-basic · javascript · d3 · anyplot.ai' centered at top; dark axis titles 'Living Area (sq ft)' and rotated 'Partial Dependence (Δ Predicted Price, $k)'; grey tick labels (x 1,000-4,000, y -200 to +150 with signed '+'); dashed light-grey zero line; small '95% confidence interval' label at top right above the band's end. All text readable.
       Data: one 4px #009E73 partial dependence curve rising from about -165 at 800 sq ft to about +100 at 4,000 sq ft, flattening past ~2,800; translucent green band behind it, wide at both ends and narrow near the middle. No ICE lines, no rug.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title, axis titles and tick labels in light tones, all readable; zero line visible as a subtle dashed grey; no dark-on-dark text.
-      Data: same #009E73 curve and band as the light render (band reads as a dark green tint on the dark surface, still visible); only chrome flipped.
+      Chrome: title, axis titles, tick labels and the band label in light tones, all readable; zero line a subtle dashed grey; no dark-on-dark text.
+      Data: same #009E73 curve and band as the light render (the band reads as a dark green tint, still visible); only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,28 +51,27 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 17px, ticks 14px set explicitly; all text
-          readable on both surfaces; title about half the width
+        comment: Title 22px, axis titles 17px, ticks 14px, band label 14px set explicitly;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the 'prediction interval' label sits clear above
-          the band's right end
+        comment: No collisions; the band label sits clear above the band's right end
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4px PD line dominates; band at 0.16 opacity visible in both themes
-          for 70 grid points
+        comment: 4px PD line dominates; band at 0.16 opacity visible behind it in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green hue plus neutral chrome; no red-green signal
+        comment: One green hue plus neutral chrome; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -112,9 +109,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: tick marks suppressed on both axes leaving bare
-          labels, signed ''+'' y tick format reading as effect vs. average, direct
-          band label instead of a legend'
+        comment: 'Beyond the baseline: tick marks suppressed leaving bare labels,
+          signed ''+'' y ticks reading as effect vs. average, a direct band label
+          instead of a legend'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,16 +128,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct PDP: one line, band, zero line on a centered curve; no ICE,
-          rug or other layer'
+        comment: 'Correct PDP: one line, a band, and a zero line on a centered curve;
+          no ICE, rug or other layer'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 line through every grid value (monotone curve, no overshoot),
-          C2 band lighter and behind, C3 y axis says Δ predicted price (centered),
-          C4 basic variant kept
+        comment: C1 line through every grid value (monotone, no overshoot); C2 band
+          fainter and behind, labelled '95% confidence interval', true to the bounds
+          the data block computes; C3 y axis says Δ predicted price (centered); C4
+          basic variant kept
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -153,8 +151,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title 'pdp-basic · javascript · d3 · anyplot.ai' correct; band keyed
-          by direct label; single series needs no legend
+        comment: Title 'pdp-basic · javascript · d3 · anyplot.ai' correct; the band
+          keyed by a direct label; single series needs no legend
     data_quality:
       score: 15
       max: 15
@@ -177,9 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; checked -165k..+100k $k effect over
-          800-4000 sq ft is plausible for diminishing returns; zero crossing near
-          the mean-centered middle
+        comment: No Check values in the spec; checked the effect range of about -165
+          to +100 $k over 800-4,000 sq ft, plausible with diminishing returns; zero
+          crossing near the middle after mean-centering
     code_quality:
       score: 10
       max: 10
@@ -189,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: columns, Data IIFE, plot, axes, title; IIFE in the
-          Data block is allowed'
+        comment: 'Top to bottom: columns, Data IIFE, plot, axes, title; the IIFE in
+          the Data block is allowed'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,13 +206,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 144 lines, d3.mean/d3.extent/d3.range used; no fake UI
+        comment: d3.mean/d3.extent/d3.range used; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container per harness contract; d3 v7 API'
+        comment: 'Renders into #container per the harness contract; d3 v7 API'
     library_mastery:
       score: 6
       max: 10
@@ -223,7 +221,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'Above default: d3.line/d3.area generators with .defined() for missing
           values, d3.extent + .nice() scales, d3.format tick formatters'
       - id: LM-02
@@ -231,20 +229,23 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: d3.curveMonotoneX shape interpolation passes through every grid value
-          without overshoot
+        comment: 'Above default: d3.curveMonotoneX passes through every grid value
+          without overshoot; SVG <title> hover targets are mandated by the library
+          prompt and earn nothing extra'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
-  rendered_at: '2026-12-18T23:36:56Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d6564eb890
+  rendered_at: '2027-01-01T22:21:19Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
