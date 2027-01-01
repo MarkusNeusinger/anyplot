@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 
@@ -93,39 +93,72 @@ for (let field = 0; field <= 40; field += 0.125) {
         quartetT2: -2 * dq - 15 - groundTerm,
         quartetT1F: quartetT1[0] - groundTerm,
         quartetT1P: quartetT1[1] - groundTerm,
-        doubletE: doubletE[0] - groundTerm,
-        doubletT1: doubletT1[0] - groundTerm,
-        doubletT2: doubletT2[0] - groundTerm,
+        doubletA2: 37.5 + field, // ²A₂g rises in a straight line, no matrix partner
         doubletA1: -2 * dq - 11 + 3 * C - groundTerm,
     };
+    doubletE.forEach((root, i) => (energies[`doubletE${i + 1}`] = root - groundTerm));
+    doubletT1.forEach((root, i) => (energies[`doubletT1${i + 1}`] = root - groundTerm));
+    doubletT2.forEach((root, i) => (energies[`doubletT2${i + 1}`] = root - groundTerm));
     for (const [term, energy] of Object.entries(energies)) {
         data.push({ [TERM]: term, [FIELD]: field, [ENERGY]: energy });
     }
 }
 
 // Plot: reads only data and the constants above
-// Imprint palette order; spin-allowed = the ⁴A₂g ground term's multiplicity.
-// labelShift nudges the two labels apart where ²Eg and ²T₁g nearly coincide.
+// One Imprint color per symmetry and multiplicity (the two ⁴T₁g share one);
+// spin-allowed = the ⁴A₂g ground term's multiplicity.
+const sym = (mult, letter, sub) => `<sup>${mult}</sup>${letter}<sub>${sub}g</sub>`;
 const terms = [
-    { key: "quartetA2", symbol: "<sup>4</sup>A<sub>2g</sub>", spinAllowed: true, labelShift: 0 },
-    { key: "quartetT2", symbol: "<sup>4</sup>T<sub>2g</sub>", spinAllowed: true, labelShift: 0 },
-    { key: "quartetT1F", symbol: "<sup>4</sup>T<sub>1g</sub>(F)", spinAllowed: true, labelShift: 0 },
-    { key: "quartetT1P", symbol: "<sup>4</sup>T<sub>1g</sub>(P)", spinAllowed: true, labelShift: 0 },
-    { key: "doubletE", symbol: "<sup>2</sup>E<sub>g</sub>", spinAllowed: false, labelShift: 15 },
-    { key: "doubletT1", symbol: "<sup>2</sup>T<sub>1g</sub>", spinAllowed: false, labelShift: -15 },
-    { key: "doubletT2", symbol: "<sup>2</sup>T<sub>2g</sub>", spinAllowed: false, labelShift: 0 },
-    { key: "doubletA1", symbol: "<sup>2</sup>A<sub>1g</sub>", spinAllowed: false, labelShift: 0 },
+    { key: "quartetA2", symbol: sym(4, "A", "2"), color: 0, spinAllowed: true },
+    { key: "quartetT2", symbol: sym(4, "T", "2"), color: 1, spinAllowed: true },
+    { key: "quartetT1F", symbol: sym(4, "T", "1") + "(F)", color: 2, spinAllowed: true },
+    { key: "quartetT1P", symbol: sym(4, "T", "1") + "(P)", color: 2, spinAllowed: true },
+    ...[1, 2, 3, 4].map((n) => ({ key: `doubletE${n}`, symbol: sym(2, "E", "") + `(${n})`, color: 3 })),
+    ...[1, 2, 3, 4, 5].map((n) => ({ key: `doubletT1${n}`, symbol: sym(2, "T", "1") + `(${n})`, color: 4 })),
+    ...[1, 2, 3, 4, 5].map((n) => ({ key: `doubletT2${n}`, symbol: sym(2, "T", "2") + `(${n})`, color: 5 })),
+    { key: "doubletA1", symbol: sym(2, "A", "1"), color: 6 },
+    { key: "doubletA2", symbol: sym(2, "A", "2"), color: 7 },
 ];
+const yTop = 90;
 const fieldMax = Math.max(...data.map((d) => d[FIELD]));
-const energyMax = Math.max(...data.map((d) => d[ENERGY]));
 
-Highcharts.chart("container", {
+// Each curve as points; a curve that leaves the top edge gets its exit point by
+// interpolation, otherwise its label stands at the right edge.
+const anchors = terms.map((term) => {
+    const curve = data.filter((d) => d[TERM] === term.key).map((d) => [d[FIELD], d[ENERGY]]);
+    const out = curve.findIndex((p) => p[1] > yTop);
+    if (out < 0) return { edge: "right", x: curve[curve.length - 1][0], y: curve[curve.length - 1][1] };
+    const [x0, y0] = curve[out - 1];
+    const [x1, y1] = curve[out];
+    return { edge: "top", x: x0 + ((yTop - y0) / (y1 - y0)) * (x1 - x0), y: yTop };
+});
+
+// Push sorted positions apart to at least gap, keeping their mean in place.
+const spread = (wanted, gap) => {
+    const order = wanted.map((v, i) => i).sort((p, q) => wanted[p] - wanted[q]);
+    const placed = order.map((i) => wanted[i]);
+    for (let pass = 0; pass < 60; pass++) {
+        for (let k = 1; k < placed.length; k++) {
+            const short = gap - (placed[k] - placed[k - 1]);
+            if (short > 0) {
+                placed[k - 1] -= short / 2;
+                placed[k] += short / 2;
+            }
+        }
+    }
+    const result = [];
+    order.forEach((i, k) => (result[i] = placed[k]));
+    return result;
+};
+
+const chart = Highcharts.chart("container", {
     palette: { colorScheme: t.theme },
     chart: {
         type: "line",
         backgroundColor: "transparent",
         animation: false,
-        marginRight: 112, // room for the term labels past the right edge
+        marginRight: 120, // room for the term labels past the right edge
+        marginTop: 130, // room for the labels above the top edge
         spacingBottom: 18,
         style: { fontFamily: "inherit" },
     },
@@ -159,7 +192,7 @@ Highcharts.chart("container", {
     },
     yAxis: {
         min: 0,
-        max: Math.ceil(energyMax / 10) * 10,
+        max: yTop,
         tickInterval: 10,
         lineWidth: 0,
         gridLineColor: t.grid,
@@ -186,37 +219,44 @@ Highcharts.chart("container", {
             states: { inactive: { opacity: 1 } },
         },
     },
-    series: terms.map((term, index) => {
-        const curve = data.filter((d) => d[TERM] === term.key).map((d) => [d[FIELD], d[ENERGY]]);
-        const rightEdge = curve[curve.length - 1];
-        return {
-            name: term.symbol,
-            lineWidth: term.spinAllowed ? 4 : 2.2,
-            dashStyle: term.spinAllowed ? "Solid" : "ShortDash",
-            data: [
-                ...curve.slice(0, -1),
-                {
-                    x: rightEdge[0],
-                    y: rightEdge[1],
-                    dataLabels: {
-                        enabled: true,
-                        useHTML: true,
-                        format: "{series.name}",
-                        align: "left",
-                        verticalAlign: "middle",
-                        x: 12,
-                        y: term.labelShift,
-                        crop: false,
-                        overflow: "allow",
-                        style: {
-                            color: t.palette[index],
-                            fontSize: "19px",
-                            fontWeight: "600",
-                            textOutline: "none",
-                        },
-                    },
-                },
-            ],
-        };
-    }),
+    series: terms.map((term) => ({
+        name: term.symbol,
+        color: t.palette[term.color],
+        lineWidth: term.spinAllowed ? 4 : 2.2,
+        dashStyle: term.spinAllowed ? "Solid" : "ShortDash",
+        data: data.filter((d) => d[TERM] === term.key).map((d) => [d[FIELD], d[ENERGY]]),
+    })),
+});
+
+// Term labels with leader lines, placed in the laid-out plot area: curves that
+// end inside the plot at the right edge, curves that leave it above the top edge.
+const { plotLeft, plotTop, plotWidth } = chart;
+const px = (v) => chart.xAxis[0].toPixels(v);
+const py = (v) => chart.yAxis[0].toPixels(v);
+const label = (term, fromX, fromY, toX, toY, textX, textY) => {
+    const color = t.palette[term.color];
+    chart.renderer
+        .path(["M", fromX, fromY, "L", toX, toY])
+        .attr({ stroke: color, "stroke-width": 1, opacity: 0.8, zIndex: 3 })
+        .add();
+    return chart.renderer
+        .text(term.symbol, textX, textY, true)
+        .css({ color, fontSize: "19px", fontWeight: "600" })
+        .attr({ zIndex: 4 })
+        .add();
+};
+
+const right = anchors.map((a, i) => i).filter((i) => anchors[i].edge === "right");
+const rightY = spread(right.map((i) => py(anchors[i].y)), 27);
+const labelX = plotLeft + plotWidth + 14;
+right.forEach((i, k) => {
+    label(terms[i], px(anchors[i].x), py(anchors[i].y), labelX - 3, rightY[k], labelX, rightY[k] + 7);
+});
+
+const top = anchors.map((a, i) => i).filter((i) => anchors[i].edge === "top");
+const topX = spread(top.map((i) => px(anchors[i].x)), 78);
+const lead = plotTop - 6;
+top.forEach((i, k) => {
+    const text = label(terms[i], px(anchors[i].x), plotTop, topX[k], lead, topX[k], lead - 9);
+    text.attr({ x: topX[k] - text.getBBox().width / 2 });
 });
