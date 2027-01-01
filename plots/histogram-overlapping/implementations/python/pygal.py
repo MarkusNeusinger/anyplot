@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-overlapping: Overlapping Histograms
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -78,6 +78,8 @@ custom_style = Style(
     # invisible against the near-black dark-theme background.
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
+    guide_stroke_dasharray="none",
+    major_guide_stroke_dasharray="none",
     opacity=0.55,
     opacity_hover=0.75,
     colors=IMPRINT_PALETTE,
