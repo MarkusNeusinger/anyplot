@@ -2,50 +2,47 @@ library: highcharts
 language: javascript
 specification_id: line-load-duration
 created: '2026-06-10T04:56:01Z'
-updated: '2026-12-14T23:53:09Z'
+updated: '2027-01-01T05:09:24Z'
 generated_by: claude-sonnet
-workflow_run: 49422654309
+workflow_run: 53091922884
 issue: 4586
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - The ordered tiers take steps of the imprint_seq marks ramp from t.seqMarks, so
-    they read as one ordered sequence and use the theme's own stops in each render
-  - Layers stack in engineering order (base at the bottom, intermediate, peak on top)
-    and each hour's layers sum to that hour's load, so the ink outline is the load
-    duration curve itself
-  - Region labels are dataLabels of a data-anchored scatter series, on page-colored
+  - The ordered tiers take steps of the Imprint imprint_seq marks ramp from t.seqMarks,
+    so they read as one ordered sequence and use each theme's own stops
+  - Layers stack in engineering order (base, intermediate, peak) and each hour's layers
+    sum to that hour's load, so the ink outline is the load duration curve itself
+  - Region labels are dataLabels of a data-anchored scatter series on page-colored
     boxes that flip with the theme and stay readable on every fill in both renders
   - Capacity tiers are native yAxis.plotLines with built-in labels in their tier's
     color, right-aligned clear of the curve
   - Total annual energy (6.99 TWh) is computed from the hourly loads, not typed in;
     the axis top is derived from the data and the capacity constants
-  - legendIndex keeps the legend in Base / Intermediate / Peak order while the series
-    order sets the stack
+  - The HTML tooltip names the ranked hour and gives the layer's load and the hour's
+    total load (point.stackTotal), each rounded to two decimals with MW
   weaknesses:
-  - 'Suggestion: rampColor (lines 56-62) could interpolate with Highcharts.color(c0).tweenTo(Highcharts.color(c1),
-    k) instead of parsing hex channels by hand.'
-  - 'Suggestion: the constants GREEN / OCHRE / RED no longer describe the colors they
-    hold (navy and pale blue for peak); tier names such as BASE_COLOR would read truer.'
   - 'Suggestion: the total-energy annotation could sit inside the plot near the curve
     instead of in the subtitle, so it reads as the area under the curve.'
+  - 'Suggestion: tier-named color constants (BASE_COLOR, ...) would read truer than
+    GREEN / OCHRE / RED, which hold navy and pale blue for peak.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "line-load-duration · javascript · highcharts · anyplot.ai" (about 35 % of the width) with subtitle "Total annual energy consumption: 6.99 TWh"; y-axis "Power Demand (MW)" 0-1300, x-axis "Hours of the Year (sorted by descending demand)" 0-8500; subtle grid; legend Base / Intermediate / Peak Load centered below. All dark text on light, readable.
-      Data: stacked areas in steps of the imprint_seq marks ramp: brand-green base 0-600 MW across the year, teal-blue intermediate 600-900 MW until about hour 7,470, deep navy peak above 900 MW until about hour 2,590; a thin ink outline traces the curve from about 1,210 MW down to about 445 MW. Dashed capacity lines at 1200/900/600 MW in the tier colors with right-aligned bold labels; dotted dividers at the region boundaries; "Peak Load", "Intermediate Load", "Base Load" in bold dark text on off-white rounded boxes inside each region.
+      Chrome: bold dark title "line-load-duration · javascript · highcharts · anyplot.ai" with subtitle "Total annual energy consumption: 6.99 TWh"; y-axis "Power Demand (MW)" 0-1300, x-axis "Hours of the Year (sorted by descending demand)" 0-8500; subtle grid; legend Base / Intermediate / Peak Load centered below. All dark text on light, readable.
+      Data: stacked areas in steps of the imprint_seq marks ramp: brand-green base 0-600 MW across the year, teal-blue intermediate 600-900 MW until about hour 7,470, deep navy peak above 900 MW until about hour 2,590; a thin ink outline traces the curve from about 1,210 MW down to about 445 MW. Dashed capacity lines at 1200/900/600 MW in the tier colors with right-aligned bold labels; dotted vertical dividers at the region boundaries; "Peak Load", "Intermediate Load", "Base Load" in bold dark text on off-white rounded boxes inside each region.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, subtitle, axis titles, ticks and legend in light ink; no dark-on-dark text; grid subtle but visible.
-      Data: as ordered categories, the tiers take the dark theme's marks-ramp stops: olive-green base, teal intermediate, pale-blue peak; the curve outline is light ink; region labels in light text on near-black boxes; capacity labels in their tier colors are readable (the olive base label is the softest but legible).
+      Data: as ordered categories, the tiers take the dark theme's marks-ramp stops: olive-green base, teal intermediate, pale-blue peak; curve outline in light ink; region labels in light text on near-black boxes; capacity labels in their tier colors are readable (the olive base label is the softest but legible).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -72,7 +69,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8,760 points as stacked filled areas with no markers plus a thin
+        comment: 8,760 points as stacked filled areas without markers plus a thin
           ink outline; legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -86,7 +83,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800 canvas passed the gate; plot area fills the canvas,
+        comment: 3200x1800 landscape canvas (gate passed); plot area fills the canvas,
           legend centered below, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
@@ -100,8 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered tiers as steps of the imprint_seq marks ramp (t.seqMarks
-          at 0.05/0.45/0.9) in tier order, using each theme''s own stops; backgrounds
+        comment: 'Ordered tiers as steps of the Imprint imprint_seq marks ramp (t.seqMarks
+          at 0.05/0.45/0.9) in tier order with each theme''s own stops; backgrounds
           #FAF8F1/#1A1A17 and chrome theme-correct'
     design_excellence:
       score: 11
@@ -120,8 +117,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Thin ink outline gives the stacked fills a crisp top edge; region
-          labels placed at data-relative anchors inside each region
+        comment: Thin ink outline gives the stacked fills a crisp top edge; dotted
+          vertical dividers at the region boundaries; labels at data-relative anchors
+          inside each region
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -153,7 +151,7 @@ review:
         max: 3
         passed: true
         comment: Stack sums equal the hourly load; y 0-1300 MW with zero, x over all
-          8,760 hours; no smoothing
+          8,760 hours; no smoothing or displacement
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,7 +169,7 @@ review:
         max: 6
         passed: true
         comment: Steep left spike, long gently sloping middle and drop at the far
-          right all visible; three tiers populated
+          right all visible; all three tiers populated
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,7 +184,7 @@ review:
         passed: true
         comment: 'Checked: peak about 1,210 MW and minimum about 445 MW (render and
           data code) match the spec''s ~1,200/~400 MW example; 6.99 TWh is computed
-          as the sum of hourly MW and fits a mean of about 800 MW over 8,760 h'
+          from the hourly loads and fits a mean of about 800 MW over 8,760 h'
     code_quality:
       score: 10
       max: 10
@@ -215,8 +213,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Tier split with min/max maps; no fake UI; nothing that a named call
-          clearly shortens
+        comment: Tier split with min/max maps; ramp helper matches the library prompt's
+          endorsed rampAt; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,7 +223,7 @@ review:
         comment: 'Renders into #container, animation off, colorScheme pinned, no explicit
           size; current API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -233,27 +231,29 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Native stacked area series (stacking: ''normal''), yAxis/xAxis plotLines
+        comment: 'Native stacked area series (stacking: ''normal''), axis plotLines
           with built-in labels, region labels as dataLabels of a data-anchored scatter
-          series'
+          series, and a tooltip rounded through format strings as the library prompt
+          asks'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: legendIndex keeps the legend in tier order regardless of stack order;
-          zIndex layering of mixed area/line/scatter series over the plotLines
+        comment: Tooltip template written for the values shown ({point.y:.2f} MW plus
+          {point.stackTotal:.2f} MW, the hour's total load); legendIndex keeps tier
+          order in the legend independent of stack order; zIndex layering over the
+          plotLines
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T23:50:07Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2027-01-01T05:05:41Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   dataprep: []

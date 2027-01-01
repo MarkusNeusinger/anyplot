@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-load-duration: Load Duration Curve for Energy Systems
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 
@@ -154,6 +154,11 @@ Highcharts.chart("container", {
     enabled: true,
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
+  },
+  tooltip: {
+    headerFormat: "<span style=\"font-size: 12px\">Hour of year (ranked): {point.x}</span><br/>",
+    pointFormat: "<span style=\"color:{point.color}\">●</span> {series.name}: <b>{point.y:.2f} MW</b><br/>" +
+      "Total demand at this hour: <b>{point.stackTotal:.2f} MW</b>",
   },
   plotOptions: {
     series: { animation: false, turboThreshold: 0 },
