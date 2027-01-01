@@ -2,64 +2,55 @@ library: altair
 language: python
 specification_id: surface-basic
 created: '2025-12-23T21:54:58Z'
-updated: '2026-11-11T02:39:28Z'
+updated: '2027-01-01T06:54:22Z'
 generated_by: claude-sonnet
-workflow_run: 42946659936
+workflow_run: 53101718881
 issue: 1013
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/altair/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - Correct 3200x1800 canvas padded (never cropped) per the library contract, with
-    balanced margins in both themes
-  - imprint_seq green-to-blue ramp for continuous z, identical in both themes, with
-    theme-adaptive chrome throughout
-  - Painter's algorithm driven by Altair's native alt.Order channel gives correct
-    occlusion of near peaks over far valleys
-  - Vectorised numpy projection replaces per-cell Python loops; adaptable column constants
-    with escaped fields
-  - Native interval selection bound to scales provides pan/zoom and formatted tooltips
-    in the HTML view
+  - Each grid cell is drawn as its projected quadrilateral via mark_geoshape in an
+    identity projection, so the surface outline is smooth and the facets leave no
+    seams in either theme
+  - All three axes are drawn along the edges of a box fitted to round tick values,
+    so x and y read −3..3 and z reads −1..1 straight off the ticks
+  - Painter's ordering of the GeoJSON features makes near ridges hide far slopes correctly
+  - Current imprint_seq fields stops per theme with interpolate='rgb'; chrome fully
+    theme-adaptive
+  - Per-cell tooltips give x, y and z in the HTML view
   weaknesses:
-  - 'SC-02 (both): only two axes are drawn — the horizontal one is a projected screen
-    coordinate and there is no y axis at all — so the spec''s ''all three axes drawn
-    and labeled'' (C3) is missed → draw the x, y and z axes of the projected 3D box
-    with their own ticks and labels. Likely cause: the chart reuses Altair''s 2D x/y
-    axes for the projected screen coordinates.'
-  - 'SC-02 (both): the surface''s silhouette is stair-stepped along every edge because
-    each grid cell is drawn as its axis-aligned bounding rectangle, so the surface
-    reads faceted at its outline (C4) → draw each cell as its projected quadrilateral
-    (a polygon per cell). Likely cause: mark_rect with x1/x2/y1/y2 from the min/max
-    of the cell corners (lines 59-70).'
-  - 'SC-03 (both): the vertical axis is titled ''z (height)'' but its ticks show the
-    projected screen_y = depth·sin(25°) + z·cos(25°), so the z = 1.0 peaks read at
-    about 1.5 and the z = −1.0 troughs at about −1.5 (+0.5 off) → ticks that read
-    z values, or an axis title naming the projected coordinate. Likely cause: alt.Y(''y1'')
-    encodes screen_y under the title f''{Z} (height)''.'
-  - 'CQ-01 (code): a helper function corners() (lines 53-55) breaks the linear script
-    → inline the np.stack of the four corner slices. Likely cause: `def corners(a)`.'
-  - 'Suggestion: a slightly higher elevation (about 35°) would separate the near ridge
-    from the far trough more clearly.'
+  - 'SC-02 (code): the Notes ask interactive libraries to enable rotation, but the
+    HTML only offers tooltips; the view is fixed at 45°/25° → let the reader change
+    azimuth (and elevation) in the HTML, for example with a param bound to a slider
+    that drives the projection in calculate transforms. Likely cause: ELEVATION and
+    AZIMUTH applied once in numpy (lines 33-34, 70).'
+  - 'VQ-06 (both): the axis and colour-bar titles are the bare letters ''x'', ''y'',
+    ''z'' → name the quantities, e.g. ''z = sin(x)·cos(y)'' for the height. Likely
+    cause: the example data''s column names X, Y, Z (lines 48-50) used verbatim as
+    titles.'
+  - 'Suggestion: the colour bar prints ''0.0'' and ''−0.5'' while the z axis prints
+    ''0'' and ''-0.5''; one number format for both would read as one scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, exact 3200x1800 canvas.
-      Chrome: title 'surface-basic · python · altair · anyplot.ai' in dark ink at the top; x axis 'x (projected, 45° view)' with ticks -5.0 to 5.0; y axis 'z (height)' with ticks -2.0 to 2.0; subtle grid; colour bar 'z' on the right with labels 0.5 / 0.0 / -0.5. All text dark and readable.
-      Data: the sin(x)cos(y) surface as 2,401 depth-sorted cells in an oblique 45°/25° view; two blue peaks and two green valleys, green (#009E73, low) to blue (#4467A3, high) imprint_seq ramp; edges stair-stepped; faint cell mesh.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'surface-basic · python · altair · anyplot.ai' in dark ink at the top; a projected box with x along the front right edge (−3..3), y along the front left edge (−3..3) and z up the left corner (−1..1), axis names x, y, z set parallel to their edges; colour bar 'z' on the right with 0.5 / 0.0 / −0.5. All text dark and readable.
+      Data: sin(x)cos(y) as 2,401 filled projected quadrilaterals in an oblique 45°/25° view: two dark navy-violet crests, two light mint troughs, #009E73 at mid height; smooth outline, faint mesh, near ridge hiding the far trough.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and tick labels in light ink; grid subtle; colour bar title and labels light. No dark-on-dark text.
-      Data: identical green-to-blue colours and geometry as the light render; only chrome flipped; the faint cell mesh reads slightly lighter on dark.
+      Chrome: title, axis names, tick values, axis lines and colour bar text in light ink; no dark-on-dark text.
+      Data: same geometry; the continuous ramp takes the dark fields stops (olive troughs → #009E73 → pale lavender crests), as the style guide requires; mesh slightly lighter.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -67,74 +58,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 24, axis titles 22, ticks 18, legend 16/20
-          at scale 4); all text readable in both themes and at thumbnail size
+        comment: Sizes set explicitly (title 24, axis names 22, tick values 18, colour
+          bar 20/16); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with the surface
+        comment: Tick values, axis names and colour bar clear of each other and of
+          the surface
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2,401 cells fill the surface without gaps; faint 0.15-opacity cell
-          strokes do not hide the color
+        comment: 2,401 filled quadrilaterals with a 0.4 px mesh at 0.18 opacity; surface
+          reads smooth and the mesh does not hide the colour
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Two-stop green-to-blue ramp, CVD-safe, no red-green signal
+        comment: Single-hue-family sequential ramp with strong lightness change; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas, balanced margins, title about 58 % of the
-          width, colour bar clear of the plot
+        comment: Exact 3200x1800 via autosize fit; the box, axes and colour bar fill
+          the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Axis titles and colour bar title present and readable; the mismatch
-          between title and tick values is scored in SC-03
+        passed: false
+        comment: Axis and colour-bar titles are the bare letters x, y, z, without
+          naming the function or quantity (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 to #4467A3) for continuous z; #FAF8F1 / #1A1A17
-          backgrounds; data colours identical across themes'
+        comment: 'Current imprint_seq fields stops per theme (light #66E2B2→#009E73→#024582→#351E45,
+          dark #404C02→#009E73→#CDD9FF) blended in RGB; #FAF8F1 / #1A1A17 backgrounds;
+          chrome theme-correct'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit font hierarchy; nothing
-          beyond it'
+        passed: true
+        comment: 'Beyond baseline: axis names set parallel to their box edges, tick
+          values in INK_SOFT against INK titles, no frame or grid so the surface carries
+          the picture'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Tick density cut to 0.5 / 1.0 steps for this chart and a hairline
-          cell mesh at 0.15 opacity that shows curvature without hiding the colour
+        passed: true
+        comment: 'Beyond baseline: the box is fitted to round tick values so every
+          axis ends on a labelled tick, outward tick marks with labels pushed clear
+          of the base edges, no grid'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: Data displayed; oblique view is what the spec asks for; no hierarchy
+          chosen beyond it
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,22 +139,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A single 3D surface via oblique projection, no extra layers
+        comment: One continuous 3D surface in an oblique projection; no extra layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: Misses C3 (only two screen axes, no y axis, x axis is a projected
-          coordinate) and partly C4 (stair-stepped silhouette from axis-aligned cell
-          rectangles); smooth colormap, colour bar and rotation-free pan/zoom present
+        comment: C1–C4 and C6 met; the Notes' 'for interactive libraries, enable rotation'
+          is missing from the HTML (defect line)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Vertical axis titled z (height) but its ticks show projected screen_y
-          = depth*sin25 + z*cos25, so z=1 peaks read near 1.5
+        passed: true
+        comment: x, y and z ticks are data values along the box edges; crests read
+          1, troughs −1; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,7 +170,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: sin(x)cos(y) shows two peaks, two valleys and saddles together
+        comment: sin(x)cos(y) shows two peaks, two troughs and saddles together
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,78 +183,85 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 50x50 grid on [-3, 3], z in [-1, 1]; colour bar spans -1 to 1 as
-          computed
+        comment: 'Checked: crests at z≈1 and troughs at z≈−1 on the z axis, matching
+          sin(±π/2)·cos(0) on the [-3,3] grid; colour bar spans −1..1'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: A helper function corners() (lines 53-55) in an otherwise linear
-          script
+        passed: true
+        comment: Top to bottom; nice_ticks (6 lines) and project (8 lines) are short
+          pure math helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, altair, numpy, pandas, PIL) used
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorised numpy projection and cell construction; appropriate complexity
+        comment: Hand projection and painter's sort are what no available call provides
+          for Vega-Lite; no dead code beyond the mandated token blocks
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png padded to 3200x1800 and plot-{THEME}.html;
-          current Altair 6 API
+        comment: Saves plot-{THEME}.png and .html; fit-to-canvas block per the library
+          prompt; current Altair 6 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: Idiomatic x/x2/y/y2 rect encoding with alt.Order driving the painter's
-          draw order, typed encodings with escaped fields
+        comment: Correct layered chart with typed encodings and tooltips; the geometry
+          itself is computed by hand
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Vega-Lite native interval selection bound to scales gives pan/zoom
-          in the HTML; tooltips with formatted values
+        passed: true
+        comment: mark_geoshape with an identity projection (reflectY) turns GeoJSON
+          polygons into a 3D facet mesh, a Vega-Lite-specific route; per-cell tooltips
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-1bf36bc7d5
-  rendered_at: '2026-11-11T02:35:21Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T06:49:56Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - colorbar
   - 3d-projection
+  - colorbar
+  - layer-composition
+  - manual-ticks
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - long-to-wide
+  - matrix-construction
   dataprep: []
   styling:
   - custom-colormap
+  - minimal-chrome
+  - edge-highlighting
