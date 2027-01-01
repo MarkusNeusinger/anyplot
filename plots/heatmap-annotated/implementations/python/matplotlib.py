@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-annotated: Annotated Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -29,21 +29,27 @@ Y_AXIS = "Laboratory Measurements"  # role: y
 VALUE = "Correlation Coefficient"  # role: value
 
 # Data: replace this block with your own labeled square matrix, for example df = pd.read_csv("corr.csv", index_col=0)
-np.random.seed(42)
+rng = np.random.default_rng(42)
 measurements = ["Temperature", "pH", "Viscosity", "Density", "Turbidity", "Conductivity", "Salinity", "Pressure"]
-n = len(measurements)
-base = np.random.randn(n, n) * 0.3
-matrix = (base + base.T) / 2
-np.fill_diagonal(matrix, 1.0)
-matrix = np.clip(matrix, -1, 1)
-# Realistic scientific correlations
-matrix[0, 1] = matrix[1, 0] = -0.68  # Temperature-pH: negative
-matrix[0, 2] = matrix[2, 0] = 0.55  # Temperature-Viscosity: positive
-matrix[3, 5] = matrix[5, 3] = 0.77  # Density-Conductivity: strong positive
-matrix[4, 5] = matrix[5, 4] = -0.62  # Turbidity-Conductivity: negative
-matrix[6, 7] = matrix[7, 6] = 0.81  # Salinity-Pressure: strong positive
-matrix[1, 4] = matrix[4, 1] = 0.45  # pH-Turbidity: positive
-df = pd.DataFrame(matrix, index=measurements, columns=measurements)
+n_samples = 200
+# Three shared causes of an estuary water sample: share of sea water, temperature, depth
+causes = rng.standard_normal((n_samples, 3))
+# How strongly each measurement follows (sea water, temperature, depth)
+loadings = np.array(
+    [
+        [0.00, 0.95, 0.00],  # Temperature
+        [0.25, -0.60, 0.00],  # pH
+        [0.05, -0.85, 0.05],  # Viscosity
+        [0.72, -0.20, 0.60],  # Density
+        [-0.62, 0.10, 0.20],  # Turbidity
+        [0.95, 0.10, 0.00],  # Conductivity
+        [0.95, 0.00, 0.00],  # Salinity
+        [0.05, 0.00, 0.92],  # Pressure
+    ]
+)
+noise_scale = np.sqrt(np.clip(1 - (loadings**2).sum(axis=1), 0.02, None))
+samples = causes @ loadings.T + rng.standard_normal((n_samples, len(measurements))) * noise_scale
+df = pd.DataFrame(np.corrcoef(samples, rowvar=False), index=measurements, columns=measurements)
 
 # Plot — reads only df and the constants above; square format for a symmetric matrix (see default-style-guide.md "Visual Sizing Defaults")
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
