@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-density: Density Histogram
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -41,9 +41,11 @@ style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -67,7 +69,7 @@ chart = pygal.Histogram(
 
 # Contiguous bars: (density, bin start, bin end) so bar areas sum to 1
 bars = [(float(d), float(lo), float(hi)) for d, lo, hi in zip(density, edges[:-1], edges[1:], strict=True)]
-chart.add("Density", bars)
+chart.add("Density", bars, formatter=lambda b: f"{b[0]:.4f} per point, scores {b[1]:.1f}–{b[2]:.1f}")
 
 # Save outputs with theme-suffixed filenames
 chart.render_to_png(f"plot-{THEME}.png")
