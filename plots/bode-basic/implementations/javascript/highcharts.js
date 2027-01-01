@@ -1,7 +1,7 @@
 // anyplot.ai
 // bode-basic: Bode Plot for Frequency Response
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2027-01-01
+// Quality: 86/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 
@@ -157,7 +157,7 @@ Highcharts.chart("container", {
     tooltip: {
         useHTML: false,
         formatter() {
-            const isMag = this.series.yAxis.options.index === 0;
+            const isMag = this.series.yAxis.index === 0;
             const f = Number(this.x.toPrecision(3));
             const v = Math.round(this.y * 100) / 100;
             const minus = (s) => String(s).replace("-", "−");
