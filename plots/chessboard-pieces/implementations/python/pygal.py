@@ -1,7 +1,7 @@
 """ anyplot.ai
 chessboard-pieces: Chess Board with Pieces for Position Diagrams
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-22
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 80/100 | Updated: 2027-01-01
 """
 
 import importlib
@@ -24,16 +24,18 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-LIGHT_SQUARE = "#E8D5C4" if THEME == "light" else "#4A4136"
-DARK_SQUARE = "#B5956F" if THEME == "light" else "#2D2622"
-WHITE_PIECE_COLOR = "#F5E6D0"
+LIGHT_SQUARE = "#E8D5C4"
+DARK_SQUARE = "#B5956F"
+WHITE_PIECE_COLOR = "#FFFFFF"
 BLACK_PIECE_COLOR = "#1A1A17"
-# Thin outlines keep both piece colors readable on light and dark squares in either theme
+# Thin contours keep both piece colors readable on light and dark squares in either theme
 WHITE_PIECE_EDGE = "#1A1A17"
-BLACK_PIECE_EDGE = "#F5E6D0" if THEME == "dark" else "#1A1A17"
+BLACK_PIECE_EDGE = "#FFFFFF"
+EDGE_WIDTH = 6
 
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477")
 
+PIECE_NAMES = {"k": "king", "q": "queen", "r": "rook", "b": "bishop", "n": "knight", "p": "pawn"}
 PIECE_UNICODE = {
     "K": "♔",
     "Q": "♕",
@@ -97,7 +99,7 @@ svg_bytes = chart.render()
 CANVAS = 2400
 BOARD_SIZE = 1840
 MARGIN_X = (CANVAS - BOARD_SIZE) // 2
-MARGIN_Y = 220  # clears title + top margin
+MARGIN_Y = 290  # centers board plus file labels under the title
 SQ = BOARD_SIZE // 8
 FILES = "abcdefgh"
 RANKS = "12345678"
@@ -112,22 +114,25 @@ for rank in range(len(RANKS)):
         fill = LIGHT_SQUARE if (file + rank) % 2 == 1 else DARK_SQUARE
         parts.append(f'<rect x="{x}" y="{y}" width="{SQ}" height="{SQ}" fill="{fill}"/>')
 
-# Pieces: a solid glyph carries the body color, the hollow glyph on top draws the outline
+# Pieces: the solid glyph twice at the same spot. The lower copy carries a stroke of twice the
+# contour width (!important, or pygal's style sheet hides it); the upper copy repaints the body,
+# so only the outer half of the stroke remains as an even contour and the body stays uncovered.
 for sq_name, piece in zip(df[SQUARE], df[PIECE], strict=True):
     file = FILES.index(sq_name[0])
     rank = RANKS.index(sq_name[1])
     cx = MARGIN_X + file * SQ + SQ // 2
     cy = MARGIN_Y + (len(RANKS) - 1 - rank) * SQ + SQ // 2
     is_white = piece.isupper()
-    layers = (
-        (PIECE_UNICODE[piece.lower()], WHITE_PIECE_COLOR if is_white else BLACK_PIECE_COLOR),
-        (PIECE_UNICODE[piece.upper()], WHITE_PIECE_EDGE if is_white else BLACK_PIECE_EDGE),
+    glyph = PIECE_UNICODE[piece.lower()]
+    body = WHITE_PIECE_COLOR if is_white else BLACK_PIECE_COLOR
+    edge = WHITE_PIECE_EDGE if is_white else BLACK_PIECE_EDGE
+    common = f'x="{cx}" y="{cy}" font-size="{int(SQ * 0.7)}" text-anchor="middle" dominant-baseline="central"'
+    parts.append(
+        f'<text {common} fill="{body}" style="stroke:{edge} !important;stroke-width:{2 * EDGE_WIDTH}px !important;'
+        f'stroke-linejoin:round !important">{glyph}</text>'
     )
-    for glyph, color in layers:
-        parts.append(
-            f'<text x="{cx}" y="{cy}" font-size="{int(SQ * 0.7)}" text-anchor="middle" '
-            f'dominant-baseline="central" fill="{color}">{glyph}</text>'
-        )
+    label = f"{'White' if is_white else 'Black'} {PIECE_NAMES[piece.lower()]} on {sq_name}"
+    parts.append(f'<text {common} fill="{body}" style="stroke:none !important"><title>{label}</title>{glyph}</text>')
 
 # File labels (a–h) below the board, rank labels (1–8) left of it
 for file, letter in enumerate(FILES):
