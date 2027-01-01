@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 subplot-grid: Subplot Grid Layout
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -50,7 +50,11 @@ df = pd.DataFrame(
 # Plot
 ma_label = f"{MA_WINDOW}-day MA"
 ma = df[PRICE].rolling(MA_WINDOW).mean()
-up_down = [IMPRINT_PALETTE[0] if r >= 0 else IMPRINT_PALETTE[1] for r in df[DAILY_RETURN]]
+UP_COLOR = IMPRINT_PALETTE[2]
+DOWN_COLOR = IMPRINT_PALETTE[4]
+is_up = df[DAILY_RETURN] >= 0
+up_down = np.where(is_up, UP_COLOR, DOWN_COLOR)
+day_kind = np.where(is_up, "Up day", "Down day")
 
 fig = make_subplots(
     rows=2,
@@ -77,7 +81,16 @@ fig.add_trace(
 
 # Bar chart: volume, colored by up / down day
 fig.add_trace(
-    go.Bar(x=df[DATE], y=df[VOLUME], marker={"color": up_down, "opacity": 0.8}, showlegend=False), row=1, col=2
+    go.Bar(
+        x=df[DATE],
+        y=df[VOLUME],
+        marker={"color": up_down},
+        customdata=day_kind,
+        hovertemplate="Volume: %{y:,.0f}<br>%{x|%b %d, %Y}<br>%{customdata}<extra></extra>",
+        showlegend=False,
+    ),
+    row=1,
+    col=2,
 )
 
 # Histogram: distribution of daily returns
@@ -86,6 +99,7 @@ fig.add_trace(
         x=df[DAILY_RETURN].iloc[1:],
         nbinsx=20,
         marker={"color": IMPRINT_PALETTE[0], "opacity": 0.75, "line": {"color": PAGE_BG, "width": 1}},
+        hovertemplate="Daily Return (%): %{x}<br>Days: %{y}<extra></extra>",
         showlegend=False,
     ),
     row=2,
@@ -99,6 +113,7 @@ fig.add_trace(
         y=df[PRICE],
         mode="markers",
         marker={"color": IMPRINT_PALETTE[0], "size": 8, "opacity": 0.7, "line": {"color": PAGE_BG, "width": 1}},
+        hovertemplate="Price ($): %{y:.2f}<br>Volume: %{x:,.0f}<extra></extra>",
         showlegend=False,
     ),
     row=2,
@@ -153,6 +168,14 @@ fig.update_yaxes(title_text=PRICE, row=2, col=2)
 
 for annotation in fig["layout"]["annotations"]:
     annotation["font"] = {"size": 13, "color": INK}
+    if annotation["text"] == "Trading Volume":
+        # Title doubles as the legend for the bar colors, in the legend text size
+        annotation["text"] = (
+            "Trading Volume   "
+            f"<span style='font-size:10px;color:{INK_SOFT}'>"
+            f"<span style='color:{UP_COLOR}'>■</span> Up day   "
+            f"<span style='color:{DOWN_COLOR}'>■</span> Down day</span>"
+        )
 
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
