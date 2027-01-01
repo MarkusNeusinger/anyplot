@@ -1,7 +1,7 @@
 // anyplot.ai
 // forest-basic: Meta-Analysis Forest Plot
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2026-12-26
+// Quality: 88/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
@@ -165,7 +165,8 @@ new Chart(canvas, {
         callbacks: {
           title: (items) => labels[items[0].dataset.yAxisID === "yRows" ? pooledRow : items[0].dataIndex],
           label: (item) => {
-            const row = item.dataset.yAxisID === "yRows" ? pooled : data[item.dataIndex];
+            // the diamond's points and the last row of the null line belong to the pooled row
+            const row = item.dataset.yAxisID === "yRows" || item.dataIndex >= data.length ? pooled : data[item.dataIndex];
             return `${fmt(row[EFFECT])} (${fmt(row[CI_LOWER])} to ${fmt(row[CI_UPPER])})`;
           },
         },
