@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -244,8 +244,8 @@ plot = (
     # Scales and coordinates
     + scale_fill_manual(values=colors, name="Subject")
     + coord_fixed(ratio=1)
-    + scale_x_continuous(limits=(-1.55, 1.55))
-    + scale_y_continuous(limits=(-1.55, 1.55))
+    + scale_x_continuous(limits=(-1.4, 1.4))
+    + scale_y_continuous(limits=(-1.4, 1.4))
     + labs(title="chord-basic · python · letsplot · anyplot.ai", caption="Width proportional to the number of students")
     + ggsize(600, 600)
     + theme_void()
