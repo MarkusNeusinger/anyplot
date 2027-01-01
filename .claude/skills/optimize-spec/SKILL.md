@@ -228,7 +228,10 @@ How a sentence is written:
   results only; a long request gives the gate more to refuse. The gate
   also refuses the whole picture when a single item of the request is
   missed: a flow chart that was better in every other way stayed out
-  because its title lacked the two words asked for in front.
+  because its title lacked the two words asked for in front. On a
+  `*-basic` spec, open a request for another subject with
+  `New example:`; then the new subject itself no longer counts as a loss
+  when another point is missed.
 - **Correct a nearly good draft instead of drawing it again.** When the
   gate refused a draft for one small thing, such as a label on a line,
   offer the owner that draft with the one point corrected. Take the file

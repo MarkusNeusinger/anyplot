@@ -673,6 +673,12 @@ jobs:
             # file on the runner, the /tmp copy above included, but not a
             # step output.
             echo "change_request=$(printf '%s' "$CR" | tr -d '\r')" >> $GITHUB_OUTPUT
+            # A request that opens with "New example:" asks for another
+            # subject itself, so on a -basic spec the gate doesn't count the
+            # new one as a regression.
+            if grep -qiE '^[[:space:]]*New example:' <<< "$CR"; then
+              echo "new_example=true" >> $GITHUB_OUTPUT
+            fi
           else
             echo "change_request_present=false" >> $GITHUB_OUTPUT
           fi
@@ -2312,6 +2318,7 @@ jobs:
           PREV_RENDERS: ${{ steps.prev_renders.outputs.prev_renders || 'missing' }}
           CONTEXT_OUTCOME: ${{ steps.regen_ctx.outcome }}
           CHANGE_REQUEST_PRESENT: ${{ steps.regen_ctx.outputs.change_request_present || 'false' }}
+          NEW_EXAMPLE: ${{ steps.regen_ctx.outputs.new_example || 'false' }}
           MODEL_ID: ${{ steps.review_model.outputs.model_id || 'n/a' }}
           CRITERIA_VERSION: ${{ steps.rules.outputs.criteria_version || 'n/a' }}
           PROMPTS_TREE: ${{ steps.rules.outputs.prompts_tree || 'n/a' }}
@@ -2348,6 +2355,7 @@ jobs:
           fi
           [ -f /tmp/anyplot-canvas-gate.txt ] && FLAGS+=(--canvas-failed)
           [ "$CHANGE_REQUEST_PRESENT" = "true" ] && FLAGS+=(--change-request-present)
+          [ "$NEW_EXAMPLE" = "true" ] && FLAGS+=(--new-example-requested)
           [ "$CONTEXT_OUTCOME" = "success" ] || FLAGS+=(--context-failed)
           ADAPT=()
           [ -s /tmp/anyplot-adapt-new.json ] && ADAPT+=(--adapt-new /tmp/anyplot-adapt-new.json)
@@ -4149,6 +4157,7 @@ jobs:
           WB_PR: ${{ steps.writeback.outputs.pr }}
           CHANGE_REQUEST_PRESENT: ${{ steps.regen_ctx.outputs.change_request_present || 'false' }}
           CHANGE_REQUEST: ${{ steps.regen_ctx.outputs.change_request_present == 'true' && steps.regen_ctx.outputs.change_request || '' }}
+          NEW_EXAMPLE: ${{ steps.regen_ctx.outputs.new_example || 'false' }}
           WORKFLOW_REF: ${{ github.ref_name }}
           WAIT_ROUNDS: '45'
           WAIT_SECONDS: '20'
@@ -4179,6 +4188,7 @@ jobs:
 
           NOTE_FLAGS=()
           [ "$CHANGE_REQUEST_PRESENT" = "true" ] && NOTE_FLAGS+=(--change-request-present)
+          [ "$NEW_EXAMPLE" = "true" ] && NOTE_FLAGS+=(--new-example-requested)
           NOTE=$(python3 "$TOOLS/regen_gate.py" retry-note --regen-json review_regen.json \
                    --spec-id "$SPEC_ID" --pr "$PR_NUM" "${NOTE_FLAGS[@]}") || skip no_note
 

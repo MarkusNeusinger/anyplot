@@ -49,8 +49,10 @@ Merge requires ALL of:
    source defines none, CQ-01 scores higher than in the re-score, and the
    data scenario and encodings are unchanged;
 7. no regressions -- on a ``*-basic`` spec a changed data scenario or added
-   encodings count as regressions unless a change request asked for them or
-   the adapt route counts (its renders are within ``IDENTITY_BOUND``);
+   encodings count as regressions unless a change request asked for them (a
+   request that opens with ``New example:`` clears the changed scenario even
+   when the review says another point of it was missed) or the adapt route
+   counts (its renders are within ``IDENTITY_BOUND``);
 8. no criterion below its re-score (``criterion_floor``): each of the 24
    items of ``review_checklist.json`` scores at least its ``prev_checklist``
    value, DE and LM included, because the tolerance of rule 4 nets the criteria
@@ -217,7 +219,8 @@ Subcommands::
     regen_gate.py decide --spec-id S --library B --score N --prev-stored N|n/a \
         --regen-json review_regen.json --weaknesses-json /tmp/anyplot-prev-weaknesses.json \
         --spec-file plots/S/specification.md --prev-renders available|missing \
-        [--render-mismatch | --render-unverified] [--canvas-failed] [--change-request-present] [--context-failed] \
+        [--render-mismatch | --render-unverified] [--canvas-failed] [--change-request-present] \
+        [--new-example-requested] [--context-failed] \
         [--summary-out FILE] [--pr N] [--model ID] [--criteria-version V] [--prompts-tree SHA] \
         [--prev-model ID] [--prev-criteria-version V] [--record-out FILE] \
         [--prev-impl /tmp/anyplot-prev-impl.EXT --new-impl plots/S/implementations/L/B.EXT]
@@ -227,7 +230,8 @@ Subcommands::
         [--tile-source $RUNNER_TEMP/tile-source.json] \
         [--follow-up-of N --follow-up-kind repair|retry]
 
-    regen_gate.py retry-note --regen-json review_regen.json --spec-id S [--pr N] [--change-request-present]
+    regen_gate.py retry-note --regen-json review_regen.json --spec-id S [--pr N] [--change-request-present] \
+        [--new-example-requested]
 
     regen_gate.py adapt-route --spec-id S --library B --adapt-new FILE --adapt-prev FILE \
         --adapt-pair FILE --prev-impl /tmp/anyplot-prev-impl.EXT \
@@ -1392,7 +1396,12 @@ def review_regressions(inp: GateInput, payload: Mapping[str, Any], *, flags: boo
     """The review's regressions, plus a replaced scenario or added encodings on a ``-basic`` spec.
 
     On a ``-basic`` spec only a change request that exists and that the review
-    says it applied may swap the scenario or add encodings. ``_judge`` keeps on
+    says it applied may swap the scenario or add encodings. One that opens with
+    ``New example:`` (``new_example_requested``) may swap the scenario even
+    when the review says a point of it was missed: the swap was asked for, and
+    the missed point costs what it costs in the scores. The gate doesn't know
+    which point that was, so a subject other than the requested one passes here
+    too; it still needs a carrier like any other version. ``_judge`` keeps on
     any of these; ``adapt_assess`` turns the route off on the listed ones.
     ``flags=False`` leaves out the two read from ``scenario_changed`` and
     ``encodings_added``: on the adapt route the renders are within
@@ -1406,7 +1415,8 @@ def review_regressions(inp: GateInput, payload: Mapping[str, Any], *, flags: boo
         if isinstance(item, Mapping) and isinstance(item.get("what"), str) and item["what"].strip()
     ]
     if flags and inp.spec_id.endswith("-basic") and not change_request_claim(inp, payload):
-        if payload.get("scenario_changed") is True:
+        asked_for = inp.change_request_present and inp.new_example_requested
+        if payload.get("scenario_changed") is True and not asked_for:
             regressions.append(
                 {"what": "data scenario replaced on a -basic spec", "where_visible": "data and labels of both renders"}
             )
@@ -2373,6 +2383,9 @@ class GateInput:
     render_unverified: bool = False
     canvas_failed: bool = False
     change_request_present: bool = False
+    # The change request opens with ``New example:``, so it asks for another
+    # subject itself (``--new-example-requested``; counts only with a request).
+    new_example_requested: bool = False
     context_ok: bool = True
     # Stored class of each previous weakness (``load_weakness_classes``): a
     # stored ``suggestion`` caps the re-score's class. Missing ids read as legacy.
@@ -4810,6 +4823,7 @@ def cmd_decide(args: argparse.Namespace) -> int:
         render_unverified=args.render_unverified,
         canvas_failed=args.canvas_failed,
         change_request_present=args.change_request_present,
+        new_example_requested=args.new_example_requested,
         context_ok=not args.context_failed,
         weakness_classes=load_weakness_classes(weaknesses_json),
         # The review writes its checklist next to review_regen.json (the
@@ -4963,7 +4977,13 @@ def cmd_retry_note(args: argparse.Namespace) -> int:
         print(f"::warning::no regression note: review_regen.json {error or 'is not an object'}", file=sys.stderr)
         return 1
     payload, _ = normalize_regen(regen)
-    inp = GateInput(spec_id=args.spec_id, score=None, regen=payload, change_request_present=args.change_request_present)
+    inp = GateInput(
+        spec_id=args.spec_id,
+        score=None,
+        regen=payload,
+        change_request_present=args.change_request_present,
+        new_example_requested=args.new_example_requested,
+    )
     note = retry_note(review_regressions(inp, payload), _optional_int(args.pr))
     if not note:
         print("::warning::no regression note: review_regen.json lists no regression", file=sys.stderr)
@@ -5242,6 +5262,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     dec.add_argument("--canvas-failed", action="store_true")
     dec.add_argument("--change-request-present", action="store_true")
+    dec.add_argument(
+        "--new-example-requested",
+        action="store_true",
+        help="the change request opens with 'New example:': a replaced data scenario is no regression on a -basic spec",
+    )
     dec.add_argument("--context-failed", action="store_true")
     dec.add_argument("--summary-out", default="")
     # Provenance for the notice line and the gate record; all optional, so
@@ -5287,6 +5312,7 @@ def build_parser() -> argparse.ArgumentParser:
     note.add_argument("--spec-id", required=True)
     note.add_argument("--pr", default="", help="the kept PR the note names")
     note.add_argument("--change-request-present", action="store_true")
+    note.add_argument("--new-example-requested", action="store_true")
     note.set_defaults(func=cmd_retry_note)
 
     route = sub.add_parser(

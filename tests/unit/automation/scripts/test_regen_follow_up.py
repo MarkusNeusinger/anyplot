@@ -321,6 +321,10 @@ class TestRetryNote:
         # A change request the review says it applied may swap the scenario: no regression, no note.
         regen.write_text(json.dumps(_regen(scenario_changed=True, change_request_applied=True)), encoding="utf-8")
         assert gate.main([*args, "--change-request-present"]) == 1
+        # Nor when the request opens with "New example:" and the review says another point of it was missed.
+        regen.write_text(json.dumps(_regen(scenario_changed=True, change_request_applied=False)), encoding="utf-8")
+        assert gate.main([*args, "--change-request-present"]) == 0
+        assert gate.main([*args, "--change-request-present", "--new-example-requested"]) == 1
 
     def test_cli_without_a_regression_exits_1(self, tmp_path):
         regen = tmp_path / "review_regen.json"
