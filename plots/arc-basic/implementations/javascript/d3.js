@@ -1,7 +1,7 @@
 // anyplot.ai
 // arc-basic: Basic Arc Diagram
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -49,15 +49,13 @@ const x = d3.scalePoint().domain(characters).range([0, iw]).padding(0.5);
 
 const maxWeight = d3.max(data, (d) => d[WEIGHT]);
 const strokeWidth = d3.scaleLinear().domain([1, maxWeight]).range([1.5, 7]);
-const opacity = d3.scaleLinear().domain([1, maxWeight]).range([0.25, 0.65]);
+const minWeight = d3.min(data, (d) => d[WEIGHT]);
+// One shared opacity: thickness alone carries the weight
+const ARC_OPACITY = 0.8;
 
-// Arc height scales with node distance (long-range connections arc higher).
-// scaleSqrt (not linear) so the single far-outlier span (Elena-Sana) doesn't
-// dominate the domain and compress the other 19 arcs into a thin band -
-// ordering is preserved (the long-range arc still reads as tallest) while the
-// short/medium arcs fill much more of the available canvas height.
+// Arc height is proportional to the distance of its two nodes
 const maxSpan = d3.max(data, (d) => Math.abs(x(d[SOURCE]) - x(d[TARGET])));
-const arcHeight = d3.scaleSqrt().domain([0, maxSpan]).range([40, axisY - margin.top - 40]);
+const arcHeight = d3.scaleLinear().domain([0, maxSpan]).range([0, axisY - margin.top - 40]);
 
 const g = svg.append("g").attr("transform", `translate(${margin.left},0)`);
 
@@ -75,8 +73,10 @@ g.selectAll("path")
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", (d) => strokeWidth(d[WEIGHT]))
-  .attr("stroke-opacity", (d) => opacity(d[WEIGHT]))
-  .attr("stroke-linecap", "round");
+  .attr("stroke-opacity", ARC_OPACITY)
+  .attr("stroke-linecap", "round")
+  .append("title")
+  .text((d) => `${d[SOURCE]} – ${d[TARGET]}: interaction weight ${d[WEIGHT]}`);
 
 // --- Baseline ---------------------------------------------------------------
 g.append("line")
@@ -119,3 +119,12 @@ svg.append("text")
   .style("font-size", "19px") // scaled from 22px default: round(22 * 67/76), title is 76 chars
   .style("font-weight", "600")
   .text("Character Interactions in a Novel · arc-basic · javascript · d3 · anyplot.ai");
+
+// --- Subtitle ---------------------------------------------------------------
+svg.append("text")
+  .attr("x", width / 2)
+  .attr("y", 92)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "16px")
+  .text(`Arc thickness = interaction weight (${minWeight} to ${maxWeight})`);
