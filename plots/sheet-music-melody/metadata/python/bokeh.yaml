@@ -2,7 +2,7 @@ library: bokeh
 language: python
 specification_id: sheet-music-melody
 created: '2027-01-01T00:05:23Z'
-updated: '2027-01-01T00:09:42Z'
+updated: '2027-01-01T00:18:41Z'
 generated_by: claude-opus
 workflow_run: 53058299178
 issue: 25062
@@ -12,52 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sheet-mus
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/bokeh/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - 'Every mark is a vectorized bokeh glyph fed from data: staff, ledger, bar and
-    stem strokes through one p.segment call with per-segment colors, flags and the
-    flat''s bowl through p.bezier, note heads through p.ellipse with data-unit width,
-    height and tilt from a ColumnDataSource'
-  - Pitch height, key signature, printed accidentals (held to the bar line) and beaming
-    are all computed from the table; B4 sits on the middle line and G4 on the second
-    line as the check values require, and every measure sums to 4/4
-  - 'Stem rules are right throughout: B4, C5 and D5 stems go down on the left, G4
-    and A4 stems go up on the right, the eighth pair in measures 6 and 14 shares one
-    down stem direction under a straight beam'
-  - Drawn treble clef is one smooth spline whose curl circles the G line and reaches
-    above the top and below the bottom line, repeated on every staff with the G-major
-    sharp on the top line; 4/4 stacked in serif on the first staff only
-  - Returning measures (9-14 repeat 1-6 at the same staff position) are detected from
-    the data and marked in Imprint green with a short key, while the rest of the notation
-    stays in the theme's ink
-  - Justified staves of equal width with spacing that grows with the square root of
-    the note length, italic measure numbers at each staff start and the composer line
-    small at the right above the first staff
-  - HoverTool restricted to the note-head renderer shows name, length, measure and
-    beat, with a separate invisible hit-target renderer ready for rests
+  - Every pitch height is computed from letter and octave (E4 = step 0); F♯4 sits
+    in the first space, D4 just below the staff, and A3 on two ledger lines — exactly
+    the spec's check values, in both renders
+  - 'Notation rules followed throughout: stems up on the right below the middle line,
+    the beat-2 eighth pairs of measures 10 and 11 joined by one up-beam, single eighths
+    with a right-side flag, hollow half notes, dots in the space (measure 8''s E4
+    dot moved to the space above)'
+  - The key signature (F♯ on the top line, C♯ in the third space) is derived from
+    KEY on every staff; the 4/4 is stacked in bold serif on the first staff only;
+    thin bar lines and a thin-plus-thick final bar
+  - 'Returning-phrase colour is computed from the data (a measure equal to the same
+    position on an earlier staff), drawn in Imprint #009E73 with a short key, while
+    all other notation stays in the theme ink'
+  - 'Idiomatic bokeh: vectorised segment/bezier/ellipse glyphs with per-row colours,
+    ellipse heads fed by a ColumnDataSource with field-driven width, angle and ring
+    width, and a HoverTool scoped to the head renderer showing note name, length,
+    measure and beat'
+  - Stroke widths scale with the computed line-space unit, so staff lines, stems,
+    beams and the hand-drawn clef stay in proportion; every staff is exactly the same
+    width
   weaknesses:
-  - 'DQ-01 (both): the chosen passage (Jingle Bells chorus) has none of the signs
-    the spec''s Data asks to prefer: no dotted note, rest, accidental or ledger line
-    appears, so those parts of the notation stay unexercised → choose a well-known,
-    rights-free tune that by itself has at least one or two of them (for example a
-    dotted quarter plus a ledger-line C4). Likely cause: the `chorus` data list.'
-  - 'Suggestion: the 1857 original chorus of ''One Horse Open Sleigh'' differs in
-    several notes from the melody shown; an origin line such as ''James Lord Pierpont,
-    1857 (melody as sung today)'' would be more precise.'
-  - 'Suggestion: the key-signature sharp is narrower than the sharps engravers use;
-    slightly wider spacing of its two verticals would read more like printed music.'
+  - 'Suggestion: the green stems read thinner than the ink stems beside them; a slightly
+    heavier stem stroke for coloured notes would balance them with their heads.'
+  - 'Suggestion: the key text could be shortened to ''Returning phrase'' so it takes
+    less room beside the composer line.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: bold centered title "Jingle Bells (chorus) · sheet-music-melody · python · bokeh · anyplot.ai" in near-black ink; a small key at the upper left ("Returning phrase: the same measure as on an earlier staff" with a green head) and "James Lord Pierpont, 1857" in small italic at the right above the first staff; italic measure numbers 5, 9, 13 above staves 2-4. All readable.
-      Data: four equally wide five-line staves, four measures each, every staff opening with a drawn treble clef (curl around the G line) and one sharp on the top line; 4/4 stacked in bold serif on the first staff only. Filled quarter heads, hollow half and whole heads, stems down-left on B4/C5/D5 and up-right on G4/A4, a beamed eighth pair in measures 6 and 14, thin bar lines, thin+thick final bar. Measures 9-14 drawn in Imprint green #009E73 (heads, stems, beam), the rest in ink.
+      Background: warm off-white #FAF8F1 over the whole 3200x1800 canvas, no axes, ticks or grid.
+      Chrome: centred bold title "Ode to Joy · sheet-music-melody · python · bokeh · anyplot.ai" in dark ink; a green-head key "Returning phrase: the same measure as on an earlier staff" top left and "Ludwig van Beethoven, 1824" small italic top right above the first staff; measure numbers 5, 9, 13 small italic above staves 2-4. All readable.
+      Data: four equal-width staves of five ink lines with four measures each; hand-drawn treble clef whose curl circles the G line, two sharps (F♯ on the top line, C♯ in the third space) on every staff, a stacked bold 4/4 only on staff 1. Quarter heads filled, half heads hollow, dotted quarters with dots in the space, single eighths flagged, the measure 10/11 eighth pairs beamed upward, A3 on two ledger lines in measure 12. Measures 5-7 and 13-16 coloured #009E73 (heads, stems, flags, dots); the rest in ink. Thin bar lines, thin+thick final bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, staff lines, clefs, key and time signatures in light ink #F0EFE8; key text, origin and measure numbers in soft light grey. No dark-on-dark element anywhere.
-      Data: identical layout; green returning-phrase notes are the same #009E73 as in light, the non-colored notation flips to light ink as printed music in the theme color.
+      Chrome: title, key text, composer and measure numbers in light ink / soft light grey; no dark-on-dark text anywhere.
+      Data: identical layout; staff lines, clefs, sharps, time signature, note heads, beams and bar lines flip to the light ink #F0EFE8; the returning-phrase notes keep the same #009E73 as in the light render, and hollow half heads stay hollow against the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -69,73 +62,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text sized explicitly and readable in both themes; origin and
-          measure numbers small as the spec asks
+        comment: Title, key, composer line and measure numbers set explicitly and
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No head, stem or sign touches a bar line, signature or neighbor
+        comment: No heads, dots, flags or text touch bar lines, signatures or neighbours
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heads, stems, beams and staff lines clearly visible in both themes;
-          key glyph matches the green heads
+        comment: Heads one space high, stems, beams, ledger lines and dots clearly
+          visible in both themes; key glyph matches the coloured heads
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink notation plus one green accent; high contrast, no red-green signal
+        comment: 'Single accent #009E73 against ink; strong contrast in both themes'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Four staves fill the 3200x1800 canvas with even gaps; canvas gate
-          passed
+        comment: Four staves fill the canvas width and height with even gaps; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by spec; title names the tune, key text is reader prose
+        comment: N/A for axes (the spec forbids them); descriptive title with the
+          tune name
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Notation in theme ink, accent #009E73, backgrounds #FAF8F1/#1A1A17,
-          green identical in both renders'
+        comment: 'Notation in theme ink, one Imprint colour #009E73 for the data-driven
+          highlight, correct backgrounds in both themes'
     design_excellence:
       score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: false
-        comment: 'Engraving-like hierarchy: bold serif time signature, italic soft-ink
-          origin and measure numbers, line weights tuned per stroke type (thin staff,
-          thick accidental strokes, heavier whole-note rings)'
+        passed: true
+        comment: 'Typographic hierarchy decided beyond the baseline: bold serif time
+          signature, italic soft-ink origin and measure numbers, stroke weights scaled
+          per element (thin staff lines, heavier beams and clef)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Justified staves with sqrt-length spacing, whitespace tuned around
-          clef/key/time header, tilted heads with stems meeting the head edge
+        passed: true
+        comment: Line-space unit computed so the widest staff fits, measures stretched
+          so every staff ends at one x, square-root spacing by length, ledger lines
+          sized to the head
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Returning measures detected from the data and set in green as the
-          focal structure of the tune
+        comment: The returning-phrase colour is the spec's own example; no further
+          hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -145,55 +140,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct sheet music on a five-line treble staff
+        comment: Single-voice treble-clef melody on five-line staves
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Clef on every staff, key signature, time signature first staff only,
-          stems, beams, bar lines, final double bar, origin line, hover; all Notes
-          and good-version bullets met where the tune calls for them
+        comment: 'All Notes and ''A good version shows'' bullets met: clef, key signature
+          on each staff, time signature first staff only, heads/stems/beams/flags/dots/ledger
+          lines, bar lines and final bar, origin line, hover with name/length/measure/beat'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Height from letter and octave (B4 middle line, G4 second line, D5
-          fourth line), order by beat, measures sum to 4
+        comment: Heights from letter+octave, order by beat, no marks displaced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format with tune prefix correct; the green color has a short
-          key
+        comment: Title with tune prefix in the mandated format; short key explains
+          the colour
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Whole, half, quarter and beamed eighth notes shown; the passage has
-          none of the dotted note, rest, accidental or ledger line the spec asks to
-          prefer (defect line)
+        passed: true
+        comment: Quarter, half, dotted quarter and eighth notes, beamed pairs, single
+          flagged eighths, a two-ledger-line A3; no rest or accidental, which the
+          spec permits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Well-known rights-free tune (Pierpont 1857), no lyrics
+        comment: Beethoven's Ode to Joy, public domain, written note for note
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: B4 step 4 on the middle line, G4 step 2, D5 step 6, C5/A4
-          in spaces; every measure sums to 4 quarter notes; steps computed from letter/octave,
-          not hard-coded'
+        comment: 'Checked: F♯4 = step 1 (first space), E4 = 0, G4 = 2, D4 = -1, A3
+          = -4 with two ledger lines, all from the step formula in code; measure 4
+          = 1.5+0.5+2 = 4, every measure sums to 4/4'
     code_quality:
       score: 10
       max: 10
@@ -203,13 +197,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short sign_shapes helper above first use
+        comment: Top-to-bottom script; one short geometry helper sign_shapes above
+          its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic fixed data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -221,14 +216,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Complexity matches engraving needs; spline via scipy make_interp_spline
-          rather than hand-rolled
+        comment: Complexity matches the notation rules; vectorised glyph batches
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html via the prescribed Selenium route
+        comment: plot-{THEME}.html via save, PNG via the prescribed Selenium screenshot
+          with CDP viewport pin
     library_mastery:
       score: 6
       max: 10
@@ -237,35 +232,34 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: ColumnDataSource with column-name glyph arguments, vectorized segment/bezier
-          calls with per-item color lists, HoverTool scoped to renderers
+        passed: true
+        comment: Batched segment/bezier glyphs with per-row colour lists, ColumnDataSource-driven
+          ellipse heads with field width/angle/line_width, HoverTool scoped via renderers
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Bokeh's Bezier glyph for flat bowls and flags, ellipse glyph in data
-          units with per-row angle and line width
-  verdict: REJECTED
+        comment: bokeh's bezier glyph for flags and flats and data-unit ellipses with
+          per-row angle; hover formatter {0.[0]}
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
-  rendered_at: '2027-01-01T00:06:34Z'
+  rendered_at: '2027-01-01T00:15:20Z'
 impl_tags:
   dependencies:
   - scipy
   - selenium
   techniques:
+  - custom-glyphs
   - hover-tooltips
-  - custom-legend
   - bezier-curves
-  - html-export
+  - custom-legend
   patterns:
-  - data-generation
-  - iteration-over-groups
   - columndatasource
+  - explicit-data
   dataprep:
-  - interpolation
+  - spline-interpolation
   styling:
-  - publication-ready
   - minimal-chrome
+  - publication-ready
