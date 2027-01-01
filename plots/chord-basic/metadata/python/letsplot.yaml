@@ -2,69 +2,57 @@ library: letsplot
 language: python
 specification_id: chord-basic
 created: '2025-12-23T10:01:36Z'
-updated: '2026-11-26T08:46:47Z'
+updated: '2027-01-01T23:41:10Z'
 generated_by: claude-sonnet
-workflow_run: 45784949176
+workflow_run: 53216755554
 issue: 858
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - 'Asia, the first entity, is drawn in brand green #009E73 and the other five continents
-    follow the Imprint palette in canonical order. Ring arcs and chords keep identical
-    colors in both themes.'
-  - 'Chord geometry is built with geom_polygon: arc lengths are proportional to each
-    entity''s total flow, the ring has gaps between arcs, and ribbon widths are proportional
-    to flow at both ends. Bidirectional pairs (Asia→Europe 45 / Europe→Asia 22) show
-    as separate chords.'
-  - Entity labels wrap two-word names and set hjust/vjust from the arc angle, so every
-    label sits outside the ring next to its arc. Short leader ticks link each label
-    to the middle of its arc.
-  - layer_tooltips shows 'source → target' and the flow value on hover in the HTML
-    export. gggrid paints the full square canvas with the theme page color.
-  - 'Chrome flips correctly in both themes (#FAF8F1 / #1A1A17): the title, labels,
-    legend frame and caption are readable, with no dark-on-dark text.'
+  - 'Engineering, the first entity, is drawn in brand green #009E73 and the other
+    five subjects follow the Imprint palette in canonical order; ring and chord colors
+    are identical in both themes.'
+  - 'Chord geometry built with geom_polygon and the group aesthetic: arc length equals
+    each subject''s in+out total, each chord end is a clean arc slice as wide as its
+    flow, and the slices fill each arc exactly.'
+  - All chords share one alpha of 0.65, so width alone carries the flow and every
+    chord, the navy Biology ones included, stays visible on both backgrounds.
+  - Bidirectional pairs (Engineering→Economics 45 / Economics→Engineering 22) show
+    as separate chords.
+  - Direct labels sit outside the ring with angle-dependent justification and soft-ink
+    leader ticks; the legend title has its own gap before the keys.
+  - layer_tooltips shows 'source → target' and 'Students (thousand)' with the value
+    on hover in the HTML export; gggrid paints the whole square canvas in the page
+    color.
   weaknesses:
-  - 'SC-01 (both): chords are split into three value tiers with alpha 0.38/0.58/0.82,
-    and a caption explains that ''Opacity indicates relative strength''. This adds
-    an opacity encoding that the basic spec does not ask for, on top of width → one
-    alpha for all chords (about 0.6–0.7) and a caption without the opacity clause.
-    Likely cause: the chord_low/chord_mid/chord_high split and the three geom_polygon
-    layers.'
-  - 'VQ-03 (dark): low-tier chords at alpha 0.38 in the darker hues (e.g. the navy
-    Africa→North America and Africa→Asia ribbons) nearly merge with the #1A1A17 background
-    → raise their opacity so they read as clearly as on light (about +0.25 alpha).
-    Likely cause: alpha=0.38 on the chord_low layer.'
-  - 'VQ-02 (both): the legend title ''Continent'' runs straight into the key tile
-    of the first swatch column, with no gap → leave at least ~8 px between the title
-    and the keys. Likely cause: the horizontal legend with the title on its left;
-    set legend_title margin or put the title on top.'
-  - 'VQ-05 (both): the circle fills only about 60 % of the canvas width, with a wide
-    empty band (~15 % of the height) between the title and the Oceania label → shrink
-    the axis limits (about ±1.45 instead of ±1.7) so the ring uses more of the square.
-    Likely cause: scale_x/y_continuous limits=(-1.7, 1.7).'
-  - 'Suggestion: a slightly heavier seam between the chords'' page-colored outlines
-    would separate stacked chords at the arc ends more clearly.'
+  - 'VQ-05 (both): the ring spans only about half the canvas width, with an empty
+    band of about 13 % of the height between the title and the Music label → enlarge
+    the figure so the ring and its labels fill the square (limits about ±1.4 instead
+    of ±1.55, −0.15). Likely cause: scale_x_continuous/scale_y_continuous limits=(-1.55,
+    1.55) leave unused room above the topmost label.'
+  - 'Suggestion: the direct labels already name every arc, so the bottom legend could
+    be dropped to give the ring more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas; the legend frame is elevated cream #FFFDF6 with a soft-ink border.
-      Chrome: bold near-black title "chord-basic · python · letsplot · anyplot.ai" at top-left; bold dark continent labels (Asia, Oceania, South America and North America wrapped onto two lines, Africa, Europe) outside the ring with soft-ink leader ticks; a horizontal "Continent" legend at the bottom with six keys; an italic muted caption at bottom-right. All text is readable, and no label touches the ring.
-      Data: the outer ring has six arcs whose lengths are proportional to total flow. Asia is brand green #009E73, Europe lavender #C475FD, Africa blue #4467A3, North America ochre #BD8233, South America red #AE3030, Oceania cyan #2ABCCD. Bezier ribbons take the source color, with widths proportional to flow, in three opacity tiers. Bidirectional pairs show as separate chords. There is a large empty band between the title and the circle.
+      Chrome: bold near-black title "chord-basic · python · letsplot · anyplot.ai" at top-left (~65 % of the width); bold dark subject labels (Engineering, Music, Geology, History, Biology, Economics) outside the ring with soft-ink leader ticks; a horizontal "Subject" legend with six keys at the bottom, the title clear of the keys; an italic muted caption "Width proportional to the number of students" at bottom-right. All text readable; no label touches the ring. An empty band sits between the title and the circle.
+      Data: six ring arcs with lengths proportional to each subject's total flow: Engineering #009E73, Economics #C475FD, Biology #4467A3, History #BD8233, Geology #AE3030, Music #2ABCCD. 18 Bezier ribbons in the source color at one alpha 0.65, each end a clean arc slice on its subject's arc; bidirectional pairs as separate chords; centre crossings blend as the spec permits.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; the legend frame is #242420 with a light border.
-      Chrome: the title, continent labels, legend text and caption are in light ink and clearly readable, with no dark-on-dark text. The leader ticks are light grey.
-      Data: arc and chord colors are identical to the light render; only the chrome flipped. The low-opacity tier in dark hues (navy Africa→North America and Africa→Asia ribbons) is dim and nearly merges with the background, though it is still faintly traceable.
-      Legibility verdict: PASS (text); the low-tier chords are dim in dark.
+      Chrome: title, subject labels, legend text and caption in light ink and clearly readable; leader ticks light grey. No dark-on-dark text.
+      Data: arc and chord colors identical to the light render; only chrome flipped. Chords read darker over the dark page but every one, the navy Biology chords included, stays distinct from the background and from its neighbours; brand green is clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -72,47 +60,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes
+        comment: Title 16 px, bold entity labels, legend 10 px and caption are explicitly
+          sized and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Legend title 'Continent' runs into the first swatch column (defect
-          line). Entity labels are clear of the ring
+        passed: true
+        comment: No text collisions; the legend title 'Subject' now has a 12 px gap
+          before the keys; chord overlap in the centre is permitted by C6
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Low-tier dark-hued chords nearly merge with the dark background (defect
-          line)
+        passed: true
+        comment: All 18 chords at one alpha 0.65 stay visible on both backgrounds,
+          the navy Biology chords included; legend swatches match the arc colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues plus labels on arcs; not color-only
+        comment: Distinct Imprint hues with every entity also labelled at its arc,
+          so color is not the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: false
-        comment: Circle uses ~60% of the width, with a wide empty band under the title
-          (defect line)
+        passed: true
+        comment: Ring spans only about half the canvas width with an empty band under
+          the title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes; mandated title present'
+        comment: 'N/A: no axes; the mandated title is present'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Asia #009E73 first, Imprint canonical order, correct backgrounds
-          in both themes'
+        comment: 'Engineering, the first entity, is #009E73 and the rest follow Imprint
+          order; #FAF8F1 / #1A1A17 backgrounds correct'
     design_excellence:
       score: 10
       max: 20
@@ -121,53 +111,53 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Wrapped two-line labels with angle-dependent justification and leader
-          ticks, ring gaps
+        passed: true
+        comment: 'Beyond baseline: bold direct labels with angle-dependent justification
+          and soft-ink leader ticks, gapped ring'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Page-colored seams between chords and arcs; labels placed clear of
-          the ring
+        passed: true
+        comment: 'Beyond baseline: page-colored seams between stacked chords and arcs
+          and a clear gap between ring and chord ends'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Default; the opacity tiers are an unasked addition and earn no credit
+        comment: 'Default: data displayed, no hierarchy chosen beyond the spec'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct chord diagram; extra opacity-tier encoding of value (defect
-          line)
+        passed: true
+        comment: Correct chord diagram; one shared opacity, no extra encodings or
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct entity colors, width proportional to flow, bidirectional
-          separate chords, hover tooltips; C1–C4 met
+        comment: Distinct entity colors, width proportional to flow at both ends,
+          bidirectional pairs as separate chords, hover tooltips; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arc length proportional to total flow; chords anchored on both entities
-          with value-proportional widths
+        comment: Arc length equals each subject's in+out total; each chord end is
+          a clean slice of its two subjects' arcs and the slices fill the arcs exactly
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend 'Continent' matches the entities
+        comment: Exact mandated title; legend 'Subject' lists the six subjects
     data_quality:
       score: 15
       max: 15
@@ -177,20 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 entities, 18 flows, several bidirectional pairs, wide magnitude
-          range
+        comment: 6 entities, 18 flows, several bidirectional pairs (Engineering-Economics
+          45/22), flows from 8 to 45
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Inter-continental migration flows: plausible and neutral'
+        comment: 'Students changing subject between six generic university subjects:
+          neutral education scenario, invented numbers with common-word names'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Flows of 8–45 thousand are sensible; no Check values in the spec
+        comment: 'No Check values in the spec; checked internal consistency: arcs
+          sum in+out flow, each chord end equals its value, caption matches the width
+          encoding'
     code_quality:
       score: 10
       max: 10
@@ -200,7 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Flat script; ring() and curve() are short top-level helpers above
+          their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,48 +212,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-built geometry is required: lets-plot has no chord geom'
+        comment: 'Hand-built geometry is needed: lets-plot has no chord geom; Bezier
+          ribbons built with vectorised numpy'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html via ggsave
+        comment: ggsave to plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Layered grammar, scale_fill_manual, coord_fixed, theme_void
+        passed: true
+        comment: 'Default: layered geoms with group aesthetics, one shared fill scale,
+          coord_fixed, theme_void'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: layer_tooltips with formatted lines for HTML hover; gggrid for full-canvas
-          paint
+        comment: 'Default: layer_tooltips serves the Notes'' hover request and gggrid
+          is mandated by the library prompt'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T08:43:10Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-01T23:36:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - patches
+  - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
-  dataprep:
-  - groupby-aggregation
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
