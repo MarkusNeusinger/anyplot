@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -22,13 +22,15 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette, canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_AMBER = "#DDCC77"
+PALE_WHITE = "#B8B6A8"  # pale tone standing for the white of A stars
+DEEP_AMBER = "#E8B010"  # darker amber for G stars, the lighter ANYPLOT_AMBER is F
 
 # Constants
 # Semantic exception of the style guide: spectral classes follow the astrophysical hot-blue to
-# cool-red sequence, drawn from the Imprint palette (no white exists there for A stars).
+# cool-red sequence: Imprint blues and red at the ends, a pale tone for white A stars, amber shades for F and G.
 SPECTRAL_DOMAIN = ["O", "B", "A", "F", "G", "K", "M"]
-SPECTRAL_RANGE = [IMPRINT_PALETTE[2], IMPRINT_PALETTE[5], IMPRINT_PALETTE[1], ANYPLOT_AMBER]
-SPECTRAL_RANGE += [IMPRINT_PALETTE[7], IMPRINT_PALETTE[3], IMPRINT_PALETTE[4]]
+SPECTRAL_RANGE = [IMPRINT_PALETTE[2], IMPRINT_PALETTE[5], PALE_WHITE, ANYPLOT_AMBER]
+SPECTRAL_RANGE += [DEEP_AMBER, IMPRINT_PALETTE[3], IMPRINT_PALETTE[4]]
 # Redundant shape encoding keeps the classes apart without color
 SPECTRAL_SHAPES = ["circle", "diamond", "square", "triangle-up", "triangle-down", "cross", "triangle-left"]
 # Lower bound (K) of each spectral class, hottest first; M takes the rest
@@ -46,10 +48,13 @@ REGION = "Region"  # role: region
 # Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
 np.random.seed(42)
 
-# Main sequence stars (diagonal band from hot/bright to cool/dim)
+# Main sequence stars (diagonal band from hot/bright to cool/dim) through the anchors
+# 1e5 L at 35,000 K, 40 at 10,000 K, 1 at 5,772 K and 0.003 at 3,000 K
 n_main = 250
-main_temp = 10 ** np.random.uniform(np.log10(2500), np.log10(35000), n_main)
-main_log_lum = (np.log10(main_temp) - np.log10(SUN_TEMPERATURE)) * 5.5 + np.random.normal(0, 0.3, n_main)
+main_temp = 10 ** np.random.uniform(np.log10(3000), np.log10(35000), n_main)
+anchor_log_temp = np.log10([3000, 5772, 10000, 35000])
+anchor_log_lum = np.log10([0.003, 1, 40, 1e5])
+main_log_lum = np.interp(np.log10(main_temp), anchor_log_temp, anchor_log_lum) + np.random.normal(0, 0.2, n_main)
 main_lum = 10**main_log_lum
 
 # Red giants (cool but bright)
@@ -64,8 +69,11 @@ super_lum = 10 ** np.random.uniform(3.5, 5.5, n_super)
 
 # White dwarfs (hot but very dim)
 n_wd = 40
-wd_temp = 10 ** np.random.uniform(np.log10(5000), np.log10(30000), n_wd)
-wd_lum = 10 ** np.random.uniform(-4, -1.5, n_wd)
+# a narrow sloping band through 0.02 L at 20,000 K and 0.0015 L at 10,000 K
+wd_temp = 10 ** np.random.uniform(np.log10(7000), np.log10(30000), n_wd)
+wd_slope = (np.log10(0.02) - np.log10(0.0015)) / (np.log10(20000) - np.log10(10000))
+wd_log_lum = np.log10(0.0015) + (np.log10(wd_temp) - 4) * wd_slope + np.random.normal(0, 0.15, n_wd)
+wd_lum = 10**wd_log_lum
 
 temperatures = np.concatenate([main_temp, giant_temp, super_temp, wd_temp])
 luminosities = np.concatenate([main_lum, giant_lum, super_lum, wd_lum])
