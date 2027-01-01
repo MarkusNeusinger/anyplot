@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: map-marker-clustered
 created: '2026-09-02T02:42:50Z'
-updated: '2027-01-01T00:50:53Z'
+updated: '2027-01-01T00:57:36Z'
 generated_by: claude-sonnet
-workflow_run: 53063966820
+workflow_run: 53065059102
 issue: 3766
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,74 +12,66 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-marke
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
   - 'Donut-ring cluster glyph drawn with a custom renderItem: ring segments in fixed
     category order show each cluster''s store-type mix, and the page-colored hole
     keeps the count legible in both themes'
-  - 'Real interactivity in the HTML: dataZoom wheel zoom and pan re-run the screen-space
-    clustering on every window change, and clicking a cluster dispatches a dataZoom
-    action that expands it'
+  - 'Real interactivity in the HTML: inside dataZoom wheel zoom and pan re-run the
+    screen-space clustering on every window change, and clicking a cluster dispatches
+    a dataZoom action that expands it'
   - Cluster size grows with sqrt(count), so New York (58) and Los Angeles (46) stand
     out over Denver (17)
   - 'Imprint palette in canonical order with Flagship on #009E73, theme-correct chrome
     and identical data colors in both renders'
-  - Tooltip formatter names the cluster total and the per-type breakdown instead of
-    bare numbers
+  - Series option sits at the top level; the zoom handler replaces only the re-clustered
+    data arrays
+  - Tooltip formatter names the cluster total and the per-type breakdown
   weaknesses:
-  - 'VQ-01 (both): the key title ''Store type'' at 13 px and the key caption at 12
-    px sit below the 14-16 px legend-text range of the style guide, beside 14 px key
-    labels → 14 px for both (+1 px and +2 px). Likely cause: fontSize 13 on the key
-    title graphic and fontSize 12 on the caption graphic.'
-  - 'CQ-01 (code): line 280 `function seriesFor()` holds every series of the drawing
-    (basemap, stores, cluster glyphs), so the reader meets the plot inside a function
-    → keep the series option at the top level and let the dataZoom handler replace
-    only the re-clustered data arrays. Likely cause: a builder function reused for
-    the zoom handler.'
-  - 'Suggestion: a few isolated stores outside the metros (small towns) would show
-    individual markers next to the clusters in the static view.'
+  - 'Suggestion: a few isolated stores outside the metros would show individual markers
+    next to the clusters in the static view.'
   - 'Suggestion: ECharts'' geo component (registerMap with the state rings as GeoJSON,
     roam enabled) would carry the basemap, zoom and pan natively.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'map-marker-clustered · javascript · echarts · anyplot.ai' in dark ink with a gray subtitle about zoom and click; right-hand key 'Store type' with Flagship/Outlet/Kiosk/Partner swatches and a caption explaining the ring segments and the Natural Earth source. All text dark on light and readable.
-      Data: the 48 contiguous states as light-gray filled polygons with thin gray borders (Natural Earth outlines, real coastline and Great Lakes). Seven donut-ring clusters sit on land over Seattle (21), Los Angeles (46), Denver (17), Houston (31), Chicago (36), New York (58) and Miami (26); ring segments green #009E73, lavender, blue and ochre in fixed order; ring size grows with the count; counts in bold dark ink in page-colored holes. No individual markers at this zoom.
+      Chrome: centered title 'map-marker-clustered · javascript · echarts · anyplot.ai' in dark ink with a gray subtitle about scroll-zoom, drag and click; right-hand key 'Store type' (14 px) with Flagship/Outlet/Kiosk/Partner swatches and a 14 px caption explaining ring segments, center count and the Natural Earth source. All text dark on light and readable.
+      Data: the 48 contiguous states as light-gray filled polygons with thin gray borders. Seven donut-ring clusters over Seattle (21), Los Angeles (46), Denver (17), Houston (31), Chicago (36), New York (58) and Miami (26); segments green #009E73, lavender, blue and ochre in fixed order; ring size grows with the count; counts bold dark ink in page-colored holes. No individual markers at this zoom.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, key labels and caption in light ink, all readable; no dark-on-dark text.
-      Data: state polygons as a slightly lighter dark fill with light-gray borders, still quieter than the markers. Same seven clusters, positions, sizes and segment colors as the light render (categorical colors identical); counts in light ink on dark holes.
+      Chrome: title, subtitle, key title, key labels and caption in light ink, all readable; no dark-on-dark text.
+      Data: state polygons as a slightly lighter dark fill with light-gray borders, quieter than the markers. Same seven clusters, positions, sizes and segment colors as the light render (categorical colors identical); counts in light ink on dark holes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 22 px, key labels 14 px and counts 13 px bold read clearly
-          in both themes; the key title (13 px) and the key caption (12 px) sit below
-          the 14 px legend reference (defect line)
+        passed: true
+        comment: 'Title 22 px, key title, key labels and caption 14 px, counts 13
+          px bold: all read clearly in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or marks; the seven cluster rings stand
-          clear of each other and of the key
+        comment: No text collides with text or marks; the seven rings stand clear
+          of each other and of the key
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cluster rings sized by sqrt(count) are clearly visible; page-colored
-          segment separators keep the four types apart even on the 17-store ring
+        comment: Rings sized by sqrt(count) are clearly visible; page-colored separators
+          keep the four segments apart even on the 17-store ring; key swatches match
+          the segment colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -99,33 +91,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: a map with hidden axes; the key title uses the reader-facing
-          column name ''Store type'''
+        comment: 'N/A: a map with hidden axes; the key title is the reader-facing
+          ''Store type'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Flagship #009E73 first, Imprint order; state fill from the grid
-          token and strokes from inkSoft flip with the theme; backgrounds correct
-          in both renders'
+        comment: 'Flagship #009E73 first, Imprint order; basemap fill from the grid
+          token and strokes from inkSoft flip with the theme; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: false
-        comment: 'Donut-ring cluster glyph with a page-colored hole for the count
-          and a quiet filled state basemap, plus a key that explains the ring convention:
-          a considered hierarchy beyond the baseline'
+        passed: true
+        comment: 'Donut-ring cluster glyph with a page-colored hole for the count,
+          a muted filled basemap behind the markers and a key that explains the ring
+          convention: a considered hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Equal-aspect projection fitted to the grid, state polygons as a muted
           fill behind thin borders, page-colored separators between ring segments,
           faint outer ring stroke
@@ -134,8 +126,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Ring size plus the segment mix let the reader compare metro totals
-          and store-type mix at a glance; no further focal point chosen
+        comment: Ring size plus segment mix let the reader compare metro totals and
+          store-type mix at a glance; no further focal point chosen
     spec_compliance:
       score: 15
       max: 15
@@ -160,7 +152,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Lon/lat projected with a latitude-corrected equirectangular projection;
+        comment: Lon/lat through a latitude-corrected equirectangular projection;
           clusters at the mean of their members; no displacement
       - id: SC-04
         name: Title & Legend
@@ -185,26 +177,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 235 retail stores around seven real U.S. metros, every one on land
-          (ray-cast against the state rings); neutral
+        comment: 235 retail stores around seven real U.S. metros, all on land (ray-cast
+          against the state rings); neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 235 points inside the 100-5000 range; metro spreads of 0.75-1.3 degrees
-          are plausible; no Check values in the Notes
+        comment: 235 points inside the 100-5000 range; metro spreads plausible; no
+          Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: seriesFor() (line 280) holds every series of the drawing (defect
-          line); makeLcg, onLand and the clusterStores computation are allowed helpers
+        passed: true
+        comment: Series option at the top level; storeData/clusterData are short helpers
+          and the dataZoom handler only swaps data arrays; clusterStores is an allowed
+          pure computation helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -229,8 +222,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init on #container without size or devicePixelRatio, animation:
-          false'
+        comment: 'echarts.init on #container, animation: false, current API'
     library_mastery:
       score: 6
       max: 10
@@ -239,21 +231,21 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Custom series, dataZoom and tooltip formatter used properly, but
-          the map sits on a hand-projected cartesian2d grid instead of ECharts' own
-          geo component (registerMap + roam)
+        passed: true
+        comment: Custom series, scatter series, inside dataZoom and tooltip formatter
+          used properly, but the map sits on a hand-projected cartesian2d grid instead
+          of ECharts' geo component; default
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: Custom renderItem donut-ring glyph and dataZoom events driving a
-          real re-cluster, with dispatchAction for click-to-zoom
+        passed: true
+        comment: Custom renderItem donut-ring glyph (sector children) and dataZoom
+          events driving a real re-cluster, with dispatchAction for click-to-zoom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
-  rendered_at: '2027-01-01T00:46:58Z'
+  rendered_at: '2027-01-01T00:54:33Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -261,11 +253,10 @@ impl_tags:
   - hover-tooltips
   - html-export
   - layer-composition
+  - patches
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - hierarchical-clustering
+  dataprep: []
   styling:
   - minimal-chrome
-  - grid-styling
+  - edge-highlighting
