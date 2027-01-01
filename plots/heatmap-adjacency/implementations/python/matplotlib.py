@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-adjacency: Network Adjacency Matrix Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-01
@@ -36,7 +36,25 @@ WEIGHT = "Connection strength"  # role: weight
 # Research collaboration network; node labels start with the community, nodes are sorted by community
 np.random.seed(42)
 communities = {"Neuro": 10, "CS": 12, "Psych": 8}
-labels = [f"{name} {k:02d}" for name, size in communities.items() for k in range(1, size + 1)]
+surnames = {
+    "Neuro": ["Okafor", "Lindqvist", "Varga", "Moreau", "Tanaka", "Haddad", "Petrov", "Alvarez", "Brandt", "Nakamura"],
+    "CS": [
+        "Iyer",
+        "Kowalski",
+        "Santos",
+        "Fischer",
+        "Osei",
+        "Larsen",
+        "Mendez",
+        "Chaudhry",
+        "Rossi",
+        "Yilmaz",
+        "Hoang",
+        "Byrne",
+    ],
+    "Psych": ["Duarte", "Eriksen", "Farouk", "Gallo", "Horvat", "Ibarra", "Jansen", "Kimura"],
+}
+labels = [f"{name} {surname}" for name, names in surnames.items() for surname in names]
 group = np.repeat(list(communities), list(communities.values()))
 same = group[:, None] == group[None, :]
 present = np.triu(np.random.random((len(labels), len(labels))) < np.where(same, 0.72, 0.12), k=1)
