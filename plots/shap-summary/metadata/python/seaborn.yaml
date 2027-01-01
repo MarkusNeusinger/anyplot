@@ -2,11 +2,11 @@ library: seaborn
 language: python
 specification_id: shap-summary
 created: '2025-12-31T05:47:51Z'
-updated: '2026-12-04T10:00:53Z'
+updated: '2027-01-01T15:51:54Z'
 generated_by: claude-sonnet
-workflow_run: 47311109623
+workflow_run: 53160645616
 issue: 2923
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/seaborn/plot-dark.png
@@ -16,31 +16,34 @@ quality_score: 85
 review:
   strengths:
   - 'Long table plotted directly with sns.stripplot(data=df, order=..., hue=..., hue_norm=(0,
-    1), palette=imprint_div): continuous feature-value colour on a categorical strip
+    1), palette=imprint_div): continuous feature-value color on a categorical strip
     with seaborn''s built-in jitter'
-  - 'Diverging marks ramp uses the style guide''s DIV_MARKS midpoint per theme (#6B6A63
-    light / #686762 dark), so mid-scale dots stay visible without outshining the blue
-    and red poles in either render'
-  - Zero line drawn behind the dots (zorder=0) separates negative and positive impact
-    without covering data
-  - Colorbar ends labelled Low and High; theme tokens threaded through chrome and
-    colorbar, both renders fully legible on an exact 3200x1800 canvas
-  - Feature names match the direction their SHAP values push approval (high Annual
-    Income right, high Debt Ratio and Previous Defaults left)
+  - Ramp-colored dots stay opaque with a thin page-colored edge, so single dots can
+    be told apart even in the dense Payment History and Previous Defaults rows, in
+    both themes
+  - 'Openly simulated data where each SHAP value is a rule of its feature''s real
+    value: Credit Score leads at about -2.5..2.4 log-odds, Number of Accounts is U-shaped
+    (both extremes left), Previous Defaults falls into whole-number clumps'
+  - Per-feature min-max color key computed with groupby transform and guarded for
+    a single-valued feature; the raw feature value keeps its own column
+  - Zero line drawn behind the dots (zorder=0) and theme tokens threaded through chrome
+    and colorbar; both renders fully legible on an exact 3200x1800 canvas
   weaknesses:
+  - 'Suggestion: drop the y tick marks (ax.tick_params(axis=''y'', length=0)) so the
+    feature names sit cleanly beside their rows now that the left spine is gone.'
   - 'Suggestion: a slightly heavier weight for the top rows'' labels could make the
     importance ranking read faster.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'shap-summary · python · seaborn · anyplot.ai' in dark ink; axis titles 'SHAP value (impact on approval)' and 'Feature'; x ticks -1.00..1.00 and ten feature names in soft dark ink; subtle vertical grid on the value axis only; left spine removed; colorbar at right with Low/High ticks and rotated label 'Feature value (low to high)'. All readable.
-      Data: ten rows sorted by mean |SHAP| (Number of Accounts top, Employment Years bottom), 200 jittered dots per row on a blue (#4467A3, low) - mid grey (#6B6A63) - red (#AE3030, high) ramp at alpha 0.75; zero line in soft ink behind the dots. Mid-scale dots are a muted grey, clearly visible against the page and level with the poles.
+      Chrome: title 'shap-summary · python · seaborn · anyplot.ai' in dark ink; axis titles 'SHAP value (impact on log-odds of approval)' and 'Feature'; x ticks -2..2 and ten feature names with units in soft dark ink; subtle vertical grid on the value axis only; only the bottom spine kept; colorbar at right with Low/High ends and rotated title 'Feature value (low to high)'. All readable.
+      Data: ten rows sorted by mean |SHAP| (Credit Score on top spanning about -2.5..2.4, Revolving Credit Use at the bottom), 200 jittered opaque dots per row with a thin page-colored edge on a blue #4467A3 (low) - grey #6B6A63 - red #AE3030 (high) ramp; zero line in soft ink behind the dots. Number of Accounts shows a U-shape (red and blue both at the left), Previous Defaults three whole-number clumps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis titles in light ink, ticks, feature names and colorbar labels in light soft ink; no dark-on-dark text; grid subtle.
-      Data: same blue and red poles as the light render; the ramp's midpoint switches to the dark marks stop #686762, so mid-scale dots stay visible on the dark page without outshining the poles; the zero line is light grey behind the dots.
+      Data: same blue and red poles as the light render; the ramp midpoint switches to the dark marks stop #686762 and the dot edges to the dark page, so mid-scale dots stay visible; the zero line is light grey behind the dots.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,49 +56,53 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis titles 10 pt, ticks and colorbar ticks 8 pt, all
-          explicit; readable in both themes
+          set explicitly; every label readable in both themes; title spans about half
+          the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; dense dots in the top rows are permitted overlap
-          (C5)
+        comment: No text collisions; dense dots in Payment History and the lower rows
+          are permitted overlap (C5), each dot still told apart by its page-colored
+          edge
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 200 dots per row at size 4.5, alpha 0.75 (dense strip); poles and
-          mid-scale dots visible on both pages
+        comment: 2000 ramp-colored dots at size 4, opaque with a 0.4 pt page-colored
+          edge as the style guide's Opacity rule asks; poles and mid-scale grey visible
+          on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-grey-red ramp differs in lightness as well as hue; no red-green
+        comment: Blue-grey-red ramp varies in lightness as well as hue; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; axes and colorbar fill it with balanced margins,
-          nothing clipped
+        comment: 3200x1800 on both renders; subplots_adjust gives the long feature
+          names room, axes and colorbar fill the canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''SHAP value (impact on approval)'' and ''Feature'' are descriptive'
+        comment: '''SHAP value (impact on log-odds of approval)'' names the model-output
+          scale; feature names carry their units (k$, %)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Poles #4467A3 (low) and #AE3030 (high) as the spec''s blue-to-red
-          asks, marks midpoint #6B6A63 light / #686762 dark (DIV_MARKS), backgrounds
-          #FAF8F1/#1A1A17, chrome theme-correct'
+        comment: 'imprint_div marks stops: #4467A3 low, theme midpoint #6B6A63 / #686762,
+          #AE3030 high, as the spec''s blue-to-red asks; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -105,21 +112,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: The style-guide baseline; nothing beyond it
+        comment: 'The style-guide baseline: Imprint ramp, theme tokens, explicit sizes;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'One step beyond the baseline: grid restricted to the value axis
-          and the zero line drawn behind the dots (zorder=0)'
+          and the zero line drawn behind the dots (zorder=0), left spine removed for
+          the labelled rows'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed sorted by importance as the Notes ask; no hierarchy
-          chosen beyond that
+        comment: Importance order and per-row color story are what the Notes ask;
+          no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -129,27 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: SHAP summary strip/beeswarm plot, no unasked layers
+        comment: SHAP summary beeswarm/strip plot, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Sorted by mean |SHAP|, top 10 shown, blue-to-red colour, colorbar
-          Low/High, zero line, vertical jitter: C1-C4 met'
+        comment: C1 sorted top 10 by mean |SHAP| with Credit Score on top; C2 one
+          dot per sample with vertical jitter inside the row; C3 per-feature scaled
+          blue-to-red color with Low/High colorbar, mid-scale visible; C4 zero line
+          behind the dots; hover note N/A for static seaborn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: SHAP on x, features on y; only the categorical jitter the Notes suggest
+        comment: SHAP on x, features on y; only the categorical jitter the Notes suggest;
+          x axis -2.7..2.7 fits data -2.5..2.4 with integer ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'shap-summary · python · seaborn · anyplot.ai'; colorbar labelled
-          'Feature value (low to high)'
+        comment: Title 'shap-summary · python · seaborn · anyplot.ai'; colorbar titled
+          'Feature value (low to high)' with Low/High ends
     data_quality:
       score: 15
       max: 15
@@ -159,21 +171,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide and tight rows, both signs, outliers, clear importance gradient
+        comment: Wide top row to tight bottom rows, steady effects both ways, a U-shaped
+          Number of Accounts (both extremes left), whole-number Previous Defaults
+          in clumps, skewed Payment History
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Credit-approval model with real credit feature names, neutral
+        comment: Openly simulated credit-approval model with 12 real credit features
+          in their units and ranges, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: SHAP range about -0.97..+0.96 on the probability scale;
-          directions match the names (high Annual Income right, high Debt Ratio, Loan
-          Amount, Inquiries, Previous Defaults left)'
+        comment: 'Checked: Credit Score top at about -2.5..2.4 log-odds; high income,
+          savings, employment, payment history push right; high debt ratio, loan amount,
+          defaults, revolving use push left; feature values in plausible ranges (score
+          300-850, defaults 0-4); each SHAP computed from its feature''s value'
     code_quality:
       score: 10
       max: 10
@@ -183,13 +199,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, Data block, Plot block top to bottom; no functions
+        comment: Tokens, constants, Data block, Plot block top to bottom; lambdas
+          only inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) and random_state=42
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,14 +218,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No written-out algorithm an available call computes (shap is not
-          installed); long table built with np.tile/ravel
+        comment: Per-feature min-max scaling via groupby transform, guarded for a
+          single-valued feature; no written-out algorithm an available call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at dpi=400, current API
+        comment: plot-{THEME}.png at dpi=400 without bbox_inches, current API
     library_mastery:
       score: 6
       max: 10
@@ -218,30 +235,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Reads the long df directly with data=, order= for the importance
-          sort and hue_norm for the continuous hue
+        comment: Plots the long df directly with data=, order= for the importance
+          sort, groupby transform for the per-feature color key
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
         comment: Continuous hue on a categorical stripplot via hue_norm + colormap
-          palette, with seaborn's built-in categorical jitter
+          palette with seaborn's built-in categorical jitter
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T09:58:00Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2027-01-01T15:47:29Z'
 impl_tags:
-  dependencies:
-  - scikit-learn
+  dependencies: []
   techniques:
   - colorbar
-  - custom-colormap
-  - reference-line
   patterns:
   - data-generation
+  - iteration-over-groups
+  - explicit-figure
   dataprep:
   - normalization
   styling:
-  - alpha-blending
-  - minimal-chrome
+  - custom-colormap
+  - edge-highlighting
+  - grid-styling
