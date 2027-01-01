@@ -1,7 +1,7 @@
 // anyplot.ai
 // bode-basic: Bode Plot for Frequency Response
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -73,7 +73,7 @@ const logLabel = (v) => (v >= 1000 ? v / 1000 + "k" : String(v));
 const refLine = (value, text) => ({
     yAxis: value,
     lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5, opacity: 0.6 },
-    label: { show: true, position: "insideEndTop", formatter: text, color: t.inkSoft, fontSize: 12 }
+    label: { show: true, position: "insideEndTop", formatter: text, color: t.inkSoft, fontSize: 14, opacity: 1 }
 });
 // A margin is a segment from the curve to its reference line at the crossover frequency
 const marginSegment = (freq, from, to, color) => [
@@ -82,12 +82,17 @@ const marginSegment = (freq, from, to, color) => [
 ];
 const gainSegments = pcFreq !== null ? [marginSegment(pcFreq, pcMagDb, GAIN_REF_DB, GM_COLOR)] : [];
 const phaseSegments = gcFreq !== null ? [marginSegment(gcFreq, gcPhase, PHASE_REF_DEG, PM_COLOR)] : [];
-const marginPoint = (coord, text, color) => ({
+const marginPoint = (coord, color) => ({
     coord,
-    itemStyle: { color, borderColor: t.pageBg, borderWidth: 2 },
+    itemStyle: { color, borderColor: t.pageBg, borderWidth: 2 }
+});
+// The label rides an invisible point at the middle of the margin bar, beside it, with no box
+const marginLabel = (freq, from, to, text, position) => ({
+    coord: [freq, (from + to) / 2],
+    symbolSize: 0,
     label: {
-        show: true, position: "top", distance: 10, formatter: text, color,
-        fontSize: 14, fontWeight: "bold", backgroundColor: t.elevatedBg, padding: [4, 8], borderRadius: 4
+        show: true, position, distance: 14, formatter: text, color: t.ink,
+        fontSize: 16, fontWeight: "bold"
     }
 });
 
@@ -107,6 +112,18 @@ chart.setOption({
     color: t.palette,
     backgroundColor: "transparent",
 
+    tooltip: {
+        trigger: "axis",
+        backgroundColor: t.elevatedBg,
+        borderColor: t.grid,
+        textStyle: { color: t.ink },
+        formatter: (params) => {
+            const p = params[0];
+            const unit = p.seriesName === "Magnitude" ? " dB" : "°";
+            return `${p.seriesName}<br/>${FREQ.replace(" (Hz)", "")}: ${(+p.value[0]).toPrecision(4)} Hz<br/>${(+p.value[1]).toFixed(1)}${unit}`;
+        }
+    },
+
     title: {
         text: "bode-basic · javascript · echarts · anyplot.ai",
         left: "center",
@@ -125,7 +142,7 @@ chart.setOption({
             gridIndex: 1, ...logAxis,
             name: FREQ, nameLocation: "center", nameGap: 44,
             nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-            axisLabel: { color: t.inkSoft, fontSize: 13, formatter: logLabel }
+            axisLabel: { color: t.inkSoft, fontSize: 14, formatter: logLabel }
         }
     ],
 
@@ -134,13 +151,13 @@ chart.setOption({
             gridIndex: 0, type: "value", min: magMin, max: magMax, interval: 20, ...axisStyle,
             name: MAG, nameLocation: "center", nameGap: 60,
             nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-            axisLabel: { color: t.inkSoft, fontSize: 13 }
+            axisLabel: { color: t.inkSoft, fontSize: 14 }
         },
         {
             gridIndex: 1, type: "value", min: phMin, max: phMax, interval: 90, ...axisStyle,
             name: PHASE, nameLocation: "center", nameGap: 60,
             nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-            axisLabel: { color: t.inkSoft, fontSize: 13, formatter: (v) => v + "°" }
+            axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => v + "°" }
         }
     ],
 
@@ -160,7 +177,10 @@ chart.setOption({
             markPoint: {
                 symbol: "circle",
                 symbolSize: 12,
-                data: pcFreq !== null ? [marginPoint([pcFreq, pcMagDb], `GM = ${gainMarginDb} dB`, GM_COLOR)] : []
+                data: pcFreq !== null ? [
+                    marginPoint([pcFreq, pcMagDb], GM_COLOR),
+                    marginLabel(pcFreq, pcMagDb, GAIN_REF_DB, `GM = ${gainMarginDb} dB`, "right")
+                ] : []
             }
         },
         {
@@ -178,7 +198,10 @@ chart.setOption({
             markPoint: {
                 symbol: "circle",
                 symbolSize: 12,
-                data: gcFreq !== null ? [marginPoint([gcFreq, gcPhase], `PM = ${phaseMarginDeg}°`, PM_COLOR)] : []
+                data: gcFreq !== null ? [
+                    marginPoint([gcFreq, gcPhase], PM_COLOR),
+                    marginLabel(gcFreq, gcPhase, PHASE_REF_DEG, `PM = ${phaseMarginDeg}°`, "left")
+                ] : []
             }
         }
     ]

@@ -1,7 +1,7 @@
 """ anyplot.ai
 bode-basic: Bode Plot for Frequency Response
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -64,18 +64,21 @@ phase_deg = df[PHASE].to_numpy()
 gain_cross_idx = np.where(np.diff(np.sign(magnitude_db - GAIN_REF_DB)))[0]
 gc_found = len(gain_cross_idx) > 0
 if gc_found:
-    gc_idx = gain_cross_idx[-1]
-    gc_freq = frequency_hz[gc_idx]
-    gc_phase = phase_deg[gc_idx]
+    i = gain_cross_idx[-1]
+    # interpolate between the two samples around the crossing (linear in log frequency, as drawn)
+    t = (GAIN_REF_DB - magnitude_db[i]) / (magnitude_db[i + 1] - magnitude_db[i])
+    gc_freq = 10 ** (np.log10(frequency_hz[i]) + t * (np.log10(frequency_hz[i + 1]) - np.log10(frequency_hz[i])))
+    gc_phase = phase_deg[i] + t * (phase_deg[i + 1] - phase_deg[i])
     phase_margin = gc_phase - PHASE_REF_DEG
 
 # Phase crossover: where phase crosses the -180 degree reference
 phase_cross_idx = np.where(np.diff(np.sign(phase_deg - PHASE_REF_DEG)))[0]
 pc_found = len(phase_cross_idx) > 0
 if pc_found:
-    pc_idx = phase_cross_idx[0]
-    pc_freq = frequency_hz[pc_idx]
-    pc_mag = magnitude_db[pc_idx]
+    i = phase_cross_idx[0]
+    t = (PHASE_REF_DEG - phase_deg[i]) / (phase_deg[i + 1] - phase_deg[i])
+    pc_freq = 10 ** (np.log10(frequency_hz[i]) + t * (np.log10(frequency_hz[i + 1]) - np.log10(frequency_hz[i])))
+    pc_mag = magnitude_db[i] + t * (magnitude_db[i + 1] - magnitude_db[i])
     gain_margin = GAIN_REF_DB - pc_mag
 
 # Figure — dual-panel Bode layout
@@ -83,7 +86,14 @@ fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08, ro
 
 # Magnitude trace (Imprint green — first series)
 fig.add_trace(
-    go.Scatter(x=frequency_hz, y=magnitude_db, mode="lines", line={"color": CLR_MAIN, "width": 2.5}, showlegend=False),
+    go.Scatter(
+        x=frequency_hz,
+        y=magnitude_db,
+        mode="lines",
+        line={"color": CLR_MAIN, "width": 2.5, "simplify": False},
+        hovertemplate=f"{FREQUENCY}: %{{x:.3g}}<br>{MAGNITUDE}: %{{y:.1f}}<extra></extra>",
+        showlegend=False,
+    ),
     row=1,
     col=1,
 )
@@ -91,7 +101,14 @@ fig.add_hline(y=GAIN_REF_DB, row=1, col=1, line={"color": INK_SOFT, "width": 1, 
 
 # Phase trace (same Imprint green — single-system Bode)
 fig.add_trace(
-    go.Scatter(x=frequency_hz, y=phase_deg, mode="lines", line={"color": CLR_MAIN, "width": 2.5}, showlegend=False),
+    go.Scatter(
+        x=frequency_hz,
+        y=phase_deg,
+        mode="lines",
+        line={"color": CLR_MAIN, "width": 2.5, "simplify": False},
+        hovertemplate=f"{FREQUENCY}: %{{x:.3g}}<br>{PHASE}: %{{y:.1f}}<extra></extra>",
+        showlegend=False,
+    ),
     row=2,
     col=1,
 )
@@ -106,6 +123,7 @@ if pc_found:
             mode="lines+markers",
             line={"color": CLR_GAIN, "width": 2},
             marker={"size": 8, "symbol": "diamond"},
+            hovertemplate=f"Gain margin: {gain_margin:.1f} dB at %{{x:.3g}} Hz<extra></extra>",
             showlegend=False,
         ),
         row=1,
@@ -136,6 +154,7 @@ if pc_found:
             y=[PHASE_REF_DEG],
             mode="markers",
             marker={"size": 10, "color": CLR_GAIN, "symbol": "diamond"},
+            hovertemplate=f"Gain margin: {gain_margin:.1f} dB at %{{x:.3g}} Hz<extra></extra>",
             showlegend=False,
         ),
         row=2,
@@ -151,6 +170,7 @@ if gc_found:
             mode="lines+markers",
             line={"color": CLR_PHASE, "width": 2, "dash": "dash"},
             marker={"size": 8, "symbol": "square"},
+            hovertemplate=f"Phase margin: {phase_margin:.1f}° at %{{x:.3g}} Hz<extra></extra>",
             showlegend=False,
         ),
         row=2,
@@ -181,6 +201,7 @@ if gc_found:
             y=[GAIN_REF_DB],
             mode="markers",
             marker={"size": 10, "color": CLR_PHASE, "symbol": "square"},
+            hovertemplate=f"Phase margin: {phase_margin:.1f}° at %{{x:.3g}} Hz<extra></extra>",
             showlegend=False,
         ),
         row=1,
