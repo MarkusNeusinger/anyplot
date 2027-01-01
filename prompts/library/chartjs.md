@@ -328,6 +328,9 @@ block, not merged into it, as the script skeleton shows.
   no click on the legend does anything. To correct the layout once (equal scales,
   for example), do it right after `const chart = new Chart(...)`: read
   `chart.chartArea`, change the options, and call `chart.update("none")`.
-- Keep the legend clickable. An entry that `generateLabels` builds needs its
-  `datasetIndex`, or a click throws an error. When several datasets stand behind
-  one entry, `legend.onClick` has to show and hide all of them.
+- Keep the legend clickable where its entries stand for datasets. Chart.js's own
+  click handler reads `datasetIndex`, so an entry that `generateLabels` builds
+  needs it, or a click throws an error. When several datasets stand behind one
+  entry, write a `legend.onClick` that shows and hides all of them. Where the
+  entries only explain a color or a shape, set `legend.onClick: null`, not an
+  empty function: the page check then knows that the click is off on purpose.
