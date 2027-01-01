@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-hierarchical: Hierarchical Network Graph with Tree Layout
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -43,9 +43,8 @@ const data = [
 ];
 
 // Plot
-// --- Layout: radial tree — angle spreads siblings around a full circle,
-// radius directly encodes depth, giving leaf labels far more room than a
-// linear column and making organizational depth read at a glance ----------
+// --- Layout: left-to-right tree — one column per depth level, one row per leaf;
+// a folder sits at the middle of its children, so equal depth lines up ---------
 // Rows are de-duplicated by node; a row whose parent is absent hangs off the first root
 const rows = Array.from(d3.group(data, (d) => d[NODE]).values(), (g) => g[0]);
 const ids = new Set(rows.map((d) => d[NODE]));
@@ -56,37 +55,50 @@ const root = d3
   .parentId((d) => (d[NODE] === rootId ? null : ids.has(d[PARENT]) && d[PARENT] !== d[NODE] ? d[PARENT] : rootId))(rows);
 const maxDepth = d3.max(root.descendants(), (d) => d.depth);
 
-const titleZone = 150; // title + horizontal legend row
-const bottomMargin = 30;
-const availableHeight = height - titleZone - bottomMargin;
-const labelPadding = 110; // room for outward-pointing leaf labels
-const maxRadius = Math.min(width, availableHeight) / 2 - labelPadding;
-const cx = width / 2;
-const cy = titleZone + availableHeight / 2;
-
-const treeLayout = d3
-  .tree()
-  .size([2 * Math.PI, maxRadius])
-  .separation((a, b) => (a.parent === b.parent ? 1 : 2) / a.depth);
-treeLayout(root);
+const marginLeft = 70;
+const labelRoom = 150; // room right of the deepest column for a leaf name
+const top = 190; // title + horizontal legend row above
+const bottom = height - 50;
+const columnWidth = (width - marginLeft - labelRoom) / Math.max(maxDepth, 1);
+const leaves = root.leaves();
+const rowHeight = leaves.length > 1 ? (bottom - top) / (leaves.length - 1) : 0;
+leaves.forEach((d, i) => {
+  d.y = leaves.length > 1 ? top + i * rowHeight : (top + bottom) / 2;
+});
+root.eachAfter((d) => {
+  if (d.children) d.y = (d.children[0].y + d.children[d.children.length - 1].y) / 2;
+  d.x = marginLeft + d.depth * columnWidth;
+});
 
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
-const g = svg.append("g").attr("transform", `translate(${cx},${cy})`);
+const g = svg.append("g");
 
-// --- Edges: radial parent-child links, no arrows ----------------------------
-const linkGen = d3.linkRadial().angle((d) => d.x).radius((d) => d.y);
-
+// --- Edges: elbow lines, all children of a parent share one trunk -----------
+const edgeColor = t.divMarks[1][1]; // the marks ramp's grey, at least 3:1 on the page in both themes
+const elbow = (p) => {
+  const trunkX = p.x + columnWidth / 2;
+  const ys = p.children.map((c) => c.y);
+  return (
+    `M${p.x},${p.y}H${trunkX}M${trunkX},${d3.min(ys)}V${d3.max(ys)}` +
+    p.children.map((c) => `M${trunkX},${c.y}H${c.x}`).join("")
+  );
+};
 g.selectAll("path.link")
-  .data(root.links())
+  .data(root.descendants().filter((d) => d.children))
   .join("path")
   .attr("class", "link")
-  .attr("d", linkGen)
+  .attr("d", elbow)
   .attr("fill", "none")
-  .attr("stroke", t.grid)
+  .attr("stroke", edgeColor)
   .attr("stroke-width", 1.5);
 
-// --- Nodes: one categorical color per depth level (root always palette[0]) --
-const depthColor = (depth) => t.palette[Math.min(depth, t.palette.length - 1)];
+// --- Nodes: depth is ordered, so it runs through the Imprint marks ramp -----
+const depthScale = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => p * Math.max(maxDepth, 1)))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
+const depthColor = (depth) => depthScale(depth);
 const depthRadius = (depth) => [12, 9.5, 8, 6.5, 5.5][Math.min(depth, 4)];
 
 const node = g
@@ -94,30 +106,30 @@ const node = g
   .data(root.descendants())
   .join("g")
   .attr("class", "node")
-  .attr("transform", (d) => `rotate(${(d.x * 180) / Math.PI - 90}) translate(${d.y},0)`);
+  .attr("transform", (d) => `translate(${d.x},${d.y})`);
 
 node
   .append("circle")
   .attr("r", (d) => depthRadius(d.depth))
   .attr("fill", (d) => depthColor(d.depth))
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.5);
+  .attr("stroke-width", 1.5)
+  .append("title")
+  .text((d) => `${d.id}: depth ${d.depth}, ${d.children ? `${d.children.length} children` : "file"}${d.parent ? `, in ${d.parent.id}` : ""}`);
 
-// Leaf labels continue outward along their ray; folder labels sit beside the
-// ray, above it, so the child nodes on the ray never cover them
-const flip = (d) => d.x >= Math.PI;
+// Folder names stand centered above their node; file names sit right of theirs
+const isFolder = (d) => d.children || d.depth === 0;
 node
   .append("text")
-  .attr("x", (d) => (d.depth === 0 ? 0 : (flip(d) ? -1 : 1) * (d.children ? depthRadius(d.depth) + 2 : depthRadius(d.depth) + 8)))
-  .attr("y", (d) => (d.depth === 0 ? 34 : d.children ? (flip(d) ? 1 : -1) * 14 : 0))
+  .attr("x", (d) => (isFolder(d) ? 0 : depthRadius(d.depth) + 8))
+  .attr("y", (d) => (isFolder(d) ? -(depthRadius(d.depth) + 12) : 0))
   .attr("dy", "0.32em")
-  .attr("text-anchor", (d) => (d.depth === 0 ? "middle" : flip(d) ? "end" : "start"))
-  .attr("transform", (d) => (d.depth === 0 ? `rotate(${90 - (d.x * 180) / Math.PI})` : flip(d) ? "rotate(180)" : null))
+  .attr("text-anchor", (d) => (isFolder(d) ? "middle" : "start"))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 4)
   .attr("paint-order", "stroke")
   .attr("fill", t.inkSoft)
-  .style("font-size", (d) => (d.depth === 0 ? "17px" : "14px"))
+  .style("font-size", (d) => (d.depth === 0 ? "19px" : "16px"))
   .style("font-weight", (d) => (d.depth === 0 ? "600" : "400"))
   .text((d) => d.id);
 

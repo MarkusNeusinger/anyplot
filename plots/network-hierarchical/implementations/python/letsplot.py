@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-05
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -19,6 +19,7 @@ from lets_plot import (
     ggplot,
     ggsize,
     labs,
+    layer_tooltips,
     scale_color_manual,
     scale_size_identity,
     scale_x_continuous,
@@ -144,6 +145,14 @@ nodes["is_leaf"] = nodes[EMPLOYEE].map(lambda name: not children[name])
 # Labels go where no edge arrives: below a leaf, right of an inner node, clear of the node disc
 nodes["label_y"] = nodes["y"] - 0.05 * nodes["is_leaf"].astype(float)
 nodes["label_x"] = nodes["x"] + (nodes["size"] * 0.0021 + 0.0035) * (~nodes["is_leaf"]).astype(float)
+
+# Tooltip lines below the name: the level, then whom the person reports to; a missing value gives an empty line
+TIP_MAX = 30
+level_line = nodes[LEVEL].astype("string").fillna("")
+boss_line = ("reports to " + nodes[MANAGER].astype("string")).fillna("")
+nodes["tip_level"] = level_line.where(level_line.str.len() <= TIP_MAX, level_line.str[: TIP_MAX - 1] + "…")
+nodes["tip_boss"] = boss_line.where(boss_line.str.len() <= TIP_MAX, boss_line.str[: TIP_MAX - 1] + "…")
+node_tooltips = layer_tooltips().title(f"@{{{EMPLOYEE}}}").line("@tip_level").line("@tip_boss")
 labels_leaf = nodes[nodes["is_leaf"]]
 labels_right = nodes[~nodes["is_leaf"]]
 
@@ -156,7 +165,7 @@ edges["y"] = 1 - edges[MANAGER].map(depth) / max_depth
 plot = (
     ggplot()
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=edges, color=INK_SOFT, size=0.6, alpha=0.6)
-    + geom_point(aes(x="x", y="y", color=LEVEL, size="size"), data=nodes, stroke=1, alpha=0.95)
+    + geom_point(aes(x="x", y="y", color=LEVEL, size="size"), data=nodes, stroke=1, alpha=0.95, tooltips=node_tooltips)
     + geom_text(aes(x="label_x", y="label_y", label=EMPLOYEE), data=labels_leaf, size=4, color=INK, fontface="bold")
     + geom_text(
         aes(x="label_x", y="label_y", label=EMPLOYEE), data=labels_right, size=3.5, color=INK, fontface="bold", hjust=0
