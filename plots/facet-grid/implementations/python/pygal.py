@@ -1,7 +1,7 @@
 """ anyplot.ai
 facet-grid: Faceted Grid Plot
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 82/100 | Updated: 2026-12-24
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -105,7 +105,7 @@ for row_idx, soil in enumerate(row_cats):
             truncate_label=-1,
         )
         chart.x_labels = [str(d) for d in day_values]
-        chart.add(soil, [None if pd.isna(v) else float(v) for v in panel])
+        chart.add(soil, [None if pd.isna(v) else float(v) for v in panel], formatter=lambda v: f"{v:.1f} cm")
         row_charts.append(chart)
     charts.append(row_charts)
 
