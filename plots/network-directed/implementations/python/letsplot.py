@@ -1,9 +1,10 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-05
 """
 
+import itertools
 import os
 
 import numpy as np
@@ -21,6 +22,7 @@ from lets_plot import (
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_fill_manual,
     theme,
     theme_void,
@@ -109,11 +111,42 @@ nodes["y"] = 1 - nodes["layer"] / max(n_layers - 1, 1)
 # the crossing of the edges passing it from the head of its incoming edge
 in_degree = nodes[LABEL].map(df[TARGET].value_counts()).fillna(0)
 nodes.loc[(width == 1) & (in_degree > 1), "y"] -= 0.1 / max(n_layers - 1, 1)
+
+PX_PER_X, PX_PER_Y = 560.0, 300.0  # approximate panel pixels per data unit
+NODE_RADIUS = 12.0  # node marker radius in the same pixels
+ROOM = 3 * NODE_RADIUS  # an edge that only passes a node keeps its centre at least this far away
+index = {name: i for i, name in enumerate(nodes[LABEL])}
+src_i, tgt_i = df[SOURCE].map(index).to_numpy(), df[TARGET].map(index).to_numpy()
+passes = np.ones((len(df), len(nodes)), dtype=bool)  # edge k passes node i unless it joins it
+passes[np.arange(len(df)), src_i] = passes[np.arange(len(df)), tgt_i] = False
+
+
+def edge_room(xy):
+    """Smallest distance in pixels from a node centre to an edge that does not join it."""
+    px = xy * [PX_PER_X, PX_PER_Y]
+    a, b = px[src_i][:, None, :], px[tgt_i][:, None, :]
+    u = np.clip(((px[None] - a) * (b - a)).sum(-1) / ((b - a) ** 2).sum(-1), 0, 1)
+    return np.linalg.norm(px[None] - (a + u[..., None] * (b - a)), axis=-1)[passes].min()
+
+
+# Nodes alone in their row slide sideways together to the spots nearest the middle that leave the
+# edges enough room, or else to the spots with the most room
+xy = nodes[["x", "y"]].to_numpy()
+alone = nodes.index[width == 1].to_numpy()
+grid = np.linspace(0.04, 0.96, 47)
+combos = np.array(list(itertools.product(grid, repeat=len(alone))))
+rooms = np.empty(len(combos))
+for k, combo in enumerate(combos):
+    trial = xy.copy()
+    trial[alone, 0] = combo
+    rooms[k] = edge_room(trial)
+enough = np.flatnonzero(rooms >= ROOM)
+pick = enough[np.argmin(np.abs(combos[enough] - 0.5).sum(1))] if len(enough) else np.argmax(rooms)
+xy[alone, 0] = combos[pick]
+nodes[["x", "y"]] = xy
 pos = nodes.set_index(LABEL)[["x", "y"]]
 
 # Shorten edges in screen proportions so arrow tips land on the target node border
-PX_PER_X, PX_PER_Y = 560.0, 300.0  # approximate panel pixels per data unit
-NODE_RADIUS = 12.0  # node marker radius in the same pixels
 p0 = pos.loc[df[SOURCE]].to_numpy() * [PX_PER_X, PX_PER_Y]
 p1 = pos.loc[df[TARGET]].to_numpy() * [PX_PER_X, PX_PER_Y]
 unit = (p1 - p0) / np.linalg.norm(p1 - p0, axis=1, keepdims=True)
@@ -132,7 +165,15 @@ plot = (
         arrow=arrow(length=7, angle=18, type="closed"),
         alpha=0.65,
     )
-    + geom_point(aes(x="x", y="y", fill=GROUP), data=nodes, size=11, shape=21, stroke=1.2, color=PAGE_BG)
+    + geom_point(
+        aes(x="x", y="y", fill=GROUP),
+        data=nodes,
+        size=11,
+        shape=21,
+        stroke=1.2,
+        color=PAGE_BG,
+        tooltips=layer_tooltips().title(f"@{{{LABEL}}}").line(f"{GROUP}|@{{{GROUP}}}").disable_splitting(),
+    )
     + geom_label(
         aes(x="x", y="y", label=LABEL),
         data=nodes,
