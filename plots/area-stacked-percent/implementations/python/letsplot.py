@@ -66,7 +66,7 @@ df = pd.DataFrame(
 )
 # Hover text: each company's share of that year's total, the value the fill stack draws
 share = (df[REVENUE] / df.groupby(YEAR)[REVENUE].transform("sum") * 100).round().astype(int)
-df = df.assign(**{HOVER: df[COMPANY] + ", " + df[YEAR].astype(str) + ": " + share.astype(str) + "%"})
+df[HOVER] = df[COMPANY] + ", " + df[YEAR].astype(str) + ": " + share.astype(str) + "%"
 
 # Plot: reads only df and the constants above
 plot = (
