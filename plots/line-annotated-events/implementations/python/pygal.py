@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-annotated-events: Annotated Line Plot with Event Markers
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-21
@@ -56,11 +56,39 @@ df = pd.DataFrame(
 )
 
 # Plot: events are the rows with a label
-events = df.dropna(subset=[EVENT_DATE])
+events = df.dropna(subset=[EVENT_DATE]).sort_values(EVENT_DATE)
+peak = df[LATENCY].max()
 y_low = df[LATENCY].min() * 0.9
-y_high = df[LATENCY].max() * 1.30
-label_heights = (0.0, 0.8)  # event labels alternate between two heights above the data
-head_room = df[LATENCY].max() * 1.04
+
+# Label layout, measured in canvas pixels and turned into latency units below
+PLOT_W_PX, PLOT_H_PX = 2900, 1330  # the plotting area inside the 3200 x 1800 canvas
+LABEL_PX = 40  # value font size
+ROW_STEP_PX = 1.7 * LABEL_PX  # distance between label rows
+GAP_PX = 1.5 * LABEL_PX  # clear space between the data peak and the lowest row
+LABEL_START_PX = 20  # text starts this far right of its event line
+days_per_px = (df[DATE].max() - df[DATE].min()).days / PLOT_W_PX
+label_reach = [
+    pd.Timedelta(days=(len(name) * 0.6 * LABEL_PX + LABEL_START_PX + LABEL_PX) * days_per_px)
+    for name in events[EVENT_LABEL]
+]
+
+# Rows: a name stands above the top end of every later event line that starts under its text.
+# Going from the last event to the first, each name sits one row above the highest such line.
+when_list = events[EVENT_DATE].tolist()
+rows = [0] * len(when_list)
+for i in reversed(range(len(when_list))):
+    for j in range(i + 1, len(when_list)):
+        if when_list[j] < when_list[i] + label_reach[i]:
+            rows[i] = max(rows[i], rows[j] + 1)
+
+# The rows take the upper part of the plot; the data fills the rest
+rows_px = GAP_PX + max(rows, default=0) * ROW_STEP_PX + 1.5 * LABEL_PX
+ms_per_px = (peak - y_low) / (PLOT_H_PX - rows_px)
+y_high = peak + rows_px * ms_per_px
+row_base = peak + (GAP_PX + 0.5 * LABEL_PX) * ms_per_px
+row_step = ROW_STEP_PX * ms_per_px
+# Ticks and grid stop at the data, so no gridline runs behind a name
+y_ticks = list(range(int(np.ceil(y_low / 50) * 50), int(peak) + 1, 50))
 
 custom_style = Style(
     background=PAGE_BG,
@@ -70,12 +98,16 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     colors=tuple(IMPRINT_PALETTE),
     title_font_size=60,
-    label_font_size=48,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    label_font_size=40,
     major_label_font_size=40,
     legend_font_size=40,
-    value_font_size=40,
-    value_colors=tuple(IMPRINT_PALETTE),
+    value_font_size=LABEL_PX,
+    value_colors=(INK,) * (len(events) + 1),
     stroke_width=3,
+    stroke_opacity="1",
+    opacity="1",
 )
 
 chart = pygal.DateTimeLine(
@@ -87,7 +119,6 @@ chart = pygal.DateTimeLine(
     y_title=LATENCY,
     show_dots=False,
     print_values=True,
-    print_values_position="top",
     show_legend=True,
     legend_at_bottom=True,
     legend_box_size=28,
@@ -96,6 +127,13 @@ chart = pygal.DateTimeLine(
     margin=60,
     margin_bottom=40,
     range=(y_low, y_high),
+    y_labels=y_ticks,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.text-overlay text.value { transform: translate(-20px, -38px); }",
+        "inline:.series.serie-0 .line { stroke-width: 8px !important; }",
+    ],
     x_label_rotation=0,
     x_value_formatter=lambda d: d.strftime("%b"),
     value_formatter=lambda v: f"{v:.0f}",
@@ -110,24 +148,23 @@ chart.x_labels = [d.to_pydatetime() for d in pd.date_range(df[DATE].min(), df[DA
 chart.add(
     "p95 latency",
     [(d.to_pydatetime(), v) for d, v in zip(df[DATE], df[LATENCY], strict=True)],
-    stroke_style={"width": 4},
+    stroke_style={"width": 8},
     print_values=False,
 )
 
-# Events: dashed vertical line from the axis floor to a label height, the label sits on top
-for i, (_, row) in enumerate(events.iterrows()):
+# Events: dashed vertical line from the axis floor up to its name, which stands right of the line's top end
+for (_, row), level_row in zip(events.iterrows(), rows, strict=True):
     when = row[EVENT_DATE].to_pydatetime()
     label = row[EVENT_LABEL]
-    top = head_room + label_heights[i % 2] * (y_high - head_room) * 0.55
+    top = row_base + level_row * row_step
     chart.add(
         label,
         [{"value": (when, y_low), "formatter": lambda v: ""}, {"value": (when, top), "label": label}],
-        stroke_style={"width": 5, "dasharray": "22, 14"},
+        stroke_style={"width": 3, "dasharray": "22, 14"},
         show_dots=True,
         dots_size=10,
         print_values=True,
         formatter=lambda v, name=label: name,
-        print_values_position="top",
     )
 
 # Output
