@@ -2,60 +2,52 @@ library: seaborn
 language: python
 specification_id: biplot-pca
 created: '2026-01-09T13:19:44Z'
-updated: '2026-12-03T23:07:30Z'
+updated: '2027-01-01T17:30:57Z'
 generated_by: claude-sonnet
-workflow_run: 47222567744
+workflow_run: 53172246406
 issue: 3417
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - Scores drawn by sns.scatterplot with hue and Imprint positions 1-3; one common
-    factor scales all 13 loading arrows and set_aspect('equal') keeps their directions
-    true
-  - 'PCA computed with sklearn.decomposition.PCA on standardized features; axis labels
-    carry the variance explained: PC1 (36.2% of variance), PC2 (19.2% of variance)'
-  - Bold arrow names with a page-colored halo (patheffects.withStroke) flip cleanly
-    with the theme tokens and read in both renders; long names wrapped with textwrap
-  - 2400x2400 square canvas with symmetric limits fitted to scores and arrow tips;
-    legend in the free lower-right corner
+  - 'Scores drawn by sns.scatterplot with hue and Imprint positions 1-3 (#009E73,
+    #C475FD, #4467A3), identical in both themes, with a page-colored outline that
+    keeps overlapping wines apart'
+  - PCA computed with sklearn.decomposition.PCA on the standardized seven columns;
+    axis labels read 'PC1 (38.2% of variance)' and 'PC2 (30.7% of variance)' straight
+    from explained_variance_ratio_
+  - One common factor scales all seven loading arrows into the score range and set_aspect('equal')
+    with symmetric limits keeps their directions and relative lengths true; 'color
+    intensity' ends near PC2 2.25
+  - Every arrow name sits at its own tip, clear of the score points and of the other
+    names; only the labels are placed, the marks stay at their PC coordinates
+  - Bold ink names on a page-colored halo over soft-ink arrows give a clear hierarchy
+    between scores, loadings and chrome, and flip cleanly with the theme tokens
   weaknesses:
-  - 'VQ-02 (both): the bold arrow names with their 3 pt page-colored halo sit over
-    score points — ''nonflavanoid phenols'' over about four Cultivar 3 points near
-    (-2.3, 0.4), ''total phenols'', ''flavanoids'' and ''proanthocyanins'' over Cultivar
-    1 points near (1.9 to 2.6, 0.3 to -0.35), ''proline'' over a Cultivar 1 point
-    near (1.9, 1.65) — and the halo erases the marks beneath → no name over a data
-    mark. Likely cause: 8 pt bold labels 4 pt past each tip with withStroke(linewidth=3,
-    foreground=PAGE_BG), and the spacing pass (lines 147-160) checking labels only
-    against other labels.'
-  - 'SC-02 (both): C3 partly missed — the magnesium arrow ends near (0.55, 1.17) with
-    no name at its tip, while ''magnesium'' sits at the proline tip near (1.1, 1.4)
-    and ''proline'' is pushed above it; ''proanthocyanins'' is pushed below ''flavanoids'',
-    about 0.35 units under its own tip at (1.2, 0.15) → each name at its own tip.
-    Likely cause: the spacing pass shifting later labels vertically by list order,
-    away from their arrows.'
   - 'Suggestion: a unit circle for the correlation-biplot scaling the Notes mention
     would give the arrow lengths a reference.'
+  - 'Suggestion: the label-placement search (lines 146-191) could be shortened once
+    the two fixed placements are the only special cases.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas
-      Chrome: title 'biplot-pca · python · seaborn · anyplot.ai', axis labels 'PC1 (36.2% of variance)' / 'PC2 (19.2% of variance)', ticks -4..4 in soft ink, subtle grid, dashed zero lines, legend 'Cultivar' lower right; all text dark and readable
-      Data: 178 score points (s=38, alpha 0.75) in #009E73 (Cultivar 1, right), #C475FD (Cultivar 2, bottom), #4467A3 (Cultivar 3, upper left); 13 dark-grey loading arrows from the origin with bold dark names on a page-colored halo; names cover some points (nonflavanoid phenols over Cultivar 3, total phenols/flavanoids/proanthocyanins over Cultivar 1); 'magnesium' sits at the proline tip while the magnesium arrow is unlabeled
+      Chrome: title 'biplot-pca · python · seaborn · anyplot.ai' (about 57% of the width), axis labels 'PC1 (38.2% of variance)' / 'PC2 (30.7% of variance)', ticks -4..4 on both axes in soft ink, subtle grid, dashed zero lines, legend 'Cultivar' in the empty lower-right corner; all text dark and readable
+      Data: 178 wine scores (s=38, alpha 0.75) in #009E73 (Cultivar 1, right), #C475FD (Cultivar 2, bottom), #4467A3 (Cultivar 3, upper left); seven dark-grey loading arrows from the origin (alcohol, malic acid, alcalinity of ash, flavanoids, color intensity, hue, proline) with bold dark names on a page-colored halo; each name at its own tip ('proline' above its tip, 'malic acid' above-left), none over a score point
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light title, axis labels, ticks and legend text on an elevated legend frame; no dark-on-dark
-      Data: categorical colors identical to the light render; light-grey arrows and light names with a dark halo; same label placement and overlaps
+      Chrome: light title, axis labels and ticks; legend text light on the elevated #242420 frame; no dark-on-dark text
+      Data: categorical colors identical to the light render; light-grey arrows and light names on a dark halo, same placements
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,15 +55,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, axis labels 10, ticks and arrow names 8
-          pt on the 6x6 in canvas); all text readable in both themes
+        comment: Explicit sizes at the library reference (title 12, axis labels 10,
+          ticks and names 8 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Haloed arrow names sit over score points (nonflavanoid phenols, total
-          phenols, flavanoids, proanthocyanins, proline) (defect line)
+        passed: true
+        comment: No name touches a score point, another name or another tip
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -90,14 +81,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas; symmetric equal-aspect axes fill it; legend
-          in the empty lower-right corner
+        comment: Square canvas; symmetric equal-aspect axes fill it; legend in the
+          empty corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: PC1 (36.2% of variance) / PC2 (19.2% of variance)
+        comment: PC1 (38.2% of variance) / PC2 (30.7% of variance)
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -113,17 +104,16 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: bold ink names with a page-colored halo over soft-ink
-          arrows give a clear hierarchy between scores, loadings and chrome; long
-          names wrapped with textwrap'
+        passed: true
+        comment: 'Beyond baseline: bold ink names on a page-colored halo over soft-ink
+          arrows separate loadings from scores and chrome; long names wrapped'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Beyond baseline: equal aspect with symmetric limits sized to scores
-          and tips, legend in the free corner, a label spacing pass'
+        passed: true
+        comment: 'Beyond baseline: names placed clear of every point and tip, equal
+          aspect with symmetric limits sized to scores and tips'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -132,7 +122,7 @@ review:
         comment: Groups and arrows shown as the Notes ask; no focal point chosen beyond
           them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,18 +133,18 @@ review:
         comment: 'Correct PCA biplot: scores plus loading arrows from the origin'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 partly missed: magnesium name sits at the proline tip, proanthocyanins
-          pushed off its tip (defect line); C1, C2, C4, C5 met'
+        passed: true
+        comment: 'All Notes bullets and C1-C5 met: each arrow named at its own tip,
+          one common factor, equal axes, variance in labels'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Scores at their PC coordinates, one common loading factor, equal
-          axes fitted to the data
+        comment: Scores at their PC coordinates; only labels are placed; axes fitted
+          to data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,21 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scores, groups, 13 loading arrows, variance percentages all shown
+        comment: Scores, groups, seven loading arrows of different lengths and directions,
+          variance percentages
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real UCI wine data with three cultivars and readable chemical feature
-          names
+        comment: Real UCI wine data, three cultivars, readable chemical names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'No check values in the spec; checked: 36.2% / 19.2% come from sklearn
-          PCA explained_variance_ratio_ on standardized data'
+        comment: 'No check values in the spec; checked: 38.2% / 30.7% come from sklearn
+          PCA on the seven standardized columns'
     code_quality:
       score: 10
       max: 10
@@ -195,13 +185,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, imports -> data -> plot -> save; no functions
+        comment: Imports -> data -> plot -> save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Deterministic: built-in dataset, no randomness'
+        comment: 'Deterministic: built-in dataset'
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,7 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: sklearn PCA computes the decomposition; no hand-rolled algorithm
+        comment: sklearn PCA computes the decomposition; the label search has no available
+          shorter call
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,8 +219,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: 'sns.scatterplot with hue and set_theme rc: default idiomatic use'
+        passed: true
+        comment: 'sns.scatterplot with hue and palette, set_theme rc: default idiomatic
+          use'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -238,13 +230,14 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-03T23:03:47Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2027-01-01T17:27:02Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - dataset-loading
   - explicit-figure
