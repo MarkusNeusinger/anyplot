@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 79/100 | Updated: 2026-05-20
@@ -30,8 +30,8 @@ else:
     COAST_COLOR = "rgb(90, 88, 80)"
     COUNTRY_COLOR = "rgb(75, 73, 65)"
 
-# Okabe-Ito blue (position 3) for arcs; green (position 1) for city nodes
-ARC_RGB = "0, 114, 178"
+# Imprint palette: blue (position 3) for arcs; green (position 1) for city nodes
+ARC_RGB = "68, 103, 163"
 CITY_COLOR = "#009E73"
 
 # Data: Major international trade flows between world ports
@@ -58,20 +58,20 @@ cities = {
 # Per-city label positions — East Asian cluster spread aggressively to avoid overlap
 label_positions = {
     "Shanghai": "top left",
-    "Tokyo": "top right",
+    "Tokyo": "middle right",
     "Busan": "top center",
-    "Hong Kong": "bottom left",
-    "Singapore": "bottom right",
+    "Hong Kong": "bottom right",
+    "Singapore": "middle right",
     "Rotterdam": "top left",
     "Hamburg": "top right",
-    "New York": "top left",
-    "Los Angeles": "bottom left",
-    "Dubai": "bottom right",
-    "Mumbai": "bottom left",
-    "Santos": "bottom left",
-    "Cape Town": "bottom left",
-    "Sydney": "bottom right",
-    "Panama City": "top left",
+    "New York": "top center",
+    "Los Angeles": "middle left",
+    "Dubai": "top center",
+    "Mumbai": "top right",
+    "Santos": "middle right",
+    "Cape Town": "middle left",
+    "Sydney": "bottom center",
+    "Panama City": "bottom left",
 }
 
 flows_data = [
@@ -101,6 +101,11 @@ flows_data = [
     ("Busan", "Shanghai", 29),
     ("Hong Kong", "Hamburg", 26),
 ]
+
+CAPTION = (
+    "Illustrative volumes, not published statistics. Arc width: trade volume, 18 to 85 million tons. "
+    "Dot size: total of the port."
+)
 
 flow_values = [f[2] for f in flows_data]
 max_flow = max(flow_values)
@@ -132,7 +137,7 @@ for i, (origin, dest, volume) in enumerate(flows_data):
     arc_lons = (1 - t) ** 2 * o_lon + 2 * (1 - t) * t * ctrl_lon + t**2 * d_lon
 
     intensity = (volume - min_flow) / (max_flow - min_flow)
-    opacity = 0.35 + 0.40 * intensity
+    opacity = 0.5 + 0.4 * intensity
 
     fig.add_trace(
         go.Scattergeo(
@@ -222,16 +227,24 @@ fig.update_layout(
         "countrycolor": COUNTRY_COLOR,
         "countrywidth": 0.5,
         "bgcolor": "rgba(0,0,0,0)",
+        "lonaxis": {"range": [-180, 180]},
+        "lataxis": {"range": [-57, 82]},
+        "showframe": True,
+        "framecolor": COAST_COLOR,
+        "framewidth": 1,
     },
+    autosize=False,
     paper_bgcolor=PAGE_BG,
-    margin={"l": 20, "r": 20, "t": 80, "b": 40},
+    margin={"l": 10, "r": 10, "t": 50, "b": 50},
     annotations=[
         {
-            "text": "Line width proportional to trade volume (millions of tons)",
+            "text": CAPTION,
             "x": 0.5,
-            "y": -0.04,
+            "y": 0,
             "xref": "paper",
             "yref": "paper",
+            "yanchor": "top",
+            "yshift": -6,
             "showarrow": False,
             "font": {"size": 12, "color": INK_MUTED},
         }
@@ -239,5 +252,6 @@ fig.update_layout(
 )
 
 # Save
+fig.update_layout(width=800, height=450)
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
