@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: flowmap-origin-destination
 created: '2026-09-02T00:46:35Z'
-updated: '2027-01-01T12:37:08Z'
+updated: '2027-01-01T12:59:14Z'
 generated_by: claude-sonnet
-workflow_run: 53138782803
+workflow_run: 53141196904
 issue: 3765
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-o
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 89
 review:
   strengths:
   - 'Idiomatic d3-geo pipeline: geoEquirectangular().fitExtent, geoPath and geoGraticule10
@@ -23,23 +23,22 @@ review:
     width for volume, both explained in the legend'
   - Reverse pairs (Washington/Toronto, Sao Paulo/Buenos Aires, Delhi/Dhaka) bend to
     opposite sides, so both directions stay readable
-  - Basemap traces the real coastlines quietly at 16% ink, with every city on land
+  - Basemap traces the real coastlines quietly at low contrast, with every city on
+    land
   - Real hover tooltips on arcs and cities in the HTML output showing city names and
     flow values
   - 'Theme tokens threaded through every element: identical data colors, correct chrome
     and backgrounds in both renders'
   weaknesses:
-  - 'Suggestion: the ''Paris'' label sits closer to the Berlin dot than to its own;
-    a shorter dx would tie it to Paris.'
+  - 'Suggestion: the map frame leaves an empty band of about 190 px between the subtitle
+    and the frame; a smaller margin.top would let the map grow.'
   - 'Suggestion: labelling a few more of the ten unnamed cities (Toronto, Sydney,
     Moscow) in a smaller size would let the static PNG name both ends of more arcs.'
-  - 'Suggestion: the map frame leaves an empty band of about 190 px above it; a smaller
-    margin.top would let the map grow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark title "flowmap-origin-destination · javascript · d3 · anyplot.ai" centered, soft-ink subtitle calling the figures illustrative (thousands per year); thin frame from 130W to 180E and 65S to 85N with a subtle 10-degree graticule; Natural Earth land in light grey at low contrast; right-side legend (Direction gradient bar "origin → destination", Flow volume key 12k/78k/144k per year, city-size key). All text dark and readable.
-      Data: 18 green #009E73 city circles, all on land, and 26 curved Bezier arcs fading from green (origin) to blue (destination) with blue arrowheads, 3-10 px wide at 0.7 opacity; the Mexico City → Washington, D.C. arc is the thickest, then Washington → London; reverse pairs bow to opposite sides. Eight bold city labels, all clear of arcs and dots. An empty band of about 190 px between subtitle and frame.
+      Data: 18 green #009E73 city circles, all on land, and 26 curved Bezier arcs fading from green (origin) to blue (destination) with blue arrowheads, 3-10 px wide at 0.7 opacity; the Mexico City → Washington, D.C. arc is the thickest, then Washington → London; reverse pairs bow to opposite sides. Eight bold city labels, each at its own dot: 'Paris' centered below the Paris dot, 'Washington, D.C.' at the lower right of its dot over the Atlantic; all clear of arcs and other dots. An empty band of about 190 px between subtitle and frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -58,23 +57,21 @@ review:
         max: 8
         passed: true
         comment: 'All sizes set explicitly: title 22 px, subtitle 15 px, bold city
-          labels 15 px, legend headings 16 px and entries 14 px; readable in both
-          themes'
+          labels 15 px, legend headings 16 px, entries 14 px; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: The eight city names each have their own side and offset and stay
-          clear of arcs and other dots; arc crossings at hubs are permitted by the
-          spec
+        comment: All eight city names stand clear of arcs, dots and each other; arc
+          crossings at hubs are permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Arcs 3-10 px at 0.7 opacity, nodes 6-12 px with a page-colored outline,
-          fixed 14 px arrowheads; legend glyphs visible and matching in both themes
+          fixed arrowheads; legend glyphs visible and matching in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -103,7 +100,7 @@ review:
         comment: 'Brand green #009E73 first, Imprint blue as gradient end, identical
           in both themes; backgrounds #FAF8F1 / #1A1A17 with theme-correct chrome'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -113,21 +110,22 @@ review:
         passed: false
         comment: 'Deliberate hierarchy beyond the baseline: bold 22 px title over
           a soft-ink subtitle, bold ink city names against soft-ink legend entries,
-          land at 16% ink'
+          land at low ink contrast'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Land, graticule and arcs clipped to a thin frame; coastlines at low
-          contrast so arcs lead; per-label offsets chosen to keep names clear of arcs
+        comment: Land, graticule and arcs clipped to a thin frame; coastlines kept
+          quiet so the arcs lead; each city name placed on its own side of its dot,
+          clear of arcs
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: Nodes sized by total connected volume make Washington, D.C. and London
-          read as hubs, a focal point the implementation chose beyond the Notes
+          read as hubs, a focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -147,7 +145,7 @@ review:
         comment: C1 arcs ending on the coordinates, C2 width by flow with a key, C3
           0.7 opacity, C4 direction gradient explained in the legend, C5 Natural Earth
           coastlines with every city on land; reverse pairs bent to opposite sides;
-          hover tooltips
+          hover tooltips in the HTML
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,7 +159,7 @@ review:
         max: 3
         passed: true
         comment: Title format correct; width key drawn at the matching widths; direction
-          and city-size keys
+          and city-size keys; each city name stands at its own dot
     data_quality:
       score: 15
       max: 15
@@ -184,8 +182,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'No Check values in the spec; checked magnitudes: the largest corridor
-          is 144k/yr (Mexico City to Washington, D.C.), the rest 12-63k/yr, plausible
+        comment: 'No Check values in the spec; checked magnitudes: largest corridor
+          144k/yr (Mexico City to Washington, D.C.), the rest 12-63k/yr, plausible
           for illustrative metro-to-metro movement'
     code_quality:
       score: 10
@@ -234,29 +232,32 @@ review:
         max: 5
         passed: false
         comment: d3-geo pipeline (geoEquirectangular().fitExtent, geoPath, geoGraticule10),
-          scaleLinear/scaleSqrt, selection.join, d3.line(curveLinearClosed) for the
-          land rings
+          scaleLinear/scaleSqrt, selection.join
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
         comment: Per-arc userSpaceOnUse linearGradient defs keyed to each projected
-          flow, SVG marker arrowheads with fixed pixel size, a clipPath frame
+          flow, SVG marker arrowheads at fixed pixel size, a clipPath frame
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
-  rendered_at: '2027-01-01T12:34:02Z'
+  rendered_at: '2027-01-01T12:55:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
+  - custom-legend
   - hover-tooltips
   - html-export
-  - custom-legend
-  - annotations
   - layer-composition
-  patterns: []
-  dataprep: []
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
+  - gradient-fill
+  - linewidth

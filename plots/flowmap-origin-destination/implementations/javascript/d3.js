@@ -1,7 +1,7 @@
 // anyplot.ai
 // flowmap-origin-destination: Origin-Destination Flow Map
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 90/100 | Updated: 2027-01-01
+// Quality: 89/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -386,10 +386,10 @@ nodeLayer
 // Each name has its own side and offset (dx, dy from the dot's edge, in px),
 // chosen so it stays clear of the arcs and of the other dots.
 const LABEL_SIDE = {
-  WAS: { anchor: "end", dx: -26, dy: -4 },
+  WAS: { anchor: "start", dx: 14, dy: 26 },
   LON: { anchor: "end", dx: -14, dy: -10 },
   MEX: { anchor: "middle", dx: 0, dy: 30 },
-  PAR: { anchor: "start", dx: 46, dy: 10 },
+  PAR: { anchor: "middle", dx: 0, dy: 34 },
   BER: { anchor: "middle", dx: 0, dy: -18 },
   CAI: { anchor: "start", dx: 16, dy: 6 },
   DEL: { anchor: "middle", dx: 0, dy: -20 },

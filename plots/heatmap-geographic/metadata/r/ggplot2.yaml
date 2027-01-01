@@ -2,128 +2,135 @@ library: ggplot2
 language: r
 specification_id: heatmap-geographic
 created: '2026-05-18T23:57:48Z'
-updated: '2026-05-19T00:18:33Z'
+updated: '2027-01-01T13:03:21Z'
 generated_by: claude-sonnet
-workflow_run: 26067266395
+workflow_run: 53141348855
 issue: 3638
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 0
+quality_score: 88
 review:
   strengths:
-  - Continuous KDE surface via MASS::kde2d rendered with geom_raster(interpolate =
-    TRUE), hot spots at the four storm regions
-  - Theme tokens applied to all chrome; axis and legend text legible in both renders
-  - Degree-formatted tick labels (105°W, 25°N) give the axes their unit
+  - MASS::kde2d with a bandwidth set in kilometres (110 km kernel sd, corrected for
+    longitude) gives smooth, separate hot spots over LA, FL, PA and a broad Kansas-Oklahoma
+    cloud
+  - Opacity mapped through scale_alpha_identity rises from zero with the density,
+    so empty areas stay clear and the layer fades out without a hard edge
+  - Thin INK_SOFT geom_path basemap of the coast and state borders drawn above the
+    density, so each hot spot is located against the Gulf coast, Florida and the state
+    lines in both themes
+  - imprint_seq fields stops per theme; the dark render runs olive → green → pale
+    blue with the brightest cores at the highest density
+  - coord_fixed with a 1/cos(latitude) ratio makes 1 km equally long east-west and
+    north-south
+  - Horizontal color bar titled 'Storm Density (events per 10,000 km²)' with round
+    0-10 ticks, configured through ggplot2 4's per-guide theme
   weaknesses:
-  - 'AR-09, VQ-01, VQ-05, SC-04 (both): the title is cut at the right canvas edge
-    after ''anyplot'', the ''.ai'' pixels are missing → the whole title inside the
-    canvas (about −10 pt at this canvas, or the canonical canvas with an 11-12 pt
-    title). Likely cause: plot.title size = 22 on the long mandated title.'
-  - 'VQ-07 (both): the density uses inferno, a forbidden colormap → the imprint_seq
-    fields stops per theme via scale_fill_gradientn(colours = SEQ_FIELDS$colours,
-    values = SEQ_FIELDS$values). Likely cause: scale_fill_viridis_c(option = ''inferno'').'
-  - 'VQ-05 (both): the canvas is 4800x2700 instead of 3200x1800 → width = 8, height
-    = 4.5, dpi = 400. Likely cause: ggsave(width = 16, height = 9, dpi = 300).'
-  - 'SC-02 (both): the raster is an opaque block with no transparency (C2), cut to
-    transparent at a hard jagged outline that reads as a bounded region (C1), and
-    no basemap appears (C4) → a layer whose opacity rises with density over drawn
-    coastlines and borders. Likely cause: no alpha on geom_raster, the 15 % quantile
-    cut to NA, and the maps block skipped because the package is missing.'
-  - 'VQ-01 (light): the region labels ''Tornado Alley'', ''Gulf Coast'', ''Florida''
-    are grey on the near-black raster and barely readable → readable contrast in both
-    themes. Likely cause: label text in INK_SOFT over the inferno low end.'
-  - 'SC-02 (both): the narrow bandwidth breaks the Plains cluster into many small
-    lumps (C5) → a data-driven bandwidth such as MASS::bandwidth.nrd. Likely cause:
-    h = c(2.5, 2.0) in kde2d.'
+  - 'Suggestion: the 0 end of the color bar shows a small page-colored tick notch
+    at its left edge; dropping that tick would give a clean end.'
+  - 'Suggestion: the RI label now sits about 1° offshore of Rhode Island; a short
+    leader line or a spot closer to the state would tie it back.'
+  - 'Suggestion: drawing the Mexican and Canadian borders faintly would keep the blank
+    land south of Texas from reading as sea.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around the map; the density raster is an opaque near-black block covering most of the panel. Canvas 4800x2700.
-      Chrome: title 'Convective Storm Event Density · heatmap-geographic · r · ggplot2 · anyplot.ai' in dark ink, cut at the right canvas edge after 'anyplot' ('.ai' pixels missing). Axis titles and ticks (105°W…65°W, 25°N…50°N) readable. Legend box 'Storm Density' 0.0025-0.0100. Region labels 'Tornado Alley', 'Gulf Coast', 'Florida' in faint grey italic on the black raster.
-      Data: inferno colormap (black -> purple -> orange -> pale yellow); hot spots at Gulf Coast, Florida, Appalachians and a lumpy Plains cloud; low density cut to transparent at a hard, jagged outline. No basemap.
-      Legibility verdict: FAIL (title clipped at the canvas edge; region labels faint on the raster)
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title 'Storm Events · heatmap-geographic · r · ggplot2 · anyplot.ai' in dark ink (~80 % of width, fully inside); Longitude/Latitude axis titles and degree ticks 110°W-70°W, 20°N-50°N in dark grey; subtle grey grid; horizontal color bar below the map titled 'Storm Density (events per 10,000 km²)', ticks 0-10. All readable.
+      Data: KDE layer in the imprint_seq fields ramp (mint → #009E73 → deep blue → violet) with opacity rising from zero: dark cores over Louisiana/Gulf coast and central Florida, a blue core over Pennsylvania, a broad teal cloud over Kansas-Oklahoma-Missouri-Arkansas. A thin INK_SOFT outline of the contiguous US coast and state borders sits above the layer; bold dark state abbreviations with a page-colored halo; CT and RI separate.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, clipped at the right edge as in light; axis titles, ticks and legend text light and readable; region labels light grey italic, readable.
-      Data: same inferno colours as light; the black raster barely separates from the page apart from its jagged outline. No basemap.
-      Legibility verdict: FAIL (title clipped at the canvas edge)
+      Chrome: title, axis titles, ticks and color bar text in light ink, all readable; no dark-on-dark text; faint light grid.
+      Data: same density field in the dark fields stops (olive → #009E73 → pale blue), brightest cores over LA, FL and PA; the state outline in light grey stays visible through the cores; state abbreviations light with a dark halo; identical layout to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 8
         max: 8
         passed: true
-        comment: Title cut at the right canvas edge; region labels grey on the near-black
-          raster barely readable in the light render
+        comment: All sizes set (title 11, axis titles 10, ticks 8, legend 9/8 pt,
+          state labels 2.5 mm bold); every text readable in both themes, the state
+          labels carried by a page-color halo over the hot spots and the border lines
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: CT and RI now separate labels; the haloed labels stay readable where
+          state lines pass behind them; no text collision
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hot spots vivid; colour bar matches the layer
+        comment: Density layer clearly visible; basemap lines thin (0.25) but visible
+          in both themes above the layer; color bar matches the layer
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Strong luminance ramp, CVD-safe
+        comment: Strong luminance progression in both themes; CVD-safe ramp
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700 instead of 3200x1800; title runs off the canvas
+        passed: true
+        comment: Square canvas for a km-true US map; map, title and bottom color bar
+          fill it with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Degree units on the ticks
+        comment: Longitude/Latitude with degree-formatted ticks (110°W, 40°N) carrying
+          the unit
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: scale_fill_viridis_c(option = 'inferno'), a forbidden colormap
+        passed: true
+        comment: 'imprint_seq fields stops per theme (mint→green→blue→violet light;
+          olive→green→pale blue dark); backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline
+        comment: 'Beyond baseline: horizontal frameless color bar under the map with
+          a centred unit title; haloed bold state abbreviations and hairline INK_SOFT
+          borders as a quiet reference layer'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
+        passed: true
+        comment: 'Beyond baseline: basemap drawn above the density so borders stay
+          crisp through the cores, color-bar ticks in the page color, grid at 15 %
+          ink, title aligned to the plot edge'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Density displayed, no hierarchy chosen
+        passed: true
+        comment: State abbreviations chosen as a naming layer so each hot spot reads
+          by state (LA, FL, PA, KS/OK); hierarchy otherwise what the Notes prescribe
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,27 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: KDE density raster over geographic coordinates
+        comment: Smooth KDE density raster over geographic coordinates
       - id: SC-02
         name: Required Features
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: No basemap (C4), opaque layer with no transparency (C2), hard jagged
-          outline makes a bounded region (C1), narrow bandwidth breaks the Plains
-          into lumps (C5)
+        passed: true
+        comment: KDE, sequential ramp with opacity rising from zero, color bar with
+          unit, coast and state-border basemap (C4), km-true aspect, km bandwidth;
+          zoom N/A for a static library
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: lon x, lat y, density fill
+        comment: lon on x, lat on y, density on fill; extent fitted to the events
+          plus a margin; color bar ticks at round 0-10
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title text correct but its last segment is cut off
+        comment: Title 'Storm Events · heatmap-geographic · r · ggplot2 · anyplot.ai'
+          correct; color bar titled 'Storm Density (events per 10,000 km²)'
     data_quality:
       score: 15
       max: 15
@@ -161,19 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four clusters of different spread
+        comment: 'Four clusters of different spread and intensity: three compact hot
+          spots plus a broad Plains cloud'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Convective storm events over the eastern US
+        comment: Convective storm events over the eastern US, real and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: cluster centres match the named regions'
+        comment: 'Checked: cluster centres at 30°N 90°W, 27°N 82°W, 40°N 79°W, 37°N
+          96°W land on LA, FL, PA and KS/OK in the render; Florida peak ≈ 250/(2π·186
+          km·200 km) ≈ 10.7 per 10,000 km², matching the ~10 top of the color bar.
+          No Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -183,7 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script
+        comment: Imports → tokens → basemap data → data → plot → save at top level;
+          only a lambda passed to lapply
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,57 +209,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All used
+        comment: 'ggplot2 and ragg used; MASS, tibble, scales, datasets via ::'
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: MASS::kde2d, no hand-roll
+        comment: MASS::kde2d computes the KDE; the embedded outline coordinates are
+          needed because no map package is installed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg
+        comment: ggsave to plot-{THEME}.png with ragg::agg_png, 2400x2400
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Standard layering
+        comment: geom_raster(interpolate = TRUE) with scale_alpha_identity for a data-driven
+          opacity, geom_path(group = ring) basemap, coord_fixed with a latitude-corrected
+          ratio, function labels on the scales
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the library prompt
+        comment: 'ggplot2 4 guide_colorbar(theme = theme(legend.key.width/height),
+          position = ''bottom''): per-guide theming'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  last_kept:
-    pr: 19539
-    code: regression
-    note: '#19539 was kept because the review found it worse than the live version
-      here: The Gulf Coast and Florida label chips now sit on the centres of the two
-      densest peaks and hide their darkest cells; the predecessor placed its labels
-      beside the peaks (Gulf Coast and Florida hot spot. Keep these as the live version
-      has them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2027-01-01T12:59:04Z'
 impl_tags:
-  dependencies:
-  - MASS
-  - maps
+  dependencies: []
   techniques:
   - colorbar
+  - annotations
   - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
   - kde
   styling:
   - custom-colormap
+  - alpha-blending
+  - grid-styling
