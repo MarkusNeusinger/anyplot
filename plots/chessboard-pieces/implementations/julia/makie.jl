@@ -1,7 +1,7 @@
 # anyplot.ai
 # chessboard-pieces: Chess Board with Pieces for Position Diagrams
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 86/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -16,8 +16,8 @@ const BRAND       = colorant"#009E73"  # Imprint palette position 1 — brand gr
 
 # Board squares blended from approved tokens (page background + brand green)
 # so the checkerboard reads as a felt/wood board without an invented hue.
-const LIGHT_SQUARE = weighted_color_mean(0.6, PAGE_BG, colorant"#FFFDF6")
-const DARK_SQUARE  = weighted_color_mean(0.65, PAGE_BG, BRAND)
+const LIGHT_SQUARE = THEME == "light" ? weighted_color_mean(0.6, PAGE_BG, colorant"#FFFDF6") : colorant"#C9C7BC"
+const DARK_SQUARE  = THEME == "light" ? weighted_color_mean(0.65, PAGE_BG, BRAND) : colorant"#5F9A84"
 
 # Piece identity (white vs. black) is the data here, so — like the Imprint
 # categorical colors — it stays fixed across themes; only the board and
@@ -29,8 +29,8 @@ const PIECE_DARK  = colorant"#1A1A17"
 # --- Constants ----------------------------------------------------------------
 const FILES = collect('a':'h')
 const RANKS = collect(1:8)
+# Solid glyphs for both colors; the color of a piece comes from fill + contour.
 const PIECE_GLYPHS = Dict(
-    'K' => "♔", 'Q' => "♕", 'R' => "♖", 'B' => "♗", 'N' => "♘", 'P' => "♙",
     'k' => "♚", 'q' => "♛", 'r' => "♜", 'b' => "♝", 'n' => "♞", 'p' => "♟",
 )
 
@@ -103,13 +103,25 @@ for row in eachrow(sort(df, SQUARE))
     col = findfirst(==(row[SQUARE][1]), FILES)
     rank = parse(Int, row[SQUARE][2:end])
     is_white = isuppercase(piece)
+    fill_color    = is_white ? PIECE_LIGHT : PIECE_DARK
+    contour_color = is_white ? PIECE_DARK : PIECE_LIGHT
+    glyph = PIECE_GLYPHS[lowercase(piece)]
+    # Contour layer: a stroke is centered on the glyph edge, so it is drawn
+    # first and the fill layer on top hides its inner half, leaving the
+    # contour outside the edge and the body uncovered.
     text!(ax, col - 0.5, rank - 0.5;
-        text        = PIECE_GLYPHS[piece],
+        text        = glyph,
         fontsize    = 76,
         font        = "DejaVu Sans",
-        color       = is_white ? PIECE_LIGHT : PIECE_DARK,
-        strokecolor = is_white ? PIECE_DARK : PIECE_LIGHT,
-        strokewidth = 2.5,
+        color       = contour_color,
+        strokecolor = contour_color,
+        strokewidth = 3,
+        align       = (:center, :center))
+    text!(ax, col - 0.5, rank - 0.5;
+        text        = glyph,
+        fontsize    = 76,
+        font        = "DejaVu Sans",
+        color       = fill_color,
         align       = (:center, :center))
 end
 
