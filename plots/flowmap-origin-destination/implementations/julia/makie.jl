@@ -1,7 +1,7 @@
 # anyplot.ai
 # flowmap-origin-destination: Origin-Destination Flow Map
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 81/100 | Updated: 2026-12-23
+# Quality: pending | Updated: 2026-12-23
 
 using CairoMakie
 using Colors
