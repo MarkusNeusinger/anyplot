@@ -1,7 +1,7 @@
 """ anyplot.ai
 survival-kaplan-meier: Kaplan-Meier Survival Plot
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-09
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -9,7 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from statsmodels.duration.survfunc import SurvfuncRight
+import statsmodels.api as sm
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -56,11 +56,14 @@ ax.set_facecolor(PAGE_BG)
 median_lines = []
 for i, (arm, rows) in enumerate(df.dropna(subset=[TIME, EVENT]).groupby(GROUP, sort=False)):
     color = IMPRINT_PALETTE[i]
-    km = SurvfuncRight(rows[TIME].to_numpy(dtype=float), rows[EVENT].to_numpy(dtype=float))
+    km = sm.SurvfuncRight(rows[TIME].to_numpy(dtype=float), rows[EVENT].to_numpy(dtype=float))
     # Start at S = 1 and hold the last step out to the final follow-up time
     times = np.concatenate([[0.0], km.surv_times, [rows[TIME].max()]])
-    surv = np.concatenate([[1.0], km.surv_prob, km.surv_prob[-1:]])
-    se = np.concatenate([[0.0], km.surv_prob_se, km.surv_prob_se[-1:]])
+    surv = np.concatenate([[1.0], km.surv_prob])
+    # The standard error is undefined (NaN) where the curve reaches zero; a NaN would drop the last band step
+    se = np.concatenate([[0.0], np.nan_to_num(km.surv_prob_se)])
+    surv = np.append(surv, surv[-1])
+    se = np.append(se, se[-1])
 
     ax.step(times, surv, where="post", color=color, linewidth=2.5, label=arm, zorder=3)
     ax.fill_between(
