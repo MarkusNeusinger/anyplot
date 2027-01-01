@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -21,9 +21,9 @@ from plotnine import (
     element_text,
     geom_bar,
     geom_hline,
+    geom_label,
     geom_line,
     geom_point,
-    geom_text,
     ggplot,
     labs,
     scale_fill_manual,
@@ -73,6 +73,7 @@ df = pd.DataFrame(
 CUM_SCALED = "cum_scaled"  # cumulative percent, scaled onto the count axis
 CUM_LABEL = "cum_label"
 GROUP = "group"
+BELOW = "label_below"
 
 df = df.sort_values(COUNT, ascending=False).reset_index(drop=True)
 df[CATEGORY] = pd.Categorical(df[CATEGORY], categories=df[CATEGORY], ordered=True)
@@ -86,6 +87,11 @@ df[CUM_LABEL] = cum_pct.map(lambda v: f"{v:.0f}%")
 # Vital few: every bar that starts below the threshold; the rest are the useful many
 df[GROUP] = (cum_pct.shift(1, fill_value=0) < THRESHOLD).map({True: "Vital Few", False: "Useful Many"})
 
+# A label sits above its marker, or below right when it would meet the dashed threshold line
+label_gap = max_count * 0.035
+threshold_y = THRESHOLD * scale_factor
+df[BELOW] = (df[CUM_SCALED] < threshold_y) & (df[CUM_SCALED] + label_gap * 2.6 > threshold_y)
+
 y_max = max_count * 1.15
 title = "bar-pareto · python · plotnine · anyplot.ai"
 
@@ -97,8 +103,31 @@ plot = (
     )
     + geom_line(aes(y=CUM_SCALED, group=1), color=CUMLINE_COLOR, size=1.2)
     + geom_point(aes(y=CUM_SCALED), color=CUMLINE_COLOR, fill=PAGE_BG, size=3, stroke=1.2)
-    + geom_text(
-        aes(y=CUM_SCALED, label=CUM_LABEL), size=5, va="bottom", nudge_y=14, color=CUMLINE_COLOR, fontweight="bold"
+    + geom_label(
+        aes(y=CUM_SCALED, label=CUM_LABEL),
+        data=df[~df[BELOW]],
+        size=8,
+        ha="right",
+        va="bottom",
+        nudge_x=0.0,
+        nudge_y=label_gap,
+        color=INK,
+        fill=PAGE_BG,
+        label_size=0,
+        fontweight="bold",
+    )
+    + geom_label(
+        aes(y=CUM_SCALED, label=CUM_LABEL),
+        data=df[df[BELOW]],
+        size=8,
+        ha="left",
+        va="top",
+        nudge_x=0.03,
+        nudge_y=-label_gap,
+        color=INK,
+        fill=PAGE_BG,
+        label_size=0,
+        fontweight="bold",
     )
     + geom_hline(yintercept=THRESHOLD * scale_factor, linetype="dashed", color=INK_MUTED, size=0.6)
     + annotate(
@@ -106,7 +135,7 @@ plot = (
         x=len(df) + 0.4,
         y=THRESHOLD * scale_factor + 10,
         label=f"{THRESHOLD}% threshold",
-        size=4.5,
+        size=8,
         color=INK_MUTED,
         ha="right",
     )

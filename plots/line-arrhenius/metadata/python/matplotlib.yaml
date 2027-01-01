@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: line-arrhenius
 created: '2026-03-21T22:06:58Z'
-updated: '2027-01-01T18:46:52Z'
+updated: '2027-01-01T18:53:47Z'
 generated_by: claude-sonnet
-workflow_run: 53182144864
+workflow_run: 53183083086
 issue: 4408
 language_version: 3.14.11
 library_version: 3.11.2
@@ -15,41 +15,37 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - 'Every Notes feature is met: regression line, R², an annotation reading slope
-    = −Ea/R = −9058 K with Ea = 75.3 kJ/mol, and secondary K tick labels at their
-    exact 1000/T positions'
-  - Every bottom-axis tick label states the exact value at its tick (1.50 … 3.50),
-    so values read off the axis are correct
-  - Continuous temperature color uses imprint_seq built from the theme's SEQ_MARKS
-    stops, so the ramp flips correctly between light and dark
-  - All chrome threads theme tokens, including the twiny axis's spines, so both renders
-    are clean
-  - 'matplotlib-native polish: patheffects.withStroke halos, annotate with a curved
-    connectionstyle arrow, ax.twiny() for the temperature axis'
+  - 'Every Notes feature is met: regression line through the points, R² = 0.9995,
+    an annotation tying slope = −Ea/R = −9058 K to Ea = 75.3 kJ/mol, and secondary
+    x-axis K labels at their exact 1000/T positions, decreasing to the right'
+  - The x axis is left to matplotlib's default locator and ScalarFormatter, so the
+    range fits the data (about 1.58–3.42) and every tick label (1.75 … 3.25) states
+    its exact value
+  - The continuous temperature color uses imprint_seq built from the theme's SEQ_MARKS
+    stops, so the ramp flips correctly between the light and dark renders
+  - All chrome threads theme tokens, including the twiny axis's spines and the colorbar,
+    so both renders are clean with no dark-on-dark text
+  - 'matplotlib-native polish: patheffects.withStroke halos on the title and fit line,
+    annotate with an arc3 connectionstyle arrow, ax.twiny() for the temperature axis,
+    constrained_layout'
   weaknesses:
-  - 'CQ-04 (code): lines 162–168 compute the tick decimals in a while loop and re-set
-    the ticks from get_xticks(), which matplotlib''s default ScalarFormatter already
-    does (it labels 0.25-step ticks 1.50, 1.75, … by itself); the set_xticks call
-    also widens the x range to 1.50–3.50 → delete lines 162–168 and let the default
-    formatter label the ticks. Likely cause: a hand-rolled decimals pass replacing
-    the old FormatStrFormatter(''%.1f'') instead of removing it.'
   - 'Suggestion: the ''Experimental data'' legend glyph shows only the ramp''s low
     color while the markers span the ramp; a neutral glyph would match all marks.'
-  - 'Suggestion: fill_between uses a literal 2 while the label reads CI_SIGMAS; use
-    CI_SIGMAS in both so the band and its label change together.'
+  - 'Suggestion: fill_between uses a literal 2 (lines 77–78) while the label reads
+    CI_SIGMAS; use CI_SIGMAS in both so the band and its label change together.'
   - 'Suggestion: the temperature colorbar repeats what the secondary K axis already
     shows; dropping it would free width for the plot.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'line-arrhenius · python · matplotlib · anyplot.ai', axis titles '1000 / T (K⁻¹)' and 'ln(k)', bottom ticks 1.50 … 3.50 at 0.25 steps with two decimals, top 'Temperature (K)' axis with 600 K … 300 K labels, legend ('Fit ± 2 standard errors', 'Linear fit', 'Experimental data'), colorbar 300–600; all dark ink and readable.
-      Data: 7 markers on the imprint_seq marks ramp (#009E73 at 300 K → deep blue → violet at 600 K) with page-colored outlines, on a #4467A3 fit line with a narrow grey ±2 SE band; annotation card 'slope = −Ea/R = −9058 K, Ea = 75.3 kJ/mol, R² = 0.9995' with a curved arrow to the 450 K point.
+      Chrome: title 'line-arrhenius · python · matplotlib · anyplot.ai' in dark ink; bottom axis '1000 / T (K⁻¹)' with ticks 1.75 … 3.25 at 0.25 steps over a data-fitted range (~1.58–3.42); left axis 'ln(k)' 0–14; top 'Temperature (K)' axis with 600 K … 300 K labels at their 1000/T positions; legend (Fit ± 2 standard errors, Linear fit, Experimental data) on an elevated card upper right; colorbar 300–600 titled 'Temperature (K)'. All text readable.
+      Data: 7 markers (s=180, page-colored outlines) on the imprint_seq marks ramp from #009E73 at 300 K through deep blue to violet at 600 K, drawn above a #4467A3 fit line with a narrow grey ±2 SE band; annotation card 'slope = −Ea/R = −9058 K / Ea = 75.3 kJ/mol / R² = 0.9995' framed in the fit-line blue with a curved arrow to the line near 450 K.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels, top axis, legend and colorbar ticks in light ink, all readable; spines light grey; no dark-on-dark.
-      Data: markers use the dark marks stops (olive at 300 K → green → pale blue at 600 K), as a continuous ramp should; fit line, band and annotation as in light.
+      Chrome: title, axis titles, tick labels, top K axis, legend text and colorbar ticks in light ink, all readable; spines light grey; no dark-on-dark anywhere.
+      Data: markers use the dark marks stops (olive at 300 K → #009E73 → pale blue at 600 K), as a continuous ramp should; fit line, band, annotation card (on #242420) and layout identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,14 +57,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, secondary axis and colorbar titles
-          9 pt, ticks, legend and annotation 8 pt; all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, secondary-axis and colorbar titles
+          9 pt, ticks, legend and annotation 8 pt, all at the library prompt's sizes;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Annotation box, legend and colorbar sit clear of the data and of
+        comment: Annotation card, legend and colorbar sit clear of the data and of
           each other
       - id: VQ-03
         name: Element Visibility
@@ -104,7 +101,7 @@ review:
         comment: 'imprint_seq from the theme''s SEQ_MARKS stops, fit line in Imprint
           #4467A3, #FAF8F1 / #1A1A17 backgrounds, chrome in theme tokens'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -116,7 +113,7 @@ review:
           framed in the fit-line blue with a curved arrow: hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: Grid density chosen per axis (x grid fainter than y), colorbar outline
@@ -150,8 +147,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Points at their own 1000/T and ln(k); every bottom tick label states
-          its exact value (1.50 … 3.50 at 0.25 steps); secondary K ticks at 1000/T
+        comment: Points at their own 1000/T and ln(k); every bottom tick label (1.75
+          … 3.25) states its exact value over a data-fitted range; secondary K ticks
+          at 1000/T
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -180,10 +178,9 @@ review:
         max: 4
         passed: true
         comment: 'Checked: slope −9058 K × 8.314 = 75.3 kJ/mol vs the 75 kJ/mol generator;
-          ln(k) 0–15 matches A=1e13 and Ea; the band is labelled for what it is, fit
-          ± 2 standard errors'
+          ln(k) 0–15 matches A=1e13 and Ea; the band is labelled for what it is'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -206,11 +203,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 162–168 hand-roll the tick decimals that the default ScalarFormatter
-          already computes (defect line)
+        passed: true
+        comment: Regression, R² and SE band computed directly with np.polyfit and
+          vectorized numpy; axis ticks left to the default locator and formatter
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,19 +234,22 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-9e27273498
-  rendered_at: '2027-01-01T18:43:04Z'
+  rendered_at: '2027-01-01T18:50:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - manual-ticks
-  - annotations
   - colorbar
+  - annotations
+  - custom-colormap
   - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - regression
   styling:
+  - publication-ready
   - alpha-blending
+  - grid-styling
   - edge-highlighting
