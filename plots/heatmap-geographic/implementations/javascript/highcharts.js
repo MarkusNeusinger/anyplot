@@ -231,6 +231,22 @@ const streetGridSeries = [
   }, // diagonal boulevard cutting across the grid
 ];
 
+// Moves each overlay (zone name, landmark) to its km position and hides it once out of view
+const placeOverlays = (chart, overlays) => {
+  const xAxis = chart.xAxis[0];
+  const yAxis = chart.yAxis[0];
+  overlays.forEach((o) => {
+    const inView = o.x >= xAxis.min && o.x <= xAxis.max && (o.y === null || (o.y >= yAxis.min && o.y <= yAxis.max));
+    const px = xAxis.toPixels(o.x, false);
+    const py = o.y === null ? null : yAxis.toPixels(o.y, false);
+    o.parts.forEach((part) => {
+      part.el.attr({ x: px + part.dx });
+      if (py !== null) part.el.attr({ y: py + part.dy });
+      part.el.attr({ visibility: inView ? "inherit" : "hidden" });
+    });
+  });
+};
+
 // --- Chart --------------------------------------------------------------------
 const title = "heatmap-geographic · javascript · highcharts · anyplot.ai";
 
@@ -360,26 +376,13 @@ Highcharts.chart(
         ],
       });
     });
-    const placeOverlays = () => {
-      overlays.forEach((o) => {
-        const inView =
-          o.x >= xAxis.min && o.x <= xAxis.max && (o.y === null || (o.y >= yAxis.min && o.y <= yAxis.max));
-        const px = xAxis.toPixels(o.x, false);
-        const py = o.y === null ? null : yAxis.toPixels(o.y, false);
-        o.parts.forEach((part) => {
-          part.el.attr({ x: px + part.dx });
-          if (py !== null) part.el.attr({ y: py + part.dy });
-          part.el.attr({ visibility: inView ? "inherit" : "hidden" });
-        });
-      });
-    };
-    placeOverlays();
+    placeOverlays(chart, overlays);
 
     // After every zoom and reset: the cells are computed anew for the part in view, 240 across
     // (a cell is always CELL_PX wide on screen, so the marker radius stays half of it plus 0.5 px)
     let shownView = [X_MIN, X_MAX, Y_MIN, Y_MAX].join();
     Highcharts.addEvent(chart, "redraw", () => {
-      placeOverlays();
+      placeOverlays(chart, overlays);
       const view = [xAxis.min, xAxis.max, yAxis.min, yAxis.max];
       if (view.join() === shownView) return;
       shownView = view.join();
