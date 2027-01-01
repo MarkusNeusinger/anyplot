@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 88/100 | Updated: 2027-01-01
@@ -245,7 +245,7 @@ plot = (
         y=IMAG,
         title="scatter-complex-plane · python · letsplot · anyplot.ai",
         subtitle="5th roots of unity, arbitrary points, and complex addition on the Argand diagram",
-        color=CATEGORY,
+        color=CATEGORY + "\u2003",
     )
     + scale_x_continuous(breaks=ticks, limits=[-half_range, half_range], expand=[0, 0])  # noqa: F405
     + scale_y_continuous(breaks=ticks, limits=[-half_range, half_range], expand=[0, 0])  # noqa: F405
