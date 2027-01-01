@@ -2,11 +2,11 @@ library: chartjs
 language: javascript
 specification_id: box-basic
 created: '2026-08-24T16:59:43Z'
-updated: '2026-12-15T05:30:18Z'
+updated: '2027-01-01T04:10:47Z'
 generated_by: claude-sonnet
-workflow_run: 49470747943
+workflow_run: 53086009894
 issue: 689
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-basic/javascript/chartjs/plot-dark.png
@@ -15,35 +15,37 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-basic
 quality_score: 84
 review:
   strengths:
-  - 'Library-drawn box: the Q1-Q3 boxes are a Chart.js floating-bar dataset (data:
-    [q1, q3]) colored per category, with an afterDatasetsDraw plugin adding whiskers,
-    caps, median and outliers — the idiomatic route for a box plot in core Chart.js.'
+  - 'Library-drawn boxes: the Q1-Q3 boxes are a Chart.js floating-bar dataset (data:
+    [q1, q3]) colored per class, with an afterDatasetsDraw plugin adding whiskers,
+    caps, median and outliers.'
   - 'Imprint palette in canonical order (Class A #009E73, then lavender, blue, ochre,
     matte red), identical in both renders; only chrome flips via t.ink / t.inkSoft
-    / t.grid.'
-  - The median line is stroked in the page color, so it reads against every box fill
-    in both themes, and outlier dots carry a page-color rim.
-  - 'Statistics are computed from the records: quartiles by interpolation, whiskers
-    at the most extreme values inside the 1.5*IQR fences, every value beyond drawn
-    as a point.'
-  - 'Strict basic variant: one box per class, no strip points, mean markers or callouts;
-    the y-axis is fitted to the data, not forced to zero.'
-  - Deterministic seeded LCG + Box-Muller data with role constants and a records-based
-    data block that the adaptability smoke run passes.
+    / t.grid / t.pageBg.'
+  - The median line is stroked in the page color, so it stands out against every box
+    fill in both themes.
+  - 'Statistics computed from the records: interpolated quartiles, whiskers at the
+    last values inside the 1.5*IQR fences, every value beyond drawn as a point at
+    its value.'
+  - Strict basic variant with a shared y-axis fitted to the data, not forced to zero.
+  - Native tooltip callbacks give a hover box that names every statistic, rounds to
+    two decimals with the pts unit, and calls the whisker ends whiskers, not min/max,
+    as the spec's Notes ask.
   weaknesses:
   - 'Suggestion: the y-axis tops out at 105 on a 0-100 exam scale; capping the upper
     limit at the scale''s maximum would avoid an impossible tick value.'
+  - 'Suggestion: the outlier dots'' page-color rim is invisible against the page;
+    a thin ink rim would make the 6 px dots a touch crisper.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Title "box-basic · javascript · chartjs · anyplot.ai" bold, dark ink, centered at top, about 37% of the width. Axis titles "Class" and "Exam Score (0-100 pts)" in dark ink, tick labels in softer gray; subtle horizontal grid only. All readable, nothing clipped.
-      Data: Five boxes, Class A #009E73 green, Class B lavender, Class C blue, Class D ochre, Class E matte red, with dark outlines, white (page-color) median lines, dark whiskers with caps, and two outlier dots in series color (Class A at ~56.5, Class B at ~68). Y-axis 40-105.
+      Chrome: Title "box-basic · javascript · chartjs · anyplot.ai" bold dark ink, centered, about 37% of the width. Axis titles "Class" and "Exam Score (0-100 pts)" in dark ink, tick labels in softer gray, subtle horizontal grid only; y-axis 40-105. All readable, nothing clipped.
+      Data: Five boxes — Class A #009E73 green, Class B lavender, Class C blue, Class D ochre, Class E matte red — with dark outlines, page-color (white) median lines, dark whiskers with caps, and two outlier dots in series color (Class A at ~56.5, Class B at ~68).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title, axis titles in light ink, tick labels light gray, subtle grid; no dark-on-dark text.
-      Data: Box fill colors identical to the light render; outlines and whiskers flip to light ink, median lines flip to the dark page color and stay distinct on every fill; outlier dots keep their series color.
+      Chrome: Title and axis titles in light ink, tick labels light gray, subtle grid; no dark-on-dark text.
+      Data: Box fills identical to the light render; outlines and whiskers flip to light ink, median lines flip to the dark page color and stay distinct on every fill; outlier dots keep their series color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,35 +57,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 30, axis titles 16, ticks 14); all text
-          readable in both themes.
+        comment: Sizes set explicitly (title 30, axis titles 16, ticks 14 CSS px),
+          at or above the Chart.js references; all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; outlier dots stand clear of whisker caps.
+        comment: No text collisions; the two outlier dots sit clear of their whisker
+          caps.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boxes, 2 px whiskers and caps, 6 px outlier dots clearly visible
-          for this sparse set of marks.
+        comment: Boxes, 2 px whiskers with caps and 6 px outlier dots clearly visible
+          for five boxes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues, categories also named on the x-axis; median
-          contrasts on every fill.
+        comment: Distinct Imprint hues, classes also named on the x-axis; no red-green
+          sole signal; median contrasts on every fill.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas with balanced margins; nothing cut
-          off.
+        comment: Drawing fills the landscape canvas with balanced margins; nothing
+          cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,8 +98,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First box #009E73, canonical Imprint order, theme-correct backgrounds,
-          identical data colors across themes.'
+        comment: 'First box #009E73, canonical Imprint order, backgrounds #FAF8F1
+          / #1A1A17, data colors identical across themes.'
     design_excellence:
       score: 9
       max: 20
@@ -112,13 +115,13 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Page-color median stroke and page-color rim on outliers, rounded
-          box corners, x-grid removed for a categorical axis.
+        comment: 'Beyond the spine and grid rules: rounded box corners and the x-grid
+          removed for the categorical axis.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed without a chosen focal point.
     spec_compliance:
       score: 15
@@ -135,15 +138,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Median line, 1.5*IQR whiskers, outlier points, one color per category
-          all present.
+        comment: Median line, 1.5*IQR whiskers, outlier points and one color per class
+          all present; C1-C4 met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, score on y; marks at their values; y fitted to the
-          data, not forced to zero.
+        comment: Class on x, score on y; marks at their computed values; y fitted
+          to the data (40-105), not forced to zero.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,7 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Different medians, spreads and skews, real outliers in two classes.
+        comment: Different medians, spreads and box lengths; real outliers in two
+          classes, none in the others.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -172,8 +176,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores clamped to 0-100, means 70-88; no Check values in the spec.
-          Verified whiskers stop at the 1.5*IQR fences in code.
+        comment: Scores clamped to 0-100, class means 70-88; no Check values in the
+          spec. Checked in code that whiskers stop at the last value inside the 1.5*IQR
+          fences.
     code_quality:
       score: 10
       max: 10
@@ -209,7 +214,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts one canvas into #container, Chart.js 4 API, animation:false.'
+        comment: 'Mounts one canvas into #container, Chart.js 4 API, animation: false.'
     library_mastery:
       score: 5
       max: 10
@@ -219,28 +224,28 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Datasets carry the boxes; plugin hook for the rest — default level.
+        comment: Datasets carry the boxes (floating bars); the plugin adds the extras
+          — default level.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Floating-bar ranges ([q1, q3]) with the afterDatasetsDraw plugin
-          hook, Chart.js-specific techniques.
+        passed: false
+        comment: Floating-bar ranges plus a tooltip callbacks.label hover template
+          written for the box statistics (named, rounded, in pts, whiskers not called
+          min/max).
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T05:27:12Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7943863565
+  rendered_at: '2027-01-01T04:07:01Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
-  - groupby-aggregation
-  dataprep: []
-  styling:
-  - edge-highlighting
-  - grid-styling
+  dataprep:
+  - statistical-summary
+  styling: []

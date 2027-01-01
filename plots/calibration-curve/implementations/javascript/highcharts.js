@@ -1,7 +1,7 @@
 // anyplot.ai
 // calibration-curve: Calibration Curve
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-16
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -154,7 +154,10 @@ Highcharts.chart("container", {
     backgroundColor: t.elevatedBg,
     borderColor: t.inkSoft,
     style: { color: t.ink, fontSize: "13px" },
-    valueDecimals: 3,
+    useHTML: false,
+    formatter() {
+      return `<b>${this.series.name}</b><br/>Mean predicted probability: ${this.x.toFixed(2)}<br/>Observed frequency: ${this.y.toFixed(2)}`;
+    },
   },
   plotOptions: {
     series: { animation: false },
