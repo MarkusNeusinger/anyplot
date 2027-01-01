@@ -243,6 +243,11 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-18bb9e5e9e
   rendered_at: '2027-01-01T18:32:07Z'
+  last_kept:
+    pr: 26055
+    code: no_visible_improvement
+    note: '#26055 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies:
   - pillow
