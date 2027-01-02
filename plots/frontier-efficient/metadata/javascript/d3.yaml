@@ -2,11 +2,11 @@ library: d3
 language: javascript
 specification_id: frontier-efficient
 created: '2026-09-02T01:02:06Z'
-updated: '2026-12-16T19:12:19Z'
+updated: '2027-01-02T12:12:21Z'
 generated_by: claude-sonnet
-workflow_run: 49879511538
+workflow_run: 53294806212
 issue: 3342
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/d3/plot-dark.png
@@ -15,39 +15,43 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-
 quality_score: 85
 review:
   strengths:
-  - 'All spec features present: Sharpe-colored cloud, thick green concave frontier
-    along the cloud''s upper-left edge, min-variance circle and max-Sharpe star told
-    apart, CML from the 2 % risk-free rate touching the frontier at the star'
-  - Sharpe ramp built from the theme's seqMarks stops, with a color bar whose d3.axisRight
-    scale gives round ticks 0.2-0.5
-  - Page-colored casing under the frontier and halo-stroked labels keep the hero line
-    and the key-point labels clean over the cloud
-  - 'Idiomatic d3: data join for the cloud, d3.line, d3.symbol(symbolStar), axis generators
-    reused as gridlines'
-  - Deterministic one-factor covariance model over five real asset classes
+  - 'Efficient frontier computed from the five assets'' returns and covariance (long-only
+    minimum-variance solve per target return), drawn as a smooth concave #009E73 curve
+    with a page-colored casing that lifts it off the cloud'
+  - Minimum-variance circle sits at the true leftmost point of the frontier and the
+    max-Sharpe star where the dashed capital market line from the 2 % risk-free rate
+    touches it; both directly labelled with halo-stroked text close to their markers
+  - Sharpe ramp built from the theme's seqMarks stops through a piecewise d3.scaleLinear,
+    reused for an SVG linearGradient color bar with d3.axisRight round ticks 0.2-0.5
+  - 'Idiomatic d3: data join for the cloud, d3.line with curveMonotoneX, d3.symbol(symbolStar),
+    axis generators reused as gridlines'
+  - Native SVG <title> tooltips on every portfolio and on both key points give risk,
+    return and Sharpe ratio in the HTML view
+  - Deterministic one-factor covariance model over five real asset classes (seeded
+    LCG)
   weaknesses:
-  - 'CQ-04 (code): lines 51-57 write out a monotone-chain convex hull (cross product,
-    pop loop) that d3.polygonHull computes → take d3.polygonHull(random.map((d) =>
-    [d[RISK], d[RETURN]])) and keep its arc from the lowest-risk to the highest-return
-    vertex. Likely cause: the hand-written hull loop.'
-  - 'Suggestion: set the ''Min variance'' label closer to its marker (it sits about
-    100 px below it) in the empty region to its left, still clear of the frontier
-    and the cloud.'
+  - 'VQ-03 (both): the 500 Sharpe-colored portfolios are drawn at fill-opacity 0.55,
+    so their colors mix with the page and no longer match the color bar (the low-Sharpe
+    end fades most, the olive low end on dark) → draw ramp-colored marks opaque and
+    answer density with a slightly smaller radius (about r 4.5-5) and a thin page-colored
+    edge. Likely cause: .attr("fill-opacity", 0.55) on circle.portfolio.'
+  - 'Suggestion: the ''Sharpe ratio'' color-bar title at 13 px could match the 14
+    px legend text for a more even top-right margin.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold centered title 'frontier-efficient · javascript · d3 · anyplot.ai'; axis titles 'Risk (annualized standard deviation)' and 'Expected return (annualized)'; percent ticks 0-24 % and 2-10 %; subtle grid; frontier/CML line legend at top right; 'Sharpe ratio' color bar with ticks 0.2-0.5 in the right margin. All text dark and readable.
-      Data: 500 translucent circles colored on the light marks ramp (green at low Sharpe to dark navy at high Sharpe); a thick #009E73 concave frontier with a page-colored casing along the cloud's upper-left edge from about 5.7 %, 4.4 % to 15.4 %, 9.6 %; dark dashed CML from 2 % at zero risk touching the frontier at the blue star (about 7.2 %, 5.9 %) and above it elsewhere; lavender 'Min variance' circle at the frontier's left end, labelled about 100 px below it; 'Max Sharpe (tangency)' label in the empty region up-left of the star. No text collisions.
+      Chrome: bold centered title 'frontier-efficient · javascript · d3 · anyplot.ai'; axis titles 'Risk (annualized standard deviation)' and 'Expected return (annualized)'; percent ticks 0-24 % on x and 2-10 % on y; subtle grid on both axes; legend (solid green 'Efficient frontier', dashed 'Capital market line') in the top margin right of the title; 'Sharpe ratio' color bar with ticks 0.2-0.5 in the right margin. All text dark and readable.
+      Data: 500 translucent circles on the light marks ramp (green at low Sharpe to dark navy at high Sharpe); a thick #009E73 smooth concave frontier with a page-colored casing, from the lavender min-variance circle at about 5.6 %, 4.1 % up to 16 %, 10 % (100 % US Equity), along the cloud's upper-left edge with every portfolio below it; dark dashed CML from 2 % at zero risk touching the frontier at the blue star (about 8 %, 6.4 %) and above it elsewhere. 'Min variance' label just below-left of its circle, 'Max Sharpe (tangency)' label up-left of the star. No text collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, legend and color-bar text in light ink, all readable; grid subtle; no dark-on-dark.
-      Data: frontier #009E73, lavender circle and blue star identical to the light render; the Sharpe cloud and color bar use the dark marks stops (olive at low Sharpe through green to pale blue at high Sharpe); CML in light grey dashes; same layout and label placement.
+      Data: frontier #009E73, lavender min-variance circle and blue star identical to the light render; the cloud and color bar use the dark marks stops (olive at low Sharpe through green to pale blue at high Sharpe); CML in light grey dashes; same layout and label placement.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -56,8 +60,7 @@ review:
         max: 8
         passed: true
         comment: Sizes set in px per the d3 prompt (title 22, axis titles 16, ticks
-          14, labels 15, legend 14, color-bar text 13); every text readable in both
-          themes
+          14, labels 15, legend 14, color bar 13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,11 +70,11 @@ review:
           of the frontier, the CML and the cloud'
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 500 points at r=6 / 0.55 opacity keep the dense core readable; 4.5
-          px frontier; distinct circle and star key markers
+        passed: false
+        comment: Ramp-colored portfolios drawn at fill-opacity 0.55 instead of opaque
+          (defect line); frontier 4.5 px and key markers clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,8 +87,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; frontier legend and color bar sit in the top
-          and right margins; nothing cut off
+        comment: Plot fills the canvas; legend and color bar in the top and right
+          margins; x from 0 for the CML intercept; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,8 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Frontier in #009E73; Sharpe ramp built from t.seqMarks, so each
-          theme uses its own marks stops; backgrounds correct'
+        comment: 'Frontier #009E73; key points Imprint positions 2 and 3; Sharpe ramp
+          from t.seqMarks with each theme''s marks stops; backgrounds correct'
     design_excellence:
       score: 10
       max: 20
@@ -115,8 +118,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Page-colored casing under the frontier lifts it cleanly off the cloud;
-          the 'Min variance' label sits about 100 px below its marker, loosely attached
+        comment: Page-colored casing lifts the frontier cleanly off the cloud; both
+          key labels sit close to their markers in empty space
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,22 +136,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Scatter cloud plus frontier curve: correct plot type'
+        comment: Scatter cloud plus frontier curve; the CML is the optional element
+          the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thick green frontier, cloud below it, min-variance and max-Sharpe
-          marked and told apart, optional CML from 2 % tangent at the star; C1-C5
-          all met
+        comment: Thick green frontier computed from the assets' returns and covariance,
+          cloud below it, min variance and max Sharpe marked and told apart, CML tangent
+          at the star; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Risk on x, return on y, every portfolio at its own values; x from
-          0 so the CML reaches its intercept; color bar with round ticks 0.2-0.5
+        comment: Risk on x, return on y, every portfolio at its own values; monotone
+          curve over 601 exact frontier points, no overshoot; color bar with round
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,8 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows cloud, concave frontier, both key portfolios, CML and Sharpe
-          gradient
+        comment: Cloud, concave frontier with its near-linear upper stretch, both
+          key portfolios, CML and Sharpe gradient
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,12 +184,12 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: CML intercept at 2 % = RISK_FREE; star at about 7.2 %,
-          5.9 % on the frontier where the CML touches it; min variance is frontier[0],
-          the lowest-risk portfolio at about 5.7 %; returns 4-10 % and risk 6-21 %
-          plausible for this universe'
+        comment: 'Checked: CML intercept at 2 % = RISK_FREE; min variance from the
+          unconstrained-return solve at about 5.6 %, 4.1 %, the frontier''s left end,
+          with no portfolio left of the curve; frontier ends at 16 %, 10 % = US Equity
+          alone; star at about 8 %, 6.4 % where the CML touches'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -192,8 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; data built in one block with the seeded LCG
-          inside; labelStyle is a short helper above its use
+        comment: Reads top to bottom; solveLinear and leastVariance are math helpers
+          above their first use; labelStyle a short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,11 +213,12 @@ review:
         comment: No imports; d3 global per the harness contract
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-written monotone-chain hull in lines 51-57 where d3.polygonHull
-          computes the hull (defect line)
+        passed: true
+        comment: The Gaussian elimination and active-set enumeration compute a constrained
+          minimum-variance portfolio that no d3 call provides, so writing it out is
+          no deduction
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,25 +234,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Data join, d3.line, d3.symbol(symbolStar), axis generators reused
-          as gridlines, d3.axisRight on a scale over the color bar, d3.greatest/d3.sum
+        comment: Data join, d3.line with curveMonotoneX, d3.symbol(symbolStar), axis
+          generators reused as gridlines, d3.greatest/d3.sum/d3.range
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Piecewise d3.scaleLinear over the theme's seqMarks stops reused for
-          an SVG linearGradient color bar
+          an SVG linearGradient color bar with d3.axisRight
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-16T19:08:04Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d6564eb890
+  rendered_at: '2027-01-02T12:08:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - custom-legend
+  - hover-tooltips
   - layer-composition
   - html-export
   patterns:
@@ -256,6 +263,5 @@ impl_tags:
   styling:
   - custom-colormap
   - alpha-blending
-  - edge-highlighting
-  - gradient-fill
   - grid-styling
+  - gradient-fill

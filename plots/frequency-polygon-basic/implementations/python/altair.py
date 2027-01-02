@@ -1,7 +1,7 @@
 """ anyplot.ai
 frequency-polygon-basic: Frequency Polygon for Distribution Comparison
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-03
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -57,10 +57,12 @@ ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 FREQUENCY = "Frequency"
 groups = list(df[CONDITION].unique())
 
-# One set of bin edges for all groups; vertices at bin midpoints, closed to zero at the outer edges
+# One set of bin edges for all groups; vertices at bin midpoints, closed to zero at the midpoint of one empty bin
+# beyond the first and the last bin
 bin_edges = np.histogram_bin_edges(df[RESPONSE_TIME].dropna(), bins=BINS)
 bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
-x_poly = np.concatenate([[bin_edges[0]], bin_centers, [bin_edges[-1]]])
+bin_width = bin_edges[1] - bin_edges[0]
+x_poly = np.concatenate([[bin_centers[0] - bin_width], bin_centers, [bin_centers[-1] + bin_width]])
 frames = []
 for group in groups:
     counts, _ = np.histogram(df.loc[df[CONDITION] == group, RESPONSE_TIME].dropna(), bins=bin_edges)
@@ -78,6 +80,11 @@ chart = (
         color=alt.Color(
             CONDITION, type="nominal", title=CONDITION, sort=None, scale=alt.Scale(domain=groups, range=IMPRINT_PALETTE)
         ),
+        tooltip=[
+            alt.Tooltip(CONDITION, type="nominal"),
+            alt.Tooltip(RESPONSE_TIME.translate(ESCAPE), type="quantitative", title=RESPONSE_TIME, format=".0f"),
+            alt.Tooltip(FREQUENCY, type="quantitative"),
+        ],
         strokeDash=alt.StrokeDash(
             CONDITION,
             type="nominal",
