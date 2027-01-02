@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -17,11 +17,11 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
+    geom_label,
     geom_line,
+    geom_path,
     geom_point,
     geom_polygon,
-    geom_segment,
-    geom_text,
     ggplot,
     labs,
     scale_x_continuous,
@@ -56,6 +56,19 @@ SPEC_VOLUME = "Specific volume"
 COMFORT = "Comfort zone"
 PROCESS = "Process"
 STATE_A, STATE_B = "A", "B"  # process end points
+PATH = "Coil path"
+T_A, RH_A = 35.0, 50.0  # hot return air entering the cooling coil
+T_B, RH_B = 13.0, 95.0  # air leaving the coil, close to saturation
+LABEL_SIZE = 7.4  # pt; geom_label size is in points
+PANEL_ASPECT = 0.48  # panel height / width on the canvas, turns a data slope into the slope on the page
+
+# Where along each line its label sits (0 = saturation end), moved off the comfort zone and the other labels
+LABEL_FRAC = {
+    REL_HUMIDITY: {20: 0.85, 30: 0.86},
+    WET_BULB: {0: 0.55},
+    ENTHALPY: {10: 0.12},
+    SPEC_VOLUME: {0.84: 0.72, 0.86: 0.66, 0.92: 0.55},
+}
 
 DRY_BULB = "Dry-Bulb Temperature (°C)"  # role: dry_bulb_temp
 HUMIDITY = "Humidity Ratio (g/kg dry air)"  # role: humidity_ratio
@@ -63,20 +76,28 @@ FAMILY = "Property family"  # role: extra
 LINE = "Line"  # role: extra
 LEVEL = "Level"  # role: extra
 
+
+def w_at(rh, t):
+    """Humidity ratio (g/kg) at relative humidity rh (%) and dry-bulb t (°C), Magnus saturation pressure."""
+    t = np.asarray(t, dtype=float)
+    pw = np.minimum(rh / 100.0 * 0.61078 * np.exp(17.27 * t / (t + 237.3)), PATM - 0.01)
+    return 622.0 * pw / (PATM - pw)
+
+
 # Data: replace this block with your own table of one row per curve point, for example df = pd.read_csv("curves.csv")
 # Magnus saturation vapor pressure: psat(t) = 0.61078 * exp(17.27 t / (t + 237.3)); w = 622 pw / (PATM - pw)
 t_grid = np.linspace(-10, 50, 300)
+t_fine = np.linspace(-10, 50, 6000)
 psat = 0.61078 * np.exp(17.27 * t_grid / (t_grid + 237.3))
 rows = []
 
 
-def add(family, line, level, t, w):
+def add(family, line, level, t, w, clip_sat=False):
+    t, w = np.atleast_1d(t).astype(float), np.atleast_1d(w).astype(float)
     keep = (w >= 0) & (w <= W_MAX)
-    rows.append(
-        pd.DataFrame(
-            {FAMILY: family, LINE: line, LEVEL: level, DRY_BULB: np.asarray(t)[keep], HUMIDITY: np.asarray(w)[keep]}
-        )
-    )
+    if clip_sat:  # a property line ends where it meets the saturation curve
+        keep &= w <= w_at(100, t)
+    rows.append(pd.DataFrame({FAMILY: family, LINE: line, LEVEL: level, DRY_BULB: t[keep], HUMIDITY: w[keep]}))
 
 
 # Saturation (100 % RH) and relative-humidity curves 10-90 %
@@ -94,7 +115,7 @@ for twb in range(-5, 35, 5):
 
 # Enthalpy lines (kJ/kg dry air)
 for h in range(10, 130, 20):
-    add(ENTHALPY, f"h={h}", h, t_grid, (h - 1.006 * t_grid) / (2.501 + 0.00186 * t_grid))
+    add(ENTHALPY, f"h={h}", h, t_fine, (h - 1.006 * t_fine) / (2.501 + 0.00186 * t_fine), clip_sat=True)
 
 # Specific-volume lines (m³/kg dry air)
 for v in np.arange(0.80, 0.94, 0.02):
@@ -102,26 +123,23 @@ for v in np.arange(0.80, 0.94, 0.02):
         SPEC_VOLUME,
         f"v={v:.2f}",
         round(v, 2),
-        t_grid,
-        (v * PATM / (0.287055 * (t_grid + 273.15)) - 1.0) / 1.6078 * 1000.0,
+        t_fine,
+        (v * PATM / (0.287055 * (t_fine + 273.15)) - 1.0) / 1.6078 * 1000.0,
+        clip_sat=True,
     )
-
-
-def w_at(rh, t):
-    pw = np.minimum(
-        rh / 100.0 * 0.61078 * np.exp(17.27 * np.asarray(t, dtype=float) / (np.asarray(t, dtype=float) + 237.3)),
-        PATM - 0.01,
-    )
-    return 622.0 * pw / (PATM - pw)
-
 
 # Comfort zone (20-26 °C, 30-60 % RH) as one closed polygon: lower edge out, upper edge back
 t_edge = np.linspace(20, 26, 50)
 add(COMFORT, "Comfort", np.nan, np.r_[t_edge, t_edge[::-1]], np.r_[w_at(30, t_edge), w_at(60, t_edge)[::-1]])
 
-# HVAC process: cooling and dehumidification from A (35 °C, 50 % RH) to B (24 °C, 50 % RH)
-add(PROCESS, STATE_A, 35, [35.0], w_at(50, [35.0]))
-add(PROCESS, STATE_B, 24, [24.0], w_at(50, [24.0]))
+# HVAC cooling coil: A cools at constant humidity ratio to the dew point, then follows the saturation
+# curve down to B (the coil surface condenses moisture), ending close to saturation
+w_a = float(w_at(RH_A, T_A))
+t_dew = float(np.interp(w_a, w_at(100, t_grid), t_grid))
+t_coil = np.linspace(t_dew, T_B, 60)
+add(PROCESS, PATH, 0, np.r_[T_A, t_coil], np.r_[w_a, w_at(np.linspace(100, RH_B, 60), t_coil)])
+add(PROCESS, STATE_A, 0, [T_A], w_at(RH_A, T_A))
+add(PROCESS, STATE_B, 0, [T_B], w_at(RH_B, T_B))
 
 df = pd.concat(rows, ignore_index=True)
 
@@ -130,58 +148,45 @@ curves = df[~df[FAMILY].isin([COMFORT, PROCESS])]
 rh_curves = df[df[FAMILY] == REL_HUMIDITY]
 sat_curve = df[df[FAMILY] == SATURATION]
 comfort = df[df[FAMILY] == COMFORT]
+coil_path = df[df[LINE] == PATH]
+df_states = df[df[LINE].isin([STATE_A, STATE_B])]
 state_a, state_b = (df[df[LINE] == name].iloc[0] for name in (STATE_A, STATE_B))
-df_arrow = pd.DataFrame(
-    {"x": [state_a[DRY_BULB]], "y": [state_a[HUMIDITY]], "xend": [state_b[DRY_BULB]], "yend": [state_b[HUMIDITY]]}
-)
-df_states = df[df[FAMILY] == PROCESS]
-
-
-def end_of(family, level, lowest=False):
-    """The lower-right (largest dry-bulb) or upper-left (largest humidity) point of one line."""
-    sub = df[(df[FAMILY] == family) & (df[LEVEL] == level)]
-    return sub.loc[sub[DRY_BULB].idxmax()] if not lowest else sub.loc[sub[HUMIDITY].idxmax()]
+t_lo, t_hi = df[DRY_BULB].min(), df[DRY_BULB].max()
+x_span = (t_hi + 6) - (t_lo - 1)
 
 
 def levels_of(family):
     return sorted(df.loc[df[FAMILY] == family, LEVEL].unique())
 
 
-# Relative-humidity labels sit on their curves, spread over the dry-bulb range to clear the comfort zone and states
-t_lo, t_hi = df[DRY_BULB].min(), df[DRY_BULB].max()
-rh_levels = levels_of(REL_HUMIDITY)
-rh_t = dict(zip(rh_levels, [47, 43, 39, 34, 16, 30, 12, 8, 4], strict=True))
-rh_label_rows = []
-for rh, t_l in rh_t.items():
-    curve = rh_curves[rh_curves[LEVEL] == rh].sort_values(DRY_BULB)
-    rh_label_rows.append({"t": t_l, "w": np.interp(t_l, curve[DRY_BULB], curve[HUMIDITY]) + 1.1, "label": f"{rh:g}%"})
-df_rh_labels = pd.DataFrame(rh_label_rows)
+def label_on(family, level, frac, text):
+    """A label centred on one line, `frac` of the way along it, turned to the line's slope on the page."""
+    sub = df[(df[FAMILY] == family) & (df[LEVEL] == level)].sort_values(DRY_BULB)
+    i = int(round(frac * (len(sub) - 1)))
+    lo, hi = sub.iloc[max(i - 3, 0)], sub.iloc[min(i + 3, len(sub) - 1)]
+    dx = (hi[DRY_BULB] - lo[DRY_BULB]) / x_span
+    dy = (hi[HUMIDITY] - lo[HUMIDITY]) / W_MAX * PANEL_ASPECT
+    return {
+        "t": sub.iloc[i][DRY_BULB],
+        "w": sub.iloc[i][HUMIDITY],
+        "label": text,
+        "angle": np.degrees(np.arctan2(dy, dx)),
+    }
 
-# Wet-bulb labels: lower-right end of every other line
-wb_label_rows = []
-for twb in levels_of(WET_BULB)[1::2]:
-    end = end_of(WET_BULB, twb)
-    wb_label_rows.append({"t": end[DRY_BULB] + 1.4, "w": max(end[HUMIDITY] - 0.2, 1.7), "label": f"{twb:g}°C wb"})
-df_wb_labels = pd.DataFrame(wb_label_rows)
 
-# Enthalpy labels: upper-left (high-humidity) end of each line, clear of the lower-right label cluster
-enth_label_rows = []
-for h in levels_of(ENTHALPY)[1:]:
-    end = end_of(ENTHALPY, h, lowest=True)
-    if end[HUMIDITY] < W_MAX - 1.5:
-        enth_label_rows.append(
-            {"t": end[DRY_BULB] - 0.5, "w": min(end[HUMIDITY] + 1.0, W_MAX - 0.5), "label": f"{h:g} kJ/kg"}
-        )
-df_enth_labels = pd.DataFrame(enth_label_rows)
-
-# Specific-volume labels: along the bottom edge, below the wet-bulb labels
-sv_label_rows = []
-for v in levels_of(SPEC_VOLUME)[1::2]:
-    end = end_of(SPEC_VOLUME, v)
-    sv_label_rows.append(
-        {"t": min(end[DRY_BULB] + 1.2, t_hi), "w": max(end[HUMIDITY] - 0.9, 0.5), "label": f"{v:.2f} m³/kg"}
-    )
-df_sv_labels = pd.DataFrame(sv_label_rows)
+# Every label sits on its own line; a page-coloured box keeps neighbouring lines from striking through the text
+df_rh_labels = pd.DataFrame(
+    [label_on(REL_HUMIDITY, rh, LABEL_FRAC[REL_HUMIDITY].get(rh, 0.93), f"{rh:g}%") for rh in levels_of(REL_HUMIDITY)]
+)
+df_wb_labels = pd.DataFrame(
+    [label_on(WET_BULB, twb, LABEL_FRAC[WET_BULB].get(twb, 0.78), f"{twb:g}°C wb") for twb in levels_of(WET_BULB)[1:]]
+)
+df_enth_labels = pd.DataFrame(
+    [label_on(ENTHALPY, h, LABEL_FRAC[ENTHALPY].get(h, 0.4), f"{h:g} kJ/kg") for h in levels_of(ENTHALPY)]
+)
+df_sv_labels = pd.DataFrame(
+    [label_on(SPEC_VOLUME, v, LABEL_FRAC[SPEC_VOLUME].get(v, 0.25), f"{v:.2f} m³/kg") for v in levels_of(SPEC_VOLUME)]
+)
 
 plot = (
     ggplot()
@@ -218,37 +223,66 @@ plot = (
     + geom_line(aes(x=DRY_BULB, y=HUMIDITY, group=LINE), data=rh_curves, color=BRAND, size=0.6, alpha=0.5)
     # Saturation curve (100% RH) — prominent brand-green boundary
     + geom_line(aes(x=DRY_BULB, y=HUMIDITY), data=sat_curve, color=BRAND, size=1.6)
-    # HVAC process arrow between the two state points
-    + geom_segment(
-        aes(x="x", y="y", xend="xend", yend="yend"),
-        data=df_arrow,
-        color=RED,
-        size=1.4,
-        arrow=arrow(length=0.16, type="closed"),
+    # HVAC process: constant-humidity cooling to the dew point, then down the saturation curve to B
+    + geom_path(
+        aes(x=DRY_BULB, y=HUMIDITY), data=coil_path, color=RED, size=1.4, arrow=arrow(length=0.16, type="closed")
     )
     + geom_point(aes(x=DRY_BULB, y=HUMIDITY), data=df_states, color=RED, fill=RED, size=3.2)
-    # Direct property labels (geom_text size is in mm, not pt)
-    + geom_text(aes(x="t", y="w", label="label"), data=df_rh_labels, size=3.8, color=BRAND, fontweight="bold")
-    + geom_text(aes(x="t", y="w", label="label"), data=df_wb_labels, size=3.6, color=BLUE, ha="left")
-    + geom_text(aes(x="t", y="w", label="label"), data=df_enth_labels, size=3.6, color=LAVENDER, ha="left")
-    + geom_text(aes(x="t", y="w", label="label"), data=df_sv_labels, size=3.6, color=OCHRE, ha="left")
+    # Direct line labels, each centred on its own line
+    + geom_label(
+        aes(x="t", y="w", label="label", angle="angle"),
+        data=df_rh_labels,
+        size=LABEL_SIZE,
+        color=BRAND,
+        fill=PAGE_BG,
+        fontweight="bold",
+        label_size=0,
+        label_padding=0.06,
+    )
+    + geom_label(
+        aes(x="t", y="w", label="label", angle="angle"),
+        data=df_wb_labels,
+        size=LABEL_SIZE,
+        color=BLUE,
+        fill=PAGE_BG,
+        label_size=0,
+        label_padding=0.06,
+    )
+    + geom_label(
+        aes(x="t", y="w", label="label", angle="angle"),
+        data=df_enth_labels,
+        size=LABEL_SIZE,
+        color=LAVENDER,
+        fill=PAGE_BG,
+        label_size=0,
+        label_padding=0.06,
+    )
+    + geom_label(
+        aes(x="t", y="w", label="label", angle="angle"),
+        data=df_sv_labels,
+        size=LABEL_SIZE,
+        color=OCHRE,
+        fill=PAGE_BG,
+        label_size=0,
+        label_padding=0.06,
+    )
     # State-point and comfort annotations
     + annotate(
         "text",
-        x=state_a[DRY_BULB] + 1.5,
-        y=state_a[HUMIDITY] + 1.6,
+        x=state_a[DRY_BULB] + 1.2,
+        y=state_a[HUMIDITY] + 1.3,
         label=f"A · {state_a[DRY_BULB]:.0f}°C",
-        size=3.4,
+        size=8,
         color=RED,
         ha="left",
         fontweight="bold",
     )
     + annotate(
         "text",
-        x=state_b[DRY_BULB] - 2.5,
-        y=state_b[HUMIDITY] + 1.7,
-        label=f"B · {state_b[DRY_BULB]:.0f}°C",
-        size=3.4,
+        x=state_b[DRY_BULB] - 1.2,
+        y=state_b[HUMIDITY] + 2.2,
+        label=f"B · {state_b[DRY_BULB]:.0f}°C, {RH_B:.0f}% RH",
+        size=8,
         color=RED,
         ha="right",
         fontweight="bold",
