@@ -1,7 +1,7 @@
 """ anyplot.ai
 quiver-basic: Basic Quiver Plot
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -13,11 +13,13 @@ from lets_plot import (
     LetsPlot,
     aes,
     arrow,
+    coord_fixed,
     element_blank,
     element_line,
     element_rect,
     element_text,
     geom_segment,
+    gggrid,
     ggplot,
     ggsize,
     labs,
@@ -72,6 +74,8 @@ gx, gy = np.meshgrid(grid, grid)
 df = pd.DataFrame({X: gx.ravel(), Y: gy.ravel(), U: -gy.ravel(), V: gx.ravel()})
 
 # Plot
+ARROW_HEAD = 4.0  # head length, lets-plot units
+ARROW_SHAFT = 0.7  # shaft width, lets-plot units
 df[MAGNITUDE] = np.hypot(df[U], df[V])
 
 # One length scale for the whole field: the longest arrow takes 80 % of the grid spacing
@@ -103,14 +107,18 @@ segment_tooltips = (
 
 plot = (
     ggplot(df, aes(x=X, y=Y, xend=X_END, yend=Y_END, color=MAGNITUDE))
-    + geom_segment(arrow=arrow(angle=20, length=8, type="closed"), size=1.2, tooltips=segment_tooltips)
+    + geom_segment(arrow=arrow(angle=20, length=ARROW_HEAD, type="closed"), size=ARROW_SHAFT, tooltips=segment_tooltips)
     + scale_color_gradientn(colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)])
+    + coord_fixed()
     + labs(title="quiver-basic · python · letsplot · anyplot.ai")
-    + ggsize(800, 450)
     + theme_minimal()
     + anyplot_theme
+    + theme(legend_position="bottom")
 )
 
-# Save PNG (scale 4x to get 3200 x 1800 px) and HTML
+# One-panel grid in the page color paints the strips the fixed aspect leaves (square canvas, 2400 x 2400 px)
+plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
+
+# Save PNG (scale 4x to get 2400 x 2400 px) and HTML
 ggsave(plot, filename=f"plot-{THEME}.png", path=".", scale=4)
 ggsave(plot, filename=f"plot-{THEME}.html", path=".")
