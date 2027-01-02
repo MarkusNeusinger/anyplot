@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: gauge-activity-rings
 created: '2026-06-14T20:48:41Z'
-updated: '2027-01-02T00:07:44Z'
+updated: '2027-01-02T00:16:30Z'
 generated_by: claude-sonnet
-workflow_run: 53219574645
+workflow_run: 53220860687
 issue: 8648
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-act
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - Arcs start at 12 o'clock and sweep clockwise by value/goal with half-round caps
@@ -25,40 +25,47 @@ review:
   - layer_tooltips() gives each arc one hover box with name, percentage and value/goal
     in the HTML; tracks carry tooltips='none'
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 290 px sits below the value/goal row and
-    about 170 px between the title and the outer ring, so the rings span only about
-    65 % of the width → trim the lower y limit from -4.0 to about -3.85 and the upper
-    from 3.0 to about 2.85 so the rings grow. Likely cause: scale_y_continuous(limits=[-4.0,
-    3.0]) padding past the sub-labels.'
-  - 'Suggestion: the ring edges and caps render with visible facets at full size (lets-plot
-    simplifies the polygon outlines); more outline points or a smoother path could
-    make the circles read as true curves.'
+  - 'VQ-05 (both): an empty band of about 225 px remains below the value/goal row
+    and about 180 px between the title and the outer ring, so the rings fill only
+    about two thirds of the width → pull the label rows up closer under the rings
+    and trim the lower y limit (-3.85) toward about -3.7 and the upper (2.85) toward
+    about 2.75 so the rings grow. Likely cause: scale_y_continuous(limits=[-3.85,
+    2.85]) and the label rows at y=-3.2 / -3.65.'
+  - 'VQ-01 (both): the ring labels (''Move  70%'', geom_text size 4.0, about 8 px)
+    and the value/goal sub-labels (size 3.5, about 7 px) are the chart''s main text
+    yet sit below the 10 px tick reference and read small beside the rings → about
+    size 5 (10 px, +2 px) for the ring labels and about 5 for the sub-labels (+3 px).
+    Likely cause: geom_text size=4.0 and size=3.5.'
+  - 'Suggestion: the ring edges and caps render with visible facets at full size;
+    more outline points could make the circles read as smoother curves.'
   - 'Suggestion: the center ''Daily / Activity'' text could carry a headline figure
     such as the average completion, which the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 2400x2400 canvas
-      Chrome: title 'gauge-activity-rings · python · letsplot · anyplot.ai' in dark ink at top center; center 'Daily' / 'Activity' in soft ink; ring labels 'Move 70%', 'Exercise 83%', 'Stand 75%' in their ring colors with '420 / 600 kcal', '25 / 30 min', '9 / 12 hr' in muted grey below; all readable
-      Data: three concentric thick bands - outer Move #009E73 (70 %, ends at about 8 o'clock), middle Exercise #C475FD (83 %), inner Stand #4467A3 (75 %, ends at 9 o'clock) - each starting at 12 o'clock and sweeping clockwise with half-round caps of full ring width at both ends, over pale same-color full tracks; edges and caps slightly faceted at full size; an empty band remains below the sub-label row
+      Chrome: title 'gauge-activity-rings · python · letsplot · anyplot.ai' in dark ink at top center (~65 % of width); center 'Daily' / 'Activity' in soft ink; ring labels 'Move 70%', 'Exercise 83%', 'Stand 75%' in their ring colors with '420 / 600 kcal', '25 / 30 min', '9 / 12 hr' in muted grey below; all readable, the label rows somewhat small
+      Data: three concentric thick bands - outer Move #009E73 (70 %, ends near 8 o'clock), middle Exercise #C475FD (83 %, ends near 10 o'clock), inner Stand #4467A3 (75 %, ends at 9 o'clock) - each from 12 o'clock clockwise with half-round caps, over pale same-color full tracks; rings span about two thirds of the width, an empty band of about 225 px remains below the sub-labels; slight polygon facets at full size
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the full canvas
       Chrome: title in light ink, center text in light grey, ring labels in ring colors, sub-labels in light muted grey; no dark-on-dark text
-      Data: identical green / lavender / blue bands and round caps as the light render; tracks at alpha 0.25 read as dark tinted rings
+      Data: identical green / lavender / blue bands and caps as the light render; tracks at alpha 0.25 read as dark tinted rings, all visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Title, colored ring labels (4.0), muted sub-labels (3.5) and center
-          text explicitly sized and readable in both themes
+        passed: false
+        comment: All sizes explicit and all text readable in both themes, but the
+          ring labels (geom_text size 4.0, about 8 px) and value/goal sub-labels (size
+          3.5, about 7 px) sit below the 10 px tick reference and read small beside
+          the rings (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -85,8 +92,9 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: Square canvas; rings now span about 65 % of the width, but an empty
-          band of about 290 px stays below the value/goal row (defect line)
+        comment: Square canvas; the rings fill about two thirds of the width, with
+          a remaining empty band of about 225 px below the value/goal row and about
+          180 px between title and outer ring (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,7 +110,7 @@ review:
         comment: '#009E73, #C475FD, #4467A3 in canonical Imprint order; #FAF8F1 /
           #1A1A17 across the whole canvas via the gggrid wrapper'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -114,11 +122,12 @@ review:
           a two-level label hierarchy decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Evenly spaced three-column label row, but the polygon rings and caps
-          show visible facets at full size, which offsets that refinement
+        comment: Evenly spaced three-column label row under the rings and a track
+          alpha tuned per theme (0.15 light / 0.25 dark); polygon edges still show
+          slight facets
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,9 +151,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: '12-o''clock start, clockwise sweep, round half-circle caps of full
-          ring width at both ends, tracks, outer-to-inner order, equal widths, per-ring
-          labels: all present'
+        comment: '12-o''clock start, clockwise sweep, round caps of full ring width
+          at both ends, tracks, outer-to-inner order, equal widths, per-ring labels,
+          center text inside innermost ring: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -169,7 +178,7 @@ review:
         max: 6
         passed: true
         comment: Three rings at different completion; no metric reaches its goal,
-          so the conditional over-goal bullet (C5) does not apply
+          so the conditional over-goal bullet does not apply
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,7 +191,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: 420/600 kcal = 70 %, 25/30 min = 83 %, 9/12 hr = 75 % in
-          labels and sweeps (Move ends at 252 deg)'
+          labels and sweeps (Move ends near 8 o''clock, 252 deg)'
     code_quality:
       score: 10
       max: 10
@@ -221,7 +230,7 @@ review:
         comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html with current
           ggsave
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -229,31 +238,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: ggplot grammar (geom_polygon, geom_text, manual scales, coord_fixed,
-          theme_void), but the rings themselves are hand-built polygon outlines rather
-          than a higher-level geom
+        comment: 'Default: ggplot grammar (geom_polygon with data, geom_text, manual
+          scales, coord_fixed, theme_void); the rings are polygon data rather than
+          a higher-level geom'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
         comment: layer_tooltips() with formatted per-ring lines (name, progress %,
-          value/goal) in the HTML, and the gggrid wrapper to paint the full square
+          value/goal) in the HTML, and the gggrid wrapper that paints the full square
           canvas
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
-  rendered_at: '2027-01-02T00:03:31Z'
+  rendered_at: '2027-01-02T00:12:45Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
   - hover-tooltips
   - html-export
-  - custom-legend
-  - layer-composition
+  - patches
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
