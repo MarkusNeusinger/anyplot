@@ -9,7 +9,7 @@
   library menu inside the chat, a switch asked for in words and the admin's
   `.plot_all()` leave the refused libraries out too. `GET /agent/eligibility`
   without `library` answers for every library of a spec at once, and its answer
-  says only `eligible`: the reasons stay in the admin lane.
+  says only `eligible`: the reasons stay in the admin lane. (#26400)
 
 ### Fixed
 
@@ -20,4 +20,4 @@
   MUI X. The word alone is now plain text. While a file holds one, every place in
   it that makes an element has to show which one, written out on the spot; a
   place that doesn't is refused. Three catalogue pictures that failed on the word
-  alone now open in the chat.
+  alone now open in the chat. (#26400)
