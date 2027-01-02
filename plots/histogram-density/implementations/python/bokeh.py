@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-density: Density Histogram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-21
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -29,25 +29,38 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 N_BINS = 30  # bins across the data range, padded by 5 units on each side
+SCORE_MIN, SCORE_MAX = 0, 100  # the test-score scale
 
 # Columns: set these to your table's column names
 SCORE = "Test score"  # role: values
 
 # Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
-df = pd.DataFrame({SCORE: np.random.normal(loc=75, scale=12, size=500)})
+raw_scores = np.random.normal(loc=68, scale=10, size=1000)
+in_scale = raw_scores[(raw_scores >= SCORE_MIN) & (raw_scores <= SCORE_MAX)]
+df = pd.DataFrame({SCORE: in_scale[:500]})
 
 # Plot: reads only df and the constants above
 values = df[SCORE].dropna()
 mu, sigma = values.mean(), values.std()
 
-# Density-normalised histogram: bar areas sum to 1
-bin_edges = np.linspace(values.min() - 5, values.max() + 5, N_BINS + 1)
+# Density-normalised histogram: bar areas sum to 1, bins kept on the score scale
+lo = min(max(values.min() - 5, SCORE_MIN), values.min())
+hi = max(min(values.max() + 5, SCORE_MAX), values.max())
+bin_edges = np.linspace(lo, hi, N_BINS + 1)
 density, edges = np.histogram(values, bins=bin_edges, density=True)
-bars = ColumnDataSource(data={"left": edges[:-1], "right": edges[1:], "top": density, "bottom": np.zeros(len(density))})
+bars = ColumnDataSource(
+    data={
+        "left": edges[:-1],
+        "right": edges[1:],
+        "top": density,
+        "bottom": np.zeros(len(density)),
+        "range": [f"{a:.1f} to {b:.1f}" for a, b in zip(edges[:-1], edges[1:], strict=True)],
+    }
+)
 
 # Normal PDF fitted to the sample, on the same density scale
-x_pdf = np.linspace(values.min() - 10, values.max() + 10, 200)
+x_pdf = np.linspace(lo, hi, 200)
 pdf_values = np.exp(-0.5 * ((x_pdf - mu) / sigma) ** 2) / (sigma * np.sqrt(2 * np.pi))
 curve = ColumnDataSource(data={"x": x_pdf, "y": pdf_values})
 
@@ -64,7 +77,7 @@ p = figure(
     min_border_right=50,
 )
 
-p.quad(
+bar_renderer = p.quad(
     left="left",
     right="right",
     top="top",
@@ -117,6 +130,17 @@ p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 
 p.y_range.start = 0
+p.x_range.start = min(SCORE_MIN, lo)
+p.x_range.end = max(SCORE_MAX, hi)
+
+# Hover on the bars: score range and density
+p.add_tools(
+    HoverTool(
+        renderers=[bar_renderer],
+        tooltips=[("Score range", "@range"), ("Density", "@top{0.0000}")],
+        point_policy="follow_mouse",
+    )
+)
 
 # Save interactive HTML
 output_file(f"plot-{THEME}.html")
@@ -139,6 +163,11 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme's page colour: the canvas edge is anti-aliased and
+# the default white page would show through as a light line along the top and left
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
