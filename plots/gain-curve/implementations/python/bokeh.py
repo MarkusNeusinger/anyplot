@@ -1,7 +1,7 @@
 """ anyplot.ai
 gain-curve: Cumulative Gains Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -77,10 +77,11 @@ p = figure(
     min_border_right=60,
 )
 
+# Reference lines are drawn first so the model curve lies on top of both; the legend is put back in model-first order below
 curves = [
+    ("Random Baseline", baseline, INK_SOFT, 6, [30, 18], 1.0),
+    ("Perfect Model", perfect, IMPRINT_PALETTE[1], 6, [12, 12], 1.0),
     ("Model Gain Curve", model, IMPRINT_PALETTE[0], 8, "solid", 1.0),
-    ("Random Baseline", baseline, INK_SOFT, 6, "dashed", 0.8),
-    ("Perfect Model", perfect, IMPRINT_PALETTE[2], 6, "dotted", 1.0),
 ]
 renderers = []
 for label, curve, color, width, dash, alpha in curves:
@@ -129,6 +130,7 @@ p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = INK_SOFT
 
+p.legend.items = [p.legend.items[2], p.legend.items[0], p.legend.items[1]]
 p.legend.location = "bottom_right"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
@@ -161,6 +163,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
