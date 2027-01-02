@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-02
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -76,7 +76,7 @@ fig.update_layout(
     autosize=False,
     width=800,
     height=450,
-    margin={"l": 80, "r": 40, "t": 80, "b": 60},
+    margin={"l": 80, "r": 40, "t": 55, "b": 60},
     title={"text": title, "font": {"size": title_size, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
         "title": {"text": LONGITUDE, "font": {"size": 12, "color": INK}},
