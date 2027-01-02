@@ -10,7 +10,7 @@ const { width, height } = window.ANYPLOT_SIZE;
 // Columns: set these to your data's column names
 const ACCIDENT_YEAR = "Accident year";  // role: accident_year
 const DEV_PERIOD = "Development period (years)";  // role: development_period
-const CUMULATIVE = "Cumulative paid claims (USD)";  // role: cumulative_amount
+const CUMULATIVE = "Cumulative paid claims (USD thousands)";  // role: cumulative_amount
 const IS_PROJECTED = "Projected";  // role: is_projected
 const DEV_FACTOR = "Age-to-age factor";  // role: development_factor
 
@@ -19,8 +19,8 @@ const data = (() => {
   const years = [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024];
   // Typical development pattern linking period 1→2, 2→3, ..., 9→10
   const pattern = [2.85, 1.72, 1.38, 1.21, 1.12, 1.07, 1.04, 1.02, 1.01];
-  // Paid claims at development period 1 (USD)
-  const initialPaid = [845000, 912000, 978000, 1048000, 1115000, 1074000, 1196000, 1348000, 1420000, 1494000];
+  // Paid claims at development period 1 (USD thousands)
+  const initialPaid = [845, 912, 978, 1048, 1115, 1074, 1196, 1348, 1420, 1494];
   const nYears = years.length;
   // Fixed-seed LCG so every year deviates a little from the pattern
   let seed = 20240607;
@@ -80,23 +80,34 @@ const colorScale = d3.scaleLinear()
   .range(t.seqFields.map(([, c]) => c))
   .clamp(true);
 
-// Defs: hatch pattern for projected cells, gradient for the legend bar
+// Dark or light ink, whichever contrasts more with the fill (Lab lightness distance)
+const DARK_INK = "#1A1A17";
+const LIGHT_INK = "#F0EFE8";
+const inkOn = (fill) => {
+  const l = d3.lab(fill).l;
+  return Math.abs(l - d3.lab(DARK_INK).l) >= Math.abs(l - d3.lab(LIGHT_INK).l) ? DARK_INK : LIGHT_INK;
+};
+
+// Defs: one hatch pattern per ink, gradient for the legend bar
 const defs = svg.append("defs");
-defs.append("pattern")
-  .attr("id", "hatch").attr("patternUnits", "userSpaceOnUse")
-  .attr("width", 10).attr("height", 10).attr("patternTransform", "rotate(45 0 0)")
-  .append("line")
-  .attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 10)
-  .attr("stroke", t.ink).attr("stroke-width", 1.4).attr("stroke-opacity", 0.25);
+const hatchUrl = (ink) => `url(#hatch-${ink.slice(1)})`;
+[DARK_INK, LIGHT_INK].forEach((ink) => {
+  defs.append("pattern")
+    .attr("id", hatchUrl(ink).slice(5, -1)).attr("patternUnits", "userSpaceOnUse")
+    .attr("width", 10).attr("height", 10).attr("patternTransform", "rotate(45 0 0)")
+    .append("line")
+    .attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 10)
+    .attr("stroke", ink).attr("stroke-width", 1.6).attr("stroke-opacity", 0.4);
+});
 const grad = defs.append("linearGradient").attr("id", "seq-grad").attr("x1", "0%").attr("x2", "100%");
 t.seqFields.forEach(([p, c]) => grad.append("stop").attr("offset", `${p * 100}%`).attr("stop-color", c));
 
-// Projected cells are the same ramp color at half strength over the page
-const shown = (d) => (d[IS_PROJECTED] ? d3.interpolateRgb(t.pageBg, colorScale(d[CUMULATIVE]))(0.5) : colorScale(d[CUMULATIVE]));
-const textColor = (d) => (d3.lab(shown(d)).l > 55 ? "#1A1A17" : "#F0EFE8");
+// Every cell, observed or projected, takes its full ramp color
+const shown = (d) => colorScale(d[CUMULATIVE]);
+const textColor = (d) => inkOn(shown(d));
 
-// $1.2M for millions, $845K for thousands
-const fmt = (v) => (Math.abs(v) >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v / 1000)}K`);
+// Thousands with a separator: $2,424
+const fmt = (v) => `$${d3.format(",.0f")(v)}`;
 
 // Axis titles
 svg.append("text")
@@ -133,13 +144,26 @@ cellG.append("rect")
   .attr("fill", shown);
 cellG.filter((d) => d[IS_PROJECTED]).append("rect")
   .attr("width", cellW - 1).attr("height", cellH - 1)
-  .attr("fill", "url(#hatch)");
+  .attr("fill", (d) => hatchUrl(textColor(d)));
+cellG.append("title")
+  .text((d) => `Accident year ${d[ACCIDENT_YEAR]}, period ${d[DEV_PERIOD]}: ${fmt(d[CUMULATIVE])} thousand USD${d[IS_PROJECTED] ? " (projected)" : " (observed)"}`);
 cellG.append("text")
   .attr("x", (cellW - 1) / 2).attr("y", (cellH - 1) / 2)
   .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
   .attr("fill", textColor)
   .style("font-size", "15px").style("font-weight", "600")
   .text((d) => fmt(d[CUMULATIVE]));
+
+// Boundary between observed and projected cells: a stair along the latest evaluation diagonal
+const observedCount = years.map((y) => cells.filter((d) => d[ACCIDENT_YEAR] === y && !d[IS_PROJECTED]).length);
+const boundary = [[observedCount[0] * cellW, cellH]];
+observedCount.forEach((n, i) => {
+  if (i > 0 && n < periods.length) boundary.push([n * cellW, i * cellH], [n * cellW, (i + 1) * cellH]);
+});
+g.append("path")
+  .attr("d", d3.line()(boundary))
+  .attr("fill", "none").attr("stroke", t.ink).attr("stroke-width", 3.5)
+  .attr("stroke-linejoin", "miter").attr("pointer-events", "none");
 
 // Age-to-age factors row, each centered on the boundary between the two periods it links
 const factorY = gridH + 26;
@@ -187,10 +211,11 @@ const legendItems = [
 legendItems.forEach((it) => {
   g.append("rect").attr("x", it.x).attr("y", lgItemY - swatchH / 2)
     .attr("width", swatchW).attr("height", swatchH)
-    .attr("fill", it.projected ? d3.interpolateRgb(t.pageBg, mid)(0.5) : mid);
+    .attr("fill", mid);
   if (it.projected) {
     g.append("rect").attr("x", it.x).attr("y", lgItemY - swatchH / 2)
-      .attr("width", swatchW).attr("height", swatchH).attr("fill", "url(#hatch)");
+      .attr("width", swatchW).attr("height", swatchH)
+      .attr("fill", hatchUrl(inkOn(mid)));
   }
   g.append("text").attr("x", it.x + swatchW + 8).attr("y", lgItemY)
     .attr("dominant-baseline", "middle").attr("fill", t.inkSoft).style("font-size", "15px")
