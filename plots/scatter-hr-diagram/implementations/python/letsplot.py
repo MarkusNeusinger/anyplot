@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -19,7 +19,6 @@ from lets_plot import (
     geom_text,
     ggplot,
     ggsize,
-    guides,
     labs,
     layer_tooltips,
     scale_fill_manual,
@@ -53,21 +52,21 @@ SPECTRAL_COLORS = {
     "O": IMPRINT_PALETTE[1],  # lavender: hot violet O-type
     "B": IMPRINT_PALETTE[2],  # blue
     "A": IMPRINT_PALETTE[5],  # cyan: blue-white A-type
-    "F": IMPRINT_PALETTE[3],  # ochre: yellow-white F-type
-    "G": IMPRINT_PALETTE[7],  # lime: solar-yellow G-type
-    "K": IMPRINT_PALETTE[6],  # rose: orange K-type
+    "F": "#F2EBC8",  # pale amber: yellow-white F-type
+    "G": AMBER,  # amber: solar-yellow G-type
+    "K": IMPRINT_PALETTE[3],  # ochre: orange K-type
     "M": IMPRINT_PALETTE[4],  # matte red: cool red M-type
 }
 # Label offsets (x, y factors) from each region's median position, so a label sits beside its population
 LABEL_SHIFT = {
     "Main Sequence": (2.1, 3.3),
-    "Red Giants": (1.28, 0.3),
+    "Red Giants": (1.4, 0.3),
     "Supergiants": (0.6, 4),
     "White Dwarfs": (1.6, 75),
 }
 SUN_TEMPERATURE = 5778  # K
 SUN_LUMINOSITY = 1.0  # L☉
-LABEL = "label"  # annotation text column of the label layers' own frames, not a column of df
+LABEL = "annotation"  # annotation text column of the label layers' own frames, not a column of df
 
 # Columns: set these to your table's column names
 TEMPERATURE = "Surface Temperature (K)"  # role: temperature
@@ -132,7 +131,9 @@ df = pd.DataFrame(
 TITLE = "scatter-hr-diagram · python · letsplot · anyplot.ai"
 title_size = round(16 * 67 / len(TITLE)) if len(TITLE) > 67 else 16
 
-classes = [c for c in SPECTRAL_CLASSES if c in set(df[SPECTRAL_TYPE])]
+present = set(df[SPECTRAL_TYPE])
+classes = [c for c in SPECTRAL_CLASSES if c in present] + sorted(present - set(SPECTRAL_CLASSES))
+class_colors = [SPECTRAL_COLORS.get(c, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, c in enumerate(classes)]
 lum_min, lum_max = df[LUMINOSITY].min(), df[LUMINOSITY].max()
 temp_min, temp_max = df[TEMPERATURE].min(), df[TEMPERATURE].max()
 
@@ -165,7 +166,7 @@ class_letters = pd.DataFrame(
         LABEL: list(SPECTRAL_CLASSES),
     }
 )
-class_letters = class_letters[class_letters[LABEL].isin(classes)]
+class_letters = class_letters[[lo < temp_max and hi > temp_min for lo, hi in zip(lows, highs, strict=True)]]
 
 plot = (
     ggplot(df, aes(x=TEMPERATURE, y=LUMINOSITY))
@@ -220,8 +221,7 @@ plot = (
     )
     + scale_x_continuous(trans="reverse", format=",d")
     + scale_y_log10(limits=[lum_min / 3, lum_max * 20])
-    + scale_fill_manual(values=[SPECTRAL_COLORS[c] for c in classes], limits=classes)
-    + guides(color="none")
+    + scale_fill_manual(values=class_colors, limits=classes)
     + labs(title=TITLE)
     + ggsize(800, 450)
     + theme_minimal()
