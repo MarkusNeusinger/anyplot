@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 88/100 | Updated: 2027-01-02
@@ -37,10 +37,9 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic exception applies:
-# High Scenario (positive/gain) → brand green; Low Scenario (negative/loss) → matte red
-CLR_HIGH = "#009E73"  # Imprint position 1 — brand green, gain
-CLR_LOW = "#AE3030"  # Imprint semantic anchor — matte red, loss
+# Imprint palette — the scenarios are a plain pair, not gain and loss: a low input can raise the NPV
+CLR_HIGH = "#009E73"  # Imprint position 1 — brand green
+CLR_LOW = "#C475FD"  # Imprint position 2 — lavender
 
 # Constants
 LOW_NAME = "Low Scenario"
