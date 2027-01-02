@@ -67,16 +67,23 @@ lines_df <- tibble::tibble(
   !!SERIES := factor(rep(c(MACD, SIGNAL), each = n_rows), levels = c(MACD, SIGNAL))
 )
 
-# First MACD/signal crossover after the EMA warm-up is the chart's focal point
+# The crossover after the EMA warm-up whose side of the signal line holds longest is the focal point
 cross_idx <- which(diff(sign(df[[HISTOGRAM]])) != 0) + 1
 cross_idx <- cross_idx[cross_idx > WARMUP_ROWS]
 has_cross <- length(cross_idx) > 0
-highlight_idx <- cross_idx[1]
+if (has_cross) {
+  cross_end <- c(cross_idx[-1], n_rows + 1)
+  highlight_idx <- cross_idx[which.max(cross_end - cross_idx)]
+} else {
+  highlight_idx <- NA_integer_
+}
 is_bullish <- has_cross && df[[HISTOGRAM]][highlight_idx] > 0
 cross_label <- if (is_bullish) "Bullish crossover" else "Bearish crossover"
-label_offset <- diff(range(lines_df[[VALUE]])) * 0.18
-label_y <- df[[MACD]][highlight_idx] + if (is_bullish) label_offset else -label_offset
-label_vjust <- if (is_bullish) 0 else 1
+# Label sits beside the ring: slightly right, and slightly below (bullish) or above (bearish)
+label_dx <- as.numeric(diff(range(df[[DATE]]))) * 0.012
+label_dy <- diff(range(lines_df[[VALUE]])) * 0.05
+label_y <- df[[MACD]][highlight_idx] + if (is_bullish) -label_dy else label_dy
+label_vjust <- if (is_bullish) 1 else 0
 
 title_text <- "indicator-macd · r · ggplot2 · anyplot.ai"
 
@@ -99,8 +106,8 @@ if (has_cross) {
       shape = 21, size = 3.2, fill = PAGE_BG, color = INK, stroke = 1
     ) +
     annotate(
-      "text", x = df[[DATE]][highlight_idx], y = label_y, label = cross_label,
-      color = INK, size = 2.8, vjust = label_vjust, fontface = "bold"
+      "text", x = df[[DATE]][highlight_idx] + label_dx, y = label_y, label = cross_label,
+      color = INK, size = 2.8, hjust = 0, vjust = label_vjust, fontface = "bold"
     )
 }
 p <- p +
