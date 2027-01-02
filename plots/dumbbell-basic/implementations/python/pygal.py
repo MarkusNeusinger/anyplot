@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 dumbbell-basic: Basic Dumbbell Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: pending | Updated: 2026-12-26
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
