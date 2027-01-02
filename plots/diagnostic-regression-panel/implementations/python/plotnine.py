@@ -1,7 +1,7 @@
 """anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Quality: pending | Updated: 2026-11-21
 """
 
 import os
