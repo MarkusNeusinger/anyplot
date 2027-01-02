@@ -232,6 +232,11 @@ def test_no_value_navigates(call: str) -> None:
         "value.location?.replace(...text);",
         'value["location"]["replace"](text, name);',
         "value.location.replace();",
+        'value.location.replace("https:example.invalid", 0);',
+        'value.location.replace("https\\x3aexample.invalid", 0);',
+        'value.location.replace("//example.invalid", 0);',
+        'value.location.replace("\\\\\\\\example.invalid", 0);',
+        "value.location.replace(`https:${text}`, 0);",
     ],
 )
 def test_a_location_is_not_written_and_no_address_replaces_it(body: str) -> None:
@@ -245,6 +250,7 @@ def test_a_location_is_not_written_and_no_address_replaces_it(body: str) -> None
         "return row.location.toUpperCase().slice(0, 3);",
         'return row.location.replace(/_/g, " ");',
         'return row.location.replace("_", text);',
+        'return row.location.replace(/[:/]/, " ");',
         "return [row].sort((a, b) => a.location.localeCompare(b.location));",
         "const { location, size = row.location.size } = row;\n  return [location.x, size];",
         "const place = { ...row.location, x: 1 };\n  place.x += 1;",

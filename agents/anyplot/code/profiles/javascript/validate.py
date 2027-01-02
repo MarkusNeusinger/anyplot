@@ -73,7 +73,8 @@ SECURITY rules (rule ids in parentheses):
   no value is the window. They go by the name where the name is written, whatever stands
   before it: a call of `PAGE_FUNCTIONS`, a timer without a function, `NAVIGATION_METHODS`, and
   `replace` with one argument, or on a member named `location` with a first argument that
-  isn't written in place (`d.location.replace(/_/g, " ")` changes a text). A key counts as
+  isn't written in place or could be an address (`d.location.replace(/_/g, " ")` changes a
+  text). A key counts as
   written when literals decide it, in place, joined from pieces or held in a `const`
   (`_Scan.member_name`); `d[OPEN]` with `const OPEN = "open"` is only read and stays. They
   don't hold for a function or an object that got another name first, nor for a name that
@@ -558,6 +559,9 @@ NAVIGATION_METHODS = frozenset({"assign", "reload"})
 `assign` is otherwise `Object`'s alone."""
 LOCATION = "location"
 """The page's address, or a data field of that name, which a chart only reads."""
+ADDRESS_MARKS = frozenset(":/\\")
+"""The characters of which an address that leaves the page holds one: a scheme needs its colon, and a browser reads a
+backslash as a slash."""
 FUNCTION_LITERALS = frozenset({"arrow_function", "function_expression", "function"})
 THIS_BINDING_METHODS = frozenset(
     {
@@ -1295,7 +1299,8 @@ class _Scan:
     def check_page_function(self, call: Node, name: str, arguments: list[Node]) -> None:
         """A call or `new` of a member that only the page's objects have: a function of the window that runs, loads or
         opens something, or a method with which its location navigates. A text has a `replace` too, with two arguments,
-        so on a member named `location`, which may be a text of the data, the first one has to be written in place."""
+        so on a member named `location`, which may be a text of the data, the first one has to be a pattern or a string
+        in writing that is no address (`ADDRESS_MARKS`)."""
         callee = call.child_by_field_name("function") or call.child_by_field_name("constructor")
         member = js_unwrap(callee) if callee is not None else None
         if member is None or member.type not in ("member_expression", "subscript_expression"):
@@ -1313,8 +1318,9 @@ class _Scan:
             self.add("banned-call", "'.replace(...)' navigates the page with one argument; a text takes two", call)
         elif method == "replace" and self.is_location(inner):
             first = js_unwrap(arguments[0]) if arguments else None
-            if first is None or (first.type != "regex" and js_string(self.source, first) is None):
-                hint = 'write what it replaces in place, as in .replace(/_/g, " ")'
+            text = js_string(self.source, first) if first is not None else None
+            if first is None or (first.type != "regex" and (text is None or not ADDRESS_MARKS.isdisjoint(text))):
+                hint = 'write what it replaces as a pattern in place, as in .replace(/_/g, " ")'
                 self.add("banned-call", f"'.{LOCATION}.replace(...)' may navigate the page; {hint}", call)
 
     def method_of(self, call: Node) -> str | None:
