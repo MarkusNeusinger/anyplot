@@ -252,7 +252,7 @@ def test_the_head_alone_passes() -> None:
         'el.setAttributeNS(null, "href", name);',
         'd3.select(el).append("a").attr("href", name);',
         'd3.select(el).append("image").attr("xlink:href", name);',
-        # tags handed on by a name; test_profile_javascript_tags.py holds every other way
+        # tags handed on by a name (test_profile_javascript_tags.py has the rest)
         'const tag2 = "iframe";\nd3.select("body").append(tag2);',
         'const tag2 = "link";\nd3.select("body").append(tag2);',
         'const tag2 = name ? "object" : "g";\nd3.select("body").append(tag2);',
@@ -505,17 +505,14 @@ def test_admitted(library: str, body: str) -> None:
         ("chartjs", "function put(o, k, v) { Object.assign(o, { [k]: v }); }\nput(el, name, name);"),
         ("chartjs", 'const o = { m() { const w = this; return w; } };\nwindow.addEventListener("load", o.m);'),
         ("muix", 'const parts = ["x"];\nconst p = { [parts.map((s) => s).join("")]: 1 };'),
-        ("d3", "const rows = [{ kind: el.title }];\nd3.select(el).append(rows[0].kind);"),
-        ("d3", 'd3.select(el).append("iframe!".slice(0, 6));'),
-        ("chartjs", 'el.innerHTML = "{iframe>".replace("{", "<");'),
+        ("d3", "d3.select(el).append(name);"),
     ],
 )
 def test_still_passes_contained_by_the_sandbox(library: str, body: str) -> None:
     """The hygiene line, pinned (module docstring, "What still passes"): a key a function returns or a parameter
-    carries, a method called off its object, markup assembled at run time, a URL a JSX attribute or a library's image
-    call takes, a tag from the data or from a changed text. The renderer's page rules and gVisor contain them; the
-    exported page carries JS-4's content security policy. A rule that starts refusing one of them moves it to
-    `test_refused`."""
+    carries, a method called off its object, markup assembled at run time, a tag only the run knows, a URL a JSX
+    attribute or a library's image call takes. The renderer's page rules and gVisor contain them; the exported page
+    carries JS-4's content security policy. A rule that starts refusing one of them moves it to `test_refused`."""
     assert security(body, library) == [], security(body, library)
 
 
