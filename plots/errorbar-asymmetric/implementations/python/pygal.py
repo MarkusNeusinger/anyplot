@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 errorbar-asymmetric: Asymmetric Error Bars Plot
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-02
@@ -66,6 +66,7 @@ custom_style = Style(
     value_font_size=36,
     stroke_width=9,
     stroke_opacity="1",
+    opacity="1",
 )
 
 chart = pygal.XY(
