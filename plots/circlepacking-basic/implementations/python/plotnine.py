@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 circlepacking-basic: Circle Packing Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-03
@@ -39,8 +39,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 GAP = 0.05  # space between sibling circles, as a share of the mean sibling radius
-BAND = 0.34  # empty cap at the top of a parent that carries its name, as a share of its content radius
-CHAR_WIDTH = 0.018  # width of one label character in root radii, for the "name fits inside" rule
+BAND = 0.42  # empty cap at the top of a parent that carries its name, as a share of its content radius
+CHAR_WIDTH = 0.0037  # width of one bold label character per point of font size, in root radii
 
 # Columns: set these to your table's column names
 NODE = "Node"  # role: id
@@ -202,10 +202,18 @@ for node, (x, y, r, band) in shapes.items():
         continue
     if band > 0:
         label_rows.append(
-            {"x": x / root_r, "y": (y + r - band * 0.5) / root_r, "label": names[node], "size": 4.4, "ink": "#1A1A17"}
+            {"x": x / root_r, "y": (y + r - band * 0.6) / root_r, "label": names[node], "size": 10, "ink": "#1A1A17"}
         )
-    elif not children.get(node) and 2 * r / root_r >= len(names[node]) * CHAR_WIDTH:
-        label_rows.append({"x": x / root_r, "y": y / root_r, "label": names[node], "size": 3.6, "ink": "#FAF8F1"})
+    elif not children.get(node):
+        # A name with a space may stand on two lines; it is shown when its longest line fits the circle
+        words = names[node].split(" ")
+        text = (
+            names[node]
+            if len(words) == 1
+            else " ".join(words[: (len(words) + 1) // 2]) + "\n" + " ".join(words[(len(words) + 1) // 2 :])
+        )
+        if 2 * r / root_r * 0.99 >= max(len(line) for line in text.split("\n")) * CHAR_WIDTH * 8:
+            label_rows.append({"x": x / root_r, "y": y / root_r, "label": text, "size": 8, "ink": "#FAF8F1"})
 df_labels = pd.DataFrame(label_rows, columns=["x", "y", "label", "size", "ink"])
 
 plot = (
