@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 79/100 | Updated: 2027-01-01
@@ -27,32 +27,42 @@ SEQ_MARKS = (
 )
 
 # Columns: set these to your table's column names
-X_POS = "X Position (units)"  # role: x
-Y_POS = "Y Position (units)"  # role: y
-INTENSITY = "Intensity (a.u.)"  # role: color
+X_POS = "Nitrogen applied (kg/ha)"  # role: x
+Y_POS = "Rainfall in the growing season (mm)"  # role: y
+INTENSITY = "Wheat yield (t/ha)"  # role: color
 
-# Data: replace this block with your own table, for example df = pd.read_csv("readings.csv")
-# Simulated temperature readings at spatial locations
-np.random.seed(42)
+# Data: replace this block with your own table, for example df = pd.read_csv("field_trial.csv")
+# Invented field trial: 150 wheat plots, yield rising with nitrogen (saturating) and with rainfall
+rng = np.random.default_rng(42)
 n_points = 150
-x = np.concatenate([np.random.normal(20, 8, 50), np.random.normal(60, 10, 50), np.random.normal(40, 12, 50)])
-y = np.concatenate([np.random.normal(30, 8, 50), np.random.normal(70, 10, 50), np.random.normal(50, 15, 50)])
-# Third variable correlates with position
-intensity = 0.3 * x + 0.5 * y + np.random.normal(0, 8, n_points)
-intensity = (intensity - intensity.min()) / (intensity.max() - intensity.min()) * 100
-df = pd.DataFrame({X_POS: x, Y_POS: y, INTENSITY: intensity})
+nitrogen = rng.uniform(0, 200, n_points)
+rainfall = rng.uniform(225, 585, n_points)
+wheat_yield = 0.9 + 3.4 * (1 - np.exp(-nitrogen / 80)) + 0.0098 * (rainfall - 220) + rng.normal(0, 0.45, n_points)
+df = pd.DataFrame({X_POS: nitrogen, Y_POS: rainfall, INTENSITY: wheat_yield})
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 lo, hi = df[INTENSITY].min(), df[INTENSITY].max()
+x_max = float(np.ceil(df[X_POS].max() / 20) * 20)
+y_lo, y_hi = float(np.floor(df[Y_POS].min() / 100) * 100), float(np.ceil(df[Y_POS].max() / 100) * 100)
+x_ticks = [float(v) for v in np.arange(0, x_max + 1, 20)]
+bar_ticks = [float(v) for v in range(int(np.ceil(lo)), int(np.floor(hi)) + 1)]
 title = "scatter-color-mapped · python · altair · anyplot.ai"
 
 chart = (
     alt.Chart(df)
-    .mark_circle(size=90, opacity=0.85, strokeWidth=0.8, stroke=PAGE_BG)
+    .mark_circle(size=90, opacity=1, strokeWidth=0.8, stroke=PAGE_BG)
     .encode(
-        x=alt.X(X_POS.translate(ESCAPE), type="quantitative", title=X_POS, scale=alt.Scale(nice=True)),
-        y=alt.Y(Y_POS.translate(ESCAPE), type="quantitative", title=Y_POS, scale=alt.Scale(nice=True)),
+        x=alt.X(
+            X_POS.translate(ESCAPE),
+            type="quantitative",
+            title=X_POS,
+            scale=alt.Scale(domain=[0, x_max], nice=False),
+            axis=alt.Axis(values=x_ticks),
+        ),
+        y=alt.Y(
+            Y_POS.translate(ESCAPE), type="quantitative", title=Y_POS, scale=alt.Scale(domain=[y_lo, y_hi], nice=False)
+        ),
         color=alt.Color(
             INTENSITY.translate(ESCAPE),
             type="quantitative",
@@ -60,11 +70,11 @@ chart = (
             scale=alt.Scale(
                 domain=[lo + p * (hi - lo) for p, _ in SEQ_MARKS], range=[c for _, c in SEQ_MARKS], interpolate="rgb"
             ),
-            legend=alt.Legend(gradientLength=250, gradientThickness=16),
+            legend=alt.Legend(gradientLength=250, gradientThickness=16, values=bar_ticks),
         ),
         tooltip=[
-            alt.Tooltip(X_POS.translate(ESCAPE), type="quantitative", title=X_POS, format=".2f"),
-            alt.Tooltip(Y_POS.translate(ESCAPE), type="quantitative", title=Y_POS, format=".2f"),
+            alt.Tooltip(X_POS.translate(ESCAPE), type="quantitative", title=X_POS, format=".0f"),
+            alt.Tooltip(Y_POS.translate(ESCAPE), type="quantitative", title=Y_POS, format=".0f"),
             alt.Tooltip(INTENSITY.translate(ESCAPE), type="quantitative", title=INTENSITY, format=".2f"),
         ],
     )
