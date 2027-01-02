@@ -1,13 +1,15 @@
-""" anyplot.ai
+"""anyplot.ai
 mosaic-categorical: Mosaic Plot for Categorical Association Analysis
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-22
 """
 
 import os
+import re
 
+import cairosvg
 import pandas as pd
-from pygal.graph.graph import Graph
+import pygal
 from pygal.style import Style
 
 
@@ -56,108 +58,7 @@ for i, row in enumerate(row_labels):
         )
 
 
-class MosaicPlot(Graph):
-    """pygal has no mosaic type: draw the tiles straight into the SVG plot node."""
-
-    def __init__(self, *args, **kwargs):
-        self.counts = kwargs.pop("counts")
-        self.row_labels = kwargs.pop("row_labels")
-        self.col_labels = kwargs.pop("col_labels")
-        self.x_name = kwargs.pop("x_name")
-        self.y_name = kwargs.pop("y_name")
-        self.insight = kwargs.pop("insight")
-        super().__init__(*args, **kwargs)
-
-    def _text(self, parent, x, y, text, size, fill, weight=400, italic=False, anchor="middle"):
-        node = self.svg.node(parent, "text", x=x, y=y)
-        node.set("text-anchor", anchor)
-        node.set("dominant-baseline", "middle")
-        node.set("fill", fill)
-        node.set(
-            "style",
-            f"font-size:{size}px;font-weight:{weight};font-family:sans-serif"
-            + (";font-style:italic" if italic else ""),
-        )
-        node.text = text
-        return node
-
-    def _plot(self):
-        n_rows, n_cols = len(self.row_labels), len(self.col_labels)
-        col_tot = self.counts.sum(axis=0)
-        grand = col_tot.sum()
-
-        margin_left, margin_bottom = 500, 330
-        avail_w = self.view.width - margin_left - 20
-        avail_h = self.view.height - 20 - margin_bottom
-        gap = 0.012
-        col_gap, row_gap = avail_w * gap, avail_h * gap
-        draw_w = avail_w - col_gap * (n_cols - 1)
-        draw_h = avail_h - row_gap * (n_rows - 1)
-        x0 = self.view.x(0) + margin_left
-        y0 = self.view.y(n_rows) + 20
-
-        group = self.svg.node(self.nodes["plot"], class_="mosaic-plot")
-        x = x0
-        for j, col in enumerate(self.col_labels):
-            col_w = draw_w * col_tot[j] / grand
-            y = y0
-            for i, row in enumerate(self.row_labels):
-                freq = self.counts[i, j]
-                share = freq / col_tot[j]
-                h = draw_h * share
-                color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
-                rect = self.svg.node(group, "rect", x=x, y=y, width=col_w, height=h, rx=6, ry=6)
-                rect.set("fill", color)
-                rect.set("stroke", PAGE_BG)
-                rect.set("stroke-width", "4")
-                tip = self.svg.node(rect, "title")
-                tip.text = f"{row} · {col}: {freq:,.0f} ({share * 100:.1f}% of {col})"
-
-                # Dark text on the light tiles, white on the dark ones
-                r, g, b = (int(color[k : k + 2], 16) for k in (1, 3, 5))
-                text_fill = "#1A1A17" if (0.299 * r + 0.587 * g + 0.114 * b) > 150 else "#FFFFFF"
-                cx = x + col_w / 2
-                if h > 90 and col_w > 120:
-                    size = min(58, int(min(col_w, h) * 0.26))
-                    if h > 150 and col_w > 180:
-                        self._text(group, cx, y + h / 2 - size * 0.3, f"{freq:,.0f}", size, text_fill, 700)
-                        pct_size = max(int(size * 0.65), 28)
-                        self._text(group, cx, y + h / 2 + size * 0.55, f"{share * 100:.0f}%", pct_size, text_fill, 500)
-                    else:
-                        self._text(group, cx, y + h / 2, f"{freq:,.0f}", size, text_fill, 700)
-                y += h + row_gap
-
-            # Column label and its share of all sessions
-            self._text(group, x + col_w / 2, y0 + avail_h + 50, col, 52, INK, 700)
-            share_text = f"{col_tot[j] / grand * 100:.1f}% of sessions"
-            self._text(group, x + col_w / 2, y0 + avail_h + 105, share_text, 36, INK_MUTED, 400, True)
-            x += col_w + col_gap
-
-        # Row legend, aligned with the tiles of the first column
-        y = y0
-        for i, row in enumerate(self.row_labels):
-            h = draw_h * self.counts[i, 0] / col_tot[0]
-            cy = y + h / 2
-            swatch = self.svg.node(group, "rect", x=x0 - 400, y=cy - 22, width=44, height=44, rx=6, ry=6)
-            swatch.set("fill", IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)])
-            swatch.set("stroke", INK_SOFT)
-            swatch.set("stroke-width", "1.5")
-            self._text(group, x0 - 340, cy, row, 44, INK, 500, anchor="start")
-            y += h + row_gap
-
-        # Axis titles
-        self._text(group, x0 + avail_w / 2, y0 + avail_h + 175, self.x_name.upper(), 48, INK_SOFT, 700)
-        ty = y0 + avail_h / 2
-        title = self._text(group, x0 - 470, ty, self.y_name.upper(), 48, INK_SOFT, 700)
-        title.set("transform", f"rotate(-90, {x0 - 470}, {ty})")
-        if self.insight:
-            self._text(group, x0 + avail_w / 2, y0 + avail_h + 250, self.insight, 38, INK_MUTED, 400, True)
-
-    def _compute(self):
-        self._box.xmin, self._box.xmax = 0, len(self.col_labels)
-        self._box.ymin, self._box.ymax = 0, len(self.row_labels)
-
-
+# Chart shell: pygal draws the page and the title; the mosaic is added to its SVG below
 style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -167,22 +68,20 @@ style = Style(
     colors=tuple(IMPRINT_PALETTE),
     title_font_size=66,
     label_font_size=44,
+    major_label_font_size=44,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     legend_font_size=44,
     value_font_size=36,
     font_family="sans-serif",
 )
 
-chart = MosaicPlot(
+chart = pygal.XY(
     width=3200,
     height=1800,
     style=style,
     title="App Usage by Device · mosaic-categorical · python · pygal · anyplot.ai",
-    counts=counts,
-    row_labels=row_labels,
-    col_labels=col_labels,
-    x_name=DEVICE,
-    y_name=APP_CATEGORY,
-    insight=insight,
+    no_data_text="",
     show_legend=False,
     show_x_labels=False,
     show_y_labels=False,
@@ -190,8 +89,100 @@ chart = MosaicPlot(
     margin_top=120,
     margin_bottom=40,
 )
-chart.add("", [0])  # pygal only runs its pipeline when a series exists
+svg = chart.render().decode()
 
-chart.render_to_png(f"plot-{THEME}.png")
-with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(chart.render())
+# Plot area: the corner pygal translates its plot node to, and the size left inside the margins
+corner = re.search(r"translate\(([^)]*)\)", svg).group(0)
+view_w, view_h = 3200 - 2 * 60, 1800 - int(corner.split(",")[1].strip(" )")) - 40
+
+n_rows, n_cols = len(row_labels), len(col_labels)
+col_tot = counts.sum(axis=0)
+grand = col_tot.sum()
+
+margin_left, margin_bottom = 500, 330
+avail_w = view_w - margin_left - 20
+avail_h = view_h - 20 - margin_bottom
+gap = 0.012
+col_gap, row_gap = avail_w * gap, avail_h * gap
+draw_w = avail_w - col_gap * (n_cols - 1)
+draw_h = avail_h - row_gap * (n_rows - 1)
+x0 = view_w / 52 + margin_left
+y0 = view_h / 52 + 20
+
+
+def esc(value):
+    return str(value).replace("&", "&amp;").replace("<", "&lt;")
+
+
+def text(x, y, label, size, fill, weight=400, italic=False, anchor="middle", transform=""):
+    style_attr = f"font-size:{size}px;font-weight:{weight};font-family:sans-serif" + (
+        ";font-style:italic" if italic else ""
+    )
+    rotate = f' transform="{transform}"' if transform else ""
+    return (
+        f'<text x="{x}" y="{y}" text-anchor="{anchor}" dominant-baseline="middle" fill="{fill}"'
+        f' style="{style_attr}"{rotate}>{esc(label)}</text>'
+    )
+
+
+parts = ['<g class="mosaic-plot">']
+x = x0
+for j, col in enumerate(col_labels):
+    col_w = draw_w * col_tot[j] / grand
+    y = y0
+    for i, row in enumerate(row_labels):
+        freq = counts[i, j]
+        share = freq / col_tot[j]
+        h = draw_h * share
+        color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
+        tip = f"{row} · {col}: {freq:,.0f} ({share * 100:.1f}% of {col})"
+        parts.append(
+            f'<rect x="{x}" y="{y}" width="{col_w}" height="{h}" rx="6" ry="6" fill="{color}"'
+            f' stroke="{PAGE_BG}" stroke-width="4"><title>{esc(tip)}</title></rect>'
+        )
+
+        # Dark text on the light tiles, white on the dark ones
+        r, g, b = (int(color[k : k + 2], 16) for k in (1, 3, 5))
+        text_fill = "#1A1A17" if (0.299 * r + 0.587 * g + 0.114 * b) > 150 else "#FFFFFF"
+        cx = x + col_w / 2
+        if h > 90 and col_w > 120:
+            size = min(58, int(min(col_w, h) * 0.26))
+            if h > 150 and col_w > 180:
+                parts.append(text(cx, y + h / 2 - size * 0.3, f"{freq:,.0f}", size, text_fill, 700))
+                pct_size = max(int(size * 0.65), 28)
+                parts.append(text(cx, y + h / 2 + size * 0.55, f"{share * 100:.0f}%", pct_size, text_fill, 500))
+            else:
+                parts.append(text(cx, y + h / 2, f"{freq:,.0f}", size, text_fill, 700))
+        y += h + row_gap
+
+    # Column label and its share of all sessions
+    parts.append(text(x + col_w / 2, y0 + avail_h + 50, col, 52, INK, 700))
+    share_text = f"{col_tot[j] / grand * 100:.1f}% of sessions"
+    parts.append(text(x + col_w / 2, y0 + avail_h + 105, share_text, 36, INK_MUTED, 400, True))
+    x += col_w + col_gap
+
+# Row legend, aligned with the tiles of the first column
+y = y0
+for i, row in enumerate(row_labels):
+    h = draw_h * counts[i, 0] / col_tot[0]
+    cy = y + h / 2
+    parts.append(
+        f'<rect x="{x0 - 400}" y="{cy - 22}" width="44" height="44" rx="6" ry="6"'
+        f' fill="{IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]}" stroke="{INK_SOFT}" stroke-width="1.5"/>'
+    )
+    parts.append(text(x0 - 340, cy, row, 44, INK, 500, anchor="start"))
+    y += h + row_gap
+
+# Axis titles
+parts.append(text(x0 + avail_w / 2, y0 + avail_h + 175, DEVICE.upper(), 48, INK_SOFT, 700))
+ty = y0 + avail_h / 2
+parts.append(text(x0 - 470, ty, APP_CATEGORY.upper(), 48, INK_SOFT, 700, transform=f"rotate(-90, {x0 - 470}, {ty})"))
+if insight:
+    parts.append(text(x0 + avail_w / 2, y0 + avail_h + 250, insight, 38, INK_MUTED, 400, True))
+parts.append("</g>")
+
+svg = svg.replace("</svg>", f'<g transform="{corner}">{"".join(parts)}</g></svg>')
+
+cairosvg.svg2png(bytestring=svg.encode(), write_to=f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(svg)
