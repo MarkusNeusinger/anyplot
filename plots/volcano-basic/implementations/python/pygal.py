@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-21
@@ -17,6 +17,7 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+GRID = "#E6E3D6" if THEME == "light" else "#34332E"  # pale solid grid, the same at every tick
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -25,21 +26,31 @@ DOWN_COLOR = IMPRINT_PALETTE[2]  # blue: down-regulated (semantic)
 REST_COLOR = INK_MUTED  # muted anchor: non-significant
 
 # Constants
-POINT_ALPHA = 0.65  # transparency so the dense non-significant mass reads as density
+LEGEND_ALPHA = 0.65  # legend swatches stay clearly visible
+POINT_ALPHA = {"Not significant": 0.25, "Up-regulated": 0.75, "Down-regulated": 0.75}  # gray paler than colored
 FC_THRESHOLD = 1.0  # |log2 fold change| cutoff (2-fold)
 P_THRESHOLD = 0.05  # significance cutoff on the raw p-value
 
 # Columns: set these to your table's column names
-LOG2_FC = "Log₂ Fold Change"  # role: log2_fold_change
+LOG2_FC = "Log₂ fold change (fasted vs. fed)"  # role: log2_fold_change
 NEG_LOG10_P = "-Log₁₀(p-value)"  # role: neg_log10_pvalue
-GENE = "Gene"  # role: label
+SITE = "Phosphosite"  # role: label
 
-# Data: replace this block with your own table, for example df = pd.read_csv("de_results.csv")
-rng = np.random.default_rng(42)
-fold_change = np.concatenate([rng.normal(0, 0.5, 400), rng.normal(2.5, 0.5, 50), rng.normal(-2.5, 0.5, 50)])
-p_value = rng.uniform(0.001, 0.9, 500)
-p_value[400:] = rng.uniform(0.0001, 0.01, 100)
-df = pd.DataFrame({GENE: [f"Gene {i}" for i in range(500)], LOG2_FC: fold_change, NEG_LOG10_P: -np.log10(p_value)})
+# Data: replace this block with your own table, for example df = pd.read_csv("phosphosites.csv")
+rng = np.random.default_rng(11)
+n_sites, n_up, n_down = 2400, 180, 130  # responsive sites; about 100 and 70 of them pass both cutoffs
+n_flat = n_sites - n_up - n_down
+fc_flat = rng.normal(0, 0.3, n_flat)
+p_flat = rng.uniform(0, 1, n_flat)  # unchanged sites: p-values spread evenly
+fc_arms, p_arms = [], []
+for n, sign in ((n_up, 1), (n_down, -1)):
+    size = 0.55 + rng.gamma(1.6, 0.42, n)  # effect size
+    fc_arms.append(sign * size)
+    p_arms.append(10 ** -(1.7 * size**1.6 * rng.lognormal(0, 0.15, n)))  # significance grows with the change
+fold_change = np.concatenate([fc_flat, *fc_arms])
+p_value = np.concatenate([p_flat, *p_arms])
+codes = rng.permutation(n_sites) + 1000
+df = pd.DataFrame({SITE: [f"PS-{c}" for c in codes], LOG2_FC: fold_change, NEG_LOG10_P: -np.log10(p_value)})
 
 # Plot: reads only df and the constants above
 neg_log10_cut = -np.log10(P_THRESHOLD)
@@ -60,18 +71,23 @@ def rgba(hex_color, alpha):
     return f"rgba({r},{g},{b},{alpha})"
 
 
-title = "volcano-basic · python · pygal · anyplot.ai"
+title = "Mouse Liver After Fasting · volcano-basic · python · pygal · anyplot.ai"
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(rgba(REST_COLOR, POINT_ALPHA), rgba(UP_COLOR, POINT_ALPHA), rgba(DOWN_COLOR, POINT_ALPHA), INK, INK, INK),
+    guide_stroke_color=GRID,
+    major_guide_stroke_color=GRID,
+    guide_stroke_dasharray="none",
+    major_guide_stroke_dasharray="none",
+    colors=tuple(rgba(c, LEGEND_ALPHA) for _, _, c in groups) + (INK, INK, INK),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
+    tooltip_font_size=44,
     value_font_size=36,
     stroke_width=4,
     opacity=1,
@@ -88,7 +104,7 @@ chart = pygal.XY(
     show_legend=True,
     legend_at_bottom=True,
     legend_box_size=36,
-    dots_size=9,
+    dots_size=7,
     stroke=False,
     show_x_guides=True,
     show_y_guides=True,
@@ -100,15 +116,28 @@ chart = pygal.XY(
     margin=30,
     range=(0, y_hi),
     xrange=(x_lo, x_hi),
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        f"inline:.axis .line {{ stroke: {GRID} !important; }}",  # no stronger line at zero change
+        f"inline:.tooltip text {{ fill: {INK}; }}",
+        f"inline:.tooltip rect {{ fill: {PAGE_BG}; stroke: {INK}; }}",
+        # the three threshold lines are not part of the legend
+        "inline:.legends .legend:nth-child(n+4) { display: none; }",
+    ],
 )
 
-for name, mask, _color in groups:
+for name, mask, color in groups:
     sub = df[mask]
     points = [
-        {"value": (float(fc), float(nl)), "label": gene}
-        for gene, fc, nl in zip(sub[GENE], sub[LOG2_FC], sub[NEG_LOG10_P], strict=True)
+        {
+            "value": (float(fc), float(nl)),
+            "label": f"{site}: log₂ FC {fc:.2f}, -log₁₀ p {nl:.2f}",
+            "color": rgba(color, POINT_ALPHA[name]),
+        }
+        for site, fc, nl in zip(sub[SITE], sub[LOG2_FC], sub[NEG_LOG10_P], strict=True)
     ]
-    chart.add(name, points)
+    chart.add(name, points, formatter=lambda p: "")
 
 # Threshold lines: dashed, drawn in the ink color so they read through the points
 line_style = {"width": 4, "dasharray": "14, 10"}
