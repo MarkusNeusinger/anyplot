@@ -122,6 +122,8 @@ fig.add_trace(
 pad = 0.02 * N
 fig.update_layout(
     autosize=False,
+    width=600,
+    height=600,
     title={
         "text": "sudoku-basic · python · plotly · anyplot.ai",
         "font": {"size": 16, "color": INK},
