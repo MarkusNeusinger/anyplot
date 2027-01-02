@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 errorbar-basic: Basic Error Bar Plot
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-02
@@ -79,6 +79,8 @@ custom_style = Style(
     stroke_width=5,
     opacity=1.0,
     opacity_hover=0.85,
+    stroke_opacity=1.0,
+    stroke_opacity_hover=1.0,
 )
 
 chart = pygal.XY(
