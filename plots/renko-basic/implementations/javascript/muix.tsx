@@ -4,6 +4,7 @@
 // Quality: 87/100 | Updated: 2026-12-12
 
 import { BarChart } from "@mui/x-charts/BarChart";
+import { ChartsTooltipContainer, ChartsTooltipPaper, useItemTooltip } from "@mui/x-charts/ChartsTooltip";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -96,6 +97,22 @@ const series = [
   })),
 ];
 
+// Hover box: one line per brick, and nothing over the transparent spacer or the empty space
+function BrickTooltip() {
+  const item = useItemTooltip();
+  const brick = item && item.identifier.seriesId !== "spacer" ? bricks[item.identifier.dataIndex] : null;
+  if (!brick) return null;
+  const price = (v) => Number(v.toFixed(2));
+  const formed = brick.date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return (
+    <ChartsTooltipContainer trigger="item">
+      <ChartsTooltipPaper sx={{ padding: "6px 10px", fontSize: 14 }}>
+        <strong>{brick.sign > 0 ? "Bullish" : "Bearish"}</strong> · {formed}, {price(brick.base)} to {price(brick.base + brickSize)} {unit}
+      </ChartsTooltipPaper>
+    </ChartsTooltipContainer>
+  );
+}
+
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
 
@@ -115,6 +132,7 @@ export default function Chart() {
         grid={{ horizontal: true }}
         borderRadius={0}
         margin={{ top: 16, right: 40, bottom: 8, left: 16 }}
+        slots={{ tooltip: BrickTooltip }}
         slotProps={{ legend: { position: { vertical: "bottom", horizontal: "center" }, sx: { fontSize: 15 } } }}
         xAxis={[
           {
