@@ -1,7 +1,7 @@
 // anyplot.ai
 // circlepacking-basic: Circle Packing Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 78/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -85,10 +85,10 @@ root.children.forEach((category, i) => {
 // World units are arbitrary; everything is rescaled to fit the canvas at
 // draw time.
 const LEAF_SCALE = 4.2;
-const LEAF_GAP = 4;
-const CATEGORY_GAP = 14;
-const GROUP_MARGIN = 10;
-const ROOT_MARGIN = 18;
+const LEAF_GAP = 3;
+const CATEGORY_GAP = 8;
+const GROUP_MARGIN = 8;
+const ROOT_PADDING = 0.03; // root radius = enclosing radius of the groups + 3 %
 
 // Both intersections of the two circles centered `gap`-plus-radius away from
 // `a` and `b` respectively — the two points a third circle of radius `r` can
@@ -143,15 +143,23 @@ function packSiblings(children, gap) {
     const circle = order[i];
     let best = null;
     let bestDist = Infinity;
+    // Every pair of already placed circles is tried, not only neighbours on
+    // the front, so holes inside the cluster get filled.
     for (let j = 0; j < chain.length; j++) {
-      const a = chain[j];
-      const b = chain[(j + 1) % chain.length];
-      for (const candidate of tangentCandidates(a, b, circle.radius, gap)) {
-        if (overlapsAny(candidate, circle.radius, chain, gap)) continue;
-        const dist = Math.hypot(candidate.x, candidate.y);
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = { ...candidate, insertAfter: j };
+      for (let k = j + 1; k < chain.length; k++) {
+        const a = chain[j];
+        const b = chain[k];
+        for (const candidate of tangentCandidates(a, b, circle.radius, gap)) {
+          if (overlapsAny(candidate, circle.radius, chain, gap)) continue;
+          // Score by the radius of the circle enclosing the cluster with this
+          // placement (ties go to the spot nearest the origin), so the
+          // packing stays compact around its own center.
+          const enclosing = enclosingCircle([...chain, { ...candidate, radius: circle.radius }], 60).r;
+          const dist = enclosing + 1e-3 * Math.hypot(candidate.x, candidate.y);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = { ...candidate, insertAfter: chain.length - 1 };
+          }
         }
       }
     }
@@ -172,7 +180,7 @@ function packSiblings(children, gap) {
 // packed circle currently sits farthest outside it, a few passes over the
 // set. Used to recenter each cluster on its true center rather than the
 // arbitrary point the packing started from.
-function enclosingCircle(children) {
+function enclosingCircle(children, iterations = 1500) {
   let cx = children[0].x;
   let cy = children[0].y;
   let r = children[0].radius;
@@ -187,6 +195,26 @@ function enclosingCircle(children) {
     }
   };
   for (let pass = 0; pass < 4; pass++) children.forEach(grow);
+  // Refinement (Badoiu-Clarkson): step the center toward the farthest point of
+  // the set with a shrinking step, which converges on the minimal enclosing
+  // circle and so lets the root ring hug the groups.
+  for (let i = 1; i <= iterations; i++) {
+    let far = null;
+    let farExtent = -Infinity;
+    for (const c of children) {
+      const d = Math.hypot(c.x - cx, c.y - cy);
+      if (d + c.radius > farExtent) {
+        farExtent = d + c.radius;
+        far = c;
+      }
+    }
+    const d = Math.hypot(far.x - cx, far.y - cy) || 1e-9;
+    const px = far.x + ((far.x - cx) / d) * far.radius;
+    const py = far.y + ((far.y - cy) / d) * far.radius;
+    cx += (px - cx) / (i + 1);
+    cy += (py - cy) / (i + 1);
+  }
+  r = Math.max(...children.map((c) => Math.hypot(c.x - cx, c.y - cy) + c.radius));
   return { cx, cy, r };
 }
 
@@ -202,7 +230,7 @@ function layout(node, depth) {
     c.x -= cx;
     c.y -= cy;
   });
-  node.radius = r + (depth === 0 ? ROOT_MARGIN : GROUP_MARGIN);
+  node.radius = depth === 0 ? r * (1 + ROOT_PADDING) : r + GROUP_MARGIN;
   node.value = node.children.reduce((sum, c) => sum + c.value, 0);
 }
 
@@ -226,11 +254,36 @@ function withAlpha(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-function contrastText(hex) {
+function luminanceOf(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   const lin = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-  const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return luminance > 0.45 ? TEXT_DARK : TEXT_LIGHT;
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+// Whichever of the two inks has the higher WCAG contrast against the fill.
+function contrastText(hex) {
+  const l = luminanceOf(hex);
+  const contrast = (ink) => (Math.max(l, luminanceOf(ink)) + 0.05) / (Math.min(l, luminanceOf(ink)) + 0.05);
+  return contrast(TEXT_DARK) >= contrast(TEXT_LIGHT) ? TEXT_DARK : TEXT_LIGHT;
+}
+
+// Splits a name over at most two lines at the word break that balances the
+// widths; returns null when no split fits inside the circle at this font.
+function fitLabelLines(ctx, text, r) {
+  const words = text.split(" ");
+  const options = [[text]];
+  for (let k = 1; k < words.length; k++) options.push([words.slice(0, k).join(" "), words.slice(k).join(" ")]);
+  const lineHeight = 17;
+  const fits = options.filter((lines) =>
+    lines.every((line, i) => {
+      const dy = (i - (lines.length - 1) / 2) * lineHeight;
+      const reach = Math.sqrt(Math.max(0, r * r - (Math.abs(dy) + lineHeight / 2) ** 2));
+      return ctx.measureText(line).width <= 2 * reach * 0.92;
+    })
+  );
+  if (fits.length === 0) return null;
+  const widest = (lines) => Math.max(...lines.map((line) => ctx.measureText(line).width));
+  return fits.sort((a, b) => a.length - b.length || widest(a) - widest(b))[0];
 }
 
 function fitText(ctx, text, maxWidth) {
@@ -320,9 +373,13 @@ const circlePackingPlugin = {
       const r = node.radius * scale;
 
       if (depth === 0) {
-        ctx.font = "500 13px -apple-system, sans-serif";
+        // The ring hugs the groups, so its caption sits in the free top-left
+        // corner of the chart area instead of inside the ring.
+        ctx.font = "500 14px -apple-system, sans-serif";
         ctx.fillStyle = t.inkSoft;
-        ctx.fillText(`Total ${node.label}`, x, y - r + 16);
+        ctx.textAlign = "left";
+        ctx.fillText(`Total ${node.label}`, chart.chartArea.left + 4, chart.chartArea.top + 10);
+        ctx.textAlign = "center";
       } else if (depth === 1 && r > 46) {
         // Sits inside the GROUP_MARGIN ring around the packed leaves, which
         // by construction no leaf circle reaches — guaranteed clear of the
@@ -330,19 +387,18 @@ const circlePackingPlugin = {
         ctx.font = "600 14px -apple-system, sans-serif";
         ctx.fillStyle = t.ink;
         ctx.fillText(fitText(ctx, node.label, r * 1.3), x, y - r + 15);
-      } else if (depth === 2 && r > 24) {
-        // Shrink the font toward a legible floor before truncating, so
-        // longer holding names survive whole more often than a fixed
-        // radius-only font size would allow.
-        const maxWidth = r * 1.8;
-        let fontSize = Math.min(15, Math.max(11, Math.round(r * 0.42)));
-        ctx.font = `500 ${fontSize}px -apple-system, sans-serif`;
-        while (fontSize > 9 && ctx.measureText(node.label).width > maxWidth) {
-          fontSize -= 1;
-          ctx.font = `500 ${fontSize}px -apple-system, sans-serif`;
-        }
+      } else if (depth === 2) {
+        // Names are never cut: one line, else two lines, at 14 px or larger.
+        // A circle too small for its full name at 14 px stays unlabeled (the
+        // hover tooltip still names it).
         ctx.fillStyle = contrastText(node.color);
-        ctx.fillText(fitText(ctx, node.label, maxWidth), x, y);
+        for (const fontSize of [16, 15, 14]) {
+          ctx.font = `500 ${fontSize}px -apple-system, sans-serif`;
+          const lines = fitLabelLines(ctx, node.label, r);
+          if (!lines) continue;
+          lines.forEach((line, i) => ctx.fillText(line, x, y + (i - (lines.length - 1) / 2) * 17));
+          break;
+        }
       }
 
       if (node.children) node.children.forEach((c) => labelNode(c, depth + 1));
