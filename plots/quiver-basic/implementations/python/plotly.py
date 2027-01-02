@@ -1,7 +1,7 @@
 """ anyplot.ai
 quiver-basic: Basic Quiver Plot
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-02
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -97,7 +97,7 @@ fig.add_trace(
             "cmax": max_speed,
             "colorscale": SEQ_MARKS,
             "colorbar": {
-                "title": {"text": speed_label, "font": {"size": 12, "color": INK}},
+                "title": {"text": speed_label, "font": {"size": 12, "color": INK}, "side": "right"},
                 "tickfont": {"size": 10, "color": INK_SOFT},
                 "thickness": 16,
                 "outlinewidth": 0,
@@ -143,12 +143,13 @@ fig.update_layout(
         "linecolor": INK_SOFT,
         "scaleanchor": "x",
         "scaleratio": 1,
+        "constrain": "domain",
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     showlegend=False,
-    margin={"l": 80, "r": 70, "t": 60, "b": 60},
+    margin={"l": 70, "r": 10, "t": 50, "b": 50},
 )
 
 fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)

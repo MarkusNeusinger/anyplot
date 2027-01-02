@@ -25,6 +25,52 @@ def test_the_grammar_is_that_of_python_3_13() -> None:
         parse_python("try:\n    a\nexcept b, c:\n    d\n")
 
 
+def text_python_reads(code: str) -> str:
+    """The value of `text` after Python ran `code` as a file holds it, as bytes."""
+    names: dict[str, str] = {}
+    exec(compile(code.encode(), "<file>", "exec"), names)
+    return names["text"]
+
+
+TEXT = 'text = "é"\n'
+
+
+@pytest.mark.parametrize(
+    ("code", "line"),
+    [
+        pytest.param("# coding: latin-1\n" + TEXT, 1, id="the first line"),
+        pytest.param("# -*- coding: latin-1 -*-\n" + TEXT, 1, id="the editors' form"),
+        pytest.param(" \t# vim: set fileencoding=latin-1 :\n" + TEXT, 1, id="indented, with an equals sign"),
+        pytest.param("# a title\n# coding: latin-1\n" + TEXT, 2, id="the second line after a comment"),
+        pytest.param("\n# coding: latin-1\n" + TEXT, 2, id="the second line after an empty one"),
+        pytest.param("# a title\r# coding: latin-1\r" + TEXT, 2, id="lines that end in a carriage return"),
+        pytest.param("# coding and coding: latin-1\n" + TEXT, 1, id="the word twice"),
+    ],
+)
+def test_a_declared_encoding_other_than_utf_8_is_a_syntax_error(code: str, line: int) -> None:
+    assert text_python_reads(code) != "é"  # a file with this text is another program than the text
+    with pytest.raises(SyntaxError, match="another encoding than UTF-8") as error:
+        parse_python(code)
+    assert error.value.lineno == line
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        pytest.param("# coding: utf-8\n" + TEXT, id="UTF-8"),
+        pytest.param("# -*- coding: UTF_8 -*-\n" + TEXT, id="UTF-8 in another spelling"),
+        pytest.param("# coding: utf8\n# coding: latin-1\n" + TEXT, id="the first declaration counts"),
+        pytest.param("# a title\n\n# coding: latin-1\n" + TEXT, id="the third line"),
+        pytest.param(TEXT + "# coding: latin-1\n", id="the second line after code"),
+        pytest.param("# the coding of the groups\n" + TEXT, id="the word in a sentence"),
+        pytest.param('"""A chart.\n# coding: latin-1\n"""\n' + TEXT, id="inside a text"),
+    ],
+)
+def test_a_comment_that_declares_no_other_encoding_passes(code: str) -> None:
+    assert text_python_reads(code) == "é"
+    assert parse_python(code).body
+
+
 @pytest.mark.parametrize(
     "code",
     [

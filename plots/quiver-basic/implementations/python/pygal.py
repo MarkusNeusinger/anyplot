@@ -1,7 +1,7 @@
 """ anyplot.ai
 quiver-basic: Basic Quiver Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import importlib
@@ -51,14 +51,18 @@ ARROW_LONGEST = 1.08  # longest arrow, in grid spacings, so it clears its neighb
 PLOT_AREA_ASPECT = (
     1.057  # pygal's plot area is ~1.057x wider than tall; a wider x range gives both axes one pixel scale
 )
-HEAD_RATIO = 0.40
+HEAD_RATIO = 0.13
+HEAD_MIN = 0.06  # head floor in data units (about 17 px), so short arrows keep a readable chevron
+HEAD_MAX_SHARE = 0.5  # a head never exceeds half its arrow, so centre stubs stay stubs
 HEAD_ANGLE = 0.55
+STROKE_PX = 6
+SPEED_UNIT = "m/s"
 
 # Columns: set these to your table's column names
 LONGITUDE = "Longitude (degrees)"  # role: x
 LATITUDE = "Latitude (degrees)"  # role: y
-WIND_U = "Eastward wind (u)"  # role: u
-WIND_V = "Northward wind (v)"  # role: v
+WIND_U = "Eastward wind (u) (m/s)"  # role: u
+WIND_V = "Northward wind (v) (m/s)"  # role: v
 
 # Data: replace this block with your own table, for example df = pd.read_csv("wind.csv")
 # Counterclockwise wind rotation around a low-pressure centre (u=-y, v=x) on a 10x10 grid
@@ -81,7 +85,7 @@ arrow_scale = ARROW_LONGEST * spacing / np.nanmax(magnitude)
 
 num_bins = NUM_BINS
 bin_edges = np.linspace(0, np.nanmax(magnitude), num_bins + 1)
-wind_labels = [f"Wind speed {lo:.1f}–{hi:.1f}" for lo, hi in pairwise(bin_edges)]
+wind_labels = [f"Wind speed {lo:.1f}–{hi:.1f} {SPEED_UNIT}" for lo, hi in pairwise(bin_edges)]
 bin_colors = [ramp_color(SEQ_MARKS, k / (num_bins - 1)) for k in range(num_bins)]
 
 # Build each arrow as an isolated 9-item segment group, collected per bin
@@ -94,7 +98,7 @@ for i in range(len(x_flat)):
     angle = np.arctan2(V[i], U[i])
     x2 = x1 + arrow_len * np.cos(angle)
     y2 = y1 + arrow_len * np.sin(angle)
-    head_size = arrow_len * HEAD_RATIO
+    head_size = min(max(arrow_len * HEAD_RATIO, HEAD_MIN), arrow_len * HEAD_MAX_SHARE)
     xl = x2 - head_size * np.cos(angle - HEAD_ANGLE)
     yl = y2 - head_size * np.sin(angle - HEAD_ANGLE)
     xr = x2 - head_size * np.cos(angle + HEAD_ANGLE)
@@ -129,18 +133,21 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    stroke_width=2.5,
+    stroke_width=STROKE_PX,
 )
 
-# Thin strokes + dot markers at each segment endpoint distinguish discrete arrows
+# Solid strokes without end dots; tooltip values rounded to two decimals
 chart = pygal.XY(
     style=custom_style,
     width=2400,
     height=2400,
     stroke=True,
-    stroke_style={"width": 7},
-    show_dots=True,
-    dot_size=3,
+    stroke_style={"width": STROKE_PX, "linecap": "butt", "linejoin": "miter"},
+    show_dots=True,  # invisible hover targets: pygal hangs its tooltips on the dots
+    dot_size=8,
+    css=["file://style.css", "file://graph.css", "inline:.dot{fill-opacity:0 !important;stroke-opacity:0 !important}"],
+    x_value_formatter=lambda v: f"{v:.2f}",
+    value_formatter=lambda v: f"{v:.2f}",
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=num_bins,
