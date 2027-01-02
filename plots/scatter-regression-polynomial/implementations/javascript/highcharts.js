@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-regression-polynomial: Scatter Plot with Polynomial Regression
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -115,7 +115,11 @@ for (let i = 0; i <= 100; i++) {
 const initialSlope = c1 + 2 * c2 * xMin;
 const plateauStart = Math.min(Math.max((0.25 * initialSlope - c1) / (2 * c2), xMin), xMax);
 
-const equation = `y = ${c2.toFixed(4)}x² ${c1 >= 0 ? "+" : "−"} ${Math.abs(c1).toFixed(3)}x ${c0 >= 0 ? "+" : "−"} ${Math.abs(c0).toFixed(2)}`;
+// Three significant digits for every coefficient, so the printed equation
+// reproduces the drawn curve (x² coefficient is of order 1e-4).
+const sig3 = (v) => Number(Math.abs(v).toPrecision(3)).toString();
+const sign = (v) => (v >= 0 ? "+" : "−");
+const equation = `y = ${c2 < 0 ? "−" : ""}${sig3(c2)}x² ${sign(c1)} ${sig3(c1)}x ${sign(c0)} ${sig3(c0)}`;
 const fitSummary = `${equation}    |    R² = ${rSquared.toFixed(3)}`;
 
 // Imprint "muted" semantic anchor (theme-adaptive); not part of ANYPLOT_TOKENS.
@@ -186,6 +190,12 @@ Highcharts.chart("container", {
       color: Highcharts.color(t.palette[0]).setOpacity(0.65).get(),
       zIndex: 5,
       marker: { radius: 5.5, lineWidth: 0.5, lineColor: t.pageBg },
+      tooltip: {
+        headerFormat: "",
+        pointFormatter() {
+          return `<b>Field Trials</b><br/>${DOSE}: ${this.x.toFixed(1)}<br/>${YIELD}: ${this.y.toFixed(2)}`;
+        },
+      },
     },
     {
       type: "spline",
@@ -207,6 +217,7 @@ Highcharts.chart("container", {
       fillOpacity: 0,
       lineWidth: 0,
       zIndex: 1,
+      enableMouseTracking: false,
       showInLegend: false,
     },
     {
@@ -216,6 +227,7 @@ Highcharts.chart("container", {
       stack: "band",
       color: muted,
       fillOpacity: 0.16,
+      enableMouseTracking: false,
       lineWidth: 0,
       zIndex: 2,
     },

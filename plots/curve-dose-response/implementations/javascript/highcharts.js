@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-dose-response: Pharmacological Dose-Response Curve
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 84/100 | Updated: 2027-01-02
+// Quality: 88/100 | Updated: 2027-01-02
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -14,26 +14,26 @@ const SEM = "SEM (%)"; // role: response_sem
 
 // Data: replace this block with your own records, one object per row
 const data = [
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-9, [RESPONSE]: 2.93, [SEM]: 4.62 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-9, [RESPONSE]: 6.76, [SEM]: 4.57 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-8, [RESPONSE]: 3.1, [SEM]: 3.28 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-8, [RESPONSE]: 18.47, [SEM]: 3.41 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-7, [RESPONSE]: 51.62, [SEM]: 5.33 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-7, [RESPONSE]: 82.31, [SEM]: 3.19 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-6, [RESPONSE]: 97.57, [SEM]: 2.72 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-6, [RESPONSE]: 86.11, [SEM]: 4.22 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-5, [RESPONSE]: 95.97, [SEM]: 3.02 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-4, [RESPONSE]: 97.51, [SEM]: 3.01 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-9, [RESPONSE]: 5.34, [SEM]: 3.16 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-9, [RESPONSE]: 9.2, [SEM]: 3.71 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-8, [RESPONSE]: 6.95, [SEM]: 5.06 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-8, [RESPONSE]: 9.49, [SEM]: 2.91 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-7, [RESPONSE]: 26, [SEM]: 3.52 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-7, [RESPONSE]: 43.32, [SEM]: 4.08 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-6, [RESPONSE]: 53.6, [SEM]: 3.38 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-6, [RESPONSE]: 69.33, [SEM]: 3.06 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-5, [RESPONSE]: 84.08, [SEM]: 4.59 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-4, [RESPONSE]: 79.91, [SEM]: 2.6 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-9, [RESPONSE]: 2.93, [SEM]: 4.62 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 3e-9, [RESPONSE]: 6.76, [SEM]: 4.57 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-8, [RESPONSE]: 3.1, [SEM]: 3.28 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 3e-8, [RESPONSE]: 18.47, [SEM]: 3.41 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-7, [RESPONSE]: 51.62, [SEM]: 5.33 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 3e-7, [RESPONSE]: 82.31, [SEM]: 3.19 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-6, [RESPONSE]: 97.57, [SEM]: 2.72 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 3e-6, [RESPONSE]: 86.11, [SEM]: 4.22 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-5, [RESPONSE]: 95.97, [SEM]: 3.02 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-4, [RESPONSE]: 97.51, [SEM]: 3.01 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-9, [RESPONSE]: 5.34, [SEM]: 3.16 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 3e-9, [RESPONSE]: 9.2, [SEM]: 3.71 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-8, [RESPONSE]: 6.95, [SEM]: 5.06 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 3e-8, [RESPONSE]: 9.49, [SEM]: 2.91 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-7, [RESPONSE]: 26, [SEM]: 3.52 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 3e-7, [RESPONSE]: 43.32, [SEM]: 4.08 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-6, [RESPONSE]: 53.6, [SEM]: 3.38 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 3e-6, [RESPONSE]: 69.33, [SEM]: 3.06 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-5, [RESPONSE]: 84.08, [SEM]: 4.59 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-4, [RESPONSE]: 79.91, [SEM]: 2.6 },
 ];
 
 // Plot: reads only data and the constants above
@@ -68,24 +68,28 @@ const invert = (m) => {
   return a.map((row) => row.slice(n));
 };
 
+// Sum of squared residuals of the model at parameters q
+const sse = (xs, ys, q) => xs.reduce((sum, x, i) => sum + (ys[i] - fourPL(x, q)) ** 2, 0);
+
+// Normal equations (JtJ and Jtr) of the least-squares problem at parameters q
+const normalEquations = (xs, ys, q) => {
+  const J = xs.map((x) => gradient(x, q));
+  const JtJ = q.map((_, i) => q.map((__, j) => J.reduce((sum, g) => sum + g[i] * g[j], 0)));
+  const Jtr = q.map((_, i) => J.reduce((sum, g, k) => sum + g[i] * (ys[k] - fourPL(xs[k], q)), 0));
+  return { JtJ, Jtr };
+};
+
 // Least-squares 4PL fit by Levenberg-Marquardt; returns the parameters and their covariance
 const fitLeastSquares = (xs, ys) => {
   const sorted = [...xs].sort((a, b) => a - b);
   let p = [Math.min(...ys), Math.max(...ys), sorted[Math.floor(xs.length / 2)], 1];
-  const sse = (q) => xs.reduce((sum, x, i) => sum + (ys[i] - fourPL(x, q)) ** 2, 0);
-  const normal = (q) => {
-    const J = xs.map((x) => gradient(x, q));
-    const JtJ = q.map((_, i) => q.map((__, j) => J.reduce((sum, g) => sum + g[i] * g[j], 0)));
-    const Jtr = q.map((_, i) => J.reduce((sum, g, k) => sum + g[i] * (ys[k] - fourPL(xs[k], q)), 0));
-    return { JtJ, Jtr };
-  };
   let lambda = 1e-3;
   for (let iter = 0; iter < 500; iter++) {
-    const { JtJ, Jtr } = normal(p);
+    const { JtJ, Jtr } = normalEquations(xs, ys, p);
     const damped = JtJ.map((row, i) => row.map((v, j) => (i === j ? v * (1 + lambda) : v)));
     const inv = invert(damped);
     const trial = p.map((v, i) => v + inv[i].reduce((sum, w, j) => sum + w * Jtr[j], 0));
-    if (sse(trial) < sse(p)) {
+    if (sse(xs, ys, trial) < sse(xs, ys, p)) {
       p = trial;
       lambda = Math.max(lambda / 3, 1e-12);
     } else {
@@ -93,7 +97,7 @@ const fitLeastSquares = (xs, ys) => {
     }
   }
   const dof = xs.length - p.length;
-  const cov = invert(normal(p).JtJ).map((row) => row.map((v) => (v * sse(p)) / dof));
+  const cov = invert(normalEquations(xs, ys, p).JtJ).map((row) => row.map((v) => (v * sse(xs, ys, p)) / dof));
   return { p, cov, dof };
 };
 
