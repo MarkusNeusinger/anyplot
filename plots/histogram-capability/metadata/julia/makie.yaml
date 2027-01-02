@@ -2,11 +2,11 @@ library: makie
 language: julia
 specification_id: histogram-capability
 created: '2026-06-20T15:21:21Z'
-updated: '2026-12-08T23:55:29Z'
+updated: '2027-01-02T01:48:42Z'
 generated_by: claude-sonnet
-workflow_run: 48189823097
+workflow_run: 53229871225
 issue: 4552
-language_version: 1.13.4
+language_version: 1.13.6
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/julia/makie/plot-dark.png
@@ -25,23 +25,24 @@ review:
   - 'Idiomatic Makie: hist! recipe binning, vectorised vlines!/vspan!, text! with
     alignment tuples'
   - 'Adaptable structure: column constants and one Data block ending in a DataFrame;
-    everything below derives from df'
+    the y ceiling is derived from the tallest bar so the label row clears the bars
+    on any table'
   weaknesses:
   - 'Suggestion: a small direct label naming the blue curve as the fitted normal (mean,
     sigma) would spare readers inferring it.'
-  - 'Suggestion: a Makie-specific touch such as rich() text for the Cp/Cpk subscripts
-    would show more of the library.'
+  - 'Suggestion: rich() text with subscripts for Cp/Cpk would show more of Makie''s
+    text system.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; faint red-tinted reject zones left of LSL and right of USL.
-      Chrome: bold title 'histogram-capability · julia · makie · anyplot.ai' centred at top in dark ink; axis titles 'Shaft Diameter (mm)' and 'Count' in dark ink; x ticks every 0.01 mm from 9.94 to 10.06 and y ticks every 4 from 0 to 28 in INK_SOFT gray; subtle horizontal grid only, no x grid. All readable.
-      Data: 20 contiguous brand-green #009E73 bars with page-colored separators, peak 23 near 10.008; blue #4467A3 fitted normal curve following the bar outline; red dashed LSL/USL at 9.95/10.05 labelled 'LSL'/'USL' in red near the top; ochre dashed target at 10.00 labelled 'Target'; 'Cp = 1.13 / Cpk = 0.87' in dark ink at upper right, left of USL, clear of bars, curve and lines.
+      Chrome: bold title 'histogram-capability · julia · makie · anyplot.ai' centred at top in dark ink (~35% of width); axis titles 'Shaft Diameter (mm)' and 'Count' in dark ink; x ticks every 0.01 mm from 9.94 to 10.06 and y ticks every 5 from 0 to 30 in INK_SOFT gray; subtle horizontal grid only. All readable.
+      Data: 20 contiguous brand-green #009E73 bars with page-colored separators, peak 23 near 10.008; blue #4467A3 fitted normal curve following the bar outline; red dashed LSL/USL at 9.95/10.05 and ochre dashed target at 10.00, labelled 'LSL', 'Target', 'USL' in dark ink on one row near the top; 'Cp = 1.13 / Cpk = 0.87' in dark ink at upper right, left of USL, clear of bars, curve and lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; reject zones a faint dark red-brown tint.
-      Chrome: title, axis titles and Cp/Cpk text in light ink; tick labels in soft gray; grid subtle; no dark-on-dark text.
-      Data: bar green, curve blue, red limit lines and ochre target identical to the light render; bar separators now dark (page color). Red LSL/USL and ochre Target labels legible on the dark surface.
+      Chrome: title, axis titles, limit labels and Cp/Cpk text in light ink; tick labels in soft gray; grid subtle; no dark-on-dark text.
+      Data: bar green, curve blue, red limit lines and ochre target identical to the light render; bar separators dark (page color).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,16 +54,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 20, labels 14, ticks 12, limit labels
-          12, Cp/Cpk 16 figure px, doubled by px_per_unit=2), at the Makie references;
-          readable in both themes
+        comment: All sizes set explicitly (title 26, axis titles 20, ticks 18, limit
+          labels 20, Cp/Cpk 24 figure px), above the Makie references; limit labels
+          in INK; everything readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or data; limit labels sit above the bars,
-          Cp/Cpk right of the curve
+          Cp/Cpk right of the curve and left of the USL line
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -76,13 +77,14 @@ review:
         max: 2
         passed: true
         comment: Limits (red) and target (ochre) told apart by direct labels as well
-          as hue; good contrast on both surfaces
+          as hue; good contrast of marks on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 (gate passed); plot fills the canvas, balanced margins
+        comment: 3200x1800 (gate passed); plot fills the canvas with balanced margins;
+          headroom above the bars holds the label row
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,8 +108,7 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: semantic color assignment chosen for this chart
-          - matte red for limits, their labels and the reject tint; ochre target;
-          blue fit'
+          - matte red limits with a matching reject tint, ochre target, blue fit'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -138,15 +139,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Fitted curve, red dashed LSL/USL, distinct ochre target, Cp/Cpk text;
-          C1-C4 met
+        comment: Fitted curve, red dashed LSL/USL, distinct ochre dashed target, Cp/Cpk
+          text; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Mapping correct; axis spans both limits; x ticks every 0.01 mm and
-          y ticks every 4 let bar positions, the mean and counts be read off
+        comment: Mapping correct; axis spans both limits; ticks every 0.01 mm and
+          every 5 counts readable
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,15 +171,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Shaft diameter in mm with ±0.05 tolerance - neutral machining scenario
+        comment: Shaft diameter in mm with +/-0.05 tolerance - neutral machining scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Cp=1.13 -> sigma≈0.0147, consistent with randn*0.015; Cpk=0.87
-          -> mean≈10.0115, consistent with 10.012; both computed from the data; limits
-          9.95/10.05 as in the spec'
+        comment: 'Checked: Cp=1.13 -> sigma~0.0147, consistent with randn*0.015; Cpk=0.87
+          -> mean~10.0115, consistent with 10.012; both computed from the data; limits
+          9.95/10.05 and target 10.00 as in the spec'
     code_quality:
       score: 10
       max: 10
@@ -207,8 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; one-line normal pdf is fine (Distributions
-          not loadable)
+        comment: Appropriate complexity; one-line normal pdf and a three-line bar
+          count for the y ceiling are proportionate
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,8 +226,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: hist! recipe does the binning, vlines!/vspan! take vectors of positions
-          in one call, text! with align tuples in data space
+        comment: 'Beyond default: hist! recipe does the binning, vlines!/vspan! take
+          vectors of positions in one call, text! with align tuples in data space'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,18 +236,18 @@ review:
         comment: Generic usage; nothing distinctively Makie beyond the mandated setup
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T23:52:33Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-088727901d
+  rendered_at: '2027-01-02T01:45:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - binning
   styling:
-  - alpha-blending
   - edge-highlighting
+  - alpha-blending
+  - grid-styling
