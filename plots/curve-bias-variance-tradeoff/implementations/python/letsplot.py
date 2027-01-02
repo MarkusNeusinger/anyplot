@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-02
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -136,11 +136,11 @@ plot = (
     + geom_line(aes(linetype=COMPONENT), size=1.0, tooltips=layer_tooltips([COMPONENT, ERROR]))
     + geom_vline(xintercept=optimal_complexity, linetype="dotdash", color=INK_SOFT, size=0.65)
     + geom_text(
-        data=zone_df, mapping=aes(x="x", y="y", label="label"), inherit_aes=False, color=INK_SOFT, size=4.0, hjust=0.5
+        data=zone_df, mapping=aes(x="x", y="y", label="label"), inherit_aes=False, color=INK_SOFT, size=5.2, hjust=0.5
     )
-    + geom_text(data=opt_df, mapping=aes(x="x", y="y", label="label"), inherit_aes=False, color=INK, size=3.9, hjust=0)
+    + geom_text(data=opt_df, mapping=aes(x="x", y="y", label="label"), inherit_aes=False, color=INK, size=5.2, hjust=0)
     + geom_text(
-        data=formula_df, mapping=aes(x="x", y="y", label="label"), inherit_aes=False, color=INK_SOFT, size=4.0, hjust=0
+        data=formula_df, mapping=aes(x="x", y="y", label="label"), inherit_aes=False, color=INK_SOFT, size=5.2, hjust=0
     )
     + geom_text(
         data=label_df,

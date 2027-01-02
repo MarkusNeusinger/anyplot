@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import sys
@@ -41,13 +41,16 @@ POWER = "Mean-maximal power (W)"  # role: power_w
 MODEL_POWER = "CP model power (W)"  # role: model_power_w
 
 # Data: replace this block with your own table, for example df = pd.read_csv("power.csv")
-# Synthetic well-trained cyclist: CP = 280 W, W' = 20,000 J, Pmax = 1,100 W. The simple
-# model P = CP + W'/t diverges at 1 s, so it is only given from 1 min onward, where it applies.
+# Synthetic well-trained cyclist: CP = 280 W, W' = 20,000 J. The measured curve falls from the
+# 1 s sprint peak, interpolated on a log time axis between anchor efforts. The simple model
+# P = CP + W'/t diverges at 1 s, so it is only given from 1 min onward, where it applies.
 np.random.seed(42)
-cp, w_prime, p_max = 280, 20000, 1100
+cp, w_prime = 280, 20000
+anchor_s = np.array([1, 5, 30, 60, 120, 300, 1200, 18000])
+anchor_w = np.array([1100, 920, 720, 560, 435, 342, 296, 270])
 durations = np.logspace(0, np.log10(18000), 50)  # 1 s to 5 h, log-spaced
-power = np.minimum(p_max, cp + w_prime / durations)
-power = power + np.abs(np.random.normal(0, np.maximum(3, 0.02 * power)))
+power = np.interp(np.log(durations), np.log(anchor_s), anchor_w)
+power = power - np.abs(np.random.normal(0, 0.004 * power))
 power = np.minimum.accumulate(power)  # mean-maximal power never rises with duration
 model = np.where(durations >= 60, cp + w_prime / durations, np.nan)
 df = pd.DataFrame({DURATION: durations, POWER: power, MODEL_POWER: model})

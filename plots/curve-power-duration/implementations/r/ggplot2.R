@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' curve-power-duration: Mean-Maximal Power Duration Curve
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(ragg)
@@ -27,7 +27,7 @@ REF_DUR     <- c(5, 60, 300, 1200)                       # reference durations (
 REF_LABELS  <- c("5 s", "1 min", "5 min", "20 min")
 TICK_DUR    <- c(1, 5, 30, 60, 300, 1200, 3600, 18000)   # human-readable x ticks (s)
 TICK_LABELS <- c("1 s", "5 s", "30 s", "1 min", "5 min", "20 min", "1 h", "5 h")
-MODEL_FROM  <- 120                                       # the CP model is drawn from 2 min on
+MODEL_FROM  <- 45                                        # the CP model is drawn from 45 s on
 LBL_MMP     <- "Mean-Maximal Power"
 LBL_MODEL   <- "Critical Power Model"
 
@@ -39,15 +39,17 @@ MODEL    <- "CP Model Power (W)"       # role: model_power_w
 # Data: replace this block with your own table, for example df <- read.csv("mmp.csv", check.names = FALSE)
 set.seed(42)
 Wp   <- 20000  # W' anaerobic work capacity (J)
-Pmax <- 1100   # neuromuscular peak power at 1 s (W)
 n    <- 45
 dur  <- exp(seq(log(1), log(18000), length.out = n))
-# Power-law decay from Pmax at 1 s toward CP, ~5 W noise, cummin() keeps the curve non-increasing
-emp  <- cummin(CP + (Pmax - CP) / sqrt(dur) + rnorm(n, 0, sd = 5))
+# Measured curve: log-time interpolation between rider anchors (s -> W), ~1.5 W noise,
+# cummin() keeps the curve non-increasing
+anchor_dur <- c(1, 5, 30, 60, 120, 300, 1200, 18000)
+anchor_pow <- c(1100, 920, 720, 560, 435, 342, 296, 270)
+emp  <- cummin(approx(log(anchor_dur), anchor_pow, xout = log(dur))$y + rnorm(n, 0, sd = 1.5))
 df <- tibble::tibble(
     !!DURATION := dur,
     !!POWER    := emp,
-    # CP model P(t) = CP + W'/t, valid from 2 min on
+    # CP model P(t) = CP + W'/t, drawn from 45 s on
     !!MODEL    := ifelse(dur >= MODEL_FROM, CP + Wp / dur, NA_real_)
 )
 
