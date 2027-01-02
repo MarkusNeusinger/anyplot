@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pyramid-basic: Basic Pyramid Chart
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 81/100 | Updated: 2027-01-02
@@ -64,7 +64,7 @@ p = figure(
 sides = [(MALE, -1, IMPRINT_PALETTE[0]), (FEMALE, 1, IMPRINT_PALETTE[1])]
 for name, sign, color in sides:
     source = ColumnDataSource(data={"age": categories, "bar": sign * df[name], "value": df[name]})
-    bars = p.hbar(y="age", right="bar", height=0.7, source=source, color=color, alpha=0.85, legend_label=name)
+    bars = p.hbar(y="age", right="bar", height=0.7, source=source, color=color, legend_label=name)
     p.add_tools(HoverTool(renderers=[bars], tooltips=[(AGE_GROUP, "@age"), (name, "@value{0,0} thousand")]))
 
 # Shared central axis
@@ -106,6 +106,8 @@ p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
 p.legend.label_text_font_size = "34pt"
 p.legend.background_fill_alpha = 0.9
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
 
 # Save
 output_file(f"plot-{THEME}.html")
