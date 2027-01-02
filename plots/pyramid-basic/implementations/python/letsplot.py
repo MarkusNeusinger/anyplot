@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pyramid-basic: Basic Pyramid Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -58,9 +58,16 @@ tidy[LABEL_POS] = tidy[SIGNED] + tidy[SIGNED].apply(lambda v: math.copysign(0.07
 
 plot = (
     ggplot(tidy, aes(x=AGE, y=SIGNED, fill=SIDE))
-    + geom_bar(stat="identity", width=0.8, color=PAGE_BG, size=0.4)
-    # The shared central axis the two sides extend from
-    + geom_hline(yintercept=0, color=INK_SOFT, size=0.6)
+    + geom_bar(
+        stat="identity",
+        width=0.8,
+        color=PAGE_BG,
+        size=0.4,
+        # Hover box: side and age group as heading, the unsigned count below
+        tooltips=layer_tooltips().title(f"@{{{SIDE}}}, @{{{AGE}}}").line(f"@{{{LABEL}}} thousand"),
+    )
+    # The shared central axis the two sides extend from (opens no hover box)
+    + geom_hline(yintercept=0, color=INK_SOFT, size=0.6, tooltips="none")
     # Population value at each bar tip for direct read-off
     + geom_text(aes(x=AGE, y=LABEL_POS, label=LABEL), inherit_aes=False, size=5, color=INK_SOFT)
     + coord_flip()
@@ -82,6 +89,8 @@ plot = (
         legend_text=element_text(size=11, color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_position="right",
+        # Hover boxes come from the bars only, never from the axes
+        axis_tooltip=element_blank(),
     )
     + ggsize(800, 450)
 )
