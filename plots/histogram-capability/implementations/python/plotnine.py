@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: pending | Updated: 2027-01-02
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
