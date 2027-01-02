@@ -45,7 +45,7 @@ NORTH = "Distance North (km)"  # role: y
 ELEVATION = "Elevation (m)"  # role: z
 
 # Data: replace this block with your own table, for example df = pd.read_csv("terrain.csv")
-gx, gy = np.meshgrid(np.linspace(0, 10, 80), np.linspace(0, 10, 80))
+gx, gy = np.meshgrid(np.linspace(0, 10, 100), np.linspace(0, 10, 100))
 df = pd.DataFrame(
     {
         EAST: gx.ravel(),

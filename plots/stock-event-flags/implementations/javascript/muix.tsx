@@ -1,7 +1,7 @@
 // anyplot.ai
 // stock-event-flags: Stock Chart with Event Flags
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 88/100 | Updated: 2027-01-02
+// Quality: 89/100 | Updated: 2027-01-02
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
@@ -208,7 +208,6 @@ export default function Chart() {
             color: t.palette[0],
             showMark: false,
             curve: "linear",
-            area: true,
             valueFormatter: (v: number | null) => (v == null ? "" : v.toFixed(2)),
           },
         ]}
@@ -238,7 +237,6 @@ export default function Chart() {
         ]}
         sx={{
           "& .MuiLineChart-line": { strokeWidth: 2.5 },
-          "& .MuiLineChart-area": { fillOpacity: 0.12 },
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
           "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
           "& .MuiChartsGrid-line": { stroke: t.grid },
