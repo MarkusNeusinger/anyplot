@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-packed: Basic Packed Bubble Chart
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-02
@@ -152,11 +152,11 @@ for i, row in df.iterrows():
     if r > 0.708:
         fs_name, fs_val, show_val = 10, 8, True
     elif r > 0.52:
-        fs_name, fs_val, show_val = 7.5, 6.5, True
+        fs_name, fs_val, show_val = 8, 8, True
     elif r > 0.41:
-        fs_name, fs_val, show_val = 7, 7, False
+        fs_name, fs_val, show_val = 8, 8, False
     else:
-        fs_name, fs_val, show_val = 6.5, 7, False
+        fs_name, fs_val, show_val = 8, 8, False
 
     if show_val:
         y_off = radius[i] * 0.13
