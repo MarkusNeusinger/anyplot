@@ -7,4 +7,4 @@
 - Decided: a title keeps the size it would have with its catalogue text, and never gets a larger one than the catalogue
   file draws. This replaces the handling of 2026-10-29, which knew that the emptied title was measured and left it so. He
   gave no reason of his own.
-- Where: `agents/anyplot/code/title_length.py`
+- Where: #27096, `agents/anyplot/code/title_length.py`
