@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-decision-boundary: Decision Boundary Classifier Visualization
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -42,19 +42,19 @@ classes = np.unique(labels)
 clf = SVC(kernel="rbf", C=1.0, gamma="scale").fit(points, labels)
 wrong = clf.predict(points) != labels
 
-# Mesh over the plotted plane: fine in y (one thick row per mesh line), exact runs in x
+# Mesh over the plotted plane: about 600 rows in y, runs in x reach to the midpoint of the next region's first cell
 x_lo, x_hi = points[:, 0].min() - 0.5, points[:, 0].max() + 0.5
 y_lo, y_hi = points[:, 1].min() - 0.5, points[:, 1].max() + 0.5
 mesh_x = np.linspace(x_lo, x_hi, 400)
-mesh_y = np.linspace(y_lo, y_hi, 300)
+mesh_y = np.linspace(y_lo, y_hi, 600)
 xx, yy = np.meshgrid(mesh_x, mesh_y)
 zz = clf.predict(np.c_[xx.ravel(), yy.ravel()]).reshape(xx.shape)
 
 
 def blend(color, share=0.35):
     """The class color mixed into the page color, so regions stay lighter than the points."""
-    mix = lambda c, p: round(int(c, 16) * share + int(p, 16) * (1 - share))  # noqa: E731
-    return "#" + "".join(f"{mix(color[i : i + 2], PAGE_BG[i : i + 2]):02X}" for i in (1, 3, 5))
+    channels = (round(int(color[i : i + 2], 16) * share + int(PAGE_BG[i : i + 2], 16) * (1 - share)) for i in (1, 3, 5))
+    return "#" + "".join(f"{channel:02X}" for channel in channels)
 
 
 # One run per class and row; a None breaks the line between runs
@@ -63,11 +63,16 @@ for row, y_value in zip(zz, mesh_y, strict=True):
     start = 0
     for col in range(1, len(row) + 1):
         if col == len(row) or row[col] != row[start]:
-            region_runs[row[start]] += [(mesh_x[start], y_value), (mesh_x[col - 1], y_value), None]
+            run_x0 = x_lo if start == 0 else (mesh_x[start - 1] + mesh_x[start]) / 2
+            run_x1 = x_hi if col == len(row) else (mesh_x[col - 1] + mesh_x[col]) / 2
+            region_runs[row[start]] += [(run_x0, y_value), (run_x1, y_value), None]
             start = col
 
 region_colors = [blend(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i in range(len(classes))]
 colors = region_colors + [MISCLASSIFIED] + [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(classes))]
+
+# Row width a little above the row spacing so neighbouring rows overlap into a flat fill
+ROW_WIDTH = 4.5
 
 custom_style = Style(
     background=PAGE_BG,
@@ -83,7 +88,9 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    stroke_width=2.5,
+    stroke_width=ROW_WIDTH,
+    stroke_opacity=1,
+    stroke_opacity_hover=1,
 )
 
 chart = pygal.XY(
@@ -105,15 +112,9 @@ chart = pygal.XY(
     css=["file://style.css", "file://graph.css", f"inline:.dot {{ stroke: {INK}; stroke-width: 3px; }}"],
 )
 
-# Regions first so the points sit on top; thick butt-capped rows overlap into a smooth fill
+# Regions first so the points sit on top; opaque rows slightly wider than their spacing overlap into a flat fill
 for c in classes:
-    chart.add(
-        f"Class {c} region",
-        region_runs[c],
-        show_dots=False,
-        allow_interruptions=True,
-        stroke_style={"width": 10, "linecap": "butt"},
-    )
+    chart.add(f"Class {c} region", region_runs[c], show_dots=False, allow_interruptions=True)
 
 # A larger red halo under the true-class marker of each misclassified point
 chart.add("Misclassified", [tuple(p) for p in points[wrong]], stroke=False, dots_size=24)
