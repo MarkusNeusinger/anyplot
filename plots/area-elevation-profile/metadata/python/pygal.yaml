@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: area-elevation-profile
 created: '2026-03-15T21:50:48Z'
-updated: '2027-01-02T10:01:15Z'
+updated: '2027-01-02T10:08:51Z'
 generated_by: claude-sonnet
-workflow_run: 53281016579
+workflow_run: 53281937942
 issue: 4578
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,33 +12,25 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-elev
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'pygal.XY with fill=True and interpolate=''cubic'' draws the profile as one continuous
     filled terrain silhouette through all 200 samples in Imprint #009E73, filled to
     the plot floor'
   - Landmarks are real pygal dot series, one per landmark type, so the native legend
-    keys each type color (summit red, pass ochre, valley lime, hut lavender, towns
-    blue), and the legend swatches now match the dots at full color
-  - Elevation axis labelled in an even 200 m step from 800 to 2,200 m with a gridline
-    each, all labels in one 44 px size
+    keys each type color, and the legend swatches match the dots at full color
   - Start (Pinewood 1,160 m) and end (Lakeside 889 m) labelled with name and elevation
     at their own ends; every landmark has a dashed marker line through its dot to
     the plot floor
   - Landmark names (42 px bold) and elevations (40 px muted) sit above the terrain
     under their own width, with a page-colored outline so no gridline or profile runs
     through the letters
-  - The vertical exaggeration (≈38×) is computed from the drawn data-to-pixel mapping
-    and noted on the plot; checked against the render (13.65 px/km vs 0.518 px/m ≈
-    38×)
+  - The vertical exaggeration (~38x) is computed from the drawn data-to-pixel mapping
+    and noted on the plot
   - Per-point tooltip labels ('54.9 km — 2009 m') with tooltip_fancy_mode give the
     HTML real data inspection
   weaknesses:
-  - 'VQ-01 (both): the legend text at 40 px and the italic vertical-exaggeration note
-    at 34 px sit below the style guide''s 44 px pygal reference for legend and tick
-    text → 44 px for both (+4 px legend, +10 px note). Likely cause: legend_font_size=40
-    in the Style and font-size="34" on the exaggeration text.'
   - 'Suggestion: the optional slope coloring the Notes allow (green for flat, red
     for steep) would show route difficulty at a glance.'
   - 'Suggestion: the empty band above the 2,200 m gridline could be trimmed so the
@@ -46,8 +38,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: title "Alpine Ridge Traverse · area-elevation-profile · python · pygal · anyplot.ai" in dark ink, centred, ~63% of the width; axis titles "Distance (km)" and "Elevation (m)"; x ticks 0–120 km every 20 km, y ticks 800–2,200 m in an even 200 m step, all one size, each with a subtle dashed gridline; italic "Vertical exaggeration ≈38× for terrain visibility" at bottom right; legend at the bottom (Elevation profile, Town, Pass, Valley, Summit, Hut). All text readable.
-      Data: profile filled in #009E73 (0.7 opacity) to the plot floor through 200 samples; seven landmark dots (Pinewood and Lakeside blue, Raven Pass and Cold Col ochre, Mill Valley lime, Eagle Summit red, Ridge Hut lavender) with page-colored rims, dashed marker lines to the floor, bold names and muted elevations above the terrain with page-colored outlines. Legend swatches of the landmark types are full color, matching the dots. First series #009E73.
+      Chrome: title 'Alpine Ridge Traverse · area-elevation-profile · python · pygal · anyplot.ai' in dark ink, centred, ~63% of the width; axis titles 'Distance (km)' and 'Elevation (m)'; x ticks 0-120 km every 20 km, y ticks 800-2,200 m every 200 m with subtle dashed gridlines; italic 'Vertical exaggeration ≈38× for terrain visibility' at 44 px at bottom right beside the x-axis title; legend at the bottom (Elevation profile, Town, Pass, Valley, Summit, Hut). All text readable.
+      Data: profile filled in #009E73 (0.7 opacity) to the plot floor through 200 samples; seven landmark dots (Pinewood and Lakeside blue, Raven Pass and Cold Col ochre, Mill Valley lime, Eagle Summit red, Ridge Hut lavender) with page-colored rims, dashed marker lines to the floor, bold names and muted elevations above the terrain. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -57,43 +49,43 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis, tick and landmark text readable in both themes; legend
-          40 px and exaggeration note 34 px below the 44 px reference (defect line)
+        comment: All text readable in both themes; legend and exaggeration note at
+          the 44 px pygal reference
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels sit above dots and terrain with page-colored
-          outlines
+        comment: No text collisions; landmark labels sit above dots and terrain with
+          page-colored outlines, exaggeration note clear of the x-axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Profile and dots prominent; legend swatches match the dots at full
-          color
+        comment: Filled profile and 20 px landmark dots prominent; legend swatches
+          match the dots at full color in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues with page-colored dot rims; labels carry identity,
-          no red-green sole signal
+        comment: Distinct hues with page-colored dot rims; names carry identity, no
+          red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas well filled, balanced margins, nothing cut off
+        comment: Canvas well filled, balanced margins, nothing cut off; 3200x1800
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,8 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint colors for landmark types, correct
-          backgrounds in both themes'
+        comment: 'Profile #009E73 first series, Imprint colors for landmark types,
+          #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 12
       max: 20
@@ -116,22 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold name over muted value label hierarchy and italic exaggeration
-          note beyond the baseline
+        comment: Bold name over muted elevation label hierarchy and an italic exaggeration
+          note, beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Labels lifted clear of the terrain under their width, page-colored
-          dot rims, marker lines layered under the dots
+        comment: Labels lifted clear of the terrain under their own width, page-colored
+          text halos and dot rims, marker lines layered under the dots
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Semantic type colors (red summit, lime valley, blue towns) make the
-          summit the focal point
+        comment: Semantic landmark-type colors (red summit, lime valley, blue towns)
+          make Eagle Summit the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -147,22 +139,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Fill, start/end names with elevations, landmark marker lines and
-          labels, exaggeration note and units all present (C1–C4 met)
+        comment: Fill to the floor, start/end names with elevations, landmark marker
+          lines and labels, exaggeration note, units (C1-C4 met; C5 optional, not
+          used)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; even 200 m elevation ticks from 800 to 2,200
-          m
+        comment: Marks at their values; even 200 m elevation ticks, 20 km distance
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; legend keys each landmark
-          type
+        comment: Correct title format with descriptive prefix; legend keys every landmark-type
+          color
     data_quality:
       score: 15
       max: 15
@@ -185,8 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: '774–2,009 m over 120 km is plausible; exaggeration checked in the
-          render: 13.65 px/km over 0.518 px/m ≈ 38×, matching the note'
+        comment: '774-2,009 m over 120 km is plausible; exaggeration checked in the
+          render: ~13.65 px/km vs ~0.516 px/m (display scale) = ~38x, matching the
+          note'
     code_quality:
       score: 10
       max: 10
@@ -231,8 +225,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: XY with fill, cubic interpolation, per-value dict labels, value/x
-          formatters, legend_at_bottom_columns
+        comment: pygal.XY with fill=True, cubic interpolation, per-value dict labels,
+          value/x formatters, legend_at_bottom_columns
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -242,20 +236,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
-  rendered_at: '2027-01-02T09:57:56Z'
+  rendered_at: '2027-01-02T10:05:45Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - annotations
-  - custom-legend
-  - html-export
   - hover-tooltips
+  - html-export
+  - custom-legend
+  - interpolation
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - interpolation
+  dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling
