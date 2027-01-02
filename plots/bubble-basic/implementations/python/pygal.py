@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bubble-basic: Basic Bubble Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: pending | Created: 2026-12-03
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Created: 2027-01-02
 """
 
 import os
