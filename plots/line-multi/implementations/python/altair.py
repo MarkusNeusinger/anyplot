@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -54,19 +54,33 @@ hero = hero_row[PRODUCT].iloc[0]
 is_hero = alt.datum[PRODUCT] == hero
 hero_row["Label"] = hero_row[SALES].round(0).astype(int).astype(str) + "k"
 
+# One tick at the first date of each month, so every month label sits under the points of its own month
+x_scale = alt.Scale(type="utc")
+month_starts = df[MONTH].groupby(df[MONTH].dt.to_period("M")).min()
+tick_values = [int(t.value // 10**6) for t in month_starts] if len(month_starts) <= 36 else alt.Undefined
+month_label = (
+    "(utcFormat(datum.value, '%m') == '01' || datum.index == 0)"
+    " ? [utcFormat(datum.value, '%b'), utcFormat(datum.value, '%Y')] : utcFormat(datum.value, '%b')"
+)
+
+x_axis = alt.Axis(
+    grid=False,
+    values=tick_values,
+    labelExpr=month_label,
+    labelOverlap=False,
+    labelColor=INK_SOFT,
+    titleColor=INK,
+    domainColor=INK_SOFT,
+    tickColor=INK_SOFT,
+)
+
 base_chart = alt.Chart(long).encode(
-    x=alt.X(
-        month_f,
-        type="temporal",
-        title=MONTH,
-        axis=alt.Axis(
-            grid=False, format="%b %Y", labelColor=INK_SOFT, titleColor=INK, domainColor=INK_SOFT, tickColor=INK_SOFT
-        ),
-    ),
+    x=alt.X(month_f, type="temporal", title=MONTH, scale=x_scale, axis=x_axis),
     y=alt.Y(
         sales_f,
         type="quantitative",
         title=SALES,
+        scale=alt.Scale(zero=False),
         axis=alt.Axis(
             labelColor=INK_SOFT,
             titleColor=INK,
@@ -86,6 +100,7 @@ base_chart = alt.Chart(long).encode(
             titleColor=INK,
             labelColor=INK_SOFT,
             orient="right",
+            symbolType="stroke",
             symbolStrokeWidth=3,
             symbolSize=140,
             fillColor=ELEVATED_BG,
@@ -96,8 +111,8 @@ base_chart = alt.Chart(long).encode(
     strokeWidth=alt.condition(is_hero, alt.value(3.4), alt.value(1.8)),
     opacity=alt.condition(is_hero, alt.value(1.0), alt.value(0.9)),
     tooltip=[
-        alt.Tooltip(month_f, type="temporal", title=MONTH),
-        alt.Tooltip(sales_f, type="quantitative", title=SALES),
+        alt.Tooltip(month_f, type="temporal", title=MONTH, timeUnit="utcyearmonthdate"),
+        alt.Tooltip(sales_f, type="quantitative", title=SALES, format=".2f"),
         alt.Tooltip(product_f, type="nominal", title=PRODUCT),
     ],
 )
@@ -108,7 +123,9 @@ hero_label = (
     alt.Chart(hero_row)
     .mark_text(align="center", dy=-16, fontSize=11, fontWeight="bold", color=IMPRINT_PALETTE[series.index(hero)])
     .encode(
-        x=alt.X(month_f, type="temporal"), y=alt.Y(sales_f, type="quantitative"), text=alt.Text("Label", type="nominal")
+        x=alt.X(month_f, type="temporal", scale=x_scale, axis=x_axis),
+        y=alt.Y(sales_f, type="quantitative", scale=alt.Scale(zero=False)),
+        text=alt.Text("Label", type="nominal"),
     )
 )
 
