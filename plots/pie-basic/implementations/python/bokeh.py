@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pie-basic: Basic Pie Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-28
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, Label, Legend, LegendItem
+from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, LegendItem
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -38,8 +38,8 @@ COMPANY = "Cloud provider"  # role: category
 SHARE = "Market share (%)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("shares.csv")
-# Cloud infrastructure market share (2024)
-df = pd.DataFrame({COMPANY: ["AWS", "Azure", "Google Cloud", "Alibaba", "Others"], SHARE: [33, 23, 11, 4, 29]})
+# Invented cloud infrastructure market shares for fictional providers
+df = pd.DataFrame({COMPANY: ["Cloudharrow", "Veltrane", "Osprelia", "Tarnwick", "Others"], SHARE: [33, 23, 11, 4, 29]})
 
 # Plot: reads only df and the constants above
 categories = list(df[COMPANY])
@@ -105,7 +105,15 @@ p = figure(
 
 # Wedges
 source = ColumnDataSource(
-    data={"x": offsets_x, "y": offsets_y, "start": start_angles, "end": end_angles, "color": colors}
+    data={
+        "x": offsets_x,
+        "y": offsets_y,
+        "start": start_angles,
+        "end": end_angles,
+        "color": colors,
+        "name": categories,
+        "share": [f"{p_:.0f}%" for p_ in percentages],
+    }
 )
 renderers = p.wedge(
     x="x",
@@ -119,6 +127,9 @@ renderers = p.wedge(
     line_width=4,
     source=source,
 )
+
+# Hover: provider and share, e.g. "Veltrane, 23%"
+p.add_tools(HoverTool(renderers=[renderers], tooltips="<b>@name</b>, @share"))
 
 # Percentage labels
 label_r = radius * 0.62
