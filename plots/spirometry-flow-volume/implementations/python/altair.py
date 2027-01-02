@@ -48,7 +48,7 @@ def expiratory_limb(fvc, pef):
     """Sharp rise to PEF, then a roughly linear decline to zero flow at FVC."""
     vol = np.linspace(0, fvc, n_points)
     peak_idx = int(n_points * rise_share)
-    rise = np.linspace(0, pef, peak_idx + 1)
+    rise = pef * np.linspace(0, 1, peak_idx + 1) ** 0.5  # concave: flow jumps early, rise takes ~0.12 s
     remaining = vol[peak_idx:] - vol[peak_idx]
     decline = pef * (1 - (remaining / (fvc - vol[peak_idx])) ** 0.85)
     return vol, np.concatenate([rise, decline[1:]])
