@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-04
@@ -38,8 +38,8 @@ np.random.seed(42)
 concentrations = np.logspace(-9, -4, 8)
 compounds = {
     # name: (EC50, Hill slope, top plateau, bottom plateau) of the simulated assay
-    "Isoproterenol": (1e-7, 1.2, 100, 5),
-    "Salbutamol": (5e-7, 0.9, 95, 10),
+    "Agonist 1": (1e-7, 1.2, 100, 5),
+    "Agonist 2": (5e-7, 0.9, 95, 10),
 }
 rows = []
 for name, (ec50_sim, hill_sim, top_sim, bottom_sim) in compounds.items():
@@ -69,7 +69,6 @@ y_floor = df[RESPONSE].min() - 15
 y_ceiling = df[RESPONSE].max() + 20
 
 fig = go.Figure()
-owner = []  # which compound each trace belongs to, for the dropdown filter
 
 for i, (name, rows_i) in enumerate(df.groupby(COMPOUND, sort=False)):
     color = IMPRINT_PALETTE[i]
@@ -105,6 +104,7 @@ for i, (name, rows_i) in enumerate(df.groupby(COMPOUND, sort=False)):
                 line={"width": 0},
                 showlegend=False,
                 hoverinfo="skip",
+                legendgroup=name,
             )
         )
         fig.add_trace(
@@ -117,30 +117,37 @@ for i, (name, rows_i) in enumerate(df.groupby(COMPOUND, sort=False)):
                 fillcolor=f"rgba({r},{g},{b},{fill_alpha})",
                 name=f"{name} 95% CI",
                 hoverinfo="skip",
+                legendgroup=name,
             )
         )
-        owner += [name, name]
-        # Top and bottom asymptotes at this curve's fitted plateaus
-        for level, label, shift, x_text, anchor in (
-            (top, "Top asymptote", 14, np.log10(ec50), "center"),
-            (bottom, "Bottom asymptote", -14, np.log10(conc_fine[-1]), "right"),
+        # Top and bottom asymptotes at this curve's fitted plateaus, as traces of the compound
+        for level, label, x_text, position in (
+            (top, "Top asymptote", ec50, "top center"),
+            (bottom, "Bottom asymptote", conc_fine[-1], "bottom left"),
         ):
-            fig.add_shape(
-                type="line",
-                x0=conc_fine[0],
-                x1=conc_fine[-1],
-                y0=level,
-                y1=level,
-                line={"color": INK_MUTED, "width": 1.5, "dash": "dash"},
+            fig.add_trace(
+                go.Scatter(
+                    x=[conc_fine[0], conc_fine[-1]],
+                    y=[level, level],
+                    mode="lines",
+                    line={"color": INK_MUTED, "width": 1.5, "dash": "dash"},
+                    showlegend=False,
+                    hoverinfo="skip",
+                    legendgroup=name,
+                )
             )
-            fig.add_annotation(
-                x=x_text,
-                y=level,
-                text=f"{label} ({name})",
-                showarrow=False,
-                xanchor=anchor,
-                yshift=shift,
-                font={"size": 10, "color": INK_MUTED},
+            fig.add_trace(
+                go.Scatter(
+                    x=[x_text],
+                    y=[level],
+                    mode="text",
+                    text=[f"{label} ({name})"],
+                    textposition=position,
+                    textfont={"size": 10, "color": INK_MUTED},
+                    showlegend=False,
+                    hoverinfo="skip",
+                    legendgroup=name,
+                )
             )
 
     # Fitted sigmoid curve
@@ -151,6 +158,7 @@ for i, (name, rows_i) in enumerate(df.groupby(COMPOUND, sort=False)):
             mode="lines",
             name=f"{name} (EC₅₀ = {ec50:.2e} M)",
             line={"color": color, "width": 3},
+            legendgroup=name,
             hovertemplate=f"<b>{name}</b><br>Conc: %{{x:.2e}} M<br>Response: %{{y:.1f}}%<extra></extra>",
         )
     )
@@ -165,40 +173,43 @@ for i, (name, rows_i) in enumerate(df.groupby(COMPOUND, sort=False)):
             marker={"size": 7, "color": color, "line": {"color": PAGE_BG, "width": 1.5}},
             error_y={"type": "data", "array": rows_i[SEM].to_numpy(), "visible": True, "color": color, "thickness": 2},
             showlegend=False,
+            legendgroup=name,
             hovertemplate=(
                 f"<b>{name}</b><br>Conc: %{{x:.2e}} M<br>Response: %{{y:.1f}} ± %{{error_y.array:.1f}}%<extra></extra>"
             ),
         )
     )
-    owner += [name, name]
 
-    # EC50 dashed crosshair, meeting the curve at its half-maximal response
-    fig.add_shape(
-        type="line", x0=ec50, x1=ec50, y0=y_floor, y1=half_response, line={"color": color, "width": 1.5, "dash": "dash"}
-    )
-    fig.add_shape(
-        type="line",
-        x0=conc_fine[0],
-        x1=ec50,
-        y0=half_response,
-        y1=half_response,
-        line={"color": color, "width": 1.5, "dash": "dash"},
+    # EC50 dashed crosshair, meeting the curve at its half-maximal response (one trace, so it hides with its compound)
+    fig.add_trace(
+        go.Scatter(
+            x=[ec50, ec50, conc_fine[0]],
+            y=[y_floor, half_response, half_response],
+            mode="lines",
+            line={"color": color, "width": 1.5, "dash": "dash"},
+            showlegend=False,
+            hoverinfo="skip",
+            legendgroup=name,
+        )
     )
 
     # EC50 label beside the foot of its vertical line, clear of curves and points
-    fig.add_annotation(
-        x=np.log10(ec50),
-        y=y_floor,
-        text=f"<b>EC₅₀ = {ec50:.2e} M</b>",
-        showarrow=False,
-        xanchor="right" if i == 0 else "left",
-        yanchor="bottom",
-        xshift=-5 if i == 0 else 5,
-        yshift=2,
-        font={"size": 10, "color": INK},
+    fig.add_trace(
+        go.Scatter(
+            x=[ec50],
+            y=[y_floor],
+            mode="text",
+            text=[f"<b>EC₅₀ = {ec50:.2e} M</b>"],
+            textposition="top left" if i == 0 else "top right",
+            textfont={"size": 10, "color": INK},
+            showlegend=False,
+            hoverinfo="skip",
+            legendgroup=name,
+        )
     )
 
-# Dropdown filter: one button per compound plus "all"
+# Dropdown filter: one button per compound plus "all"; every trace belongs to a compound through its legend group
+owner = [trace.legendgroup for trace in fig.data]
 names = list(dict.fromkeys(owner))
 buttons = [{"label": "All compounds", "method": "update", "args": [{"visible": [True] * len(owner)}]}]
 for name in names:
