@@ -28,22 +28,18 @@ ERROR_UPPER <- "Upper error (mm)"        # role: error_upper
 # Annual rainfall is right-skewed (occasional very wet years pull the upper
 # tail out further than the lower tail), so the 10th-90th percentile range
 # around the median is naturally asymmetric.
-set.seed(42)
-stations <- c("Manaus", "Singapore", "Mumbai", "Miami", "Bangkok", "Lagos",
-              "Jakarta", "Houston", "Tokyo", "Sydney", "Cairo", "Phoenix")
-typical_mm <- c(2200, 2100, 1900, 1500, 1450, 1350,
-                1750, 1200, 1500, 850, 30, 200)
-station_quantiles <- lapply(seq_along(stations), function(i) {
-  samples <- rlnorm(2000, meanlog = log(typical_mm[i]), sdlog = 0.28)
-  quantile(samples, probs = c(0.10, 0.50, 0.90))
-})
+# Annual rainfall in mm per station (NOAA GHCN, since 1961): 10th percentile,
+# median, 90th percentile.
+stations <- c("Manaus", "Mumbai", "Singapore", "Jakarta", "Miami", "Lagos",
+              "Bangkok", "Tokyo", "Houston", "Sydney", "Honolulu", "Phoenix")
+p10 <- c(1950, 1560, 1530, 1480, 1170, 1120, 1130, 1140, 990, 850, 280, 110)
+p50 <- c(2310, 2270, 2100, 1890, 1600, 1600, 1590, 1520, 1240, 1210, 420, 180)
+p90 <- c(2760, 2800, 2710, 2390, 2020, 1970, 2100, 1860, 1600, 1610, 800, 270)
 df <- tibble::tibble(
   !!STATION     := stations,
-  !!MEDIAN_MM   := vapply(station_quantiles, `[[`, numeric(1), 2),
-  !!ERROR_LOWER := vapply(station_quantiles, `[[`, numeric(1), 2) -
-                   vapply(station_quantiles, `[[`, numeric(1), 1),
-  !!ERROR_UPPER := vapply(station_quantiles, `[[`, numeric(1), 3) -
-                   vapply(station_quantiles, `[[`, numeric(1), 2)
+  !!MEDIAN_MM   := p50,
+  !!ERROR_LOWER := p50 - p10,
+  !!ERROR_UPPER := p90 - p50
 )
 
 # Plot: reads only df and the constants above
@@ -55,11 +51,16 @@ p <- ggplot(df, aes(x = .data[[STATION]], y = .data[[MEDIAN_MM]])) +
   geom_errorbar(
     aes(ymin = .data[[MEDIAN_MM]] - .data[[ERROR_LOWER]],
         ymax = .data[[MEDIAN_MM]] + .data[[ERROR_UPPER]]),
-    color = BRAND, width = 0.3, linewidth = 1.0
+    color = BRAND, width = 0.4, linewidth = 1.0
   ) +
-  geom_point(color = BRAND, size = 3.6) +
+  geom_point(color = BRAND, size = 2.6) +
   coord_flip() +
-  scale_y_continuous(labels = label_comma()) +
+  scale_y_continuous(
+    limits = c(0, max(df[[MEDIAN_MM]] + df[[ERROR_UPPER]]) * 1.05),
+    breaks = pretty_breaks(n = 6),
+    expand = expansion(mult = c(0, 0.02)),
+    labels = label_comma()
+  ) +
   labs(
     title    = "errorbar-asymmetric · r · ggplot2 · anyplot.ai",
     subtitle = "Median annual rainfall with 10th–90th percentile range",
