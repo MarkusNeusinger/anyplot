@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked: Stacked Area Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-03
@@ -51,7 +51,7 @@ sns.set_palette(IMPRINT_PALETTE)
 # Data: replace this block with your own table, for example df = pd.read_csv("energy.csv")
 # Monthly energy consumption by sector over two years, with seasonality
 np.random.seed(42)
-months = pd.date_range("2024-01", periods=24, freq="ME")
+months = pd.date_range("2024-01", periods=24, freq="MS")
 
 # Industrial is baseload-driven, so its seasonal swing stays flat; residential
 # is weather-driven, so its winter/summer peaks are cut sharper via a cubed wave.
@@ -107,7 +107,7 @@ ax.set_ylabel(CONSUMPTION, fontsize=12, color=INK)
 ax.set_title("area-stacked · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=10, colors=INK_SOFT)
 
-ax.xaxis.set_major_locator(mdates.MonthLocator(interval=3))
+ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 4, 7, 10]))
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
 plt.setp(ax.xaxis.get_majorticklabels(), rotation=40, ha="right")
 
@@ -143,16 +143,22 @@ ax.margins(x=0)
 # trend line following a path the data doesn't actually take.
 first_total, last_total = total[CONSUMPTION].iloc[0], total[CONSUMPTION].iloc[-1]
 growth_pct = (last_total - first_total) / first_total * 100
-ax.annotate(
+last_month = total[MONTH].iloc[-1]
+ax.text(
+    1.0,
+    0.95,
     f"+{growth_pct:.0f}% growth over two years",
-    xy=(total[MONTH].iloc[-1], last_total),
-    xytext=(0.65, 0.94),
-    textcoords="axes fraction",
+    transform=ax.transAxes,
     fontsize=9,
     color=INK,
-    ha="left",
+    ha="right",
     va="bottom",
-    arrowprops={"arrowstyle": "->", "color": INK_SOFT, "alpha": 0.7, "connectionstyle": "arc3,rad=0.1"},
+)
+ax.annotate(
+    "",
+    xy=(last_month, last_total),
+    xytext=(last_month, ax.get_ylim()[1] * 0.94),
+    arrowprops={"arrowstyle": "->", "color": INK_SOFT, "alpha": 0.7, "shrinkA": 0, "shrinkB": 3},
 )
 
 plt.tight_layout()
