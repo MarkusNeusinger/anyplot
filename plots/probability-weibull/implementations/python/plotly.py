@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -302,7 +302,7 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
-    margin={"l": 90, "r": 40, "t": 80, "b": 60},
+    margin={"l": 90, "r": 40, "t": 60, "b": 60},
     hoverlabel={"font": {"size": 10, "family": font_family}, "bgcolor": ELEVATED_BG, "bordercolor": FAILURE_COLOR},
 )
 
