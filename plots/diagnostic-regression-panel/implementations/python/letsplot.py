@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -19,7 +19,6 @@ LetsPlot.setup_html()
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID_COLOR = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
@@ -82,9 +81,36 @@ anyplot_theme = theme(
     plot_title=element_text(color=INK, size=12, face="bold"),
 )
 point_layer = geom_point(color=IMPRINT_PALETTE[0], size=1.8, alpha=0.65)
-label_layer = geom_text_repel(
-    data=labeled, mapping=aes(label="label"), color=INK, size=5, fontface="bold", max_iter=3000, point_padding=6, seed=7
-)
+CLOSE_X = 0.05  # x distance (share of the span) below which neighbouring numbers lean apart
+LABEL_GAP = 0.055  # share of a panel's y span between a point and its index number (about 8 px)
+
+
+def add_labels(plot, x_col, y_col, sides):
+    """Index numbers beside their points: side +1 puts each above its point, -1 below.
+
+    Numbers whose points sit close together in x lean apart so they never touch.
+    """
+    gap = LABEL_GAP * (df[y_col].max() - df[y_col].min())
+    x_span = df[x_col].max() - df[x_col].min()
+    xs = labeled[x_col].to_numpy()
+    for k, (idx, side) in enumerate(zip(labeled.index, sides)):
+        others = np.delete(xs, k)
+        near = others[np.abs(others - xs[k]) < CLOSE_X * x_span]
+        lean = 0 if len(near) == 0 else (1 if xs[k] >= near.mean() else -1)
+        plot = plot + geom_text(
+            data=labeled.loc[[idx]],
+            mapping=aes(label="label"),
+            color=INK,
+            size=5,
+            fontface="bold",
+            hjust={0: "center", 1: "left", -1: "right"}[lean],
+            vjust="bottom" if side == 1 else "top",
+            nudge_x=lean * 0.008 * x_span,
+            nudge_y=side * gap,
+        )
+    return plot
+
+
 y_room = scale_y_continuous(expand=[0.14, 0])
 
 # Panel 1: residuals vs fitted
@@ -94,11 +120,11 @@ p1 = (
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.6, linetype="dashed")
     + point_layer
     + geom_line(data=pd.DataFrame(smooth_1, columns=[FITTED, RESIDUALS]), color=IMPRINT_PALETTE[1], size=1.2)
-    + label_layer
     + y_room
     + labs(title="Residuals vs Fitted")
     + anyplot_theme
 )
+p1 = add_labels(p1, FITTED, RESIDUALS, np.ones(N_LABELED, dtype=int))
 
 # Panel 2: normal Q-Q with the line through the quartiles
 q_data = np.percentile(df[STD_RESIDUALS], [25, 75])
@@ -111,11 +137,11 @@ p2 = (
     ggplot(df, aes(x=THEORETICAL, y=STD_RESIDUALS))
     + geom_line(data=qq_line, color=IMPRINT_PALETTE[2], size=1.0)
     + point_layer
-    + label_layer
     + y_room
     + labs(title="Normal Q-Q")
     + anyplot_theme
 )
+p2 = add_labels(p2, THEORETICAL, STD_RESIDUALS, -np.ones(N_LABELED, dtype=int))
 
 # Panel 3: scale-location
 smooth_3 = lowess(df[SQRT_ABS], df[FITTED], frac=0.4)
@@ -123,11 +149,11 @@ p3 = (
     ggplot(df, aes(x=FITTED, y=SQRT_ABS))
     + point_layer
     + geom_line(data=pd.DataFrame(smooth_3, columns=[FITTED, SQRT_ABS]), color=IMPRINT_PALETTE[1], size=1.2)
-    + label_layer
     + y_room
     + labs(title="Scale-Location")
     + anyplot_theme
 )
+p3 = add_labels(p3, FITTED, SQRT_ABS, np.ones(N_LABELED, dtype=int))
 
 # Panel 4: residuals vs leverage with Cook's distance contours, mirrored around zero
 h = np.linspace(df[LEVERAGE].min() * 0.5, df[LEVERAGE].max() * 1.1, 400)
@@ -164,14 +190,8 @@ if len(contour_tags):  # no contour falls inside the residual range otherwise
             nudge_y=r_limit / 25,
         )
     )
-p4 = (
-    p4
-    + point_layer
-    + label_layer
-    + scale_y_continuous(expand=[0.1, 0])
-    + labs(title="Residuals vs Leverage")
-    + anyplot_theme
-)
+p4 = p4 + point_layer + scale_y_continuous(expand=[0.1, 0]) + labs(title="Residuals vs Leverage") + anyplot_theme
+p4 = add_labels(p4, LEVERAGE, STD_RESIDUALS, np.where(labeled[STD_RESIDUALS] > 0, -1, 1))  # toward the zero line
 
 title = "diagnostic-regression-panel · python · letsplot · anyplot.ai"
 plot = (
