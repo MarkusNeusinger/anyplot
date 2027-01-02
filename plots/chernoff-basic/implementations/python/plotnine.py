@@ -1,7 +1,7 @@
 """ anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-05
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -30,6 +30,9 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+# Face fills keep their color in both themes, so the features are theme-independent too
+FEATURE_INK = "#1A1A17"
+EYE_WHITE = "#FFFDF6"
 
 # Imprint palette: all eight positions, one per group in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -106,8 +109,9 @@ face = part("face", fw * np.cos(angle), fh * np.sin(angle))
 # Mouth sits low enough that its centre never touches the nose, even at the extreme frown
 mouth = part("mouth", 0.25 * fw * unit, -0.45 * fh + mc * (unit**2 - 1))
 nose = part("nose", np.zeros((len(df), 2)), fh * np.array([[0.08, -0.08]]))
-brow_left = part("brow_left", -0.35 * fw + es * brow_t, 0.45 * fh + 0.05 * brow_t)
-brow_right = part("brow_right", 0.35 * fw + es * brow_t, 0.45 * fh - 0.05 * brow_t)
+brow_y = eye_y + es + 0.1  # each brow rides a fixed gap above the top of its own eye
+brow_left = part("brow_left", -0.35 * fw + es * brow_t, brow_y + 0.05 * brow_t)
+brow_right = part("brow_right", 0.35 * fw + es * brow_t, brow_y - 0.05 * brow_t)
 lines = pd.concat([mouth, nose, brow_left, brow_right])
 for frame in (whites, pupils, lines):
     frame["group"] = frame[MODEL].astype(str) + "|" + frame["part"]
@@ -121,9 +125,9 @@ key = (
 plot = (
     ggplot()
     + geom_polygon(face, aes(x="x", y="y", group="group", fill=VEHICLE_CLASS), color=INK_SOFT, size=0.8)
-    + geom_polygon(whites, aes(x="x", y="y", group="group"), fill=ELEVATED_BG, color=INK_SOFT, size=0.4)
-    + geom_polygon(pupils, aes(x="x", y="y", group="group"), fill=INK_SOFT, color=INK_SOFT, size=0.2)
-    + geom_path(lines, aes(x="x", y="y", group="group"), color=INK_SOFT, size=0.6, lineend="round")
+    + geom_polygon(whites, aes(x="x", y="y", group="group"), fill=EYE_WHITE, color=FEATURE_INK, size=0.8)
+    + geom_polygon(pupils, aes(x="x", y="y", group="group"), fill=FEATURE_INK, color=FEATURE_INK, size=0.2)
+    + geom_path(lines, aes(x="x", y="y", group="group"), color=FEATURE_INK, size=1.2, lineend="round")
     + facet_wrap([MODEL], ncol=len(models))
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=classes)
     + coord_fixed(ratio=1)
@@ -141,6 +145,8 @@ plot = (
         plot_title=element_text(size=13, weight="bold", color=INK, ha="center", margin={"t": 8, "b": 3}),
         plot_subtitle=element_text(size=9, color=INK_SOFT, ha="center", margin={"b": 4}),
         plot_caption=element_text(size=8, color=INK_SOFT, ha="center", margin={"t": 3, "b": 8}),
+        plot_margin_left=0.03,
+        plot_margin_right=0.03,
         legend_position="bottom",
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
