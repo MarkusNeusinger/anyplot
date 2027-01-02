@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-22
@@ -43,18 +43,18 @@ sns.set_theme(
 # Columns: set these to your table's column names
 DIM1 = "Market Cap Similarity (Dim 1)"  # role: x
 DIM2 = "Growth Profile (Dim 2)"  # role: y
-TICKER = "Ticker"  # role: label
+COMPANY = "Company"  # role: label
 SECTOR = "Sector"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("embedding.csv")
 rng = np.random.default_rng(42)
-tickers = [
-    "AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "TSLA", "META", "NFLX",
-    "COIN", "RIOT",
-    "JPM", "BAC", "GS", "WFC",
-    "XOM", "CVX",
-    "JNJ", "PFE", "AbbV", "MRK",
-    "WMT", "TGT", "AZO", "HD",
+companies = [
+    "Norvale", "Quillon", "Tarmisk", "Veldrane", "Ostrivan", "Pelmora", "Kestrane", "Lumivex",
+    "Zephyrix", "Brandolk",
+    "Caldrith", "Morvenal", "Hestaro", "Wyndecott",
+    "Tolbrecht", "Ansivor",
+    "Sylvarin", "Marquell", "Ondrevia", "Fenwhist",
+    "Drumalk", "Corvantis", "Belquist", "Yarrowen",
 ]  # fmt: skip
 base_x = np.array(
     [-2.5, -2.0, -2.2, -2.8, -1.8, -1.2, -1.5, -0.8, 0.2, 1.2, 2.5, 2.8]
@@ -68,7 +68,7 @@ df = pd.DataFrame(
     {
         DIM1: base_x + rng.uniform(-0.15, 0.15, len(base_x)),
         DIM2: base_y + rng.uniform(-0.15, 0.15, len(base_y)),
-        TICKER: tickers,
+        COMPANY: companies,
         SECTOR: ["Technology"] * 8 + ["Cryptocurrency"] * 2 + ["Finance"] * 4 + ["Energy"] * 2
         + ["Healthcare"] * 4 + ["Retail"] * 4,
     }
@@ -82,9 +82,9 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Each label is anchored at its exact (x, y) value; translucency keeps overlaps readable
-for x, y, ticker, sector in zip(df[DIM1], df[DIM2], df[TICKER], df[SECTOR], strict=True):
+for x, y, company, sector in zip(df[DIM1], df[DIM2], df[COMPANY], df[SECTOR], strict=True):
     ax.text(
-        x, y, ticker, fontsize=9, fontweight="bold", ha="center", va="center", color=sector_color[sector], alpha=0.9
+        x, y, company, fontsize=9, fontweight="bold", ha="center", va="center", color=sector_color[sector], alpha=0.9
     )
 
 # Style
