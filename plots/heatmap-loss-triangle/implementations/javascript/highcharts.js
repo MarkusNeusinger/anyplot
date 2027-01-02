@@ -35,11 +35,6 @@ function mixRgb(hexA, hexB, frac) {
   return a.map((ch, i) => Math.round(ch + (b[i] - ch) * frac));
 }
 
-function blendOver(rgb, alpha, bgHex) {
-  const bg = hexToRgb(bgHex);
-  return rgb.map((ch, i) => Math.round(ch * alpha + bg[i] * (1 - alpha)));
-}
-
 function relLuminance(rgb) {
   const srgb = rgb
     .map((ch) => ch / 255)
@@ -57,9 +52,6 @@ function rgbStr(rgb) {
   return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
 }
 
-function rgbaStr(rgb, alpha) {
-  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
-}
 
 // Columns: the data's column names
 const ACCIDENT_YEAR = "Accident Year"; // role: accident_year
@@ -101,19 +93,17 @@ const maxAmount = Math.max(...amounts);
 function pointFor(d) {
   const frac = (d[AMOUNT] - minAmount) / (maxAmount - minAmount);
   const solidRgb = rampColor(t.seqFields, frac);
-  const alpha = d[PROJECTED] ? 0.6 : 1;
-  const displayedRgb = d[PROJECTED] ? blendOver(solidRgb, alpha, t.pageBg) : solidRgb;
   const labelColor =
-    contrastRatio(displayedRgb, LIGHT_LABEL) > contrastRatio(displayedRgb, DARK_LABEL) ? LIGHT_LABEL : DARK_LABEL;
+    contrastRatio(solidRgb, LIGHT_LABEL) > contrastRatio(solidRgb, DARK_LABEL) ? LIGHT_LABEL : DARK_LABEL;
 
   return {
     x: devPeriods.indexOf(d[DEV_PERIOD]),
     y: accidentYears.indexOf(d[ACCIDENT_YEAR]),
     amount: d[AMOUNT],
     marker: {
-      fillColor: d[PROJECTED] ? rgbaStr(solidRgb, alpha) : rgbStr(solidRgb),
+      fillColor: rgbStr(solidRgb),
       lineColor: d[PROJECTED] ? t.amber : t.pageBg,
-      lineWidth: 2,
+      lineWidth: d[PROJECTED] ? 5 : 2,
     },
     dataLabels: { style: { color: labelColor } },
   };
@@ -123,7 +113,8 @@ const actualPoints = data.filter((d) => !d[PROJECTED]).map(pointFor);
 const projectedPoints = data.filter((d) => d[PROJECTED]).map(pointFor);
 
 // --- Chart ---------------------------------------------------------------
-// --- Chart ---------------------------------------------------------------
+// Both legend entries share one full, opaque mid-ramp color.
+const legendFill = rgbStr(rampColor(t.seqFields, 0.5));
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
@@ -217,7 +208,13 @@ Highcharts.chart("container", {
     symbolHeight: 14,
     symbolRadius: 2,
   },
-  tooltip: { enabled: false },
+  tooltip: {
+    useHTML: false,
+    headerFormat: "",
+    pointFormatter: function () {
+      return `${accidentYears[this.y]}, Dev ${devPeriods[this.x]}: $${this.amount.toLocaleString("en-US")} (${this.series.name})`;
+    },
+  },
   plotOptions: {
     series: {
       marker: { symbol: "square", radius: 40, states: { hover: { enabled: false } } },
@@ -233,11 +230,16 @@ Highcharts.chart("container", {
     },
   },
   series: [
-    { name: "Actual (observed)", color: t.palette[0], data: actualPoints },
+    {
+      name: "Actual (observed)",
+      color: legendFill,
+      marker: { fillColor: legendFill, lineColor: t.pageBg, lineWidth: 2 },
+      data: actualPoints,
+    },
     {
       name: "Projected (IBNR estimate)",
-      color: t.amber,
-      marker: { fillColor: rgbaStr(rampColor(t.seqFields, 0.5), 0.6), lineColor: t.amber, lineWidth: 2 },
+      color: legendFill,
+      marker: { fillColor: legendFill, lineColor: t.amber, lineWidth: 5 },
       data: projectedPoints,
     },
   ],
