@@ -11,20 +11,20 @@ const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
 // Columns: set these to your data's column names
 const VARIABLE = "Variable";  // role: variable
-const COEFFICIENT = "Coefficient";  // role: coefficient
+const COEFFICIENT = "Coefficient Estimate ($1,000s per standard deviation)";  // role: coefficient
 const CI_LOWER = "CI lower";  // role: ci_lower
 const CI_UPPER = "CI upper";  // role: ci_upper
 const SIGNIFICANT = "Significant";  // role: significant
 
-// Data: standardized coefficients from a multiple linear regression predicting
-// house sale price, ordered by |coefficient| descending
+// Data: coefficients from a multiple linear regression on standardized predictors
+// (price change per one standard deviation), ordered by |coefficient| descending
 const data = [
   { [VARIABLE]: "Square Footage", [COEFFICIENT]: 42.8, [CI_LOWER]: 36.1, [CI_UPPER]: 49.5, [SIGNIFICANT]: true },
-  { [VARIABLE]: "Distance to City Center (mi)", [COEFFICIENT]: -31.4, [CI_LOWER]: -39.2, [CI_UPPER]: -23.6, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Distance to City Center", [COEFFICIENT]: -31.4, [CI_LOWER]: -39.2, [CI_UPPER]: -23.6, [SIGNIFICANT]: true },
   { [VARIABLE]: "Bathrooms", [COEFFICIENT]: 24.6, [CI_LOWER]: 16.3, [CI_UPPER]: 32.9, [SIGNIFICANT]: true },
-  { [VARIABLE]: "Age of Home (years)", [COEFFICIENT]: -19.7, [CI_LOWER]: -28.5, [CI_UPPER]: -10.9, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Age of Home", [COEFFICIENT]: -19.7, [CI_LOWER]: -28.5, [CI_UPPER]: -10.9, [SIGNIFICANT]: true },
   { [VARIABLE]: "Garage Spaces", [COEFFICIENT]: 16.2, [CI_LOWER]: 7.4, [CI_UPPER]: 25.0, [SIGNIFICANT]: true },
-  { [VARIABLE]: "Lot Size (acres)", [COEFFICIENT]: 11.5, [CI_LOWER]: 2.1, [CI_UPPER]: 20.9, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Lot Size", [COEFFICIENT]: 11.5, [CI_LOWER]: 2.1, [CI_UPPER]: 20.9, [SIGNIFICANT]: true },
   { [VARIABLE]: "Bedrooms", [COEFFICIENT]: 7.8, [CI_LOWER]: -2.6, [CI_UPPER]: 18.2, [SIGNIFICANT]: false },
   { [VARIABLE]: "Renovated Kitchen", [COEFFICIENT]: 5.3, [CI_LOWER]: -4.9, [CI_UPPER]: 15.5, [SIGNIFICANT]: false },
 ];
@@ -112,11 +112,21 @@ new Chart(canvas, {
         position: "bottom",
         labels: { color: t.ink, font: { size: 15 }, boxWidth: 24, padding: 18 },
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        filter: (item) => item.dataset.yAxisID === "y",
+        callbacks: {
+          label: (item) => {
+            const [lo, hi] = item.raw;
+            return item.datasetIndex === 0
+              ? `95% CI: ${lo} to ${hi} ($1,000s per standard deviation)`
+              : `Estimate: ${((lo + hi) / 2).toFixed(1)} ($1,000s per standard deviation)`;
+          },
+        },
+      },
     },
     scales: {
       x: {
-        title: { display: true, text: "Coefficient Estimate ($1,000s per unit, standardized)", color: t.ink, font: { size: 17 } },
+        title: { display: true, text: COEFFICIENT, color: t.ink, font: { size: 17 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
