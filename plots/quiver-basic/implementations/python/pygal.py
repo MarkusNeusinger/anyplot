@@ -52,6 +52,8 @@ PLOT_AREA_ASPECT = (
     1.057  # pygal's plot area is ~1.057x wider than tall; a wider x range gives both axes one pixel scale
 )
 HEAD_RATIO = 0.13
+HEAD_MIN = 0.06  # head floor in data units (about 17 px), so short arrows keep a readable chevron
+HEAD_MAX_SHARE = 0.5  # a head never exceeds half its arrow, so centre stubs stay stubs
 HEAD_ANGLE = 0.55
 STROKE_PX = 6
 SPEED_UNIT = "m/s"
@@ -96,7 +98,7 @@ for i in range(len(x_flat)):
     angle = np.arctan2(V[i], U[i])
     x2 = x1 + arrow_len * np.cos(angle)
     y2 = y1 + arrow_len * np.sin(angle)
-    head_size = arrow_len * HEAD_RATIO
+    head_size = min(max(arrow_len * HEAD_RATIO, HEAD_MIN), arrow_len * HEAD_MAX_SHARE)
     xl = x2 - head_size * np.cos(angle - HEAD_ANGLE)
     yl = y2 - head_size * np.sin(angle - HEAD_ANGLE)
     xr = x2 - head_size * np.cos(angle + HEAD_ANGLE)
