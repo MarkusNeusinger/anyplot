@@ -2,44 +2,52 @@ library: echarts
 language: javascript
 specification_id: scatter-hr-diagram
 created: '2026-08-26T11:15:43Z'
-updated: '2026-12-16T14:38:52Z'
+updated: '2027-01-02T03:42:58Z'
 generated_by: claude-sonnet
-workflow_run: 49820525285
+workflow_run: 53242528556
 issue: 4558
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Temperature is a log axis with inverse: true and luminosity a log axis, so hot
-    stars sit left and brightness grows upward (C1).'
-  - Axis limits are derived from the data and axisLabel.customValues gives round temperature
-    ticks (2k–30k), so every star is drawn and values can be read off.
-  - chart.convertToPixel places region captions and spectral letters at their data
-    coordinates, each caption at its own population (C3, C5).
-  - One scatter series per spectral type gives a native toggleable legend in conventional
-    O→M order, and an item tooltip reports type, temperature and luminosity in the
-    HTML.
+    stars sit on the left and brightness grows upward, with every star at its own
+    value (C1).'
+  - 'The synthetic main sequence follows the Data section''s ridge: O stars near 1e5
+    L☉ at 35,000 K, about 40 L☉ at 10,000 K, the Sun at 1 L☉ and about 0.003 L☉ at
+    3,000 K; white dwarfs form a narrow sloping band from about 0.02 L☉ at 20,000
+    K to 0.0015 L☉ at 10,000 K (C3).'
+  - chart.convertToPixel places the region captions and the spectral letters at data
+    coordinates; each caption sits beside its own population and clear of the stars,
+    and the letters O–M sit over each class's geometric-middle temperature (C3, C5).
+  - One scatter series per spectral type in conventional O→M order gives a native
+    toggleable legend, and the item tooltip reports type, temperature and luminosity
+    in the HTML.
+  - Axis limits come from the data, and axisLabel.customValues gives round temperature
+    ticks (3k–30k) on the reversed log axis.
   - The Sun is a 24 px brand-green diamond with an ink outline and a 'Sun' label,
-    distinct in both themes (C4); the pale F class keeps a thin inkSoft rim.
+    distinct in both themes (C4); the pale F and G classes carry a thin inkSoft rim.
   weaknesses:
-  - 'Suggestion: label the spectral-letter row (e.g. ''Spectral class'') so it reads
-    as a secondary axis.'
+  - 'Suggestion: label the spectral-letter row (for example ''Spectral class'') so
+    it reads as a secondary axis.'
+  - 'Suggestion: superscript tick labels (10⁶ instead of 1e+6) would read more naturally
+    on the luminosity axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, ~#FAF8F1.
-      Chrome: title 'scatter-hr-diagram · javascript · echarts · anyplot.ai' centred in dark ink; x axis 'Surface Temperature (K)' reversed log from ~45 kK (left) to 2k (right) with ticks 30k, 20k, 10k, 7k, 5k, 3k, 2k; y axis 'Luminosity (L☉)' log 1e-4 to 1e+6; spectral letters O B A F G K M along the top over each class's range; legend O–M + Sun at the bottom; subtle grid. All text readable.
-      Data: ~200 stars at 12 px, 0.7 opacity — O navy, B cyan, A muted grey, F lime with thin dark rim (clearly visible), G pale amber, K ochre, M matte red; Sun a #009E73 diamond with ink outline at 5778 K / 1 L☉, labelled 'Sun'. Main sequence diagonal from upper left down to the coolest M dwarfs near 2.1 kK, red-giant cluster at 10–1000 L☉ on the cool side, supergiants across the top, white dwarfs bottom left; 'Main sequence', 'Red giants', 'Supergiants', 'White dwarfs' captions in muted grey at each population.
+      Background: warm off-white, about #FAF8F1.
+      Chrome: title 'scatter-hr-diagram · javascript · echarts · anyplot.ai' centred in dark ink; x axis 'Surface Temperature (K)', reversed log from about 40 kK (left) to 2.4 kK (right), ticks 30k, 20k, 10k, 7k, 5k, 3k; y axis 'Luminosity (L☉)', log 1e-4 to 1e+6; spectral letters O B A F G K M along the top over each class's range; legend O–M plus Sun at the bottom; subtle grid. All text readable.
+      Data: about 200 stars at 12 px, 0.7 opacity: O navy, B cyan, A muted grey, F lime and G pale amber (both with a thin dark rim), K ochre, M matte red. The main sequence runs as a diagonal band from O stars near 1e5 L☉ at the upper left through the Sun down to M dwarfs near 1e-3 L☉ at the lower right; red giants cluster at 10–1000 L☉ on the cool side; supergiants spread across the top (1e4–7e5 L☉); white dwarfs form a narrow sloping band below, from about 0.02 L☉ at 20 kK to 0.002 L☉ at 10 kK. The Sun is a #009E73 diamond with an ink outline at 5778 K / 1 L☉, labelled 'Sun'. The captions 'Supergiants', 'Red giants', 'Main sequence' and 'White dwarfs' in muted grey each sit beside their population, clear of the stars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, ~#1A1A17.
-      Chrome: title, axis names, ticks, spectral letters, legend and captions in light ink / soft grey; no dark-on-dark text; grid subtle but visible.
-      Data: identical categorical hues and positions to the light render; green Sun diamond with light outline stands out; F lime reads clearly.
+      Background: warm near-black, about #1A1A17.
+      Chrome: title, axis names, ticks, spectral letters, legend and captions in light ink and soft grey; no dark-on-dark text; the grid is subtle but visible.
+      Data: the categorical hues and positions are identical to the light render; the muted A grey takes its dark value; the green Sun diamond with its light outline stands out; the navy O stars stay visible on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,39 +59,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text sized explicitly (title 22, axis names 16, ticks/legend/spectral
-          letters 14, region captions 16, Sun label 15) and readable in both themes;
-          no dark-on-dark or light-on-light text.
+        comment: All font sizes set explicitly (title 22, axis names 16, ticks/legend/letters
+          14, captions 16, Sun label 15); readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or markers; the 'Sun' label sits clear
-          of its neighbours. Main-sequence overlap is permitted by the spec (C6) and
-          handled with 0.7 opacity.
+        comment: No text collides with text or stars; every region caption sits clear
+          of its population. Main-sequence overlap is permitted (C6) and handled with
+          0.7 opacity.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 px markers at 0.7 opacity suit ~200 stars; F stars now carry a
-          thin inkSoft rim and stay visible on the light page; legend glyphs match
-          the marks in both themes.
+        comment: 12 px markers at 0.7 opacity suit about 200 stars; pale F and G carry
+          a thin rim; legend glyphs match the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Spectral families separate by hue and lightness; the Sun diamond
-          has an ink outline; no red-green-only signal.
+        comment: Spectral families separate by hue and lightness; Sun diamond outlined;
+          no red-green-only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Landscape canvas well used: title, spectral-letter row, plot, axis
-          names and bottom legend all fit with no overflow.'
+        comment: 'Landscape canvas well used: title, letter row, plot, axis names
+          and legend fit with balanced margins.'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,11 +102,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Spectral colors are Imprint hues and anchors in the domain-convention
-          order (navy O, cyan B, muted A, lime F, amber G, ochre K, matte red M);
-          Sun in #009E73; backgrounds correct in both renders.'
+        comment: 'Imprint hues and anchors in the conventional spectral order the
+          Notes allow (navy O, cyan B, muted A, lime F, amber G, ochre K, red M);
+          Sun in #009E73; both backgrounds correct.'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,24 +114,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: a deliberate text hierarchy — ink title and axis
-          names, softer inkSoft ticks and spectral letters, muted region captions
+        comment: 'Beyond the baseline: a three-tier text hierarchy — ink title and
+          axis names, inkSoft ticks and letters, muted medium-weight region captions
           that recede behind the data.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Temperature ticks chosen for the reversed log axis (2k, 3k, 5k, 7k,
-          10k, 20k, 30k) and limits fitted to the stars; spectral letters aligned
-          over each class's geometric-middle temperature.
+        comment: Temperature ticks hand-picked for the reversed log axis, limits fitted
+          to the stars, spectral letters centred over each class's geometric-middle
+          temperature, captions placed beside each population.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The Sun diamond and region captions are spec-required; no hierarchy
-          chosen beyond the Notes.
+        comment: The Sun diamond and region captions are what the Notes require; no
+          hierarchy chosen beyond them.
     spec_compliance:
       score: 15
       max: 15
@@ -141,17 +147,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes features: reversed temperature axis, log luminosity, conventional
-          spectral colors, four region captions, Sun reference point, optional spectral-letter
-          row (C1–C5 all met).'
+        comment: Reversed temperature axis, log luminosity, conventional spectral
+          colors, four region captions, Sun reference point, optional spectral-letter
+          row (C1–C5 met).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Every star is drawn: x limits come from the data (~2k to ~45k K),
-          y spans whole decades 1e-4 to 1e6; marks at their values; round, readable
-          ticks.'
+        comment: Every star inside the frame; x limits from the data, y whole decades
+          1e-4 to 1e6; marks at their values; round readable ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,23 +172,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four populations shown — main-sequence diagonal, red giants,
-          supergiants, white dwarfs — plus the Sun.
+        comment: All four populations shown — main-sequence diagonal along the Data
+          ridge, red giants, supergiants, white-dwarf band — plus the Sun.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral synthetic stellar population with plausible astrophysical
-          values.
+        comment: Neutral synthetic stellar population; the Sun carries its real values.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Sun at 5778 K / 1 L☉ on the main sequence; temperatures
-          ~2–40 kK and luminosities 1e-4 to ~7e5 L☉ inside the spec ranges; class
-          boundaries O≥30k, B≥10k, A≥7.5k, F≥6k, G≥5.2k, K≥3.7k conventional.'
+        comment: 'Checked in render and code: main sequence about 1e5 L☉ at 35 kK,
+          about 40 at 10 kK, 1 at 5.8 kK, about 0.003 at 3 kK (ridgeLogLum over MAIN_SEQUENCE_RIDGE);
+          white dwarfs about 0.02 at 20 kK and 0.0015 at 10 kK; Sun at 5778 K / 1
+          L☉; class bounds conventional.'
     code_quality:
       score: 10
       max: 10
@@ -193,14 +198,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: constants, column names, data block with short
-          helpers (LCG, spectralType, star), plot, captions; no main().'
+        comment: Constants, columns, data block with short helpers (LCG, uniform,
+          spectralType, ridgeLogLum, star), plot, captions; no main().
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, deterministic.
+        comment: Seeded LCG; the product stays below 2^53, so deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,15 +217,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Captions placed with chart.convertToPixel instead of a hand-rolled
-          log/inverse mapping; spectralType derives from SPEC_BOUNDS; nothing a shorter
-          form replaces.
+        comment: Captions via convertToPixel rather than hand mapping; ridges as data
+          constants; nothing a shorter form replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract kept, animation disabled, current ECharts 6 API.
+        comment: Mount-node contract kept, animation disabled, ECharts 6 API.
     library_mastery:
       score: 6
       max: 10
@@ -230,21 +234,20 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: One scatter series per spectral type with a native toggleable legend;
-          chart.convertToPixel maps data coordinates for the graphic captions — the
-          library's own coordinate system rather than hand math.
+        comment: 'One scatter series per spectral type with a native toggleable legend;
+          log axes with inverse: true; chart.convertToPixel maps data coordinates
+          for placement.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: axisLabel.customValues gives a hand-picked tick set on the log axis;
-          item tooltip with formatter in the HTML. Region/letter captions are graphic
-          overlays.
+        comment: axisLabel.customValues for a hand-picked tick set on the log axis;
+          item tooltip formatter in the HTML. The graphic captions earn no credit.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-16T14:34:55Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-0ac379fdea
+  rendered_at: '2027-01-02T03:38:43Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -259,4 +262,3 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling

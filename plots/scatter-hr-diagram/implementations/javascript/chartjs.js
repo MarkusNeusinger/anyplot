@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-hr-diagram: Hertzsprung-Russell Diagram
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-16
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -14,7 +14,7 @@ const t = window.ANYPLOT_TOKENS;
 const SPECTRAL_GROUPS = [
   { label: "O/B", types: ["O", "B"], color: t.palette[2] },
   { label: "A", types: ["A"], color: t.palette[5] },
-  { label: "F/G", types: ["F", "G"], color: t.amber },
+  { label: "F/G", types: ["F", "G"], color: t.amber, outlined: true },
   { label: "K", types: ["K"], color: t.palette[3] },
   { label: "M", types: ["M"], color: t.palette[4] },
 ];
@@ -54,17 +54,33 @@ const data = (() => {
       const [logT, logL] = draw();
       return star(10 ** logT, 10 ** logL, region);
     });
-  const logTSun = Math.log10(5778);
 
-  // Main sequence: luminosity climbs with temperature, steeper at the hot end
-  // where O stars reach ~100,000 L☉.
+  // Main sequence: piecewise straight in log T / log L through
+  // (35,000 K, 100,000 L☉), (10,000 K, 40 L☉), (5,772 K, 1 L☉), (3,000 K, 0.003 L☉).
+  const msAnchors = [
+    [Math.log10(3000), Math.log10(0.003)],
+    [Math.log10(5772), 0],
+    [Math.log10(10000), Math.log10(40)],
+    [Math.log10(35000), 5],
+  ];
+  const msLogL = (logT) => {
+    const above = msAnchors.findIndex((a) => a[0] > logT);
+    const i = above < 0 ? msAnchors.length - 2 : Math.max(0, above - 1);
+    const [x0, y0] = msAnchors[i];
+    const [x1, y1] = msAnchors[i + 1];
+    return y0 + ((logT - x0) / (x1 - x0)) * (y1 - y0);
+  };
   const mainSequence = population(140, "main sequence", () => {
-    const logT = 3.477 + rng() * (4.602 - 3.477);
-    const dx = logT - logTSun;
-    return [logT, 4.0 * dx + 3.0 * Math.max(0, dx - 0.3) + gaussian() * 0.22];
+    const logT = Math.log10(3000) + rng() * (Math.log10(38000) - Math.log10(3000));
+    return [logT, msLogL(logT) + gaussian() * 0.18];
   });
   const redGiants = population(25, "red giants", () => [3.477 + rng() * (3.716 - 3.477), 1.0 + rng() * 2.0]);
-  const whiteDwarfs = population(20, "white dwarfs", () => [3.903 + rng() * (4.602 - 3.903), -4.3 + rng() * 2.6]);
+  // White dwarfs: a narrow band through (20,000 K, 0.02 L☉) and (10,000 K, 0.0015 L☉)
+  const whiteDwarfs = population(20, "white dwarfs", () => {
+    const logT = 4.0 + rng() * (Math.log10(26000) - 4.0);
+    const logL = Math.log10(0.02) + ((logT - Math.log10(20000)) / Math.log10(0.5)) * (Math.log10(0.0015 / 0.02));
+    return [logT, logL + gaussian() * 0.12];
+  });
   const supergiants = population(15, "supergiants", () => [3.477 + rng() * (4.477 - 3.477), 4.0 + rng() * 2.0]);
 
   // Real, notable stars at their catalogued values
@@ -73,7 +89,7 @@ const data = (() => {
     star(3042, 0.0017, "main sequence", "Proxima Centauri"),
     star(3500, 126000, "supergiants", "Betelgeuse"),
     star(12100, 120000, "supergiants", "Rigel"),
-    star(25000, 0.056,"white dwarfs", "Sirius B"),
+    star(25369, 0.0245, "white dwarfs", "Sirius B"),
     star(5778, 1, "main sequence", "Sun"),
   ];
   return [...mainSequence, ...redGiants, ...whiteDwarfs, ...supergiants, ...notable];
@@ -88,11 +104,19 @@ const Y_PAD = 0.35; // decades of headroom so no star sits on the frame
 const yMin = 10 ** (Math.floor(Math.log10(Math.min(...lums))) - Y_PAD);
 const yMax = 10 ** (Math.ceil(Math.log10(Math.max(...lums))) + Y_PAD);
 
-// Marker radius (px) follows the star's physical size, R ∝ √L / T² (Stefan–Boltzmann)
-const radiusOf = (d) => {
-  const logR = Math.log10(Math.sqrt(d[LUM]) * (T_SUN / d[TEMP]) ** 2);
-  return 4.5 + 3.2 * (Math.min(2.2, Math.max(-1, logR)) + 1);
-};
+// Marker radius (px) grows linearly with log10 of the stellar radius,
+// R ∝ √L / T² (Stefan–Boltzmann), over the range the data spans; no clamping
+const logRadius = (d) => Math.log10(Math.sqrt(d[LUM]) * (T_SUN / d[TEMP]) ** 2);
+const logRs = data.map(logRadius);
+const logRMin = Math.min(...logRs);
+const logRMax = Math.max(...logRs);
+const R_MIN_PX = 3;
+const R_MAX_PX = 17;
+const radiusOf = (d) => R_MIN_PX + ((logRadius(d) - logRMin) / (logRMax - logRMin)) * (R_MAX_PX - R_MIN_PX);
+const SUN_RADIUS_PX = 13; // enlarged: the Sun's own size would be about 9 px
+const lumText = (v) => `${v.toLocaleString("en-US", { minimumSignificantDigits: 2, maximumSignificantDigits: 3 })} L☉`;
+// F/G stars get a thin dark outline on the light page
+const outlineOf = (group) => (group.outlined && window.ANYPLOT_THEME === "light" ? t.ink : t.pageBg);
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -104,7 +128,7 @@ const labelPlugin = {
   afterDatasetsDraw(chart) {
     const { ctx, scales, chartArea: area } = chart;
     const px = (d) => [scales.x.getPixelForValue(d[TEMP]), scales.y.getPixelForValue(d[LUM])];
-    const markers = data.map((d) => ({ d, p: px(d), r: radiusOf(d) + 2 }));
+    const markers = data.map((d) => ({ d, p: px(d), r: (d[NAME] === SUN_NAME ? SUN_RADIUS_PX + 2 : radiusOf(d)) + 2 }));
     const boxes = [];
     const hitsMarker = (b) =>
       markers.some(({ p, r }) => {
@@ -175,22 +199,24 @@ new Chart(canvas, {
         const pts = data.filter((d) => group.types.includes(d[TYPE]) && d[NAME] !== SUN_NAME);
         return {
           label: group.label,
-          data: pts.map((d) => ({ x: d[TEMP], y: d[LUM] })),
+          data: pts.map((d) => ({ x: d[TEMP], y: d[LUM], star: d })),
           backgroundColor: group.color,
-          borderColor: t.pageBg,
+          borderColor: outlineOf(group),
           borderWidth: 1,
           radius: pts.map(radiusOf),
+          hoverRadius: pts.map(radiusOf),
         };
       }),
       {
         // The Sun: an ink disc with a page-colored halo, so it separates from the neighbors
         label: SUN_NAME,
         order: -1,
-        data: data.filter((d) => d[NAME] === SUN_NAME).map((d) => ({ x: d[TEMP], y: d[LUM] })),
+        data: data.filter((d) => d[NAME] === SUN_NAME).map((d) => ({ x: d[TEMP], y: d[LUM], star: d })),
         backgroundColor: t.ink,
         borderColor: t.pageBg,
         borderWidth: 4,
-        radius: 11,
+        radius: SUN_RADIUS_PX,
+        hoverRadius: SUN_RADIUS_PX,
       },
     ],
   },
@@ -209,10 +235,19 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Color = spectral type (O/B blue · A pale cyan · F/G yellow · K orange · M red); marker size = stellar radius",
+        text: "Color = spectral type (O/B blue · A pale cyan · F/G yellow · K orange · M red); marker size grows with the logarithm of the stellar radius, not to scale; Sun enlarged",
         color: t.inkSoft,
         font: { size: 15, style: "italic" },
         padding: { bottom: 8 },
+      },
+      tooltip: {
+        callbacks: {
+          title: (items) => items[0].raw.star[NAME] ?? `${items[0].raw.star[REGION]} star`,
+          label: (item) => {
+            const s = item.raw.star;
+            return [`${Math.round(s[TEMP]).toLocaleString("en-US")} K`, lumText(s[LUM])];
+          },
+        },
       },
       legend: {
         labels: { color: t.ink, font: { size: 16 }, usePointStyle: true, sort: (a, b) => a.datasetIndex - b.datasetIndex },
