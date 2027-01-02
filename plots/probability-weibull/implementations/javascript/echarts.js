@@ -41,14 +41,17 @@ const rows = data
   .sort((a, b) => a[TIME] - b[TIME]);
 const n = rows.length;
 
-// Median rank (i - 0.3) / (n + 0.4), i = 1-based rank among ALL observations
+// Johnson's adjusted rank for the failures (suspensions get no rank), then the
+// median rank (rank - 0.3) / (n + 0.4), n counting all units
 const failurePoints = [];
 const censoredTimes = [];
+let prevRank = 0;
 rows.forEach((d, idx) => {
   if (d[CENSORED]) {
     censoredTimes.push(d[TIME]);
   } else {
-    const F = (idx + 1 - 0.3) / (n + 0.4);
+    prevRank += (n + 1 - prevRank) / (1 + (n - idx));
+    const F = (prevRank - 0.3) / (n + 0.4);
     failurePoints.push({ time: d[TIME], yW: Math.log(-Math.log(1 - F)) });
   }
 });
@@ -72,6 +75,7 @@ const eta = Math.exp(-intercept / beta);
 const times = rows.map((d) => d[TIME]);
 const tMin = Math.round(Math.min(...times) * 0.565);
 const tMax = Math.round(Math.max(...times) * 1.63);
+const timeTicks = [500, 1000, 2000, 5000, 10000, 20000];
 const yMin = Math.min(...yVals) - 1.15;
 const yMax = Math.max(...yVals) + 1.09;
 
@@ -107,6 +111,15 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
   },
 
+  tooltip: {
+    trigger: "item",
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 14 },
+    formatter: (p) =>
+      `${p.seriesName}<br/>${Math.round(p.value[0]).toLocaleString("en-US")} h · ${probOf(p.value[1]).toFixed(1)}%`,
+  },
+
   legend: {
     top: 65,
     left: "center",
@@ -133,11 +146,14 @@ chart.setOption({
     axisLabel: {
       color: t.inkSoft,
       fontSize: 13,
+      customValues: timeTicks,
       formatter: (val) => (val >= 1000 ? (val / 1000).toFixed(0) + "k" : String(val)),
     },
     axisLine: { lineStyle: { color: t.inkSoft } },
-    splitLine: { lineStyle: { color: t.grid, type: "dashed" } },
-    minorSplitLine: { show: true, lineStyle: { color: t.grid, opacity: 0.45 } },
+    axisTick: { customValues: timeTicks },
+    splitLine: { lineStyle: { color: t.grid, type: "dashed" }, customValues: timeTicks },
+    minorSplitLine: { show: false },
+    minorTick: { show: false },
   },
 
   yAxis: {
