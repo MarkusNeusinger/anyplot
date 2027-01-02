@@ -100,7 +100,7 @@ countries = [
     ("Indonesia", "ID", 278, 1905, 115, -3),
     ("Pakistan", "PK", 240, 882, 69, 30),
     ("Bangladesh", "BD", 173, 148, 90, 24),
-    ("Japan", "JP", 138, 378, 138, 36),
+    ("Japan", "JP", 124, 378, 138, 36),
     ("Philippines", "PH", 117, 300, 122, 12),
     ("Vietnam", "VN", 99, 331, 106, 16),
     ("South Korea", "KR", 52, 100, 128, 36.5),
@@ -154,7 +154,8 @@ main_xy = dorling(main_anchor, r_pop, 16, map_box)
 INSET_W, INSET_H = 0.3 * PLOT_W, BAND - 40
 inset_x0, inset_y0 = 0.012 * PLOT_W, 0.012 * PLOT_H
 r_area = (0.2 * INSET_H) * np.sqrt(df[AREA].to_numpy(dtype=float) / df[AREA].max())
-inset_box = (inset_x0, inset_y0, inset_x0 + INSET_W, inset_y0 + INSET_H - 70)
+INSET_PAD = 24  # px kept between the inset circles and its frame
+inset_box = (inset_x0 + INSET_PAD, inset_y0 + INSET_PAD, inset_x0 + INSET_W - INSET_PAD, inset_y0 + INSET_H - 70)
 inset_anchor = np.column_stack(
     [inset_x0 + geo[:, 0] * INSET_W, inset_y0 + (INSET_H - 70) * 0.05 + geo[:, 1] * (INSET_H - 70) * 0.9]
 )
