@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 density-basic: Basic Density Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-27
@@ -25,14 +25,14 @@ BRAND = "#009E73"
 FILL = "rgba(0,158,115,0.2)"
 
 # Columns: set this to your table's column name
-SAT_MATH = "SAT Math Score (points)"  # role: values
+SCORE = "Placement Test Score (points)"  # role: values
 
 # Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 rng = np.random.default_rng(42)
-df = pd.DataFrame({SAT_MATH: np.clip(np.concatenate([rng.normal(540, 60, 350), rng.normal(680, 35, 150)]), 200, 800)})
+df = pd.DataFrame({SCORE: np.clip(np.concatenate([rng.normal(540, 60, 350), rng.normal(680, 35, 150)]), 200, 800)})
 
 # Plot
-scores = df[SAT_MATH].dropna().to_numpy()
+scores = df[SCORE].dropna().to_numpy()
 kde = gaussian_kde(scores)
 pad = 0.1 * (scores.max() - scores.min())
 x_grid = np.linspace(scores.min() - pad, scores.max() + pad, 500)
@@ -48,9 +48,9 @@ fig.add_trace(
         mode="lines",
         fill="tozeroy",
         fillcolor=FILL,
-        line={"color": BRAND, "width": 2.5},
+        line={"color": BRAND, "width": 2.5, "simplify": False},
         name="Density",
-        hovertemplate="Score: %{x:.0f}<br>Density: %{y:.4f}<extra></extra>",
+        hovertemplate=SCORE + ": %{x:.0f}<br>Density: %{y:.4f}<extra></extra>",
     )
 )
 
@@ -60,9 +60,15 @@ fig.add_trace(
         x=scores,
         y=np.zeros(len(scores)),
         mode="markers",
-        marker={"symbol": "line-ns", "size": 10, "color": INK_SOFT, "opacity": 0.5, "line": {"width": 1}},
+        marker={
+            "symbol": "line-ns",
+            "size": 10,
+            "color": INK_SOFT,
+            "opacity": 0.6,
+            "line": {"width": 1, "color": INK_SOFT},
+        },
         name="Observations",
-        hovertemplate="Score: %{x:.0f}<extra></extra>",
+        hovertemplate=SCORE + ": %{x:.0f}<extra></extra>",
     )
 )
 
@@ -75,7 +81,7 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": SAT_MATH, "font": {"size": 12, "color": INK}},
+        "title": {"text": SCORE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "zeroline": False,
