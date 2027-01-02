@@ -1,7 +1,7 @@
 """ anyplot.ai
 lightcurve-transit: Astronomical Light Curve
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -25,7 +25,6 @@ from plotnine import (
     geom_line,
     geom_linerange,
     geom_point,
-    geom_ribbon,
     ggplot,
     guide_legend,
     guides,
@@ -57,7 +56,6 @@ INGRESS_HALF = 0.01  # half of the ingress/egress duration, in phase
 TRANSIT_DEPTH = 0.012  # fractional flux drop at mid-transit
 LIMB_U1, LIMB_U2 = 0.4, 0.1  # quadratic limb-darkening coefficients
 BASELINE = 1.0  # normalized out-of-transit flux
-BAND = 0.0012  # half-width of the model confidence band
 
 
 def transit_flux(phase):
@@ -112,8 +110,6 @@ obs["hi"] = obs[FLUX] + obs[FLUX_ERR]
 phase_min, phase_max = obs[PHASE].min(), obs[PHASE].max()
 phase_fine = np.linspace(0.0, 1.0, 2000)
 fine = pd.DataFrame({PHASE: phase_fine, FLUX: transit_flux(phase_fine), SERIES: "Transit Model"})
-near_transit = np.abs(phase_fine - TRANSIT_CENTER) < TRANSIT_HALF_DUR + INGRESS_HALF + 0.02
-ribbon = fine[near_transit].assign(lower=lambda t: t[FLUX] - BAND, upper=lambda t: t[FLUX] + BAND)
 
 min_model = df[MODEL_FLUX].min()
 depth_pct = (BASELINE - min_model) * 100
@@ -122,7 +118,6 @@ span = phase_max - phase_min
 plot = (
     ggplot()
     + geom_hline(yintercept=BASELINE, color=INK_MUTED, size=0.4, linetype="dotted", alpha=0.7)
-    + geom_ribbon(aes(x=PHASE, ymin="lower", ymax="upper"), data=ribbon, fill=IMPRINT_PALETTE[1], alpha=0.18)
     + geom_linerange(aes(x=PHASE, ymin="lo", ymax="hi"), data=obs, color=IMPRINT_PALETTE[0], alpha=0.30, size=0.25)
     + geom_point(aes(x=PHASE, y=FLUX, color=SERIES), data=obs, alpha=0.65, size=1.5, stroke=0)
     + geom_line(aes(x=PHASE, y=FLUX, color=SERIES), data=fine, size=1.2)
@@ -155,16 +150,19 @@ plot = (
     )
     + annotate(
         "text",
-        x=phase_min + 0.08 * span,
-        y=df[FLUX].max() + 0.0015,
+        x=phase_min - 0.115 * span,
+        y=BASELINE + 0.0005,
         label="Baseline",
+        ha="left",
         size=9,
         color=INK_MUTED,
         fontstyle="italic",
     )
     + labs(title="lightcurve-transit · python · plotnine · anyplot.ai")
-    + scale_x_continuous(breaks=np.arange(0, 1.1, 0.1))
-    + scale_y_continuous(labels=lambda lst: [f"{v:.3f}" for v in lst])
+    + scale_x_continuous(
+        breaks=np.arange(0, 1.1, 0.1), limits=(phase_min - 0.125 * span, phase_max + 0.03 * span), expand=(0, 0)
+    )
+    + scale_y_continuous(breaks=np.arange(0.985, 1.0051, 0.005), labels=lambda lst: [f"{v:.3f}" for v in lst])
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
