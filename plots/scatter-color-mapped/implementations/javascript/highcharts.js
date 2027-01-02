@@ -18,13 +18,13 @@ const rand = () => {
 const data = Array.from({ length: 150 }, () => {
   const temperature = 150 + rand() * 100;
   const duration = 10 + rand() * 80;
-  const noise = (rand() - 0.5) * 15;
+  const noise = (rand() - 0.5) * 6;
   const yieldPct =
-    95 - 0.012 * (temperature - 200) ** 2 - 0.02 * (duration - 50) ** 2 + noise;
+    95.3 - 0.0115 * (temperature - 204) ** 2 - 0.018 * (duration - 50) ** 2 + noise;
   return {
     [TEMPERATURE]: temperature,
     [DURATION]: duration,
-    [YIELD]: Math.max(5, Math.min(98, yieldPct)),
+    [YIELD]: yieldPct,
   };
 });
 
