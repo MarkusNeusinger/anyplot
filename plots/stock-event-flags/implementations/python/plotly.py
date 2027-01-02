@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stock-event-flags: Stock Chart with Event Flags
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-26
@@ -24,7 +24,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 EVENT_SYMBOLS = ["star", "diamond", "triangle-up", "square", "circle", "cross", "hexagon", "pentagon"]
 WINDOW_DAYS = 11  # trading days around an event that a flag must clear
-FLAG_HEIGHTS = [0.05, 0.13, 0.08, 0.16, 0.10, 0.14, 0.06]  # share of the price range, cycled over the flags
+STEM_MIN = 0.15  # share of the price range a connector rises above the highest high around its event
+TIER_GAP = 0.09  # share of the price range a flag stands above an earlier flag whose label it would meet
+PAGE_WIDTH_PX = 700  # width of the interactive page, to judge where two labels meet
+LABEL_PX_PER_CHAR = 8  # width of one flag-label character at 11 px bold
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
@@ -60,7 +63,7 @@ sample_events = {
     "2024-05-10": ("Earnings", "Q1 Miss"),
     "2024-06-07": ("Split", "4:1 Split"),
     "2024-07-18": ("Dividend", "Div $0.55"),
-    "2024-08-22": ("Earnings", "Q2 Beat"),
+    "2024-08-08": ("Earnings", "Q2 Beat"),
 }
 event_rows = {
     int(np.abs(dates - pd.Timestamp(day)).argmin()): info for day, info in sample_events.items()
@@ -107,25 +110,31 @@ fig.add_trace(
     )
 )
 
-# Event flags with alternating heights to reduce visual clustering
+# Event flags: a flag whose label would meet an earlier flag's label stands higher than it
 price_range = df[HIGH].max() - df[LOW].min()
-
 local_high = df[HIGH].rolling(WINDOW_DAYS, center=True, min_periods=1).max()  # highest high around each day
-
-for i, (row, event) in enumerate(events.iterrows()):
+px_per_day = (PAGE_WIDTH_PX - 120) / len(df)
+placed = []  # (row, label width in days, flag height) of the flags set so far
+for row, event in events.iterrows():
     event_day = event[DATE]
     price_at_event = event[HIGH]
-    flag_y = local_high[row] + price_range * FLAG_HEIGHTS[i % len(FLAG_HEIGHTS)]
+    label_days = max(len(event[EVENT_LABEL]) * LABEL_PX_PER_CHAR, 24) / px_per_day
+    flag_y = local_high[row] + price_range * STEM_MIN
+    for other_row, other_days, other_y in placed:
+        if abs(row - other_row) < (label_days + other_days) / 2:
+            flag_y = max(flag_y, other_y + price_range * TIER_GAP)
+    placed.append((row, label_days, flag_y))
     color = event_colors[event[EVENT_TYPE]]
     symbol = event_symbols[event[EVENT_TYPE]]
 
-    # Vertical dashed connector line
+    # Vertical dashed connector line, in the legend group of its event type
     fig.add_trace(
         go.Scatter(
             x=[event_day, event_day],
             y=[price_at_event, flag_y],
             mode="lines",
-            line={"color": color, "width": 1.5, "dash": "dash"},
+            line={"color": color, "width": 1.5, "dash": "5px,4px"},
+            legendgroup=event[EVENT_TYPE],
             showlegend=False,
             hoverinfo="skip",
         )
@@ -142,6 +151,7 @@ for i, (row, event) in enumerate(events.iterrows()):
             textposition="top center",
             textfont={"size": 11, "color": color, "family": "Arial Black"},
             name=event[EVENT_TYPE],
+            legendgroup=event[EVENT_TYPE],
             showlegend=False,
             hovertemplate=(
                 f"<b>{event[EVENT_TYPE]}</b><br>{event[EVENT_LABEL]}<br>{DATE}: %{{x|%Y-%m-%d}}<extra></extra>"
@@ -158,6 +168,7 @@ for event_type in event_types:
             mode="markers",
             marker={"size": 14, "color": event_colors[event_type], "symbol": event_symbols[event_type]},
             name=event_type,
+            legendgroup=event_type,
         )
     )
 
@@ -184,6 +195,7 @@ fig.update_layout(
         "title": {"text": CLOSE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickformat": "$.0f",
+        "range": [df[LOW].min() - price_range * 0.04, max(y for _, _, y in placed) + price_range * 0.1],
         "gridcolor": GRID,
         "showgrid": True,
         "showline": True,
@@ -199,6 +211,7 @@ fig.update_layout(
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
+        "tracegroupgap": 0,
         "font": {"size": 10, "color": INK_SOFT},
     },
     margin={"l": 80, "r": 40, "t": 80, "b": 60},
