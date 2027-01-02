@@ -1,7 +1,7 @@
 """ anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-05
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -152,6 +152,13 @@ VIEW_W, VIEW_H = 620, 320
 
 alt.data_transformers.disable_max_rows()
 
+tooltip = [
+    alt.Tooltip("function:N", title=FUNCTION),
+    alt.Tooltip("samples:Q", title="Samples"),
+    alt.Tooltip("pct:Q", title="% Total", format=".1f"),
+    alt.Tooltip("stack:N", title=STACK),
+]
+
 hover = alt.selection_point(on="pointerover", fields=["stack"], empty=False, clear="pointerout")
 
 # A label is drawn only when its estimated text width fits inside its own bar.
@@ -170,15 +177,19 @@ bars = base.mark_rect(stroke=PAGE_BG, strokeWidth=0.6, cornerRadius=2).encode(
     color=alt.Color(
         "depth:Q", scale=alt.Scale(domain=[0, max_depth], range=WARM_STOPS, interpolate="rgb"), legend=None
     ),
-    tooltip=[
-        alt.Tooltip("function:N", title=FUNCTION),
-        alt.Tooltip("samples:Q", title="Samples"),
-        alt.Tooltip("pct:Q", title="% Total", format=".1f"),
-        alt.Tooltip("stack:N", title=STACK),
-    ],
+    tooltip=tooltip,
 )
 
-# Hover overlay: an ink outline that lights up only the bar under the pointer.
+labels = base.mark_text(fontSize=LABEL_FONT_PX, fontWeight="bold", align="center", baseline="middle").encode(
+    x="mid:Q",
+    y=alt.Y("depth:O", sort="descending"),
+    text="label:N",
+    color=alt.Color("label_ink:N", scale=None),
+    tooltip=tooltip,
+)
+
+# Hover overlay, drawn last so it catches the pointer over bars and names alike: an ink
+# outline that lights up only the frame under the pointer, with the same tooltip.
 highlight = (
     base.mark_rect(stroke=INK, strokeWidth=2.5, fill="transparent", cornerRadius=2)
     .encode(
@@ -186,16 +197,13 @@ highlight = (
         x2="x2:Q",
         y=alt.Y("depth:O", sort="descending"),
         opacity=alt.condition(hover, alt.value(1.0), alt.value(0.0)),
+        tooltip=tooltip,
     )
     .add_params(hover)
 )
 
-labels = base.mark_text(fontSize=LABEL_FONT_PX, fontWeight="bold", align="center", baseline="middle").encode(
-    x="mid:Q", y=alt.Y("depth:O", sort="descending"), text="label:N", color=alt.Color("label_ink:N", scale=None)
-)
-
 chart = (
-    (bars + highlight + labels)
+    (bars + labels + highlight)
     .interactive()
     .properties(
         width=VIEW_W,
