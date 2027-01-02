@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -83,7 +83,6 @@ cond_props = table.to_numpy() / dept_totals[:, np.newaxis]
 # Best performer on the first fill category — the callout annotation below
 best_idx = int(np.nanargmax(cond_props[:, 0]))
 best_pct = float(cond_props[best_idx, 0])
-best_top = best_pct
 
 # Build figure — canonical 3200x1800 landscape canvas (see prompts/library/bokeh.md)
 p = figure(
@@ -102,6 +101,7 @@ p = figure(
 # Draw one quad call per status so legend_label works correctly.
 # line_color=None keeps adjacent bars/segments visually seamless — the spec
 # requires "no gaps", and a background-colored stroke reads as a visible gap.
+segment_renderers = []
 for j, status in enumerate(statuses):
     source = ColumnDataSource(
         data={
@@ -116,7 +116,7 @@ for j, status in enumerate(statuses):
         }
     )
 
-    p.quad(
+    segment_renderer = p.quad(
         left="left",
         right="right",
         bottom="bottom",
@@ -127,15 +127,18 @@ for j, status in enumerate(statuses):
         legend_label=str(status),
         source=source,
     )
+    segment_renderers.append(segment_renderer)
 
-# Hover tool
+# Hover tool: only the segments carry the tooltip fields, so the label and callout
+# glyphs stay out of it (they would show "???" for the missing fields)
 hover = HoverTool(
+    renderers=segment_renderers,
     tooltips=[
         (DEPARTMENT, f"@{{{DEPARTMENT}}}"),
         (STATUS, f"@{{{STATUS}}}"),
         (PROJECTS, f"@{{{PROJECTS}}}"),
         ("Share", "@pct"),
-    ]
+    ],
 )
 p.add_tools(hover)
 
@@ -162,15 +165,7 @@ p.text(
     text_color=label_color,
 )
 
-# Focal-point callout on the best on-time performer: a short connector line
-# from the segment top up to a "★ Best" label in the reserved headroom.
-p.line(
-    x=[x_centers[best_idx], x_centers[best_idx]],
-    y=[best_top + 0.01, CALLOUT_Y - 0.035],
-    line_color=INK_SOFT,
-    line_width=2,
-    line_dash="dashed",
-)
+# Callout on the best on-time performer: a "★ Best" note in the reserved headroom
 p.text(
     x=[x_centers[best_idx]],
     y=[CALLOUT_Y],
