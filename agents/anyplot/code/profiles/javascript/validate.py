@@ -56,7 +56,8 @@ SECURITY rules (rule ids in parentheses):
   `ajax` and `getJSON` are refused (`LIBRARY_DENIED`), and so are the exports of a library
   or of an imported module that hand out the page's objects or load a URL (`MODULE_DENIED`).
   A library that has such members is, like `window`, only the object of a member access
-  with a name, or taken apart by names (`const { scaleLinear } = d3`).
+  with a name, or taken apart by names (`const { scaleLinear } = d3`), which literals decide
+  there too.
 * **Members of any value** (`banned-name`): `DENIED_MEMBERS` (`constructor`, `__proto__`,
   the `__define…__` and `__lookup…__` accessors, `defaultView`,
   `ownerDocument`, `contentWindow`, `contentDocument`, ...) are refused after a `.` or `?.`,
@@ -72,9 +73,8 @@ SECURITY rules (rule ids in parentheses):
   and events belong to the page, and these rules follow no value, so they can't promise that
   no value is the window. They go by the name where the name is written, whatever stands
   before it: a call of `PAGE_FUNCTIONS`, a timer without a function, `NAVIGATION_METHODS`, and
-  `replace` with one argument, or on a member named `location` with a first argument that
-  isn't written in place or could be an address (`d.location.replace(/_/g, " ")` changes a
-  text). A key counts as
+  `replace` with one argument, or on a member named `location`, where the page's address
+  ignores the second (a text of the data is `String(d.location)` first). A key counts as
   written when literals decide it, in place, joined from pieces or held in a `const`
   (`_Scan.member_name`); `d[OPEN]` with `const OPEN = "open"` is only read and stays. They
   don't hold for a function or an object that got another name first, nor for a name that
@@ -559,9 +559,6 @@ NAVIGATION_METHODS = frozenset({"assign", "reload"})
 `assign` is otherwise `Object`'s alone."""
 LOCATION = "location"
 """The page's address, or a data field of that name, which a chart only reads."""
-ADDRESS_MARKS = frozenset(":/\\")
-"""The characters of which an address that leaves the page holds one: a scheme needs its colon, and a browser reads a
-backslash as a slash."""
 FUNCTION_LITERALS = frozenset({"arrow_function", "function_expression", "function"})
 THIS_BINDING_METHODS = frozenset(
     {
@@ -614,7 +611,7 @@ heatmaps, `heatmap-mandelbrot` and `recurrence-basic` in D3)."""
 WRITE_METHODS = frozenset({"write", "writeln"})
 """`document.write` and `writeln` on any receiver: they write markup that runs, and a document reached by another route
 (`el.ownerDocument`) would bypass `DOCUMENT_MEMBERS`."""
-CALL_CHECKED = PAGE_FUNCTIONS | NAVIGATION_METHODS | TIMERS | WRITE_METHODS
+CALL_CHECKED = PAGE_FUNCTIONS | NAVIGATION_METHODS | TIMERS | WRITE_METHODS | {"replace"}
 """The names that a call by a key which hides them must not reach. A field of such a name may be read by any key."""
 MAX_NAME_PIECE = 64
 """The characters of a `const`'s literal that a key built from it is read with (`_Scan.literal_of`): more than twice the
@@ -1298,9 +1295,9 @@ class _Scan:
 
     def check_page_function(self, call: Node, name: str, arguments: list[Node]) -> None:
         """A call or `new` of a member that only the page's objects have: a function of the window that runs, loads or
-        opens something, or a method with which its location navigates. A text has a `replace` too, with two arguments,
-        so on a member named `location`, which may be a text of the data, the first one has to be a pattern or a string
-        in writing that is no address (`ADDRESS_MARKS`)."""
+        opens something, or a method with which its location navigates. A text has a `replace` too, with two arguments.
+        A member named `location` may be a text of the data or the page's address, which ignores the second argument, so
+        nothing replaces in it, by a key that only the run knows either, before `String(...)` makes it a text."""
         callee = call.child_by_field_name("function") or call.child_by_field_name("constructor")
         member = js_unwrap(callee) if callee is not None else None
         if member is None or member.type not in ("member_expression", "subscript_expression"):
@@ -1314,14 +1311,11 @@ class _Scan:
         elif method in NAVIGATION_METHODS and name != "Object.assign":
             own = "; only Object.assign is allowed" if method == "assign" else ""
             self.add("banned-call", f"'.{method}(...)' navigates the page{own}", call)
+        elif method in ("replace", None) and self.is_location(inner):
+            hint = f'make the data a text first, as in String(d.{LOCATION}).replace(/_/g, " ")'
+            self.add("banned-call", f"'.{LOCATION}.replace(...)' may navigate the page; {hint}", call)
         elif method == "replace" and len(arguments) == 1:
             self.add("banned-call", "'.replace(...)' navigates the page with one argument; a text takes two", call)
-        elif method == "replace" and self.is_location(inner):
-            first = js_unwrap(arguments[0]) if arguments else None
-            text = js_string(self.source, first) if first is not None else None
-            if first is None or (first.type != "regex" and (text is None or not ADDRESS_MARKS.isdisjoint(text))):
-                hint = 'write what it replaces as a pattern in place, as in .replace(/_/g, " ")'
-                self.add("banned-call", f"'.{LOCATION}.replace(...)' may navigate the page; {hint}", call)
 
     def method_of(self, call: Node) -> str | None:
         """The member a call calls (`append` in `svg.append("g")`, `createElement` in `React.createElement(...)`), or
@@ -1782,25 +1776,34 @@ class _Scan:
             self.add("banned-call", "dangerouslySetInnerHTML runs markup from a string; write the elements", node)
 
     def check_destructured_key(self, node: Node) -> None:
+        """A key of an object pattern (`const { key } = value`, `{ "key": own }`, `{ [key]: own }`) takes what a member
+        access of that name reads, from a library too."""
         key = node.child_by_field_name("key") if node.type == "pair_pattern" else node
         text = None
         if key is not None and key.type == "computed_property_name":
-            inner = js_named(key)
-            if inner:
+            if inner := js_named(key):
                 self.check_computed_key(inner[0], node)
-            return
-        if key is not None:
+                text = self.key_text(inner[0])
+        elif key is not None:
             text = (
                 self.source.text(key)
                 if key.type in ("property_identifier", "shorthand_property_identifier_pattern")
                 else js_string(self.source, key)
             )
-        if text in DENIED_MEMBERS:
-            self.add("banned-name", f"the member '{text}' is not allowed: it leads to code, frames or the window", node)
+            if text in DENIED_MEMBERS:
+                message = f"the member '{text}' is not allowed: it leads to code, frames or the window"
+                self.add("banned-name", message, node)
         library = self.taken_from(node)
         denied = self.library_denied(library) if library is not None else {}
-        if library is not None and text in denied:
-            self.add("banned-name", f"'{self.source.text(library)}.{text}' {denied[text]}", node)
+        if library is None or not denied:
+            return
+        name = self.source.text(library)
+        if text is None:
+            self.add(
+                "banned-name", f"'{name}' takes no key that code computes; name the member, as in {name}.name", node
+            )
+        elif text in denied:
+            self.add("banned-name", f"'{name}.{text}' {denied[text]}", node)
 
     def check_text(self, node: Node) -> None:
         value = string_text(self.source, node)

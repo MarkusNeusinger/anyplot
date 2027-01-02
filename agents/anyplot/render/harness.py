@@ -75,7 +75,8 @@ copies it to `/opt/anyplot/harness.py`. In order it:
    `FRAME_READERS` only, `frame_for_readers`). Imports, reads and `compile` stay
    allowed, because the plot imports its libraries lazily and matplotlib reads fonts and
    style sheets and compiles colour strings while it draws; only plotnine compiles nothing
-   but the expressions the plot file holds as literals (`EXPRESSION_COMPILERS`); a refusal raises
+   but the expressions the plot file holds as literals (`EXPRESSION_COMPILERS`), and pygal
+   writes no page whose elements hold code (`guard_pygal_page`); a refusal raises
    `PermissionError`. The validator review of 2026-10-14 found `np.testing.measure`, which
    compiles and runs any string, past the validator: this is the layer behind it. A sweep
    of the 650 catalogue matplotlib and seaborn files rendered all 474 the validator passes
@@ -186,6 +187,7 @@ import shutil
 import stat
 import sys
 import traceback
+import unicodedata
 
 
 PROBE_LIMIT = 400  # text boxes recorded per figure
@@ -461,6 +463,11 @@ FACET_CALLS = frozenset({"facet_wrap", "facet_grid"})
 FACET_KEYWORDS = frozenset({"facets", "rows", "cols"})
 """The validator's sets of the same names (`validate.EXPRESSION_CALLS`), repeated because this file imports nothing of
 anyplot; a test holds them equal."""
+PAGE_ATTRIBUTE = re.compile(r"(?:\{[^{}]*\})?(?!on)[a-z][\w:.-]*", re.ASCII | re.IGNORECASE)
+"""An attribute, after its namespace, that an element of pygal's page may have (`guard_pygal_page`): a plain name, since
+pygal writes a name as it is, and not `on...`, whose value is code."""
+LINK_SCHEMES = frozenset({"http", "https", "mailto"})
+"""Where a link of that page may lead (`is_page_link`)."""
 CODE_BUILDERS = frozenset(
     {
         ("collections/__init__.py", "namedtuple"),
@@ -3033,6 +3040,45 @@ def warm_cairo(source):
         pass
 
 
+def guard_pygal_page(text):
+    """Have pygal refuse a page whose elements hold code, when the plot names pygal.
+
+    A value's `node` and `xlink` dicts become attributes of its mark, each key an attribute's name. The validator
+    reads the dicts the code writes (`validate._check_pygal_marks`), but not one that the run puts together. Every page
+    leaves through `Svg.render`, so what is checked here is checked whatever way it came. A missing package is skipped,
+    and the plot's own import reports it.
+    """
+    if "pygal" not in unicodedata.normalize("NFKC", text):  # as Python reads the name in an import
+        return
+    import importlib
+
+    try:
+        Svg = importlib.import_module("pygal.svg").Svg
+    except Exception:
+        return
+    render = Svg.render
+
+    def render_checked(self, *args, **kwargs):
+        page = render(self, *args, **kwargs)
+        for element in self.root.iter():
+            for key, value in element.attrib.items():
+                name = str(getattr(key, "text", key))  # `href` stands under a `QName` with its namespace
+                link = name.lower().endswith("href")
+                if not PAGE_ATTRIBUTE.fullmatch(name) or (link and not is_page_link(value)):
+                    mark = f"a mark takes no attribute {name[:60]!r} with this value"
+                    raise PermissionError(f"blocked by the render sandbox: {mark}, only size, place, paint or a link")
+        return page
+
+    Svg.render = render_checked
+
+
+def is_page_link(address):
+    """Whether a link's address leads to a page or a place on this one, as a browser reads it: without the blanks and
+    control characters in it, and with a scheme only before the first `/`, `?` or `#`."""
+    scheme, colon, _ = re.sub(r"[\x00-\x20]", "", address).partition(":")
+    return not colon or scheme.lower() in LINK_SCHEMES or re.search(r"[/?#]", scheme) is not None
+
+
 def hide_frames():
     """Replace the two stdlib helpers that hand out their caller's frame, before the plot guard is armed.
 
@@ -3078,25 +3124,32 @@ def expression_terms(text):
 
 
 def written_expressions(text):
-    """The strings the plot file hands to plotnine's expression calls: written in the call, or held by a module-level
-    name the call reads; a facet's with its terms. The validator walked each of them as code and refuses a call whose
-    argument is anything else."""
+    """The strings the plot file hands to plotnine's expression calls: written in the call, in the values of a dict it
+    unpacks too, or bound to a module-level name the call reads; a facet's with its terms. The validator walked each of
+    them as code and refuses a call whose argument is anything else."""
     tree = ast.parse(text)
-    held = {}  # the strings each module-level assignment hands to the names it binds
+    held = {}  # the strings that a module-level `name = "..."` or `name, other = "...", "..."` binds
     for statement in tree.body:
-        if isinstance(statement, (ast.Assign, ast.AnnAssign)) and statement.value is not None:
-            strings = {node.value for node in ast.walk(statement.value) if is_string(node)}
-            for target in statement.targets if isinstance(statement, ast.Assign) else [statement.target]:
-                for node in ast.walk(target):
-                    if isinstance(node, ast.Name):
-                        held.setdefault(node.id, set()).update(strings)
+        if not isinstance(statement, (ast.Assign, ast.AnnAssign)):
+            continue
+        value = statement.value
+        for target in statement.targets if isinstance(statement, ast.Assign) else [statement.target]:
+            paired = isinstance(target, (ast.Tuple, ast.List)) and isinstance(value, (ast.Tuple, ast.List))
+            for name, item in zip(target.elts, value.elts, strict=False) if paired else [(target, value)]:
+                if isinstance(name, ast.Name) and is_string(item):
+                    held.setdefault(name.id, set()).add(item.value)
     written = set()
     for call in ast.walk(tree):
         name = getattr(call.func, "attr", getattr(call.func, "id", None)) if isinstance(call, ast.Call) else None
         if name not in EXPRESSION_CALLS:
             continue
         facet = name in FACET_CALLS
-        arguments = [*call.args, *(k.value for k in call.keywords if not facet or k.arg in FACET_KEYWORDS)]
+        arguments = list(call.args)
+        for keyword in call.keywords:
+            if keyword.arg is None:
+                arguments.extend(keyword.value.values if isinstance(keyword.value, ast.Dict) else [])
+            elif not facet or keyword.arg in FACET_KEYWORDS:
+                arguments.append(keyword.value)
         for node in itertools.chain.from_iterable(map(ast.walk, arguments)):
             strings = {node.value} if is_string(node) else held.get(getattr(node, "id", None), ())
             for string in strings:
@@ -3119,8 +3172,9 @@ def run_plot(path, guard, armed=None):
     loaded first, because its import opens a library (`ctypes.dlopen`) and numpy, pandas and
     matplotlib reach it lazily; `warm_scikit_learn` runs the process lookups scikit-learn
     would otherwise make under the guard, and `warm_cairo` imports cairosvg (libcairo through
-    cairocffi, with the same `ldconfig` lookups) when the plot names pygal or cairosvg. No
-    bytecode is written: the guard refuses the writes.
+    cairocffi, with the same `ldconfig` lookups) when the plot names pygal or cairosvg.
+    `guard_pygal_page` has pygal check the page it writes. No bytecode is written: the guard
+    refuses the writes.
     The plot's frames carry the path as given, as under `runpy`, so a traceback still names
     `plot.py`. `armed`, when given, is called with the kernel filter's state once the guard is
     armed and before the plot runs (figure mode's report, `plot_step`).
@@ -3137,6 +3191,7 @@ def run_plot(path, guard, armed=None):
         guard.expressions = written_expressions(text)
     warm_scikit_learn(source)
     warm_cairo(source)
+    guard_pygal_page(text)
     hide_frames()
     namespace = {
         "__name__": "__main__",

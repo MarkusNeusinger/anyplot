@@ -14,8 +14,10 @@
   own.** A pygal plot no longer changes the elements of its page while the chart
   is drawn. A plot that shows more than its data, such as labels in the cells of
   a heatmap, adds them as SVG text to the finished picture, and the message says
-  so. Every pygal plot of the catalogue that the chat accepted before is still
-  accepted. (#26480)
+  so. A value sets only the size, place, paint, and link of its mark, and the
+  render sandbox checks the page that pygal writes for that as well. Every pygal
+  plot of the catalogue that the chat accepted before is still accepted.
+  (#26480)
 - **Agent chat code validator: a JavaScript plot takes only the chart from its
   library.** Exports of a JavaScript chart library that hand out the page's
   window or load a file are refused, and a test checks every export of the

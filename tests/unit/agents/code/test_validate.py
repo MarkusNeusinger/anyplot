@@ -3173,6 +3173,17 @@ PARAMS_USES = [
     ("values = list(model.params)", set()),
     ("fit = df.a.to_numpy() @ model.params", set()),
     ("coefficients = model.params\nslope = coefficients['x']\ntitle = f'{coefficients}'", set()),
+    ("largest = max(model.params)\ntotal = sum(model.params)", set()),
+    ("pairs = [*zip(['x'], model.params), *enumerate(model.params, 1)]\nprint('fit', model.params)", set()),
+    ("held = min(model.params, model.params, key=len)", {"banned-attribute"}),
+    ("held = max({}, model.params, key=len)", {"banned-attribute"}),
+    ("held = sum([], model.params)", {"banned-attribute"}),
+    ("held = sum([], start=model.params)", {"banned-attribute"}),
+    ("held = np.s_[model.params]", {"banned-attribute"}),
+    ("coefficients = model.params\nheld = max(coefficients, coefficients, key=len)", {"banned-attribute"}),
+    ("held = model.params or {}", {"banned-attribute"}),
+    ("held = model.params if THEME else {}\nheld['x'] = 'a + 1'", {"banned-attribute"}),
+    ("(held := model.params)['x'] = 'a + 1'", {"banned-attribute"}),
     ("model.params['x'] = 'a + 1'", {"banned-attribute"}),
     ("model.params |= {'x': 'a + 1'}", {"banned-attribute"}),
     ("model.params = {'x': 'a + 1'}", {"banned-attribute"}),
@@ -4352,6 +4363,10 @@ class TestPygalProfile:
             'dot = {"r": 0}\nvalues = [{"value": 1, "node": dot if THEME else {"r": 1}}]\n',
             'table = {"node": ["a", "b"]}\ntable["node"] = [name.upper() for name in table["node"]]\n',
             'table = {"node": df["a"], "value": df["b"]}\n',
+            'dot = {"r": 3}\nbig = {**dot, "r": 2 * dot["r"]}\nvalues = [{"value": 1, "node": big}, {"node": dot}]\n',
+            'dot = {"r": 3}\nvalue = {"value": 1}\nvalue["node"] = dot\nvalue.setdefault("node", {"r": 1})\n',
+            'dot = {"r": 3} if THEME else {"r": 1}\nvalue = dict(value=1, node=dot)\nprint(len(dot))\n',
+            'for radius in (1, 2):\n    dot = {"r": radius}\n    value = {"value": 1, "node": dot}\n',
         ],
     )
     def test_a_marks_attributes_and_a_column_of_that_name_pass(self, body: str) -> None:
@@ -4366,9 +4381,36 @@ class TestPygalProfile:
             'dot = {"r": 0}\ndot.update({"tabindex": 1})\nvalues = [{"value": 1, "node": {"r": 1} if THEME else dot}]\n',
             'value = {"value": 1}\nvalue["node"] = {"tabindex": 1}\n',
             'value = dict(value=1, node={"tabindex": 1})\n',
+            'value = {"value": 1}\nvalue.setdefault("node", {"tabindex": 1})\n',
+            'value = {"value": 1}\nvalue.update({"node": {"r": 1, **{"tabindex": 1}}})\n',
         ],
     )
     def test_a_mark_gets_only_geometry_and_paint(self, body: str) -> None:
+        assert rules_of(pygal_plot(body), "pygal") == {"banned-keyword"}
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            *("dict(r=3)", '{"r": 3} | {}', 'None or {"r": 3}', '{name: 3 for name in "r"}', '{**dict(r=3), "r": 1}'),
+            *("dot.copy()", "dot or {}", "{**other}"),
+        ],
+    )
+    def test_a_marks_dict_is_written_in_place(self, value: str) -> None:
+        body = f'dot = {{"r": 3}}\nother = dict(r=3)\nvalues = [{{"value": 1, "node": {value}}}]\n'
+        (finding,) = validate_security(pygal_plot(body), library="pygal")
+        assert (finding.rule, '"node": {"r": 3}' in finding.message) == ("banned-keyword", True)
+
+    @pytest.mark.parametrize(
+        "use",
+        [
+            *("other = dot\n", "held = [dot]\n", "fill(dot)\n", "other = dot or {}\n", "other = THEME and dot\n"),
+            *("for other in (dot,):\n    pass\n", "(other := dot)\n", 'dot["r"] = 1\n', "dot.update(r=1)\n"),
+            *('dot |= {"r": 1}\n', "dot = dict(r=1)\n", 'for dot["r"] in (1, 2):\n    pass\n'),
+        ],
+    )
+    def test_a_marks_dict_under_a_name_is_only_read(self, use: str) -> None:
+        """Whatever else holds the dict could change it after the walk read it."""
+        body = f'dot = {{"r": 3}}\n\n\ndef fill(part):\n    part["r"] = 1\n\n\n{use}values = [{{"value": 1, "node": dot}}]\n'
         assert rules_of(pygal_plot(body), "pygal") == {"banned-keyword"}
 
     def test_only_settings_and_the_drawing_are_assigned_among_private_names(self) -> None:

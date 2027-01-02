@@ -116,10 +116,24 @@ def test_the_other_members_pass(owner: str, member: str) -> None:
         "return Object.keys(d3);",
         "let own;\n  ({ json: own } = d3);",
         "const { json = value } = d3;",
+        "const { [name]: own } = d3;",
+        "const { [`scale${name}`]: own = value } = d3;",
+        "let own;\n  ({ [name]: own } = d3);",
+        "return ({ [name]: own } = d3) => own;",
     ],
 )
 def test_a_library_has_one_name_and_its_members_are_named(body: str) -> None:
     assert findings(body, "d3")
+
+
+def test_a_written_key_takes_from_a_library_what_the_name_takes() -> None:
+    for names, key in written_keys("window"):
+        assert findings(f"{names} const {{ [{key}]: own }} = d3;", "d3"), (names, key)
+        assert findings(f"{names} const {{ [{key}]: own }} = row;", "d3") == [], (names, key)
+        assert findings(f"{names} const {{ [{key}]: own }} = Chart;", "chartjs") == [], (names, key)
+    for names, key in written_keys("scaleLinear"):
+        assert findings(f"{names} const {{ [{key}]: own = value }} = d3;", "d3") == [], (names, key)
+    assert findings("const { [name]: own } = row;", "d3") == []
 
 
 def test_a_key_that_code_computes_is_answered_with_a_table() -> None:
@@ -232,15 +246,20 @@ def test_no_value_navigates(call: str) -> None:
         "value.location?.replace(...text);",
         'value["location"]["replace"](text, name);',
         "value.location.replace();",
-        'value.location.replace("https:example.invalid", 0);',
-        'value.location.replace("https\\x3aexample.invalid", 0);',
-        'value.location.replace("//example.invalid", 0);',
-        'value.location.replace("\\\\\\\\example.invalid", 0);',
-        "value.location.replace(`https:${text}`, 0);",
+        'value.location.replace("next", 0);',
+        'value.location.replace(/_/g, " ");',
+        'value.location["rep" + name](text, 0);',
+        "value.location[name](text, 0);",
+        "value.location?.[name](text);",
     ],
 )
-def test_a_location_is_not_written_and_no_address_replaces_it(body: str) -> None:
+def test_a_location_is_not_written_and_nothing_replaces_it(body: str) -> None:
     assert findings(body, "chartjs")
+
+
+def test_a_location_of_the_data_becomes_a_text_before_it_is_changed() -> None:
+    (message,) = findings('return row.location.replace(/_/g, " ");', "chartjs")
+    assert 'String(d.location).replace(/_/g, " ")' in message
 
 
 @pytest.mark.parametrize(
@@ -248,9 +267,10 @@ def test_a_location_is_not_written_and_no_address_replaces_it(body: str) -> None
     [
         "return [row.location, row.location.x, row.location.length];",
         "return row.location.toUpperCase().slice(0, 3);",
-        'return row.location.replace(/_/g, " ");',
-        'return row.location.replace("_", text);',
-        'return row.location.replace(/[:/]/, " ");',
+        'return String(row.location).replace(/_/g, " ");',
+        'return `${row.location}`.replace("_", text);',
+        'return row.location.replaceAll("_", " ");',
+        "return row.location[name];",
         "return [row].sort((a, b) => a.location.localeCompare(b.location));",
         "const { location, size = row.location.size } = row;\n  return [location.x, size];",
         "const place = { ...row.location, x: 1 };\n  place.x += 1;",

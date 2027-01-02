@@ -14,6 +14,7 @@ import subprocess
 import sys
 import types
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -535,7 +536,12 @@ class TestPlotGuard:
             pytest.param("ggplot(df, aes('x', 'y + 1')) + geom_point()", True, id="written in the call"),
             pytest.param("ggplot(df, aes('x', HEIGHT)) + geom_point()", True, id="held by a constant"),
             pytest.param("ggplot(df, aes('x', after_stat('count * 2'))) + geom_bar()", True, id="a statistic"),
-            pytest.param("ggplot(df, aes('x', 'y')) + geom_point() + facet_wrap('~ y > 1')", True, id="a facet"),
+            pytest.param("ggplot(df, aes('x', 'y')) + geom_point() + facet_wrap('y > 1')", True, id="a facet"),
+            pytest.param(
+                "ggplot(df, aes('x', 'y')) + geom_point() + facet_wrap(**{'facets': 'y > 1'})",
+                True,
+                id="an unpacked facet",
+            ),
             pytest.param("ggplot(df, aes('x', 'y')) + geom_line(group='all of them')", True, id="a layer's group"),
             pytest.param("ggplot(df, changed) + geom_point()", False, id="stored in a mapping afterwards"),
         ],
@@ -619,6 +625,30 @@ class TestPlotGuard:
         assert png[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", png[16:24]) == (400, 300)
         assert "<svg" in (tmp_path / "plot-light.html").read_text(encoding="utf-8")
         assert {("title", "t"), ("legend text", "y")} <= set(probe_labels(tmp_path))
+
+    @pytest.mark.parametrize(
+        ("value", "renders"),
+        [
+            pytest.param("'node': {'r': 9, 'fill-opacity': .5}", True, id="a mark's size and paint"),
+            pytest.param("'xlink': {'href': 'https://example.invalid/a?b=c:d'}", True, id="a link"),
+            pytest.param("'node': {'onfocus': 'x'}", False, id="a handler"),
+            pytest.param("'xlink': {'href': 'data:,x'}", False, id="a link that is no address"),
+            pytest.param("'xlink': 'data:,x'", False, id="the same as a text"),
+        ],
+    )
+    def test_a_pygal_page_takes_only_paint_and_addresses_from_a_value(
+        self, tmp_path: Path, value: str, renders: bool
+    ) -> None:
+        import_library("pygal")
+        code = (
+            "import os\n\nimport pygal\n\nTHEME = os.environ['ANYPLOT_THEME']\n"
+            f"chart = pygal.Line()\nchart.add('y', [1, {{'value': 3, {value}}}])\n"
+            "chart.render_to_file(f'plot-{THEME}.html')\n"
+        )
+        exit_code, stderr = render_file(tmp_path, code)
+        assert (exit_code == 0) is renders, stderr[-3000:]
+        assert ("PermissionError: blocked by the render sandbox: " in stderr) is not renders, stderr[-3000:]
+        assert ("<svg" in (tmp_path / "plot-light.html").read_text(encoding="utf-8")) is renders
 
     LETS_PLOT = (
         "import os\n\nimport pandas as pd\nfrom lets_plot import LetsPlot, aes, geom_point, ggplot, ggsize\n"
@@ -776,23 +806,80 @@ class TestPlotGuardUnit:
         for name in ("EXPRESSION_CALLS", "FACET_CALLS", "FACET_KEYWORDS"):
             assert getattr(harness, name) == getattr(validate, name), name
 
+    def test_every_attribute_a_mark_may_set_is_one_a_page_may_have(self) -> None:
+        names = {name for allowed in validate.PYGAL_MARK_ATTRIBUTES.values() for name in allowed}
+        for name in (*names, "text-anchor", "viewBox", "xlink:href", "{http://www.w3.org/1999/xlink}href"):
+            assert harness.PAGE_ATTRIBUTE.fullmatch(name), name
+        for name in ("onload", "ONLOAD", "{x}onload", "r onload", "r=", "r/", "}onload", "", "r\n"):
+            assert not harness.PAGE_ATTRIBUTE.fullmatch(name), name
+
+    def test_a_link_of_a_page_leads_to_an_address(self) -> None:
+        for address in (
+            "#a",
+            "",
+            "a/b:c",
+            "?a=b:c",
+            "//example.invalid",
+            "https://example.invalid",
+            "MAILTO:a@b.invalid",
+        ):
+            assert harness.is_page_link(address), address
+        for address in ("data:,x", " data:,x", "da\tta:,x", "\x01data:,x", "x:y", "blob:https://example.invalid/a"):
+            assert not harness.is_page_link(address), address
+
     @pytest.mark.parametrize("formula", ["a", "~ a", "a ~ b", "a + b ~ .", "a+b ~ c + d", "factor(a) ~ b > 1", ""])
     def test_a_facet_formula_has_the_terms_the_validator_walks(self, formula: str) -> None:
         assert set(harness.expression_terms(formula)) == set(validate._formula_terms(formula))
 
     def test_the_written_expressions_are_the_literals_of_the_expression_calls(self) -> None:
         code = (
-            "FIRST, SECOND = 'a + 1', 'a + 2'\nOTHER = 'a + 3'\n"
+            "FIRST, SECOND = 'a + 1', 'a + 2'\nOTHER: str = 'a + 3'\n"
             "m = p9.aes(FIRST, y=' a + 4 ', **{'fill': 'a + 5'})\n"
-            "n = aes(y=after_stat('count + 1'))\n"
+            "n = aes(y=after_stat('count + 1'), x=OTHER)\n"
             "f = facet_wrap('~ b + c', labeller='a + 6')\ng = facet_grid(rows='d > 1')\n"
-            "m['y'] = 'a + 7'\nt = labs(title='a + 8')\n"
+            "h = facet_wrap(**{'facets': 'e > 1'})\nm['y'] = 'a + 7'\nt = labs(title='a + 8')\n"
         )
-        # Strings more than the calls hold do no harm here: the second name of a pair is one the validator reads too.
         assert harness.written_expressions(code) == {
-            *("a + 1", "a + 2", "a + 4", "a + 5", "fill", "count + 1"),
-            *("~ b + c", "", "b + c", "b", "c", "d > 1"),
+            *("a + 1", "a + 3", "a + 4", "a + 5", "count + 1"),
+            *("~ b + c", "", "b + c", "b", "c", "d > 1", "e > 1"),
         }
+
+    @pytest.mark.parametrize(
+        "store",
+        [
+            *("m['y'] = 'a + 1'", "m.y = 'a + 1'", "m['y'], other = 'a + 1', 'b'", "m, other['y'] = 'b', 'a + 1'"),
+            *("m = ['a + 1']", "m = {'a + 1': 'a + 1'}", "m = print('a + 1')", "x = aes(**{'a + 1': 1})"),
+        ],
+    )
+    def test_only_a_name_that_is_the_string_hands_it_to_a_call(self, store: str) -> None:
+        """An item or an attribute is stored in something the name holds, which the validator doesn't read as text."""
+        assert "a + 1" not in harness.written_expressions(f"m = aes('a')\n{store}\nn = aes(m, other)\n")
+
+    def test_the_written_expressions_are_what_the_validator_walks(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Every string the validator walks as code is one the guard lets plotnine compile, whatever way it came."""
+        calls = (
+            "aes('a + 1', y='a + 2')",
+            "aes(**{'x': 'a + 1'})",
+            "aes(A, y=B)",
+            "aes(y=stage('a', after_stat=C))",
+            "facet_wrap(['a', 'b > 1'])",
+            "facet_grid(('a > 1', 'b'), cols=A)",
+            "facet_wrap(**{'facets': '~ a > 1', 'ncol': 2})",
+            "facet_grid(**{'rows': ['a > 1'], 'cols': C})",
+        )
+        walked: set[str] = set()
+        walk = validate._Scan._check_expression
+
+        def record(self: Any, text: str, call_name: str, node: Any) -> None:
+            walked.update(harness.expression_terms(text) if call_name in harness.FACET_CALLS else [text.strip()])
+            walk(self, text, call_name, node)
+
+        monkeypatch.setattr(validate._Scan, "_check_expression", record)
+        for call in calls:
+            walked.clear()
+            code = f"A, B = 'a + 3', 'a + 4'\nC = 'a + 5'\nheld = {call}\n"
+            validate.validate_security(code, library="plotnine")
+            assert walked and harness.written_expressions(code) == walked, call
 
     def test_only_plotnines_compile_of_an_unwritten_expression_is_refused(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
