@@ -1,7 +1,7 @@
 """ anyplot.ai
 calibration-curve: Calibration Curve
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-20
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -17,9 +17,12 @@ from plotnine import (
     geom_abline,
     geom_line,
     geom_point,
+    geom_text,
     ggplot,
+    guide_legend,
+    guides,
     labs,
-    scale_size_identity,
+    scale_size_area,
     theme,
     theme_minimal,
 )
@@ -28,7 +31,6 @@ from plotnine import (
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1 — a single model uses it alone
@@ -37,15 +39,15 @@ BRAND = "#009E73"  # Imprint palette position 1 — a single model uses it alone
 N_BINS = 10  # equal-width probability bins, as the spec asks
 
 # Columns: set these to your table's column names
-Y_TRUE = "True label"  # role: y_true
-Y_PROB = ["Predicted probability"]  # role: y_prob
+Y_TRUE = "Rained next day"  # role: y_true
+Y_PROB = ["Forecast probability of rain"]  # role: y_prob
 
 # Data: replace this block with your own table, for example df = pd.read_csv("predictions.csv")
 np.random.seed(42)
 n_samples = 2000
-# A slightly overconfident classifier: true event rate sits below the predicted probability
-prob = np.random.beta(2, 3, n_samples)
-true_prob = np.clip(prob - 0.08 + np.random.normal(0, 0.05, n_samples), 0, 1)
+# 2,000 next-day rain forecasts that promise somewhat more rain than falls
+prob = np.random.beta(1.2, 1.6, n_samples)
+true_prob = np.clip(0.9 * prob - 0.03 + np.random.normal(0, 0.04, n_samples), 0, 1)
 df = pd.DataFrame({Y_TRUE: (np.random.random(n_samples) < true_prob).astype(int), Y_PROB[0]: prob})
 
 # Plot: reads only df and the constants above
@@ -55,7 +57,8 @@ bins = (
     .agg(mean_predicted=(Y_PROB[0], "mean"), fraction_positives=(Y_TRUE, "mean"), count=(Y_TRUE, "size"))
     .reset_index(drop=True)
 )
-bins["point_size"] = 2 + 3 * bins["count"] / bins["count"].max()
+size_breaks = [50, 150, 250]  # size-key entries, in days per bin
+size_max = max(bins["count"].max(), size_breaks[-1])
 
 # Expected Calibration Error: count-weighted gap between observed and predicted
 ece = (bins["count"] * (bins["fraction_positives"] - bins["mean_predicted"]).abs()).sum() / bins["count"].sum()
@@ -65,13 +68,13 @@ anyplot_theme = theme(
     panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
     panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
-    panel_border=element_rect(color=INK_SOFT, fill=None, size=0.8),
     axis_title=element_text(size=11, color=INK),
     axis_text=element_text(size=9, color=INK_SOFT),
     axis_line=element_line(color=INK_SOFT, size=0.8),
     plot_title=element_text(size=12, color=INK),
     plot_subtitle=element_text(size=10, color=INK_SOFT),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+    legend_background=element_rect(fill="none", color="none"),
+    legend_key=element_rect(fill="none", color="none"),
     legend_text=element_text(color=INK_SOFT),
     legend_title=element_text(color=INK),
 )
@@ -80,18 +83,30 @@ plot = (
     ggplot(bins, aes(x="mean_predicted", y="fraction_positives"))
     + geom_abline(intercept=0, slope=1, linetype="dashed", color=INK_SOFT, size=0.8)
     + geom_line(color=BRAND, size=1.0)
-    + geom_point(aes(size="point_size"), color=BRAND, fill=BRAND, stroke=0, alpha=0.85)
-    + scale_size_identity()
+    + geom_text(
+        x=0.5,
+        y=0.5,
+        label="Perfect calibration",
+        angle=45,
+        ha="center",
+        va="bottom",
+        nudge_y=0.02,
+        size=9,
+        color=INK_SOFT,
+    )
+    + geom_point(aes(size="count"), color=BRAND, fill=BRAND, stroke=0, alpha=0.85)
+    + scale_size_area(max_size=8, limits=(0, size_max), breaks=size_breaks, name="Forecast days per bin")
+    + guides(size=guide_legend(override_aes={"alpha": 0.85}))
     + labs(
-        x="Mean predicted probability",
-        y="Fraction of positives (observed)",
+        x="Mean forecast probability of rain",
+        y="Observed fraction of rainy days",
         title="calibration-curve · python · plotnine · anyplot.ai",
-        subtitle=f"ECE = {ece:.3f} · point size shows samples per bin",
+        subtitle=f"Next-day rain forecast · ECE = {ece:.3f}",
     )
     + coord_fixed(ratio=1, xlim=(0, 1), ylim=(0, 1))
     + theme_minimal()
     + anyplot_theme
-    + theme(figure_size=(6, 6))
+    + theme(figure_size=(6, 6), legend_position=(0.97, 0.04), legend_justification=(1, 0))
 )
 
 # Save

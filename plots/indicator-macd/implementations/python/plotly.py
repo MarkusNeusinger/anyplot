@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-macd: MACD Technical Indicator Chart
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -50,15 +50,23 @@ df = pd.DataFrame({DATE: dates, MACD: macd_line, SIGNAL: signal_line, HISTOGRAM:
 ]
 
 # Plot
-bar_colors = np.where(df[HISTOGRAM] >= 0, UP_COLOR, DOWN_COLOR)
 title = "indicator-macd · python · plotly · anyplot.ai"
 
 fig = go.Figure()
-fig.add_trace(
-    go.Bar(
-        x=df[DATE], y=df[HISTOGRAM], name=HISTOGRAM, marker={"color": bar_colors, "line": {"width": 0}}, opacity=0.75
+# One bar trace per sign so each legend swatch shows its own color; overlay keeps full-width bars on each date
+for label, color, mask in [
+    (f"{HISTOGRAM} above zero", UP_COLOR, df[HISTOGRAM] >= 0),
+    (f"{HISTOGRAM} below zero", DOWN_COLOR, df[HISTOGRAM] < 0),
+]:
+    fig.add_trace(
+        go.Bar(
+            x=df[DATE],
+            y=df[HISTOGRAM].where(mask),
+            name=label,
+            marker={"color": color, "line": {"width": 0}},
+            opacity=0.75,
+        )
     )
-)
 fig.add_trace(
     go.Scatter(x=df[DATE], y=df[MACD], name=f"{MACD} ({FAST}, {SLOW})", line={"color": MACD_COLOR, "width": 2.5})
 )
@@ -100,6 +108,7 @@ fig.update_layout(
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
+    barmode="overlay",
     bargap=0.1,
     margin={"l": 80, "r": 40, "t": 60, "b": 60},
     annotations=[

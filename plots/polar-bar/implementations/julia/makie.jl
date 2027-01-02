@@ -1,7 +1,7 @@
 # anyplot.ai
 # polar-bar: Polar Bar Chart (Wind Rose)
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 87/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -14,11 +14,10 @@ const PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
-# Imprint palette
-const IMPRINT_PALETTE = [
-    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
-    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
-]
+# Imprint sequential ramp for marks (style guide, "Continuous Data")
+const IMPRINT_SEQ_MARKS = THEME == "light" ?
+    cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
+    cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
 # Columns: set these to your table's column names
 const DIRECTION = "Wind direction"      # role: direction
@@ -59,10 +58,15 @@ bar_half_width = sector_rad * 0.30  # < sector/2 so adjacent wedges stay visibly
 hours_by_band = [
     sum(skipmissing(df[(df[!, DIRECTION] .== c) .& (df[!, SPEED_BAND] .== s), HOURS])) for c in categories, s in bands
 ]
-band_colors = IMPRINT_PALETTE[mod1.(eachindex(bands), length(IMPRINT_PALETTE))]
+# The speed bands are ordered: Light < Moderate < Strong take evenly spaced steps of the marks ramp
+band_colors = [get(IMPRINT_SEQ_MARKS, (b - 1) / max(length(bands) - 1, 1)) for b in eachindex(bands)]
 row_totals = vec(sum(hours_by_band, dims = 2))
 r_grid_max = maximum(row_totals)
-r_ticks = round.(Int, range(0, r_grid_max, length = 5))[2:end]
+# Round ring values: the largest 1 / 2 / 2.5 / 5 x 10^k step that gives about four rings
+raw_step = r_grid_max / 4
+magnitude = 10.0^floor(log10(raw_step))
+ring_step = magnitude * maximum(m for m in (1, 2, 2.5, 5, 10) if m * magnitude <= raw_step)
+r_ticks = collect(ring_step .* (1:floor(Int, r_grid_max / ring_step)))
 
 fig = Figure(size = (1200, 1200), fontsize = 14, backgroundcolor = PAGE_BG)
 

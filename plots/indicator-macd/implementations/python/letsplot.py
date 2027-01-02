@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-macd: MACD Technical Indicator Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-11-22
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -47,19 +47,19 @@ prices = pd.Series(100 * np.cumprod(1 + returns))
 macd_full = prices.ewm(span=FAST, adjust=False).mean() - prices.ewm(span=SLOW, adjust=False).mean()
 signal_full = macd_full.ewm(span=SIGNAL_SPAN, adjust=False).mean()
 df = pd.DataFrame({DATE: dates, MACD: macd_full, SIGNAL: signal_full, HISTOGRAM: macd_full - signal_full}).iloc[warmup:]
+df = df.reset_index(drop=True)
 
 # Plot
-df = df.reset_index(drop=True)
-df["day"] = np.arange(len(df))
-df["direction"] = np.where(df[HISTOGRAM] >= 0, "Positive", "Negative")
-df_lines = df.melt(id_vars="day", value_vars=[MACD, SIGNAL], var_name="line", value_name="value")
-df_lines["line"] = df_lines["line"].map({MACD: "MACD line", SIGNAL: "Signal line"})
+DIRECTION, LINE, VALUE = "direction", "line", "value"  # derived plotting columns
+df[DIRECTION] = np.where(df[HISTOGRAM] >= 0, "Positive", "Negative")
+df_lines = df.melt(id_vars=DATE, value_vars=[MACD, SIGNAL], var_name=LINE, value_name=VALUE)
+df_lines[LINE] = df_lines[LINE].map({MACD: "MACD line", SIGNAL: "Signal line"})
 
 plot = (
     ggplot()
     + geom_bar(
         data=df,
-        mapping=aes(x="day", y=HISTOGRAM, fill="direction"),
+        mapping=aes(x=DATE, y=HISTOGRAM, fill=DIRECTION),
         stat="identity",
         width=0.8,
         alpha=0.8,
@@ -67,11 +67,12 @@ plot = (
         size=0.2,
     )
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.5, linetype="dashed")
-    + geom_line(data=df_lines, mapping=aes(x="day", y="value", color="line"), size=1.0)
+    + geom_line(data=df_lines, mapping=aes(x=DATE, y=VALUE, color=LINE), size=1.0)
     + scale_fill_manual(values={"Positive": POSITIVE, "Negative": NEGATIVE}, name="Histogram")
     + scale_color_manual(values={"MACD line": MACD_COLOR, "Signal line": SIGNAL_COLOR}, name="Lines")
+    + scale_x_datetime(format="%b %Y")
     + labs(
-        x="Trading Day",
+        x="Trading date",
         y="MACD value",
         title="indicator-macd · python · letsplot · anyplot.ai",
         subtitle=f"MACD parameters: fast EMA {FAST}, slow EMA {SLOW}, signal EMA {SIGNAL_SPAN}",
@@ -79,7 +80,7 @@ plot = (
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_grid_major_y=element_line(color=INK_SOFT, size=0.2),
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
