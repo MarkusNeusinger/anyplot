@@ -93,6 +93,8 @@ custom_style = Style(
     value_font_size=46,
     value_label_font_size=46,
     stroke_width=3,
+    opacity="1",
+    opacity_hover="1",
 )
 
 # Ticks at the first trading day of each month
