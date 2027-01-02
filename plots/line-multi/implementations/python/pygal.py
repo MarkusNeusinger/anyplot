@@ -1,8 +1,9 @@
-""" anyplot.ai
+"""anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
 """
+
 import os
 
 import pandas as pd
@@ -37,6 +38,17 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 
+# Line weights at 3200 px: the lead series is thicker, the rest share one weight.
+# Dash patterns are (dash, gap, ...) lengths in px; butt caps keep the gaps open at this width.
+LEAD_WIDTH = 11
+LINE_WIDTH = 9
+DOT_RADIUS = 12.5
+GUIDE_WIDTH = 2
+SWATCH_LENGTH = 76  # the outline of a key adds half a line width at each end: about 85 px in all
+SWATCH_BOX = 100  # room pygal reserves for a key, so the series name stays clear of it
+DASHES = [None, "36, 18", "22, 12", "30, 14, 9, 14"]  # one entry per series; None = solid
+DASHES = [DASHES[i % len(DASHES)] for i in range(len(LINES))]
+
 # Custom style with theme-adaptive colors
 # Sizing per prompts/library/pygal.md "Sizing + Theme for 3200x1800 px"
 custom_style = Style(
@@ -54,8 +66,41 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    stroke_width=2.5,
-    legend_box_size=30,
+    stroke_width=LINE_WIDTH,
+    stroke_opacity="1",
+    stroke_opacity_hover="1",
+    opacity="1",
+    opacity_hover="1",
+    dot_opacity="1",
+)
+
+
+def swatch_rule(i, dash):
+    """Style rule that turns legend key i into a line sample with its series' weight and dash."""
+    width = LEAD_WIDTH if i == 0 else LINE_WIDTH
+    rule = f".legends .legend:nth-child({i + 1}) rect {{ stroke-width: {width}px; "
+    if dash:
+        parts = [float(x) for x in dash.split(",")]
+        period, first = sum(parts), parts[0]
+        # centre a dash on the middle of the key's outline, so the way back matches the way out
+        rule += f"stroke-dasharray: {dash}; stroke-dashoffset: {(first / 2 - SWATCH_LENGTH) % period:.1f}px; "
+    return rule + "}"
+
+
+# A key is a flat rectangle whose outline runs out along the top and back along the bottom;
+# its height is not 0 because a zero-height rectangle is not drawn
+
+
+# Style rules (they work in the PNG and in the HTML): open line ends, thin quiet guides,
+# and legend keys drawn as line samples with the weight and dash of their series
+STYLE_RULES = " ".join(
+    [
+        ".line-graph .series path.line { stroke-linecap: butt; stroke-linejoin: round; }",
+        f".axis .guide.line {{ stroke-width: {GUIDE_WIDTH}px; stroke-opacity: 0.55; }}",
+        f".legends .legend rect {{ width: {SWATCH_LENGTH}px; height: 0.01px; fill: none; "
+        f"transform: translate({LEAD_WIDTH // 2}px, {SWATCH_BOX // 2}px); }}",
+        *[swatch_rule(i, dash) for i, dash in enumerate(DASHES)],
+    ]
 )
 
 # Create chart
@@ -68,14 +113,14 @@ chart = pygal.Line(
     style=custom_style,
     # Hermite/cardinal interpolation passes through every monthly value
     # exactly (unlike smoothing) while replacing the plain polyline with a
-    # gently curved one — a distinctive pygal-only touch that lifts the
-    # aesthetic beyond straight-segment defaults.
+    # gently curved one.
     interpolate="hermite",
     interpolation_parameters={"type": "cardinal", "c": 0.25},
     interpolation_precision=250,
     show_dots=True,
-    dots_size=7,
+    dots_size=DOT_RADIUS,
     show_legend=True,
+    legend_box_size=SWATCH_BOX,
     legend_at_bottom=False,
     x_label_rotation=0,
     show_y_guides=True,
@@ -85,17 +130,17 @@ chart = pygal.Line(
     margin_left=100,
     margin_right=40,
     spacing=24,
+    css=["file://style.css", "file://graph.css", f"inline:{STYLE_RULES}"],
 )
 
-# Add data series: the first line leads with a bolder solid stroke and larger
-# dots; the others use distinct dash patterns for redundant encoding with color.
-DASHES = ["10, 6", "2, 6", "14, 6, 2, 6"]
+# Add data series: the first line leads with a thicker solid stroke; the others use
+# distinct dash patterns as a redundant cue to color.
 chart.x_labels = df[MONTH].tolist()
 for i, line in enumerate(LINES):
-    if i == 0:
-        chart.add(str(line), df[line].tolist(), stroke_style={"width": 4}, dots_size=9)
-    else:
-        chart.add(str(line), df[line].tolist(), stroke_style={"width": 2.5, "dasharray": DASHES[(i - 1) % len(DASHES)]})
+    stroke = {"width": LEAD_WIDTH if i == 0 else LINE_WIDTH}
+    if DASHES[i]:
+        stroke["dasharray"] = DASHES[i]
+    chart.add(str(line), df[line].tolist(), stroke_style=stroke, dots_size=DOT_RADIUS)
 
 # Save as PNG and HTML
 chart.render_to_png(f"plot-{THEME}.png")
