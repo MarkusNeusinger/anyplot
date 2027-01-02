@@ -38,6 +38,17 @@ FT_CIRC_R    <- 6.0
 BASKET_R     <- 0.75
 ARC_ALPHA    <- acos(CORNER_X / THREE_R)  # angle where the arc meets the corner lines
 
+# Court zone of each shot (free throws by type, the rest by position)
+zone_of <- function(x, y, type) {
+  corner <- abs(x) >= CORNER_X & y <= CORNER_Y_TOP
+  three  <- sqrt(x^2 + y^2) >= THREE_R | corner
+  paint  <- !three & abs(x) <= PAINT_W & y <= FT_Y
+  ifelse(type == FREE_THROW, "ft",
+  ifelse(corner, "corner3",
+  ifelse(three, "above3",
+  ifelse(paint, "paint", "mid"))))
+}
+
 # Columns: set these to your table's column names
 SHOT_X    <- "x (ft from basket)"  # role: x
 SHOT_Y    <- "y (ft from basket)"  # role: y
@@ -76,37 +87,47 @@ shot_x    <- pmax(-24.5, pmin(24.5, c(x_2, x_3, x_ft_d)))
 shot_y    <- pmax(BASELINE_Y + 0.2, pmin(COURT_H - 0.5, c(y_2, y_3, y_ft_d)))
 shot_kind <- c(rep("2-pointer", n_2pt), rep("3-pointer", n_3pt), rep(FREE_THROW, n_ft))
 
-# Shot outcomes with realistic field-goal percentages
-fg_prob <- ifelse(shot_kind == FREE_THROW, 0.78,
-           ifelse(shot_kind == "3-pointer",  0.37,
-           ifelse(sqrt(shot_x^2 + shot_y^2) < 9, 0.62, 0.41)))  # close shots go in more often
+# Outcomes: each zone makes a fixed number of its attempts, so the printed
+# percentages are the counts of the shots drawn
+zone_made <- c(paint = 61, mid = 35, above3 = 24, corner3 = 6, ft = 25)
+shot_zone <- zone_of(shot_x, shot_y, shot_kind)
+is_made   <- rep(FALSE, n_shots)
+for (z in names(zone_made)) {
+  idx <- which(shot_zone == z)
+  if (length(idx) > 0) is_made[idx[sample.int(length(idx), min(zone_made[[z]], length(idx)))]] <- TRUE
+}
 df <- tibble::tibble(
   !!SHOT_X    := shot_x,
   !!SHOT_Y    := shot_y,
   !!SHOT_TYPE := shot_kind,
-  !!OUTCOME   := factor(ifelse(runif(n_shots) < fg_prob, MADE, MISSED),
-                        levels = c(MADE, MISSED))
+  !!OUTCOME   := factor(ifelse(is_made, MADE, MISSED), levels = c(MADE, MISSED))
 )
 
 # Sort so missed shots render first (bottom layer), made shots on top
 df <- df[order(df[[OUTCOME]], decreasing = TRUE), ]
 
 # Plot: reads only df and the constants above
-# Zone classification for efficiency callouts
-dist       <- sqrt(df[[SHOT_X]]^2 + df[[SHOT_Y]]^2)
-is_corner3 <- abs(df[[SHOT_X]]) >= CORNER_X & df[[SHOT_Y]] <= CORNER_Y_TOP
-is_3pt     <- dist >= THREE_R | is_corner3
-is_paint   <- !is_3pt & abs(df[[SHOT_X]]) <= PAINT_W & df[[SHOT_Y]] <= FT_Y
-zone <- ifelse(df[[SHOT_TYPE]] == FREE_THROW, "ft",
-        ifelse(is_corner3, "corner3",
-        ifelse(is_3pt, "above3",
-        ifelse(is_paint, "paint", "mid"))))
+zone <- zone_of(df[[SHOT_X]], df[[SHOT_Y]], df[[SHOT_TYPE]])
 
-# FG% per zone
-zone_fg <- function(z) sprintf("%.0f%%", 100 * mean(df[[OUTCOME]][zone == z] == MADE))
-overall_made <- round(100 * mean(df[[OUTCOME]] == MADE))
-subtitle_str <- sprintf("%d%% FG overall | %d shots | Hypothetical Season",
-                        overall_made, nrow(df))
+# Percentage text for a set of shots; empty when there are no attempts
+pct_of <- function(rows) {
+  if (!any(rows)) return("")
+  sprintf("%.0f%%", 100 * mean(df[[OUTCOME]][rows] == MADE))
+}
+zone_label <- function(name, z) {
+  p <- pct_of(zone == z)
+  if (p == "") name else paste0(name, "\n", p)
+}
+is_ft  <- df[[SHOT_TYPE]] == FREE_THROW
+fg_made <- sum(!is_ft & df[[OUTCOME]] == MADE)
+ft_made <- sum(is_ft & df[[OUTCOME]] == MADE)
+subtitle_parts <- c(
+  if (any(!is_ft)) sprintf("%s FG (%d/%d)", pct_of(!is_ft), fg_made, sum(!is_ft)),
+  if (any(is_ft)) sprintf("%s FT (%d/%d)", pct_of(is_ft), ft_made, sum(is_ft)),
+  sprintf("%d shots", nrow(df)),
+  "Hypothetical Season"
+)
+subtitle_str <- paste(subtitle_parts, collapse = " | ")
 
 # Court geometry data frames
 arc_angles <- seq(ARC_ALPHA, pi - ARC_ALPHA, length.out = 200)
@@ -175,10 +196,10 @@ p <- ggplot() +
             color = COURT_LINE, linewidth = 1.0) +
   # Zone efficiency callouts — FG% per court zone for storytelling (DE-03)
   annotate("label", x = c(-18.5, -6.5, 5.5, 17.5), y = 29.8,
-           label = c(paste0("Paint\n", zone_fg("paint")),
-                     paste0("Mid-Range\n", zone_fg("mid")),
-                     paste0("3-Pt Arc\n", zone_fg("above3")),
-                     paste0("Corner 3\n", zone_fg("corner3"))),
+           label = c(zone_label("Paint", "paint"),
+                     zone_label("Mid-Range", "mid"),
+                     zone_label("3-Pt Arc", "above3"),
+                     zone_label("Corner 3", "corner3")),
            color = INK_SOFT, fill = ELEVATED_BG, linewidth = 0.25, border.colour = COURT_LINE,
            size = 3.4, lineheight = 1.1) +
   # Shot attempts — missed drawn first, made on top for visibility
