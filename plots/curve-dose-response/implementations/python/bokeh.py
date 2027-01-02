@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -176,11 +176,11 @@ for i, compound in enumerate(compounds):
     )
     p.add_layout(
         Label(
-            x=ec50 / 1.5,
-            y=half_response + 6,
+            x=ec50 / 1.5 if first_fit else ec50 * 1.3,
+            y=half_response + 6 if first_fit else half_response - 12,
             text=f"EC₅₀ = {ec50:.1e} M",
-            text_align="right",
-            text_font_size="28pt",
+            text_align="right" if first_fit else "left",
+            text_font_size="34pt",
             text_color=color,
             text_font_style="bold",
         )
@@ -208,7 +208,7 @@ if fits:
             x=fits[first_compound][2] / 10,
             y=top_a + 2,
             text=f"{short_name} top ({top_a:.0f}%)",
-            text_font_size="28pt",
+            text_font_size="34pt",
             text_color=band_color,
             text_font_style="italic",
         )
@@ -219,7 +219,7 @@ if fits:
             y=bottom_a - 7,
             text=f"{short_name} bottom ({bottom_a:.0f}%)",
             text_align="right",
-            text_font_size="28pt",
+            text_font_size="34pt",
             text_color=band_color,
             text_font_style="italic",
         )
@@ -232,10 +232,11 @@ if len(by_ec50) > 1:
     fold_diff = fits[by_ec50[-1]][2] / fits[by_ec50[0]][2]
     p.add_layout(
         Label(
-            x=x_hi / 15,
+            x=x_hi / 1.4,
             y=20,
             text=f"{by_ec50[0]} is {fold_diff:.0f}× more potent",
-            text_font_size="24pt",
+            text_align="right",
+            text_font_size="34pt",
             text_color=INK_MUTED,
             text_font_style="italic",
         )
