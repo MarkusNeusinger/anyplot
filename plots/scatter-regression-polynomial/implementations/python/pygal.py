@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-02
@@ -101,6 +101,9 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=40,
     stroke_width=2.5,
+    stroke_opacity="1",
+    opacity="1",
+    dot_opacity="0.65",
     opacity_hover=".9",
     transition="200ms ease-in",
 )
@@ -147,14 +150,7 @@ chart.add("95% CI Band", band_points, stroke=True, fill=True, show_dots=False)
 
 # Scatter points, about 28 px across on the 3200 px canvas (dots_size is the radius)
 scatter_data = list(zip(x.tolist(), y.tolist(), strict=True))
-chart.add(
-    "Data Points",
-    scatter_data,
-    stroke=False,
-    dots_size=14,
-    opacity=0.7,
-    formatter=lambda p: f"{p[0]:.1f} h: {p[1]:.0f} cm",
-)
+chart.add("Data Points", scatter_data, stroke=False, dots_size=14, formatter=lambda p: f"{p[0]:.1f} h: {p[1]:.0f} cm")
 
 # Fit curve: thick solid stroke above the band, equation in the legend label
 curve_data = list(zip(x_curve.tolist(), y_curve.tolist(), strict=True))
