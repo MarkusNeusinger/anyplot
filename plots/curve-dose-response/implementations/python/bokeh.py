@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-02
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import Band, ColumnDataSource, Label, Legend, LegendItem, Span, Whisker
+from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, LegendItem, Span, Whisker
 from bokeh.plotting import figure
 from scipy.optimize import curve_fit
 from selenium import webdriver
@@ -131,18 +131,9 @@ for i, compound in enumerate(compounds):
                 "upper": np.percentile(ci_samples, 97.5, axis=0),
             }
         )
-        p.add_layout(
-            Band(
-                base="conc",
-                lower="lower",
-                upper="upper",
-                source=band_source,
-                fill_alpha=0.15,
-                fill_color=color,
-                line_color=color,
-                line_alpha=0.0,
-            )
-        )
+        band = p.varea(x="conc", y1="lower", y2="upper", source=band_source, fill_alpha=0.15, fill_color=color)
+        band_item = LegendItem(label=f"95% CI ({compound})", renderers=[band])
+        band_color = color
 
     # Fitted curve
     curve_source = ColumnDataSource(data={"conc": conc_smooth, "response": logistic_4pl(conc_smooth, *popt)})
@@ -159,6 +150,22 @@ for i, compound in enumerate(compounds):
     whisker.lower_head.size = 14
     p.add_layout(whisker)
     scatter = p.scatter(CONCENTRATION, RESPONSE, source=points, size=18, color=color, line_color=PAGE_BG, line_width=2)
+    p.add_tools(
+        HoverTool(
+            renderers=[scatter],
+            tooltips=[
+                (COMPOUND, f"@{{{COMPOUND}}}"),
+                (CONCENTRATION, f"@{{{CONCENTRATION}}}{{%.1e}}"),
+                (RESPONSE, f"@{{{RESPONSE}}}{{%.1f}}"),
+                (RESPONSE_SEM, f"@{{{RESPONSE_SEM}}}{{%.1f}}"),
+            ],
+            formatters={
+                f"@{{{CONCENTRATION}}}": "printf",
+                f"@{{{RESPONSE}}}": "printf",
+                f"@{{{RESPONSE_SEM}}}": "printf",
+            },
+        )
+    )
 
     # EC50 reference lines — vertical and horizontal meeting on the curve
     p.add_layout(
@@ -183,13 +190,14 @@ for i, compound in enumerate(compounds):
 # Asymptote reference lines and labels (first compound)
 if fits:
     first_compound = next(iter(fits))
+    short_name = first_compound.removeprefix("Compound ")
     bottom_a, top_a = fits[first_compound][:2]
     for level in (top_a, bottom_a):
         p.add_layout(
             Span(
                 location=level,
                 dimension="width",
-                line_color=INK_MUTED,
+                line_color=band_color,
                 line_width=2,
                 line_dash="dashed",
                 line_alpha=0.5,
@@ -199,9 +207,9 @@ if fits:
         Label(
             x=fits[first_compound][2] / 10,
             y=top_a + 2,
-            text=f"Top asymptote ({top_a:.0f}%)",
+            text=f"{short_name} top ({top_a:.0f}%)",
             text_font_size="28pt",
-            text_color=INK_MUTED,
+            text_color=band_color,
             text_font_style="italic",
         )
     )
@@ -209,13 +217,14 @@ if fits:
         Label(
             x=x_hi / 3,
             y=bottom_a - 7,
-            text=f"Bottom asymptote ({bottom_a:.0f}%)",
+            text=f"{short_name} bottom ({bottom_a:.0f}%)",
             text_align="right",
             text_font_size="28pt",
-            text_color=INK_MUTED,
+            text_color=band_color,
             text_font_style="italic",
         )
     )
+    legend_items.append(band_item)
 
 # Potency comparison: the compound with the lowest EC50 versus the highest
 by_ec50 = sorted(fits, key=lambda c: fits[c][2])

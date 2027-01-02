@@ -12,42 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-dos
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
   - 'Every Notes feature drawn from tidy, data-mapped layers: log10 concentration
     axis with decade ticks, per-compound 4PL fits from curve_fit, SEM error bars under
-    the points, dashed EC50 crosshairs (geom_segment) meeting each curve at its half-maximal
-    response, dashed top/bottom asymptotes (geom_hline mapped from a frame) and a
-    95 % band around Compound A'
-  - The 95 % band is computed correctly by the delta method over all four parameters
-    with the full covariance and z = 1.96, and drawn as an outline-free translucent
-    ribbon through which the curve, points and crosshair stay visible in both themes
+    the points, dashed EC50 crosshairs meeting each curve at its half-maximal response,
+    and dashed top/bottom asymptotes from a frame'
+  - The 95 % band is computed by the delta method over all four parameters with the
+    full covariance and z = 1.96, drawn as an outline-free translucent ribbon through
+    which the curve, points and crosshair stay visible in both themes
   - 'Clear layer hierarchy: asymptotes at alpha 0.35, crosshairs at 0.6, fitted curves
-    at full weight, so the references stay subordinate as the spec asks'
-  - 'Imprint #009E73 and #C475FD identical in both renders; grid uses the 15 % INK
-    token, chrome threaded through theme tokens and readable on both surfaces'
-  - layer_tooltips() on curves and points show compound, concentration and response
-    ± SEM in the HTML output
+    at full weight, keeping the references subordinate as the spec asks'
+  - 'Imprint #009E73 and #C475FD identical in both renders; chrome threaded through
+    theme tokens and readable on both surfaces'
   weaknesses:
+  - 'SC-02 (both): the 95 % confidence band around Compound A is not named anywhere
+    in the picture (no legend key, no label), although the Notes require the band
+    to be named → name it, with a legend entry or a direct label such as "95 % CI"
+    beside the band. Likely cause: geom_ribbon drawn with a constant fill and no mapped
+    or labelled key.'
+  - 'DQ-02 (both): the compounds are labelled "Compound A" and "Compound B", which
+    read as generic placeholders → invented but assay-like names, e.g. a reference
+    agonist and a coded test compound. Likely cause: the keys of the assay dict.'
+  - 'LM-02 (code): in the HTML the axis tooltip shows the internal log10 value (e.g.
+    -6.86) as the concentration and the curve tooltip gives no concentration at all
+    → show the concentration in M and blank the axis tooltip. Likely cause: x mapped
+    to log10 concentration with the default axis_tooltip and a curve layer_tooltips
+    without a concentration line.'
   - 'Suggestion: the in-panel legend card hides about 1.5 decades of both top-asymptote
-    lines; the empty lower-right corner (1e-5 to 1e-4, below 60 %) would hold it without
-    covering any reference line.'
+    lines; the empty lower-right corner would hold it without covering a reference
+    line.'
   - 'Suggestion: superscript tick labels (10⁻⁹ … 10⁻⁴) would read more naturally to
     pharmacologists than ''1e-9''.'
-  - 'Suggestion: plausible compound names (e.g. a reference agonist and a test compound)
-    would make the comparison read as a real assay.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel.
-      Chrome: bold dark title "curve-dose-response · python · letsplot · anyplot.ai" at ~58 % width; axis titles "Concentration (M)" and "Response (%)" in INK; ticks 1e-9..1e-4 and 0..100 in INK_SOFT; subtle horizontal grid only; left and bottom axis lines; legend card top-left titled "Compound" with clean point+error-bar+line keys. All text readable.
-      Data: Compound A in #009E73 (first series), Compound B in #C475FD; 8 points per compound with SEM error bars; thick smooth 4PL sigmoids; translucent green 95 % band around A with no outline, widening at the plateaus; dashed EC50 crosshairs from the left edge to each curve and down to the axis floor, meeting the curve at the half-maximal response; faint dashed top/bottom asymptotes; italic INK labels "EC₅₀ = 9.1e-08 M" and "EC₅₀ = 4.9e-06 M" right-aligned left of each crosshair, clear of the curves.
+      Chrome: bold dark title 'curve-dose-response · python · letsplot · anyplot.ai' at about 58 % width; axis titles 'Concentration (M)' and 'Response (%)' in INK; ticks 1e-9..1e-4 and 0..100 in INK_SOFT; subtle horizontal grid only; left and bottom axis lines; legend card top-left titled 'Compound' with point+error-bar+line keys. All text readable.
+      Data: Compound A in #009E73 (first series), Compound B in #C475FD; 8 points per compound with SEM bars; thick 4PL sigmoids; translucent green 95 % band around A, unlabelled; dashed EC50 crosshairs meeting each curve at half-max (about 51 % and 45 %); faint dashed top/bottom asymptotes; italic labels 'EC₅₀ = 9.1e-08 M' and 'EC₅₀ = 4.9e-06 M' left of each crosshair.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend text in light tokens; legend card on #242420; grid subtle light; axis lines light grey. No dark-on-dark text.
-      Data: identical #009E73 and #C475FD as in light; band a dark translucent green with curve and crosshair visible through it; asymptote lines faint but visible; EC50 labels in light ink, readable.
+      Chrome: title, axis titles, ticks and legend text in light tokens; legend card on #242420; subtle light grid; light-grey axis lines. No dark-on-dark text.
+      Data: identical #009E73 and #C475FD as the light render; band a dark translucent green with the curve and crosshair visible through it; asymptotes faint but visible; EC50 labels in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,47 +67,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes 16/12/10 pt and 5 mm labels; all text readable in
-          both themes
+        comment: Explicit sizes 16/12/10 px and 5-size (about 10 px) italic EC50 labels;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: EC50 labels right-aligned left of the crosshair and above the half-maximal
-          line, clear of both curves; no text collisions
+        comment: EC50 labels sit left of each crosshair above the half-maximal line,
+          clear of both curves; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 16 sparse points at size 5 with outlines; error bars and curves prominent;
-          legend keys show point, error bar and line
+        comment: 16 sparse points at size 5 with outlines, SEM bars and 2.2 curves
+          prominent; legend keys show point, error bar and line in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender, CVD-safe, contrast fine on both surfaces
+        comment: Green against lavender, CVD-safe; contrast fine on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot fills the canvas, nothing cut off
+        comment: 3200x1800; the panel fills the canvas, nothing cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Concentration (M), Response (%) with units
+        comment: Concentration (M) and Response (%) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, #C475FD second, identical across themes; grid at
-          the 15 % INK token; correct backgrounds'
+        comment: '#009E73 first, #C475FD second, identical in both renders; grid at
+          the 15 % INK token; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -109,23 +117,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Graded alpha hierarchy (asymptotes 0.35, crosshairs 0.6, curves full)
-          and italic EC50 labels in ink beyond the baseline
+        comment: Graded alpha hierarchy (asymptotes 0.35, crosshairs 0.6, curves full
+          weight) and italic ink EC50 labels, beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Outline-free band, y-only grid, EC50 labels placed clear of curves,
-          vertical crosshair dropped to the data floor
+        comment: Outline-free band, y-only grid, vertical crosshairs dropped to the
+          data floor and horizontal ones starting at the curve's left end
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: EC50 value labels make the ~50x potency gap readable at a glance
+        comment: EC50 value labels beside each crosshair make the roughly 50x potency
+          gap readable at a glance (beyond the Notes' lines)
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,22 +142,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 4PL dose-response on a log10 concentration axis
+        comment: 4PL dose-response curves on a log10 concentration axis
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All Notes bullets and C1-C5 shown: log axis, 4PL fits, EC50 crosshairs
-          meeting the curve at half-max, SEM error bars, dashed asymptotes, 2 compounds,
-          legend, 95 % band'
+        passed: false
+        comment: Log axis, 4PL fits, EC50 crosshairs meeting at half-max, SEM bars,
+          dashed asymptotes, two compounds, legend and a delta-method 95 % band are
+          all there, but the band is not named in the picture as the Notes ask (defect
+          line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their values; only the EC50 labels are nudged; axes cover
-          all data
+        comment: Points and bars at their values; axes cover all data; only the EC50
+          text labels are nudged
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -156,7 +166,7 @@ review:
         passed: true
         comment: Mandated title; legend titled Compound with clean keys
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -164,22 +174,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two compounds differing in potency, Hill slope and plateaus; scatter
-          around the fits
+        comment: Two compounds differing in potency, Hill slope and plateau height;
+          scatter around the fits
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Synthetic assay matching the spec's example (1e-9 to 1e-4 M)
+        passed: false
+        comment: Plausible synthetic assay, but the compounds are labelled Compound
+          A and Compound B (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: fitted EC50 9.1e-8 and 4.9e-6 M against true 1e-7 and 5e-6;
-          half-max lines at (Bottom+Top)/2; band is a true delta-method 95 % interval
-          (z=1.96, full covariance)'
+        comment: 'Checked: fitted EC50 9.1e-8 M and 4.9e-6 M against the generating
+          1e-7 and 5e-6 M; half-max lines at (Bottom+Top)/2 computed from popt; band
+          from the full covariance with z = 1.96'
     code_quality:
       score: 10
       max: 10
@@ -215,7 +226,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html via ggsave
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -224,17 +235,25 @@ review:
         max: 5
         passed: false
         comment: 'Grammar layering from tidy frames: data-mapped geom_hline and geom_segment
-          per compound, color mapped once with scale_color_manual'
+          per compound, color and fill mapped once with scale_*_manual'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: layer_tooltips() with formatted lines on curves and points
+        comment: layer_tooltips() on curves and points, but the curve box has no concentration
+          and the axis box shows the internal log10 value (defect line)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
   rendered_at: '2026-12-05T00:58:35Z'
+  last_kept:
+    pr: 26699
+    code: criterion_below
+    note: '#26699 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Text columns resp_text and fit_text (lines 99,
+      101) where layer_tooltips().format(''^y'', ''.1f'') does it (defect line). Do
+      not score lower than the live version on them.'
 impl_tags:
   dependencies:
   - scipy
