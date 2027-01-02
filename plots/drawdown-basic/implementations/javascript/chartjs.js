@@ -1,7 +1,7 @@
 // anyplot.ai
 // drawdown-basic: Drawdown Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -71,6 +71,32 @@ const labels = valid.map((d) => {
   const day = new Date(d[DAY]);
   return `${monthNames[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
 });
+// X labels: first trading day of every second month (Jan, Mar, May, ...), computed from the dates
+const firstMonth = new Date(valid[0][DAY]);
+const monthIndex = (d) => d.getUTCFullYear() * 12 + d.getUTCMonth();
+const labelRows = new Set();
+valid.forEach((d, i) => {
+  const day = new Date(d[DAY]);
+  const isFirstOfMonth = i === 0 || monthIndex(new Date(valid[i - 1][DAY])) !== monthIndex(day);
+  if (isFirstOfMonth && (monthIndex(day) - monthIndex(firstMonth)) % 2 === 0) labelRows.add(i);
+});
+
+// Solid ink line at 0 %, drawn above the fill so it stays visible in both themes
+const zeroLine = {
+  id: "zeroLine",
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea, scales } = chart;
+    const y0 = scales.y.getPixelForValue(0);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(chartArea.left, y0);
+    ctx.lineTo(chartArea.right, y0);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = t.ink;
+    ctx.stroke();
+    ctx.restore();
+  },
+};
 
 const maxDrawdownPoint = drawdown.map((v, i) => (i === troughIndex ? v : null));
 // Recoveries: first day back at zero after an episode that fell deeper than 4%
@@ -92,6 +118,7 @@ document.getElementById("container").appendChild(canvas);
 // --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
+  plugins: [zeroLine],
   data: {
     labels,
     datasets: [
@@ -177,7 +204,14 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        ticks: { color: t.inkSoft, font: { size: 20 }, maxTicksLimit: 10, autoSkip: true },
+        ticks: {
+          color: t.inkSoft,
+          font: { size: 20 },
+          autoSkip: false,
+          maxRotation: 0,
+          minRotation: 0,
+          callback: (value, index) => (labelRows.has(index) ? labels[index] : ""),
+        },
         grid: { display: false },
         title: { display: true, text: DAY, color: t.ink, font: { size: 22 } },
       },
