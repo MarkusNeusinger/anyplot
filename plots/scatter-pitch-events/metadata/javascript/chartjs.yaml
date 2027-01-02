@@ -2,58 +2,48 @@ library: chartjs
 language: javascript
 specification_id: scatter-pitch-events
 created: '2026-06-21T06:28:38Z'
-updated: '2026-12-15T11:42:17Z'
+updated: '2027-01-02T00:09:16Z'
 generated_by: claude-sonnet
-workflow_run: 49530467914
+workflow_run: 53219903951
 issue: 4417
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
   - Events are real Chart.js scatter datasets, one per event type and outcome, with
     per-dataset pointStyle (circle, star, triangle, rectRot) and a usePointStyle legend.
   - The pitch plugin draws every FIFA marking from metres via getPixelForValue, including
-    corner arcs curving into the pitch, penalty arcs and spots, and a round centre
-    circle.
-  - Arrows are anchored at each event, drawn thin and clipped to the chart area, with
-    arrowheads and alpha that follow the outcome.
-  - The Data block is one record table with role constants and drives event types,
-    outcomes and colors from the records.
+    corner arcs curving into the pitch, penalty arcs, spots and a round centre circle
+    at the true 105:68 ratio.
+  - Arrows are read from each point's end position, clipped to the chart area and
+    tied to chart.isDatasetVisible, so a legend click hides markers and arrows together.
+  - 'A tooltip label callback reads ''Pass (successful): x 69.4 m, y 56.4 m'' in the
+    HTML view.'
   weaknesses:
-  - 'SC-02 (both): the pitch outline measures 2371 x 1467 px, a 1.62:1 ratio instead
-    of 105:68 = 1.544 (about +5 % horizontal stretch), so 1 m is 22.6 px in x but
-    21.6 px in y and the round centre circle spans about 9.6 m vertically → equal
-    metres in x and y (-5 % width or +5 % height). Likely cause: aspectPlugin computes
-    the padding once ($aspectDone) and the legend then wraps to a second row, shrinking
-    the chart-area height after the fit.'
-  - 'VQ-03 (both): unsuccessful tackles (#4467A3 at alpha 0.25) and unsuccessful interceptions
-    nearly disappear on the green turf, worst in the dark render, and their legend
-    glyphs plus the unsuccessful pass glyph are almost invisible on #1A1A17 → keep
-    the unsuccessful markers hollow with a full-opacity type-colored outline, or raise
-    their fill alpha to about 0.45 (+0.2). Likely cause: backgroundColor alpha 0.25
-    with a 0.5-alpha border at width 1.'
-  - 'Suggestion: a light inner outline on the unsuccessful shot stars would separate
-    them from the crossing shot arrows.'
+  - 'Suggestion: the solid and hollow shot stars differ only in stroke weight; a slightly
+    larger radius for the successful stars would separate the two outcomes further.'
+  - 'Suggestion: legend pointStyleWidth stretches the circle glyph into an oval; dropping
+    it would keep the pass glyph round like the marks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a green turf pitch (#2e7d3a with lighter 10 m stripe bands).
-      Chrome: title 'scatter-pitch-events · javascript · chartjs · anyplot.ai' in dark ink centred on top; two-row legend below the pitch with dark readable text; white pitch lines with penalty and goal areas, round centre circle, penalty arcs, spots, corner arcs and goals.
-      Data: passes as #009E73 circles with green arrows, shots as lavender stars with arrows into the right goal, tackles as blue triangles, interceptions as ochre diamonds; successful solid, unsuccessful faint (unsuccessful tackles barely visible). Pitch ratio about 1.62:1.
+      Background: warm off-white #FAF8F1 page around a green turf pitch (#2e7d3a with 10 m stripe bands).
+      Chrome: title 'scatter-pitch-events · javascript · chartjs · anyplot.ai' in dark ink on top; two-row legend below with dark readable text and visible glyphs; white pitch lines: outline, halfway line, penalty and goal areas, round centre circle, penalty arcs, spots, corner arcs curving into the pitch, goals on both lines. Pitch outline about 1413 x 914 px (1.546, 105:68).
+      Data: passes as #009E73 circles with green arrows, shots as lavender asterisk stars with arrows into the right goal (successful ones ending on the goal line), tackles as blue triangles, interceptions as ochre diamonds; successful solid, unsuccessful near-white with a full-color outline, all clearly visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page around a darker turf (#1b4a22 with stripes).
-      Chrome: title and legend text in light ink, readable; no dark-on-dark text. Pitch lines white.
-      Data: categorical colors identical to the light render. The unsuccessful tackle, pass and interception legend glyphs are nearly invisible on the near-black page, and unsuccessful tackles nearly vanish on the dark turf.
-      Legibility verdict: PASS (text); glyph visibility weak
+      Chrome: title and legend in light ink, readable; no dark-on-dark text; pitch lines white with good contrast.
+      Data: categorical colors identical to the light render; unsuccessful near-white markers and their legend glyphs clearly visible on the dark turf and page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,49 +51,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24 px, legend 16 px, t.ink in both themes; all text readable
-          in both renders.
+        comment: Title 24 px and legend 16 px in t.ink; every text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; marker/arrow crowding in front of goal is permitted
-          by the spec.
+        comment: No text collisions; marker and arrow crowding in front of goal is
+          permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: 'Unsuccessful tackles (navy at alpha 0.25) nearly vanish on the turf,
-          and the unsuccessful legend glyphs are near-invisible on #1A1A17 (defect
-          line).'
+        comment: Markers sized per type (6-10 px) for 141 events; unsuccessful markers
+          near-white with a full-color outline stay visible on both turfs, legend
+          glyphs visible on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape plus color per event type; no red-green signal.
+        comment: Shape plus color per event type; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Pitch centred with side margins from the aspect fit; title and two-row
-          legend fit; nothing cut off.
+        comment: Pitch window centred and fills the height between title and two-row
+          legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes hidden as the spec permits; mandated title present.
+        comment: Axes hidden as the spec permits; mandated title present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Pass = #009E73, then Imprint positions 2-4; page #FAF8F1 / #1A1A17;
-          green turf is spec-required.'
+        comment: 'Pass #009E73, then Imprint positions 2-4 identical in both themes;
+          pages #FAF8F1 / #1A1A17; green turf is the spec''s pitch background'
     design_excellence:
       score: 10
       max: 20
@@ -113,23 +103,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Mown 10 m stripe bands and white marker outlines that lift markers
-          off the turf, beyond the baseline.
+        comment: Mown 10 m stripe bands and a per-theme turf shade, white marker outlines
+          lifting solid markers off the grass
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Thin 1.8 px arrows clipped to the chart area, with lower alpha for
-          unsuccessful arrows so markers stay readable.
+        comment: Thin 1.8 px arrows clipped to the chart area with outcome-dependent
+          alpha so markers stay readable beneath them
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy beyond the Notes' outcome encoding.
+        comment: Data displayed; no hierarchy beyond the Notes' outcome encoding
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,27 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct soccer pitch event map with scatter markers.
+        comment: Soccer pitch event map with scatter markers and arrows
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: All markings, shapes, outcome encoding and arrows present; pitch
-          drawn at 1.62:1 instead of 105:68 (C2, defect line).
+        comment: All FIFA markings incl. corner arcs into the pitch and goals, distinct
+          shapes per type, fill-based outcome, arrows with heads, 105:68 ratio (pitch
+          about 1413 x 914 px = 1.546)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their coordinates; arrows from start to end position.
+        comment: Markers at their coordinates, arrows from start to end position,
+          no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend labels 'Pass (successful)' etc. match the
-          series.
+        comment: Mandated title; legend entries 'Pass (successful)' etc. key every
+          type and outcome
     data_quality:
       score: 15
       max: 15
@@ -168,20 +160,21 @@ review:
         max: 6
         passed: true
         comment: All four event types with both outcomes, arrows for passes and shots,
-          zone-appropriate distribution.
+          zone-appropriate spread
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible synthetic match segment of 141 events.
+        comment: Plausible synthetic match segment of 141 events
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coordinates within 0-105 x 0-68 m; FIFA dimensions in the pitch code
-          checked (16.5/40.32, 5.5/18.32, 9.15, 7.32, 11 m).
+        comment: 'Checked: successful shots end at x = 105 with y = 30.34 + rand*7.32
+          (between the posts), pass ends clamped inside the pitch, penalty 16.5/40.32,
+          goal area 5.5/18.32, circle 9.15, spot 11 m'
     code_quality:
       score: 10
       max: 10
@@ -191,33 +184,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns, Data block (IIFE with LCG), Plot; plugins are what Chart.js
-          asks for.
+        comment: Columns, Data IIFE with LCG, Plot; the plugins and fitPitch helper
+          are what Chart.js needs
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (42).
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; Chart global.
+        comment: No imports; Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Datasets built per event type and outcome from the records; no dead
-          code.
+        comment: Datasets built from the records, end positions carried on the points;
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false, Chart.js 4 API.
+        comment: Mount-node contract, animation:false, Chart.js 4 API
     library_mastery:
       score: 6
       max: 10
@@ -227,31 +220,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Scatter datasets carry the events, per-dataset pointStyle, legend
-          usePointStyle, getPixelForValue for the plugin geometry.
+        comment: Scatter datasets carry the events with per-dataset pointStyle, usePointStyle
+          legend, getPixelForValue geometry, tooltip label callback
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Chart.js plugin hooks (beforeDraw for the pitch, afterDatasetsDraw
-          for clipped arrows, afterLayout for the aspect fit).
+        comment: Plugin hooks (beforeDraw pitch, afterDatasetsDraw arrows) tied to
+          chart.isDatasetVisible so a legend click hides markers and arrows together
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T11:38:05Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b1e3579983
+  rendered_at: '2027-01-02T00:05:27Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
-  - layer-composition
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting
