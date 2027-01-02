@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-05
@@ -22,37 +22,40 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SPECIES = "Species"  # role: category
+DISTRICT = "District"  # role: category
 DIMENSIONS = [
-    "Sepal Length (cm)",
-    "Sepal Width (cm)",
-    "Petal Length (cm)",
-    "Petal Width (cm)",
-    "Petal Area (cm2)",
-    "Sepal Aspect Ratio",
+    "Living area (m²)",
+    "Rooms",
+    "Rent (€/month)",
+    "Heating (€/month)",
+    "Building age (years)",
+    "Distance to center (km)",
 ]  # role: dimension_
 
-# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
-SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH, PETAL_AREA, SEPAL_ASPECT = DIMENSIONS
-np.random.seed(42)
-n_per_species = 50
-species_means = {"Setosa": (5.0, 3.4, 1.5, 0.2), "Versicolor": (5.9, 2.8, 4.3, 1.3), "Virginica": (6.6, 3.0, 5.5, 2.0)}
+# Data: replace this block with your own table, for example df = pd.read_csv("flats.csv")
+AREA, ROOMS, RENT, HEATING, AGE, DISTANCE = DIMENSIONS
+rng = np.random.default_rng(42)
+n_per_district = 30
+# per district: (mean area m², area sd, rent €/m², mean age years, age sd, mean distance km, distance sd)
+districts = {
+    "Old town": (60, 12, 17.5, 95, 15, 2.0, 0.6),
+    "Suburb": (85, 15, 12.5, 40, 12, 8.0, 2.0),
+    "New district": (72, 13, 15.0, 10, 3, 5.0, 1.5),
+}
 frames = []
-for i, (name, (sl, sw, pl, pw)) in enumerate(species_means.items()):
-    sepal_length = np.random.normal(sl, 0.35, n_per_species)
-    sepal_width = np.random.normal(sw, 0.38, n_per_species)
-    petal_length = np.random.normal(pl, 0.17 + i * 0.25, n_per_species)
-    petal_width = np.random.normal(pw, 0.1 + i * 0.15, n_per_species)
+for name, (area_mean, area_sd, rent_rate, age_mean, age_sd, dist_mean, dist_sd) in districts.items():
+    area = rng.normal(area_mean, area_sd, n_per_district)
+    age = rng.normal(age_mean, age_sd, n_per_district)
     frames.append(
         pd.DataFrame(
             {
-                SPECIES: name,
-                SEPAL_LENGTH: sepal_length.round(2),
-                SEPAL_WIDTH: sepal_width.round(2),
-                PETAL_LENGTH: petal_length.round(2),
-                PETAL_WIDTH: petal_width.round(2),
-                PETAL_AREA: (petal_length * petal_width).round(2),
-                SEPAL_ASPECT: (sepal_length / sepal_width).round(2),
+                DISTRICT: name,
+                AREA: area.round(1),
+                ROOMS: np.round((area / 24 + rng.normal(0, 0.35, n_per_district)) * 2) / 2,
+                RENT: (rent_rate * area + rng.normal(0, 60, n_per_district)).round(0),
+                HEATING: (40 + 0.3 * area + 0.6 * age + rng.normal(0, 10, n_per_district)).round(0),
+                AGE: age.round(0),
+                DISTANCE: rng.normal(dist_mean, dist_sd, n_per_district).round(1),
             }
         )
     )
@@ -61,7 +64,7 @@ df = pd.concat(frames, ignore_index=True)
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 OBSERVATION, DIMENSION, NORMALIZED = "Observation", "Dimension", "Normalized Value"
-species_names = list(df[SPECIES].unique())
+district_names = list(df[DISTRICT].unique())
 
 # Min-max normalize every axis to 0-1; keep the original values for the tooltips
 table = df.copy()
@@ -69,11 +72,11 @@ table[OBSERVATION] = table.index
 table[DIMENSIONS] = (df[DIMENSIONS] - df[DIMENSIONS].min()) / (df[DIMENSIONS].max() - df[DIMENSIONS].min())
 original = df[DIMENSIONS].add_suffix(" (original)")
 long = table.melt(
-    id_vars=[OBSERVATION, SPECIES], value_vars=DIMENSIONS, var_name=DIMENSION, value_name=NORMALIZED
+    id_vars=[OBSERVATION, DISTRICT], value_vars=DIMENSIONS, var_name=DIMENSION, value_name=NORMALIZED
 ).join(original, on=OBSERVATION)
 
-# Click a species in the legend to highlight it and dim the others (HTML only)
-species_select = alt.selection_point(fields=[SPECIES], bind="legend", empty=True)
+# Click a district in the legend to highlight it and dim the others (HTML only)
+district_select = alt.selection_point(fields=[DISTRICT], bind="legend", empty=True)
 
 spec = (
     alt.Chart(long)
@@ -84,7 +87,15 @@ spec = (
             type="nominal",
             sort=DIMENSIONS,
             title=None,
-            axis=alt.Axis(labelAngle=-20, labelFontSize=14, labelPadding=10),
+            axis=alt.Axis(
+                labelAngle=-20,
+                labelFontSize=14,
+                labelPadding=10,
+                grid=True,
+                gridColor=INK_SOFT,
+                gridOpacity=0.8,
+                gridWidth=2,
+            ),
         ),
         y=alt.Y(
             NORMALIZED,
@@ -95,19 +106,19 @@ spec = (
         ),
         detail=alt.Detail(OBSERVATION, type="nominal"),
         color=alt.Color(
-            SPECIES,
+            DISTRICT,
             type="nominal",
-            title=SPECIES,
-            sort=species_names,
-            scale=alt.Scale(domain=species_names, range=IMPRINT_PALETTE),
+            title=DISTRICT,
+            sort=district_names,
+            scale=alt.Scale(domain=district_names, range=IMPRINT_PALETTE),
             legend=alt.Legend(
                 titleFontSize=17, labelFontSize=15, symbolSize=170, symbolStrokeWidth=3, padding=12, labelLimit=200
             ),
         ),
-        opacity=alt.condition(species_select, alt.value(0.40), alt.value(0.06)),
-        tooltip=[alt.Tooltip(SPECIES, type="nominal")]
+        opacity=alt.condition(district_select, alt.value(0.40), alt.value(0.06)),
+        tooltip=[alt.Tooltip(DISTRICT, type="nominal")]
         + [
-            alt.Tooltip(f"{d} (original)".translate(ESCAPE), type="quantitative", title=d, format=".2f")
+            alt.Tooltip(f"{d} (original)".translate(ESCAPE), type="quantitative", title=d, format=",.1f")
             for d in DIMENSIONS
         ],
     )
@@ -117,16 +128,9 @@ spec = (
         padding=10,
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        title=alt.Title(
-            "parallel-basic · python · altair · anyplot.ai",
-            subtitle="Setosa separates cleanly on petal traits, while Versicolor and Virginica overlap on sepal traits",
-            fontSize=24,
-            subtitleFontSize=14,
-            subtitleColor=INK_SOFT,
-            anchor="middle",
-        ),
+        title=alt.Title("parallel-basic · python · altair · anyplot.ai", fontSize=24, anchor="middle"),
     )
-    .add_params(species_select)
+    .add_params(district_select)
 )
 
 chart = (
