@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' alluvial-opinion-flow: Opinion Flow Diagram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(ragg)
@@ -31,7 +31,7 @@ KIND_ALPHA <- c(minor = ALPHA_MINOR, dominant = ALPHA_DOMINANT, stable = ALPHA_S
 
 # Constants: the ordered answer scale, listed from the bottom of each column up
 LEVELS <- c("Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree")
-SURVEY_QUESTION <- "Support for a national carbon tax"
+SURVEY_QUESTION <- "Approval of the new canteen menu"
 
 # Columns: set these to your table's column names
 WAVE   <- "Transition between waves"  # role: wave
@@ -267,8 +267,8 @@ p <- ggplot() +
     geom_text(
         data  = w_counts,
         aes(x = x, y = y, label = label, hjust = hjust),
-        size  = 2.8,
-        color = INK_MUTED
+        size  = 3.0,
+        color = INK
     ) +
     # Wave headers
     geom_text(
