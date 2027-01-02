@@ -1,11 +1,12 @@
 """ anyplot.ai
 streamline-basic: Basic Streamline Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,7 @@ import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper
 from bokeh.plotting import figure
+from scipy.integrate import solve_ivp
 from scipy.interpolate import RegularGridInterpolator
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -24,20 +26,26 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions, one per group in order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for marks (lines and arrowheads sit on the page), as (position, hex) stops
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 
-def lerp_hex(c0, c1, t):
-    """Linear blend between two hex colors."""
-    a = [int(c0[i : i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c1[i : i + 2], 16) for i in (1, 3, 5)]
-    r, g, bl = (round(p + (q - p) * t) for p, q in zip(a, b, strict=True))
-    return f"#{r:02X}{g:02X}{bl:02X}"
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
 
-# Imprint sequential ramp (single polarity) for the speed encoding
-IMPRINT_SEQ256 = [lerp_hex("#009E73", "#4467A3", t / 255.0) for t in range(256)]
+# LinearColorMapper takes evenly spaced colors, so sample the stops at 256 even steps
+IMPRINT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 
 # Columns: set these to your table's column names
 X = "X position (m)"  # role: x
@@ -72,37 +80,20 @@ step = span / 120  # integration step
 min_gap = span / 18  # a seed closer than this to an existing line would only retrace it
 
 
-def direction(px, py):
-    """Unit flow direction at a point, or None where the field is undefined or at rest."""
-    u = u_interp([[py, px]])[0]
-    v = v_interp([[py, px]])[0]
+def flow(_t, state):
+    """Unit flow direction at a point (zero where the field is undefined or at rest), so time is arc length."""
+    u = u_interp([[state[1], state[0]]])[0]
+    v = v_interp([[state[1], state[0]]])[0]
     norm = np.hypot(u, v)
-    if np.isnan(norm) or norm < 1e-9:
-        return None
-    return np.array([u, v]) / norm
+    return [0.0, 0.0] if np.isnan(norm) or norm < 1e-9 else [u / norm, v / norm]
 
 
-def trace(px, py, sign):
-    """RK4 integration along (sign=1) or against (sign=-1) the flow until the edge of the domain."""
-    pts = [(px, py)]
-    for _ in range(int(2.2 * np.pi * max(x_hi, y_hi) / step)):
-        k1 = direction(px, py)
-        if k1 is None:
-            break
-        k2 = direction(px + sign * step / 2 * k1[0], py + sign * step / 2 * k1[1])
-        k3 = direction(px + sign * step / 2 * k2[0], py + sign * step / 2 * k2[1]) if k2 is not None else None
-        k4 = direction(px + sign * step * k3[0], py + sign * step * k3[1]) if k3 is not None else None
-        if k4 is None:
-            break
-        px += sign * step / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
-        py += sign * step / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
-        if not (x_lo <= px <= x_hi and y_lo <= py <= y_hi):
-            break
-        pts.append((px, py))
-        # closed orbit: back near the start after a full turn
-        if len(pts) > 20 and np.hypot(px - pts[0][0], py - pts[0][1]) < step:
-            break
-    return pts
+def leave_domain(_t, state):
+    """Positive inside the domain, crossing zero at its edge."""
+    return min(state[0] - x_lo, x_hi - state[0], state[1] - y_lo, y_hi - state[1])
+
+
+leave_domain.terminal = True
 
 
 # Seeds on a coarse grid spanning the whole domain; skip seeds already covered by a traced line
@@ -114,23 +105,44 @@ for sy in seed_y:
     for sx in seed_x:
         if len(covered) and np.min(np.hypot(covered[:, 0] - sx, covered[:, 1] - sy)) < min_gap:
             continue
-        backward = trace(sx, sy, -1)
-        forward = trace(sx, sy, 1)
-        path = np.array(backward[::-1] + forward[1:])
+
+        def closed_orbit(_t, state, sx=sx, sy=sy):
+            """Crosses zero from above when the line comes back to its seed, ending a closed loop."""
+            return np.hypot(state[0] - sx, state[1] - sy) - step
+
+        closed_orbit.terminal = True
+        closed_orbit.direction = -1
+        halves = {}
+        for sign in (1, -1):
+            sol = solve_ivp(
+                lambda t, state, sign=sign: np.multiply(sign, flow(t, state)),
+                (0, 5 * span),  # longer than any closed loop inside the domain
+                [sx, sy],
+                method="RK45",
+                max_step=step,
+                events=(leave_domain, closed_orbit),
+            )
+            halves[sign] = sol.y.T
+            if len(sol.t_events[1]):  # a closed loop is already whole: tracing back would repeat it
+                halves[-sign] = halves[sign][:1]
+                halves[sign] = np.vstack([halves[sign], halves[sign][:1]])  # join the loop
+                break
+        path = np.vstack([halves[-1][::-1], halves[1][1:]])
+        path = path[np.r_[True, np.hypot(*np.diff(path, axis=0).T) > 1e-9]]  # event points repeat the last step
         if len(path) < 10:
             continue
         speeds = speed_interp(path[:, ::-1])
         lines.append({"xs": path[:, 0], "ys": path[:, 1], "speed": float(np.nanmean(speeds))})
         covered = np.vstack([covered, path])
 
-# Color: mean line speed through the Imprint sequential ramp
+# Color: mean line speed through the Imprint sequential ramp for marks
 mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=0, high=float(np.nanmax(speed_grid)))
 line_speeds = np.array([ln["speed"] for ln in lines])
 colors = [IMPRINT_SEQ256[int(np.clip(s / mapper.high * 255, 0, 255))] for s in line_speeds]
 
 # Direction arrow at the middle of each line, pointing with the flow
 arrow_len = span / 38
-tips_x, tips_y, w1_x, w1_y, w2_x, w2_y = [], [], [], [], [], []
+tips_x, tips_y = [], []
 for ln in lines:
     mid = len(ln["xs"]) // 2
     d = np.array([ln["xs"][mid + 1] - ln["xs"][mid - 1], ln["ys"][mid + 1] - ln["ys"][mid - 1]])
@@ -189,9 +201,9 @@ line_source = ColumnDataSource(
         SPEED: [round(s, 3) for s in line_speeds],
     }
 )
-lines_glyph = p.multi_line("xs", "ys", source=line_source, line_color="color", line_width=7, line_alpha=0.95)
+lines_glyph = p.multi_line("xs", "ys", source=line_source, line_color="color", line_width=7, line_alpha=1)
 arrow_source = ColumnDataSource({"xs": tips_x, "ys": tips_y, "color": colors})
-p.patches("xs", "ys", source=arrow_source, fill_color="color", line_color="color", line_width=1)
+p.patches("xs", "ys", source=arrow_source, fill_color="color", line_color="color", line_width=1, line_alpha=1)
 
 p.add_tools(HoverTool(renderers=[lines_glyph], tooltips=[(SPEED, f"@{{{SPEED}}}")]))
 
@@ -231,6 +243,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

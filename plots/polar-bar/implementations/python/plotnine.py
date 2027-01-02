@@ -1,13 +1,14 @@
 """ anyplot.ai
 polar-bar: Polar Bar Chart (Wind Rose)
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
 
 import numpy as np
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap, to_hex
 from matplotlib.ticker import MaxNLocator
 from plotnine import (
     aes,
@@ -37,13 +38,20 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: one position per stacked wind-speed bin, in order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for marks (stops of the render's theme); the ordered wind-speed bins take steps of it
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Constants
 BAR_FILL = 0.8  # share of each direction's angular slot that the bar fills
 ARC_STEPS = 12  # points along each arc of a stacked segment
 RADIUS_TICKS = 4  # target number of concentric gridlines
+LABEL_FACTOR = 1.09  # direction labels sit this far out, as a multiple of the rim radius
+LIMIT_FACTOR = 1.17  # half-extent of the plot area, as a multiple of the rim radius
 
 # Columns: set these to your table's column names
 DIRECTION = "Wind direction"  # role: direction
@@ -131,7 +139,7 @@ sx, sy = to_xy(rim * 1.04, centers)
 spoke_df = pd.DataFrame({PX: 0.0, PY: 0.0, PX_END: sx, PY_END: sy})
 
 # Direction labels at the rim; the four cardinal points are bold
-lx, ly = to_xy(rim * 1.17, centers)
+lx, ly = to_xy(rim * LABEL_FACTOR, centers)
 label_df = pd.DataFrame({PX: lx, PY: ly, LABEL: directions})
 cardinal = label_df[LABEL].str.len() == 1
 
@@ -140,7 +148,8 @@ gap_bearing = centers[0] - slot / 2
 vx, vy = to_xy(np.array(ticks), gap_bearing)
 value_df = pd.DataFrame({PX: vx - rim * 0.015, PY: vy, LABEL: [f"{t:g}%" for t in ticks]})
 
-limit = rim * 1.32
+step_colors = [to_hex(imprint_seq(x)) for x in np.linspace(0, 1, len(bins))]
+limit = rim * LIMIT_FACTOR
 title = "Wind Rose · polar-bar · python · plotnine · anyplot.ai"
 title_size = round(12 * (67 / len(title) if len(title) > 67 else 1.0))
 
@@ -148,20 +157,21 @@ plot = (
     ggplot()
     + geom_path(aes(x=PX, y=PY, group=SHAPE_ID), data=grid_df, color=INK_SOFT, size=0.3, alpha=0.35, linetype="dashed")
     + geom_segment(aes(x=PX, y=PY, xend=PX_END, yend=PY_END), data=spoke_df, color=INK_SOFT, size=0.3, alpha=0.25)
-    + geom_polygon(aes(x=PX, y=PY, group=SHAPE_ID, fill=SPEED_BIN), data=wedge_df, color=PAGE_BG, size=0.25, alpha=0.95)
+    + geom_polygon(aes(x=PX, y=PY, group=SHAPE_ID, fill=SPEED_BIN), data=wedge_df, color=PAGE_BG, size=0.25)
     + geom_text(aes(x=PX, y=PY, label=LABEL), data=label_df[cardinal], size=11, color=INK, fontweight="bold")
     + geom_text(aes(x=PX, y=PY, label=LABEL), data=label_df[~cardinal], size=8, color=INK_SOFT)
-    + geom_text(aes(x=PX, y=PY, label=LABEL), data=value_df, size=7, color=INK_SOFT, ha="right")
-    + scale_fill_manual(values=IMPRINT_PALETTE, limits=bins)
+    + geom_text(aes(x=PX, y=PY, label=LABEL), data=value_df, size=8, color=INK_SOFT, ha="right")
+    + scale_fill_manual(values=step_colors, limits=bins)
     + guides(fill=guide_legend(nrow=1))
     + coord_fixed(ratio=1)
     + scale_x_continuous(limits=(-limit, limit))
     + scale_y_continuous(limits=(-limit, limit))
-    + labs(title=title, fill=SPEED_BIN)
+    + labs(title=title, subtitle=f"Distance from the center: {FREQUENCY}", fill=SPEED_BIN)
     + theme(
         figure_size=(6, 6),
         text=element_text(color=INK_SOFT),
         plot_title=element_text(size=title_size, ha="center", color=INK),
+        plot_subtitle=element_text(size=9, ha="center", color=INK_SOFT),
         axis_title=element_blank(),
         axis_text=element_blank(),
         axis_ticks=element_blank(),
