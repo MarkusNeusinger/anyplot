@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import importlib
@@ -32,9 +32,9 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-PASSENGER_CLASS = "Passenger Class"  # role: x_category
+PASSENGER_CLASS = "Class or Crew"  # role: x_category
 OUTCOME = "Outcome"  # role: fill_category
-PASSENGERS = "Passengers"  # role: count
+PASSENGERS = "People"  # role: count
 
 # Data: replace this block with your own table, for example df = pd.read_csv("contingency.csv")
 # Titanic survival by passenger class (classic contingency table)
@@ -117,8 +117,8 @@ ax.annotate(
 )
 
 # Style
-ax.set_xlabel(PASSENGER_CLASS, fontsize=10, color=INK)
-ax.set_ylabel("Proportion of Passengers", fontsize=10, color=INK)
+ax.set_xlabel(f"{PASSENGER_CLASS} aboard the Titanic", fontsize=10, color=INK)
+ax.set_ylabel(f"Proportion of {PASSENGERS}", fontsize=10, color=INK)
 ax.set_title("bar-spine · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 
 ax.spines["top"].set_visible(False)
