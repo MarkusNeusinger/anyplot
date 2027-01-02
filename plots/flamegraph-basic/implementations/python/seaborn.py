@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.patches import Rectangle
 from matplotlib.ticker import MaxNLocator
 
 
@@ -19,7 +20,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette warm anchors. Flame graphs use a warm palette by domain
 # convention; staying inside the Imprint palette means picking its closest
@@ -209,8 +209,12 @@ for stack_path, (x_pos, width) in positions.items():
     pct = fraction * 100
     label = f"{func_name} ({pct:.0f}%)" if fraction > 0.07 else func_name
 
-    fs = 7 if fraction > 0.09 else 6
-    share_per_char = {7: 0.0095, 6: 0.008}[fs]
+    # 8 pt where the whole label fits its bar; otherwise the smaller size that keeps the words.
+    if len(label) * 0.0109 <= fraction:
+        fs = 8
+    else:
+        fs = 7 if fraction > 0.09 else 6
+    share_per_char = {8: 0.0109, 7: 0.0095, 6: 0.008}[fs]
     max_chars = max(3, int(fraction / share_per_char))
     if len(label) > max_chars:
         label = label[: max(3, max_chars - 1)] + "…"
@@ -219,7 +223,7 @@ for stack_path, (x_pos, width) in positions.items():
     r, g, b = flame_cmap(color_for(func_name))[:3]
     luminance = 0.299 * r + 0.587 * g + 0.114 * b
     # Bar fills are theme-invariant, so the label color follows the fill, not the theme.
-    text_color = "#1A1A17" if luminance > 0.55 else "#FAF8F1"
+    text_color = "#1A1A17" if luminance > 0.40 else "#FAF8F1"
 
     ax.text(
         (x_pos + width / 2) * RES,
@@ -262,5 +266,26 @@ ax.set_axisbelow(False)
 # Pad margins via subplots_adjust — tight_layout/bbox_inches='tight' would
 # shave the canvas off-target and fail the post-render size gate.
 fig.subplots_adjust(left=0.06, right=0.985, top=0.92, bottom=0.11)
+
+# Page-colored separators: outline every frame in the page color, so each edge between two
+# neighbors (siblings and depth rows) becomes one line of about 4 px in the 3200 px picture.
+# Narrow frames get a thinner line (at most a fifth of their width) so none vanishes.
+PX_TO_PT = 72 / fig.dpi
+ax_width_px = ax.get_window_extent().width
+for stack_path, (x_pos, width) in positions.items():
+    row = max_depth - stack_path.count(";")
+    width_px = width * RES * ax_width_px / N_COLS
+    ax.add_patch(
+        Rectangle(
+            (x_pos * RES, row),
+            width * RES,
+            1,
+            fill=False,
+            edgecolor=PAGE_BG,
+            linewidth=min(4, 0.2 * width_px) * PX_TO_PT,
+            joinstyle="miter",
+            zorder=3,
+        )
+    )
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
