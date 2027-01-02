@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-30
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -24,12 +24,11 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette
 BRAND = "#009E73"  # position 1 — failures (primary data)
 LAVENDER = "#C475FD"  # position 2 — censored observations
-ANYPLOT_AMBER = "#DDCC77"  # reference / caution line
+ANYPLOT_AMBER = "#9A6620" if THEME == "light" else "#DDCC77"  # reference line, at least 3:1 against the page
 
 # Constants
 FAILURE_PROBS = [0.01, 0.05, 0.10, 0.20, 0.50, 0.632, 0.90, 0.99]  # y-axis probability ticks
@@ -66,8 +65,16 @@ def weibull_scale(prob):
     return np.log(-np.log(1 - np.asarray(prob, dtype=float)))
 
 
-# Median rank plotting positions (Bernard): (i - 0.3) / (n + 0.4)
-failures[PROB] = (np.arange(1, n_failures + 1) - 0.3) / (n_total + 0.4)
+# Johnson's adjusted ranks: all units in time order (a failure before a suspension at the same time);
+# each failure adds (n + 1 - previous rank) / (1 + units from this one to the end) to the previous rank
+order = df.sort_values([TIME, CENSORED], kind="stable").reset_index(drop=True)
+units_to_end = n_total - np.flatnonzero(~order[CENSORED].to_numpy())
+adjusted_rank = np.zeros(n_failures + 1)
+for k, remaining in enumerate(units_to_end, start=1):
+    adjusted_rank[k] = adjusted_rank[k - 1] + (n_total + 1 - adjusted_rank[k - 1]) / (1 + remaining)
+
+# Median rank plotting positions (Bernard): (adjusted rank - 0.3) / (n + 0.4)
+failures[PROB] = (adjusted_rank[1:] - 0.3) / (n_total + 0.4)
 weibull_y = weibull_scale(failures[PROB])
 log_failure_times = np.log(failure_times)
 
@@ -92,11 +99,12 @@ b10_life = eta_fit * (-np.log(1 - B_LIFE_PROB)) ** (1 / beta_fit)
 # 63.2% characteristic life reference
 char_life_y = weibull_scale(CHAR_LIFE_PROB)
 
-# Censored plotting positions: halfway between the ranks of the failures either side of the suspension,
+# Censored plotting positions: halfway between the adjusted ranks of the failures either side of the suspension,
 # so every point sits at or below the next later one in cumulative probability
 censored_times = censored[TIME].to_numpy()
 failures_before = np.searchsorted(failure_times, censored_times)
-censored_median_rank = (failures_before + 0.5 - 0.3) / (n_total + 0.4)
+next_rank = np.append(adjusted_rank[1:], adjusted_rank[-1] + 1)[failures_before]
+censored_median_rank = ((adjusted_rank[failures_before] + next_rank) / 2 - 0.3) / (n_total + 0.4)
 censored_weibull_y = weibull_scale(censored_median_rank)
 
 # Data sources
@@ -167,7 +175,7 @@ p.outline_line_color = None
 
 # 63.2% characteristic life reference line
 char_life_span = Span(
-    location=char_life_y, dimension="width", line_color=ANYPLOT_AMBER, line_width=4, line_dash="dashed", line_alpha=0.8
+    location=char_life_y, dimension="width", line_color=ANYPLOT_AMBER, line_width=4, line_dash="dashed", line_alpha=1.0
 )
 p.add_layout(char_life_span)
 
