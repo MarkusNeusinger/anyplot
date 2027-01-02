@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-projections: World Map with Different Projections
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: pending | Updated: 2026-12-20
+// Quality: 86/100 | Updated: 2027-01-02
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
