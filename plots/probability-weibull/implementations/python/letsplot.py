@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -64,7 +64,8 @@ df = pd.DataFrame({TIME: times, PROB: (adjusted_rank - 0.3) / (n_units + 0.4), C
 # Plot: reads only df and the constants above
 STATUS = "Observation"
 LOG_TIME, WEIBULL_Y = "log_time", "weibull_y"
-X, Y, XEND, YEND, LABEL = "x", "y", "xend", "yend", "label"
+X, Y, LABEL = "x", "y", "label"
+TIP_TIME, TIP_PROB = "tip_time", "tip_prob"
 
 obs = df.copy()
 censored = obs[CENSORED].fillna(False).astype(bool)
@@ -90,10 +91,12 @@ x_ticks = [np.log(v) for v in x_vals]
 x_labels = [f"{v:,}" for v in x_vals]
 y_ticks = [np.log(-np.log(1 - p)) for p in PROB_LEVELS]
 
-# Crosshair at the characteristic life, marker, label and parameter annotation
-df_h_seg = pd.DataFrame({X: [log_eta - 0.4], XEND: [log_eta + 0.4], Y: [ref_y], YEND: [ref_y]})
-df_v_seg = pd.DataFrame({X: [log_eta], XEND: [log_eta], Y: [ref_y - 0.28], YEND: [ref_y + 0.28]})
-df_eta_pt = pd.DataFrame({X: [log_eta], Y: [ref_y]})
+# Hover texts: kind of unit, time in hours and failure probability in percent
+obs[TIP_TIME] = obs[TIME].map(lambda v: f"{v:,.0f} h")
+obs[TIP_PROB] = obs[PROB].map(lambda v: f"{v * 100:.1f} %")
+tooltips = layer_tooltips().title(f"@{STATUS}").line(f"Time|@{TIP_TIME}").line(f"Failure probability|@{TIP_PROB}")
+
+# Label at the characteristic life and parameter annotation
 df_eta_label = pd.DataFrame({X: [log_eta + 0.06], Y: [ref_y - 0.55], LABEL: [f"η = {eta_fit:.0f} hrs\n(63.2%)"]})
 df_annot = pd.DataFrame(
     {
@@ -105,7 +108,8 @@ df_annot = pd.DataFrame(
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
+    axis_tooltip="blank",
     panel_border=element_blank(),
     panel_grid_major=element_line(color=INK_MUTED, size=0.25),
     panel_grid_minor=element_blank(),
@@ -126,35 +130,8 @@ plot = (
     # 63.2% horizontal reference and vertical reference at eta
     + geom_hline(yintercept=ref_y, linetype="dashed", color=INK_MUTED, size=0.6)
     + geom_vline(xintercept=log_eta, linetype="dotted", color=INK_MUTED, size=0.6)
-    # Crosshair emphasis at the characteristic life intersection
-    + geom_segment(
-        data=df_h_seg,
-        mapping=aes(x=X, y=Y, xend=XEND, yend=YEND),
-        color=COLOR_ETA,
-        size=1.8,
-        alpha=0.8,
-        inherit_aes=False,
-    )
-    + geom_segment(
-        data=df_v_seg,
-        mapping=aes(x=X, y=Y, xend=XEND, yend=YEND),
-        color=COLOR_ETA,
-        size=1.8,
-        alpha=0.8,
-        inherit_aes=False,
-    )
     # Failure / censored points (color + shape redundancy for accessibility)
-    + geom_point(size=5, alpha=0.9, stroke=1.0)
-    + geom_point(
-        data=df_eta_pt,
-        mapping=aes(x=X, y=Y),
-        color=COLOR_ETA,
-        fill=COLOR_ETA,
-        size=8,
-        shape=18,
-        alpha=0.95,
-        inherit_aes=False,
-    )
+    + geom_point(size=5, alpha=0.9, stroke=1.0, tooltips=tooltips)
     + geom_text(
         data=df_eta_label,
         mapping=aes(x=X, y=Y, label=LABEL),
