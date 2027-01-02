@@ -184,7 +184,7 @@ Highcharts.chart("container", {
       type: "line",
       yAxis: 1,
       data: trendSeries,
-      color: t.palette[2],
+      color: t.palette[1],
       lineWidth: 3,
     },
     {
@@ -192,7 +192,7 @@ Highcharts.chart("container", {
       type: "line",
       yAxis: 2,
       data: seasonalSeries,
-      color: t.palette[1],
+      color: t.palette[2],
       lineWidth: 2.5,
     },
     {
