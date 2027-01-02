@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' psychrometric-basic: Psychrometric Chart for HVAC
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
@@ -101,14 +101,20 @@ comfort  <- of("comfort")
 process  <- of("process")
 
 # line-end label anchors: right end for RH and volume, left end for wet-bulb and enthalpy
-end_of <- function(d, pick) {
-  d |> group_by(.data[[LEVEL]]) |> slice(pick(.data[[DRY_BULB]])) |> ungroup()
+left_end <- function(d) {
+  d |> group_by(.data[[LEVEL]]) |> slice(which.min(.data[[DRY_BULB]])) |> ungroup()
 }
-rh_lab <- end_of(rh_minor, which.max) |>
-  mutate(vj = ifelse(.data[[LEVEL]] %% 20 == 0, -0.4, 1.3))  # stagger so converging curves don't crowd
-wb_lab <- end_of(of("wet_bulb"), which.min)
-h_lab  <- end_of(of("enthalpy"), which.min)
-v_lab  <- end_of(of("volume"), which.max)
+right_end <- function(d) {
+  d |> group_by(.data[[LEVEL]]) |> slice(which.max(.data[[DRY_BULB]])) |> ungroup()
+}
+# RH labels sit on their own curve, below the chart top; every second level a bit lower
+# so that the labels of converging curves stand at different heights
+rh_lab <- rh_minor |>
+  filter(.data[[HUMIDITY]] <= 0.93 * y_hi - ifelse(.data[[LEVEL]] %% 20 == 0, 0.09 * y_hi, 0)) |>
+  right_end()
+wb_lab <- left_end(of("wet_bulb"))
+h_lab  <- left_end(of("enthalpy"))
+v_lab  <- right_end(of("volume"))
 
 # direct label for the saturation curve, placed along it at 64 % of the chart width
 x_sat <- x_lo + 0.64 * (x_hi - x_lo)
@@ -154,8 +160,9 @@ p <- ggplot() +
            label = "Cooling &\ndehumidification", color = RED,
            size = 2.6, hjust = 0, lineheight = 0.9, fontface = "bold") +
   # direct line labels
-  geom_text(data = rh_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = paste0(.data[[LEVEL]], "%")),
-            color = GREEN, size = 2.5, hjust = 1.15, vjust = rh_lab$vj, fontface = "bold") +
+  geom_label(data = rh_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = paste0(.data[[LEVEL]], "%")),
+             color = GREEN, fill = PAGE_BG, border.colour = NA, label.padding = unit(0.08, "lines"),
+             size = 2.5, fontface = "bold") +
   annotate("text", x = x_sat, y = y_sat, label = "Saturation (100% RH)",
            color = GREEN, size = 2.8, hjust = 1.05, vjust = 1.5, fontface = "bold", angle = 52) +
   geom_text(data = wb_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = .data[[LEVEL]]),
