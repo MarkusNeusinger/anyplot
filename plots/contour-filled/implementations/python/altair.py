@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-filled: Filled Contour Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -19,12 +19,15 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (positions 1 to 8); the single-signed field uses the imprint_seq ramp below
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-IMPRINT_SEQ = [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]]  # imprint_seq: brand green to blue
+# Imprint palette: the single-signed field uses the imprint_seq "fields" ramp (colored cells fill the plot)
+IMPRINT_SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
-N_LEVELS = 12  # number of evenly stepped bands
+LEVEL_STEP = 0.2  # band height; levels sit at round multiples of it
 N_FINE = 480  # resolution the bands are resolved at, so band boundaries read as smooth curves
 
 # Columns: set these to your table's column names
@@ -56,7 +59,8 @@ values = surface.to_numpy(float)
 fx, fy = np.linspace(xs.min(), xs.max(), N_FINE), np.linspace(ys.min(), ys.max(), N_FINE)
 rows = np.array([np.interp(fx, xs, r) for r in values])
 fine = np.array([np.interp(fy, ys, c) for c in rows.T]).T
-levels = np.linspace(np.nanmin(values), np.nanmax(values), N_LEVELS + 1)
+levels = np.arange(np.floor(np.nanmin(values) / LEVEL_STEP), np.ceil(np.nanmax(values) / LEVEL_STEP) + 1) * LEVEL_STEP
+N_LEVELS = len(levels) - 1
 centers = (levels[:-1] + levels[1:]) / 2
 band = np.where(np.isnan(fine), -1, np.clip(np.digitize(fine, levels) - 1, 0, N_LEVELS - 1))
 
@@ -83,7 +87,13 @@ lines = pd.DataFrame({"x": fx[ix], "y": fy[iy]})
 
 x_scale = alt.Scale(domain=[float(xs.min()), float(xs.max())], nice=False)
 y_scale = alt.Scale(domain=[float(ys.min()), float(ys.max())], nice=False)
-color_scale = alt.Scale(domain=[float(centers[0]), float(centers[-1])], range=IMPRINT_SEQ, interpolate="lab")
+c_lo, c_hi = float(centers[0]), float(centers[-1])
+color_scale = alt.Scale(
+    domain=[c_lo + p * (c_hi - c_lo) for p, _ in IMPRINT_SEQ_FIELDS],
+    range=[c for _, c in IMPRINT_SEQ_FIELDS],
+    interpolate="rgb",
+)
+half = LEVEL_STEP / 2  # a swatch stands for the band from its center minus half to plus half
 color = alt.Color(
     Z.translate(ESCAPE),
     type="quantitative",
@@ -92,7 +102,7 @@ color = alt.Color(
     legend=alt.Legend(
         type="symbol",
         values=[float(c) for c in centers],
-        format=".2f",
+        labelExpr=f"format(datum.value - {half}, '.1f') + ' to ' + format(datum.value + {half}, '.1f')",
         symbolType="square",
         symbolSize=260,
         titleFontSize=13,
@@ -113,6 +123,11 @@ bands = (
         y2="y1:Q",
         color=color,
         stroke=alt.Stroke(Z.translate(ESCAPE), type="quantitative", scale=color_scale, legend=None),
+        tooltip=[
+            alt.Tooltip(Z.translate(ESCAPE), type="quantitative", title=f"{Z} (band center)", format=".1f"),
+            alt.Tooltip("x0:Q", title=f"{X} from", format=".2f"),
+            alt.Tooltip("y0:Q", title=f"{Y} from", format=".2f"),
+        ],
     )
 )
 contour_lines = (
@@ -124,7 +139,14 @@ contour_lines = (
 title = "contour-filled · python · altair · anyplot.ai"
 chart = (
     alt.layer(bands, contour_lines)
-    .properties(width=380, height=400, background=PAGE_BG, title=alt.Title(title, fontSize=16, anchor="middle"))
+    .properties(
+        width=600,
+        height=600,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        background=PAGE_BG,
+        title=alt.Title(title, fontSize=16, anchor="middle"),
+    )
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         domainColor=INK_SOFT,
@@ -138,7 +160,7 @@ chart = (
     .configure_legend(labelColor=INK_SOFT, titleColor=INK)
 )
 
-# Output: pad (never crop) to the 2400 x 2400 square target
+# Output: pad or scale down (never crop) to the 2400 x 2400 square target
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 TARGET = 2400
