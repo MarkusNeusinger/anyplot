@@ -14,7 +14,6 @@ const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
 # Imprint palette
 const IMPRINT_PALETTE = [
@@ -43,9 +42,9 @@ df = DataFrame(BUDGET => budget, RATING => rating, REVENUE => box_office)
 # Plot: reads only df and the constants above
 rows = dropmissing(df, [BUDGET, RATING, REVENUE])
 
-# Marker diameter grows with sqrt(revenue), so bubble area is proportional to revenue
+# Marker diameter is proportional to sqrt(revenue) counted from zero, so bubble area is proportional to revenue
 rev_min, rev_max = extrema(skipmissing(rows[!, REVENUE]))
-bubble_size(v) = 15.0 + 42.0 * sqrt(clamp((v - rev_min) / (rev_max - rev_min), 0.0, 1.0))
+bubble_size(v) = 57.0 * sqrt(max(v, 0.0) / rev_max)
 
 title_str = "Film Portfolio Analysis · bubble-basic · julia · makie · anyplot.ai"
 
