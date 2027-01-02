@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-02
@@ -82,7 +82,7 @@ np.random.seed(42)
 n_main = 200
 main_temp = 10 ** np.random.uniform(np.log10(3000), np.log10(35000), n_main)
 log_ratio = np.log10(main_temp / SUN_TEMPERATURE)
-main_log_lum = np.where(log_ratio > 0, 6.0, 4.0) * log_ratio + np.random.normal(0, 0.25, n_main)
+main_log_lum = np.where(log_ratio > 0, 6.0, 8.8) * log_ratio + np.random.normal(0, 0.25, n_main)
 
 # Red giants: cool but bright
 n_giants = 40
@@ -205,7 +205,7 @@ plot = (
     + geom_text(
         data=region_labels,
         mapping=aes(x=TEMPERATURE, y=LUMINOSITY, label=LABEL),
-        size=4,
+        size=5,
         color=INK_SOFT,
         hjust=1,
         fontface="bold_italic",
