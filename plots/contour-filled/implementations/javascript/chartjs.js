@@ -11,7 +11,8 @@
 // via Chart.js's own draw-hook `plugins` API onto a real linear x/y system.
 
 // Constants
-const NUM_LEVELS = 14;
+const TARGET_LEVELS = 16; // about this many bands; the step snaps to a round value
+const REFINE = 4; // cubic-interpolated steps per grid cell
 
 // Columns: set these to your data's column names
 const EAST = "Distance east (km)"; // role: x
@@ -34,9 +35,8 @@ const t = window.ANYPLOT_TOKENS;
 
 const xArr = [...new Set(data.map((d) => d[EAST]))].sort((a, b) => a - b);
 const yArr = [...new Set(data.map((d) => d[NORTH]))].sort((a, b) => a - b);
-const N = xArr.length, M = yArr.length;
-const X_MIN = xArr[0], X_MAX = xArr[N - 1];
-const Y_MIN = yArr[0], Y_MAX = yArr[M - 1];
+const X_MIN = xArr[0], X_MAX = xArr[xArr.length - 1];
+const Y_MIN = yArr[0], Y_MAX = yArr[yArr.length - 1];
 
 const xIndex = new Map(xArr.map((v, i) => [v, i]));
 const yIndex = new Map(yArr.map((v, j) => [v, j]));
@@ -45,7 +45,45 @@ for (const d of data) zGrid[xIndex.get(d[EAST])][yIndex.get(d[NORTH])] = d[RAIN]
 
 const zValues = data.map((d) => d[RAIN]).filter((v) => Number.isFinite(v));
 const Z_MIN = Math.min(...zValues), Z_MAX = Math.max(...zValues);
-const LEVEL_STEP = (Z_MAX - Z_MIN) / NUM_LEVELS;
+// Round band step (1, 2, 2.5, 3, 5 or 10 times a power of ten): 3 mm/hr for this field
+const rawStep = (Z_MAX - Z_MIN) / TARGET_LEVELS;
+const stepMag = 10 ** Math.floor(Math.log10(rawStep));
+const LEVEL_STEP = stepMag * [1, 2, 2.5, 3, 5, 10].find((m) => m * stepMag >= rawStep);
+const Z_LO = Math.floor(Z_MIN / LEVEL_STEP) * LEVEL_STEP;
+const Z_HI = Math.ceil(Z_MAX / LEVEL_STEP) * LEVEL_STEP;
+const NUM_LEVELS = Math.round((Z_HI - Z_LO) / LEVEL_STEP);
+
+// Catmull-Rom cubic through p1 (t=0) and p2 (t=1)
+const cubic = (p0, p1, p2, p3, t) =>
+  p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+
+// Refine the sampled grid by cubic interpolation (rows along y first, then x);
+// fills and isolines both read this grid, so they coincide.
+const refineAxis = (arr) => {
+  const out = [];
+  for (let i = 0; i < arr.length - 1; i++) {
+    for (let s = 0; s < REFINE; s++) out.push(arr[i] + ((arr[i + 1] - arr[i]) * s) / REFINE);
+  }
+  out.push(arr[arr.length - 1]);
+  return out;
+};
+const cubicAt = (get, n, i, s) => {
+  const k = (m) => get(Math.max(0, Math.min(n - 1, m)));
+  return s === 0 ? k(i) : cubic(k(i - 1), k(i), k(i + 1), k(i + 2), s / REFINE);
+};
+const refineRows = (rows, n) => {
+  const out = [];
+  for (let i = 0; i < n - 1; i++) {
+    for (let s = 0; s < REFINE; s++) out.push(rows(i, s));
+  }
+  out.push(rows(n - 1, 0));
+  return out;
+};
+const xR = refineAxis(xArr);
+const yR = refineAxis(yArr);
+const zAlongY = zGrid.map((col) => refineRows((j, s) => cubicAt((m) => col[m], yArr.length, j, s), yArr.length));
+const zR = refineRows((i, s) => yR.map((_, jj) => cubicAt((m) => zAlongY[m][jj], xArr.length, i, s)), xArr.length);
+const N = xR.length, M = yR.length;
 
 function gridFraction(v, vMin, vMax, count) {
   const f = ((v - vMin) / (vMax - vMin)) * (count - 1);
@@ -53,14 +91,14 @@ function gridFraction(v, vMin, vMax, count) {
   return { i0, frac: f - i0 };
 }
 
-// Bilinear interpolation over the sampled grid
+// Bilinear lookup on the refined grid
 function interpZ(x, y) {
   const gx = gridFraction(x, X_MIN, X_MAX, N);
   const gy = gridFraction(y, Y_MIN, Y_MAX, M);
-  const z00 = zGrid[gx.i0][gy.i0];
-  const z10 = zGrid[gx.i0 + 1][gy.i0];
-  const z01 = zGrid[gx.i0][gy.i0 + 1];
-  const z11 = zGrid[gx.i0 + 1][gy.i0 + 1];
+  const z00 = zR[gx.i0][gy.i0];
+  const z10 = zR[gx.i0 + 1][gy.i0];
+  const z01 = zR[gx.i0][gy.i0 + 1];
+  const z11 = zR[gx.i0 + 1][gy.i0 + 1];
   const zTop = z00 + (z10 - z00) * gx.frac;
   const zBot = z01 + (z11 - z01) * gx.frac;
   return zTop + (zBot - zTop) * gy.frac;
@@ -79,7 +117,7 @@ const rampAt = (stops, v) => {
 
 function levelOf(z) {
   if (!Number.isFinite(z)) return NaN;
-  return Math.max(0, Math.min(NUM_LEVELS - 1, Math.floor((z - Z_MIN) / LEVEL_STEP)));
+  return Math.max(0, Math.min(NUM_LEVELS - 1, Math.floor((z - Z_LO) / LEVEL_STEP)));
 }
 
 function bandRgb(level) {
@@ -97,28 +135,27 @@ const SEG = [
   [[3, 1]], [[0, 1]], [[0, 3]], [],
 ];
 
-// Precise levels for identification — every band boundary drawn as a thin
-// isoline lets a viewer read off exact contour crossings within a band.
+// Every band boundary is drawn as a thin isoline at its round level.
 const isoThresholds = [];
-for (let lvl = 1; lvl < NUM_LEVELS; lvl++) isoThresholds.push(Z_MIN + lvl * LEVEL_STEP);
+for (let lvl = 1; lvl < NUM_LEVELS; lvl++) isoThresholds.push(Z_LO + lvl * LEVEL_STEP);
 
 // Isoline segments in data coordinates; a NaN point breaks the line between
 // segments, so one scatter dataset carries every band boundary.
 const edgeXY = (e, i, j, z00, z10, z11, z01, thresh) => {
   const f = (a, b, za, zb) => a + ((thresh - za) / (zb - za)) * (b - a);
   switch (e) {
-    case 0: return { x: f(xArr[i], xArr[i + 1], z00, z10), y: yArr[j] };
-    case 1: return { x: xArr[i + 1], y: f(yArr[j], yArr[j + 1], z10, z11) };
-    case 2: return { x: f(xArr[i], xArr[i + 1], z01, z11), y: yArr[j + 1] };
-    default: return { x: xArr[i], y: f(yArr[j], yArr[j + 1], z00, z01) };
+    case 0: return { x: f(xR[i], xR[i + 1], z00, z10), y: yR[j] };
+    case 1: return { x: xR[i + 1], y: f(yR[j], yR[j + 1], z10, z11) };
+    case 2: return { x: f(xR[i], xR[i + 1], z01, z11), y: yR[j + 1] };
+    default: return { x: xR[i], y: f(yR[j], yR[j + 1], z00, z01) };
   }
 };
 const isoPoints = [];
 for (const thresh of isoThresholds) {
   for (let i = 0; i < N - 1; i++) {
     for (let j = 0; j < M - 1; j++) {
-      const z00 = zGrid[i][j], z10 = zGrid[i + 1][j];
-      const z11 = zGrid[i + 1][j + 1], z01 = zGrid[i][j + 1];
+      const z00 = zR[i][j], z10 = zR[i + 1][j];
+      const z11 = zR[i + 1][j + 1], z01 = zR[i][j + 1];
       const code =
         (z00 >= thresh ? 1 : 0) | (z10 >= thresh ? 2 : 0) |
         (z11 >= thresh ? 4 : 0) | (z01 >= thresh ? 8 : 0);
@@ -129,10 +166,8 @@ for (const thresh of isoThresholds) {
   }
 }
 
-// Colorbar ticks every 5 mm/hr inside the data range
-const TICK_STEP = 5;
-const cbTicks = [];
-for (let v = Math.ceil(Z_MIN / TICK_STEP) * TICK_STEP; v <= Z_MAX; v += TICK_STEP) cbTicks.push(v);
+// Colorbar labels sit at every band edge
+const cbTicks = Array.from({ length: NUM_LEVELS + 1 }, (_, k) => Z_LO + k * LEVEL_STEP);
 const [RAIN_NAME, RAIN_UNIT] = RAIN.split(" (");
 
 // --- Mount -------------------------------------------------------------------
@@ -161,7 +196,7 @@ const contourPlugin = {
     const barH = areaH;
 
     // Stepped bands matching the plot's own level quantization, so the
-    // colorbar reads as the same 14 discrete bands rather than a smooth ramp.
+    // colorbar reads as the same discrete bands rather than a smooth ramp.
     for (let level = 0; level < NUM_LEVELS; level++) {
       const [r, g, b] = bandRgb(level);
       ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
@@ -191,7 +226,7 @@ const contourPlugin = {
     ctx.fillStyle = t.inkSoft;
     ctx.font = "15px sans-serif";
     for (const v of cbTicks) {
-      const ty = ca.bottom - ((v - Z_MIN) / (Z_MAX - Z_MIN)) * barH;
+      const ty = ca.bottom - ((v - Z_LO) / (Z_HI - Z_LO)) * barH;
       ctx.beginPath();
       ctx.moveTo(barX + barW, ty);
       ctx.lineTo(barX + barW + 5, ty);
