@@ -88,23 +88,6 @@ const refData = [
 const yTickVals = PROB_LEVELS.map(p => Math.log(-Math.log(1 - p)));
 const yTickLabels = PROB_LEVELS.map(p => (p === 0.6321 ? '63.2' : String(Math.round(p * 100))) + '%');
 
-// L-shaped spine: draw only bottom + left borders, removing the default chart box
-const spinePlugin = {
-  id: 'spines',
-  afterDatasetsDraw({ ctx, chartArea: { top, right, bottom, left } }) {
-    ctx.save();
-    ctx.strokeStyle = t.inkSoft;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(left, top);
-    ctx.lineTo(left, bottom);
-    ctx.moveTo(left, bottom);
-    ctx.lineTo(right, bottom);
-    ctx.stroke();
-    ctx.restore();
-  },
-};
-
 // Mount canvas
 const canvas = document.createElement('canvas');
 document.getElementById('container').appendChild(canvas);
@@ -114,7 +97,6 @@ const titleText = 'Turbine Blade Fatigue · probability-weibull · javascript ·
 const titleSize = Math.max(14, Math.round(22 * 67 / titleText.length));
 
 new Chart(canvas, {
-  plugins: [spinePlugin],
   data: {
     datasets: [
       {
@@ -222,7 +204,7 @@ new Chart(canvas, {
           },
         },
         grid: { color: t.grid },
-        border: { display: false },
+        border: { display: true, color: t.inkSoft, width: 1 },
       },
       y: {
         type: 'linear',
@@ -246,7 +228,7 @@ new Chart(canvas, {
           },
         },
         grid: { color: t.grid },
-        border: { display: false },
+        border: { display: true, color: t.inkSoft, width: 1 },
       },
     },
   },
