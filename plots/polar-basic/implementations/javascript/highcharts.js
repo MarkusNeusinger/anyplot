@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-basic: Basic Polar Chart
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2026-12-26
+// Quality: 86/100 | Updated: 2027-01-02
 //# anyplot-orientation: square
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more), so the
@@ -157,6 +157,8 @@ Highcharts.chart("container", {
       zIndex: 3,
       cropThreshold: Infinity,
       stickyTracking: false,
+      // The closed curve runs back in x, so the nearest point is searched in x and y
+      findNearestPointBy: "xy",
       linecap: "round",
       marker: {
         enabled: true,
