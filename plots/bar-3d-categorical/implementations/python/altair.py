@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -15,6 +15,7 @@ import altair as alt
 import numpy as np
 import pandas as pd
 from PIL import Image
+from scipy.spatial import Delaunay
 
 
 # Theme tokens
@@ -44,15 +45,6 @@ def shade(hex_color, amount):
     rgb = np.array([int(hex_color[k : k + 2], 16) for k in (1, 3, 5)], dtype=float)
     rgb = rgb + (255 - rgb) * amount if amount > 0 else rgb * (1 + amount)
     return "#" + "".join(f"{int(round(v)):02X}" for v in rgb)
-
-
-def inside(pt, ring):
-    """Ray-casting test: is the point inside the polygon ring?"""
-    hit = False
-    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1], strict=True):
-        if (y1 > pt[1]) != (y2 > pt[1]) and pt[0] < (x2 - x1) * (pt[1] - y1) / (y2 - y1) + x1:
-            hit = not hit
-    return hit
 
 
 def feature(kind, points, **props):
@@ -187,7 +179,7 @@ for n, b in enumerate(bars):
     cx, cy = np.mean([p[0] for p in lid]), np.mean([p[1] for p in lid])
     probes = [(cx + dx * half_w, cy + dy * half_h) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
     nearer = [o for o in bars[n + 1 :] if o["i"] + o["j"] < b["i"] + b["j"]]
-    if not any(inside(p, ring) for o in nearer for ring, _ in o["faces"] for p in probes):
+    if not any((Delaunay(ring).find_simplex(probes) >= 0).any() for o in nearer for ring, _ in o["faces"]):
         value_rows.append((cx, cy, f"{b['score']:.1f}"))
 
 
