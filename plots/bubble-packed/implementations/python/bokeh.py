@@ -1,7 +1,7 @@
 """ anyplot.ai
 bubble-packed: Basic Packed Bubble Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-27
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -229,7 +229,7 @@ p.legend.border_line_width = 2
 p.legend.padding = 16
 p.legend.spacing = 10
 p.legend.label_standoff = 12
-p.legend.click_policy = "hide"
+p.legend.click_policy = "none"  # plain color key: the legend always states what the chart shows
 
 # HoverTool — active in the HTML artifact
 p.add_tools(
