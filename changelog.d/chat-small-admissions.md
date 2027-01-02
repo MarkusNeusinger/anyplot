@@ -18,3 +18,7 @@
   JavaScript code puts a text together in several steps, the check compares what
   each step adds, and no longer only the text that stands in one place. Every
   catalogue plot the chat accepted before is still accepted.
+- **Agent chat code validator: one answer for every spelling of a name.** R and
+  JavaScript have several ways to write the same name or the same call. The
+  check now reads these forms alike, and refuses the few that hide what they
+  name. No catalogue plot uses one of those.
