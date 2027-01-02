@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -26,6 +26,7 @@ from lets_plot import (
     ggplot,
     ggsize,
     labs,
+    layer_tooltips,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -39,7 +40,6 @@ LetsPlot.setup_html()
 # Theme-adaptive chrome (only data colors stay constant across themes)
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
@@ -52,6 +52,7 @@ GROUP = "line"  # role: extra
 LABEL = "label"  # role: extra
 T_END = "Segment end temperature (°C)"  # role: extra
 W_END = "Segment end humidity ratio (g/kg)"  # role: extra
+NAME = "Property line"  # role: extra
 
 # Imprint palette — one hue per psychrometric property family
 SATURATION = "#009E73"  # brand green — saturation curve & RH family (★ first series)
@@ -99,13 +100,8 @@ def humidity_ratio(t_db, rh):
 
 def wet_bulb_line(t_wb, t_db_range):
     w_sat = humidity_ratio(t_wb, 1.0)
-    h_fg, cp_a, cp_w = 2501.0, 1.006, 1.86
-    return np.array(
-        [
-            (h_fg * w_sat - cp_a * (t_db - t_wb)) / (h_fg + cp_w * t_db - cp_a * t_wb + (cp_w - cp_a) * t_wb)
-            for t_db in t_db_range
-        ]
-    )
+    t_db = np.asarray(t_db_range, dtype=float)
+    return ((2501.0 - 2.326 * t_wb) * w_sat - 1.006 * (t_db - t_wb)) / (2501.0 + 1.86 * t_db - 4.186 * t_wb)
 
 
 # Data — relative-humidity curves (10% to 100%)
@@ -174,15 +170,27 @@ df_comfort = pd.DataFrame(
     }
 )
 
-# HVAC process path: cooling + dehumidification (32 C / 50% RH -> 24 C / 50% RH)
-s1_t, s2_t = 32, 24
+# HVAC process path: cooling coil, hot air (32 C / 50% RH) -> coil leaving air (13 C / 95% RH)
+s1_t, s1_rh, s2_t, s2_rh = 32, 0.50, 13, 0.95
 df_process = pd.DataFrame(
-    {T_DB: [s1_t, s2_t], W: [humidity_ratio(s1_t, 0.50) * 1000, humidity_ratio(s2_t, 0.50) * 1000]}
+    {T_DB: [s1_t, s2_t], W: [humidity_ratio(s1_t, s1_rh) * 1000, humidity_ratio(s2_t, s2_rh) * 1000]}
 )
+
+# Hover points: one sampled point per property line, named for the tooltip
+hover_frames = []
+for frame, name_of in [
+    (df_rh, lambda g: f"RH {round(float(g[2:]) * 100)} %"),
+    (df_wb, lambda g: f"Wet-bulb {g[2:]} °C"),
+    (df_enth, lambda g: f"Enthalpy {g[1:]} kJ/kg"),
+    (df_vol, lambda g: f"Volume {float(g[1:]):.2f} m³/kg"),
+]:
+    sampled = frame.iloc[::3]
+    hover_frames.append(pd.DataFrame({T_DB: sampled[T_DB], W: sampled[W], NAME: sampled[GROUP].map(name_of)}))
+df_hover = pd.concat(hover_frames, ignore_index=True)
 
 # Direct labels (all property lines labelled on-chart, not in a legend)
 # RH labels — staggered along their curves to avoid the crowded upper-left
-rh_label_t = {0.1: 44, 0.2: 44, 0.3: 40, 0.4: 35, 0.5: 31, 0.6: 28, 0.7: 24, 0.8: 21, 0.9: 17, 1.0: 12}
+rh_label_t = {0.1: 44, 0.2: 44, 0.3: 40, 0.4: 35, 0.5: 36, 0.6: 32, 0.7: 28, 0.8: 24, 0.9: 20, 1.0: 9}
 rh_labels = []
 for rh_val, t_label in rh_label_t.items():
     w_label = humidity_ratio(t_label, rh_val) * 1000
@@ -192,7 +200,7 @@ df_rh_labels = pd.DataFrame(rh_labels)
 
 # Wet-bulb labels — nudged down each diagonal (off the saturation curve) so they
 # don't crowd the RH labels in the dense upper-left convergence zone
-wb_label_offset = 7
+wb_label_offset = 8
 df_wb_labels = pd.DataFrame(
     [
         {T_DB: t_wb + wb_label_offset, W: w_lbl, LABEL: f"{t_wb}°C wb"}
@@ -204,36 +212,47 @@ df_wb_labels = pd.DataFrame(
 
 # Plot
 LABEL_STYLE = {"fill": PAGE_BG, "alpha": 0.88, "label_size": 0, "label_padding": 0.15}
+NO_TIP = {"tooltips": "none"}  # the hover layer below carries the only tooltip
 plot = (
     ggplot()
     # Comfort zone region
-    + geom_polygon(data=df_comfort, mapping=aes(x=T_DB, y=W), fill=COMFORT, alpha=0.16, color=COMFORT, size=1.0)
+    + geom_polygon(
+        **NO_TIP, data=df_comfort, mapping=aes(x=T_DB, y=W), fill=COMFORT, alpha=0.16, color=COMFORT, size=1.0
+    )
     # Specific-volume lines (secondary family)
-    + geom_line(data=df_vol, mapping=aes(x=T_DB, y=W, group=GROUP), color=VOLUME, size=0.6, alpha=0.7)
+    + geom_line(**NO_TIP, data=df_vol, mapping=aes(x=T_DB, y=W, group=GROUP), color=VOLUME, size=0.6, alpha=0.7)
     # Enthalpy lines (secondary family)
-    + geom_line(data=df_enth, mapping=aes(x=T_DB, y=W, group=GROUP), color=ENTHALPY, size=0.6, alpha=0.7)
+    + geom_line(**NO_TIP, data=df_enth, mapping=aes(x=T_DB, y=W, group=GROUP), color=ENTHALPY, size=0.6, alpha=0.7)
     # Wet-bulb lines
-    + geom_line(data=df_wb, mapping=aes(x=T_DB, y=W, group=GROUP), color=WET_BULB, size=0.7, alpha=0.7)
+    + geom_line(**NO_TIP, data=df_wb, mapping=aes(x=T_DB, y=W, group=GROUP), color=WET_BULB, size=0.7, alpha=0.7)
     # Inner RH curves (10-90%)
-    + geom_line(data=df_rh_inner, mapping=aes(x=T_DB, y=W, group=GROUP), color=INK_MUTED, size=0.7, alpha=0.7)
+    + geom_line(**NO_TIP, data=df_rh_inner, mapping=aes(x=T_DB, y=W, group=GROUP), color=INK_MUTED, size=0.7, alpha=0.7)
     # Saturation curve (100% RH) — prominent upper boundary
-    + geom_line(data=df_sat, mapping=aes(x=T_DB, y=W), color=SATURATION, size=2.4)
+    + geom_line(**NO_TIP, data=df_sat, mapping=aes(x=T_DB, y=W), color=SATURATION, size=2.4)
     # HVAC process path with arrowhead (focal point)
     + geom_path(
+        **NO_TIP,
         data=df_process,
         mapping=aes(x=T_DB, y=W),
         color=PROCESS,
         size=2.6,
         arrow=arrow(type="closed", length=14, angle=20),
     )
-    + geom_point(data=df_process, mapping=aes(x=T_DB, y=W), color=PROCESS, size=5.5, shape=21, fill=PAGE_BG)
+    + geom_point(**NO_TIP, data=df_process, mapping=aes(x=T_DB, y=W), color=PROCESS, size=5.5, shape=21, fill=PAGE_BG)
     # Direct labels, each on a page-colored backing so no line runs through its text
-    + geom_label(**LABEL_STYLE, data=df_rh_labels, mapping=aes(x=T_DB, y=W, label=LABEL), size=4.6, color=INK_MUTED)
-    + geom_label(**LABEL_STYLE, data=df_wb_labels, mapping=aes(x=T_DB, y=W, label=LABEL), size=4.2, color=WET_BULB_TEXT)
+    + geom_label(
+        **LABEL_STYLE, **NO_TIP, data=df_rh_labels, mapping=aes(x=T_DB, y=W, label=LABEL), size=4.6, color=INK_MUTED
+    )
+    + geom_label(
+        **LABEL_STYLE, **NO_TIP, data=df_wb_labels, mapping=aes(x=T_DB, y=W, label=LABEL), size=4.2, color=WET_BULB_TEXT
+    )
     + geom_text(data=df_enth_labels, mapping=aes(x=T_DB, y=W, label=LABEL), size=4.2, color=ENTHALPY, hjust=1)
-    + geom_label(**LABEL_STYLE, data=df_vol_labels, mapping=aes(x=T_DB, y=W, label=LABEL), size=4.2, color=VOLUME)
+    + geom_label(
+        **LABEL_STYLE, **NO_TIP, data=df_vol_labels, mapping=aes(x=T_DB, y=W, label=LABEL), size=4.2, color=VOLUME
+    )
     + geom_label(
         **LABEL_STYLE,
+        **NO_TIP,
         data=pd.DataFrame({T_DB: [23], W: [3.3], LABEL: ["Comfort zone"]}),
         mapping=aes(x=T_DB, y=W, label=LABEL),
         size=6.4,
@@ -242,6 +261,7 @@ plot = (
     )
     + geom_label(
         **LABEL_STYLE,
+        **NO_TIP,
         data=pd.DataFrame({T_DB: [40.5], W: [16.5], LABEL: ["Cooling &\ndehumidification"]}),
         mapping=aes(x=T_DB, y=W, label=LABEL),
         size=5.4,
@@ -264,6 +284,7 @@ plot = (
         axis_title=element_text(size=12, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
         legend_position="none",
+        axis_tooltip="blank",
         panel_grid_major=element_line(color=GRID, size=0.4),
         panel_grid_minor=element_blank(),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -274,4 +295,10 @@ plot = (
 
 # Save (3200 × 1800 px at scale=4) + interactive HTML
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
-ggsave(plot, f"plot-{THEME}.html", path=".")
+
+# Interactive page: one nearly invisible point layer answers every hover with the nearest line
+hover_tip = layer_tooltips().format("^x", ".1f").format("^y", ".1f").title(f"@{{{NAME}}}").line("^x °C, ^y g/kg")
+plot_html = plot + geom_point(
+    data=df_hover, mapping=aes(x=T_DB, y=W), color=PAGE_BG, size=3, alpha=0.01, tooltips=hover_tip
+)
+ggsave(plot_html, f"plot-{THEME}.html", path=".")
