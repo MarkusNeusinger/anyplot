@@ -14,11 +14,12 @@
 
 ### Fixed
 
-- **A catalogue plot without its title no longer fails in the chat.** The chat
-  starts from a catalogue file with an empty title, and many files divide by the
-  title's length to choose its font size. An unchanged form stopped with a
-  division by zero or drew an empty picture. The length now counts as that of a
-  title that fits, in all four languages; this changes the form of 551 files.
+- **A title keeps its catalogue size in the chat.** The chat starts from a
+  catalogue file with an empty title, and many files choose the title's font size
+  by its length. An unchanged form stopped with a division by zero or drew an
+  empty picture, and a short new title could come out larger than the
+  catalogue's. The length now counts as at least that of the catalogue text, in
+  all four languages; this changes the form of 1,002 files.
 
 ### Security
 

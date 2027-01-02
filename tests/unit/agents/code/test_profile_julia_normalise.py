@@ -259,7 +259,7 @@ KNOWN_CHANGES = frozenset(
     {
         "removed the catalogue header",
         "emptied the catalogue title",
-        "guarded the length of the emptied title",
+        "kept the length of the emptied title",
         "renamed the Figure's deprecated resolution keyword to size",
         'saved "plot-$(THEME).png" in the working directory instead of next to the script',
     }

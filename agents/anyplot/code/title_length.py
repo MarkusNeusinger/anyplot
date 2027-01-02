@@ -1,143 +1,122 @@
 """The length of an emptied catalogue title, for the files that size the title's font by it.
 
-The normalisers write `""` over the catalogue title, and many files size it by its length: `22 * 67 / len(title)`, where
-67 characters fit at full size. Of an empty text that divides by zero in Python and is an infinite size elsewhere.
-Counted as one character it is a size above 1,000, whose line leaves ggplot2 and Chart.js no room for the plot. So a
-length that divides counts as at least the number in front of it, `22 * 67 / max(len(title), 67)`, a form some files
-write themselves, or as at least 1 where no number of characters stands there. What the file protects itself stays: a
-length inside a `max(...)`, and a division only for a longer title (`... if len(title) > 67 else 22`). A length kept under
-a name (`n = len(title)`) is changed once, where it is kept.
+The normalisers write `""` over the catalogue title, and many files choose its font size by its length, as in
+`22 * 67 / len(title)`. The length of the empty text is 0: a division by zero in Python, an infinite size elsewhere. So
+the length counts as at least that of the catalogue text, `max(len(title), 74)`. The form then draws an empty or a short
+title in the size of the catalogue's own, never in a larger one, and makes a longer one smaller as the file says.
+
+The length is changed where the code reads it, whatever it does with it: in the catalogue a title's length only ever
+decides the title's size. Inside a maximum the number joins the others, and is left out where one of them is as large.
+
+Only a name bound to the catalogue text itself is followed. A title that the file puts together from parts, such as
+`paste0(station, " · ...")`, keeps the length it has without the emptied part, because the code does not say how long the
+other parts are.
 """
 
 import ast
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 
 from tree_sitter import Node
 
 from .regions import SourceIndex, Span
-from .treesitter import COMMENTS, Source, walk
+from .treesitter import Source, walk
 from .treesitter import Span as GrammarSpan
 
 
-MAX_TITLE_CHARS = 200
-"""The largest number in front of a length that is read as a number of characters; a larger one is a width in pixels."""
-
 TextEdit = tuple[int, int, str]  # replace code[start:end] with the text
-Guards = tuple[list[TextEdit], list[str]]  # the edits and the changes they make
-Step = tuple[str, str, bool]
-"""What a node does with a part of it: takes a maximum (`max`), divides by it (`divide`, with the number in front when the
-length alone divides), or runs it on a condition (`test`, with the condition, and whether the part runs when it
-holds)."""
-Use = tuple[str, Iterable[Step]]  # how the code writes a length, and the steps from there outwards
-_WHOLE = re.compile(r"(\d+)(?:\.0*)?L?")
-_TEST = re.compile(r"\(*(.+?)([<>])=?[\w.]+\)*")
+LengthEdits = tuple[list[TextEdit], list[str]]  # the edits and the changes they make
+BINDINGS = frozenset({"binary_operator", "assignment", "variable_declarator", "assignment_expression"})
+"""The grammars' nodes that bind a name to a value (R, Julia, JavaScript twice), beside other uses that `_bound_name`
+tells apart."""
+CALLS = frozenset({"call", "call_expression"})
+ARGUMENTS = frozenset({"argument", "arguments", "argument_list"})
+_NUMBER = re.compile(r"(\d+(?:\.\d*)?)L?")
 
 
-def _floor(length: str, steps: Iterable[Step]) -> str | None:
-    """What a length counts as at least, or None when it divides nothing or the file protects it."""
-    floor = None
-    for kind, text, holds in steps:
-        if kind == "max" and floor is None:
-            return None
-        if kind == "divide" and floor is None:
-            number = _WHOLE.fullmatch(text)
-            floor = number[1] if number is not None and 1 <= int(number[1]) <= MAX_TITLE_CHARS else "1"
-        test = _TEST.fullmatch("".join(text.split())) if kind == "test" else None
-        if test is not None and test[1] == length and (test[2] == ">") is holds:
-            return None
-    return floor
+def _at_least(span: Span | GrammarSpan, least: int, greatest: str, others: list[float] | None) -> LengthEdits:
+    """The edit for one length; `others` are the numbers beside it when it stands in a maximum already."""
+    if others is not None and any(other >= least for other in others):
+        return [], []
+    edits = [(span.end, span.end, f", {least}" if others is not None else f", {least})")]
+    if others is None:
+        edits.insert(0, (span.start, span.start, f"{greatest}("))
+    return edits, [f"kept the length of the emptied title at {span.lines()}"]
 
 
-def _guarded(lengths: Iterable[tuple[Span | GrammarSpan, list[Use]]], greatest: str) -> Guards:
+def python_title_lengths(tree: ast.Module, index: SourceIndex, titles: Iterable[ast.Constant]) -> LengthEdits:
+    """The edits that keep the lengths of the names bound to `titles`, the texts a step empties in a Python file, and
+    the changes they make."""
+    parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    least: dict[str, int] = {}
+    for title in titles:
+        parent = parents[title]
+        targets = parent.targets if isinstance(parent, ast.Assign) else []
+        if isinstance(parent, ast.AnnAssign | ast.NamedExpr):
+            targets = [parent.target]
+        for target in targets:
+            if isinstance(target, ast.Name):
+                least[target.id] = max(len(str(title.value)), least.get(target.id, 0))
     edits: list[TextEdit] = []
     changes: list[str] = []
-    for span, uses in lengths:
-        floor = next((found for use in uses if (found := _floor(*use)) is not None), None)
-        if floor is not None:
-            edits += [(span.start, span.start, f"{greatest}("), (span.end, span.end, f", {floor})")]
-            changes.append(f"guarded the length of the emptied title at {span.lines()}")
+    for node in ast.walk(tree) if least else ():
+        if not (_calls(node, "len") and isinstance(node, ast.Call) and len(node.args) == 1):
+            continue
+        measured, parent = node.args[0], parents[node]
+        if isinstance(measured, ast.Name) and measured.id in least:
+            others = None
+            if _calls(parent, "max") and isinstance(parent, ast.Call) and node in parent.args:
+                values = [argument.value for argument in parent.args if isinstance(argument, ast.Constant)]
+                others = [float(value) for value in values if isinstance(value, int | float)]
+            found, change = _at_least(index.node_span(node), least[measured.id], "max", others)
+            edits += found
+            changes += change
     return edits, changes
 
 
-def python_length_guards(tree: ast.Module, index: SourceIndex, titles: Iterable[ast.expr]) -> Guards:
-    """The edits that guard the lengths of the names bound to `titles`, the texts a step empties in a Python file, and
-    the changes they make."""
-    parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
-    names = [node for node in ast.walk(tree) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)]
-
-    def bound_name(value: ast.expr) -> str | None:
-        parent = parents[value]
-        target = parent.targets[0] if isinstance(parent, ast.Assign) else getattr(parent, "target", None)
-        return target.id if isinstance(target, ast.Name) else None
-
-    def steps(node: ast.AST) -> Iterator[Step]:
-        length = node
-        while (parent := parents.get(node)) is not None:
-            if isinstance(parent, ast.Call) and ast.unparse(parent.func) == "max":
-                yield "max", "", True
-            elif isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Div) and parent.right is node:
-                left = parent.left
-                while isinstance(left, ast.BinOp):
-                    left = left.right
-                yield "divide", ast.unparse(left) if node is length else "", True
-            elif isinstance(parent, ast.IfExp | ast.If) and parent.test is not node:
-                body = parent.body if isinstance(parent.body, list) else [parent.body]
-                yield "test", ast.unparse(parent.test), node in body
-            node = parent
-
-    def lengths() -> Iterator[tuple[Span, list[Use]]]:
-        titled = {bound_name(title) for title in titles}
-        for name in names:
-            call, text = parents[name], f"len({name.id})"
-            if name.id in titled and isinstance(call, ast.Call) and ast.unparse(call) == text:
-                kept = bound_name(call)
-                uses: list[Use] = [(use.id, steps(use)) for use in names if use.id == kept]
-                yield index.node_span(call), uses if kept is not None else [(text, steps(call))]
-
-    return _guarded(lengths(), "max")
+def _calls(node: ast.AST, name: str) -> bool:
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == name
 
 
-def length_guards(source: Source, titles: Iterable[Node], *, length: str, greatest: str) -> Guards:
-    """`python_length_guards` for a file read with tree-sitter: `length` is how the language writes the length of a text
-    (`"nchar({})"`, `"{}.length"`), and `greatest` its maximum (`max`, `Math.max`)."""
+def title_lengths(source: Source, titles: Iterable[tuple[Node, int]], *, length: str, greatest: str) -> LengthEdits:
+    """`python_title_lengths` for a file read with tree-sitter: `titles` with the lengths the language gives them,
+    `length` as the language writes the length of a text (`"nchar({})"`, `"{}.length"`), and its maximum (`max`,
+    `Math.max`)."""
+    least: dict[str, int] = {}
+    for title, count in titles:
+        name = _bound_name(source, title)
+        if name is not None:
+            least[length.format(name)] = max(count, least.get(length.format(name), 0))
+    edits: list[TextEdit] = []
+    changes: list[str] = []
+    for node in walk(source.root) if least else ():
+        if node.type not in CALLS and node.type != "member_expression":
+            continue
+        measured = least.get("".join(source.text(node).split()))
+        if measured is not None:
+            others = _beside_in_a_maximum(source, node, greatest)
+            found, change = _at_least(source.node_span(node), measured, greatest, others)
+            edits += found
+            changes += change
+    return edits, changes
 
-    def parts(node: Node) -> list[Node]:
-        return [child for child in node.named_children if child.type not in COMMENTS and child.type != "operator"]
 
-    def has(node: Node, *operators: str) -> bool:
-        return any(child.child_count == 0 and source.text(child) in operators for child in node.children)
+def _bound_name(source: Source, value: Node) -> str | None:
+    """The variable that `value` is bound to (`title <- "..."`, `const title = "..."`), no argument of that name."""
+    parent = value.parent
+    if parent is None or parent.type not in BINDINGS or (parent.parent is not None and parent.parent.type in ARGUMENTS):
+        return None
+    binds = any(child.child_count == 0 and source.text(child) in ("=", "<-") for child in parent.children)
+    target = parent.named_children[0]
+    return source.text(target) if binds and target.type == "identifier" and parent.children[-1] == value else None
 
-    def bound_name(value: Node) -> str | None:
-        found = parts(value.parent) if value.parent is not None and has(value.parent, "=", "<-") else []
-        binds = len(found) > 1 and found[0].type == "identifier" and found[-1] == value
-        return source.text(found[0]) if binds else None
 
-    def steps(node: Node) -> Iterator[Step]:
-        alone = True
-        while (parent := node.parent) is not None:
-            found = parts(parent)
-            if parent.type in ("call", "call_expression") and source.text(found[0]) == greatest:
-                yield "max", "", True
-            elif parent.type in ("binary_operator", "binary_expression") and has(parent, "/") and found[-1] == node:
-                left = found[0]
-                while inner := parts(left):
-                    left = inner[-1]
-                yield "divide", source.text(left) if alone else "", True
-            elif parent.type in ("ternary_expression", "if_statement") and found[0] != node:
-                yield "test", source.text(found[0]), found[1] == node
-            node, alone = parent, alone and parent.type == "parenthesized_expression"
-
-    def lengths() -> Iterator[tuple[GrammarSpan, list[Use]]]:
-        titled = {length.format(name) for title in titles if (name := bound_name(title)) is not None}
-        nodes = list(walk(source.root)) if titled else []
-        names = [(source.text(node), node) for node in nodes if node.type == "identifier"]
-        for node in nodes:
-            measures = node.type in ("call", "call_expression", "member_expression")
-            text = "".join(source.text(node).split()) if measures else ""
-            if text in titled:
-                kept = bound_name(node)
-                uses: list[Use] = [(name, steps(use)) for name, use in names if name == kept]
-                yield source.node_span(node), uses if kept is not None else [(text, steps(node))]
-
-    return _guarded(lengths(), greatest)
+def _beside_in_a_maximum(source: Source, node: Node, greatest: str) -> list[float] | None:
+    """The numbers written beside `node` in a call of the language's maximum, None outside one."""
+    argument, call = node, node.parent
+    while call is not None and call.type in ARGUMENTS:
+        argument, call = call, call.parent
+    if call is None or call.type not in CALLS or argument == node or source.text(call.named_children[0]) != greatest:
+        return None
+    numbers = (_NUMBER.fullmatch(source.text(child)) for child in argument.named_children)
+    return [float(number[1]) for number in numbers if number is not None]

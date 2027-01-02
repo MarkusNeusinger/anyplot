@@ -26,9 +26,9 @@ in the order `_STEPS` runs them, each only when it applies:
    `[<descriptive> · ]<spec-id> · javascript · <library> · anyplot.ai`) becomes `""`, and
    JSX text in that form (MUI X's `<Typography>bar-basic · javascript · muix ·
    anyplot.ai</Typography>`) becomes `{""}`, its spacing kept; the call or element that
-   shows it stays. Where the file divides by its length, that counts as the length of a
-   title of full size (`title_length.py`). A template with a substitution is computed and
-   stays.
+   shows it stays. Where the file reads its length, that counts as at least the length of
+   the catalogue text, so the title keeps its size (`title_length.py`). A template with a
+   substitution is computed and stays.
 
 The MUI X files written for MUI X 7.29 stay as they are: their imports that MUI X 9 does not
 export are a readiness hint (`coupling.py`, `deprecated-api`), not a rewrite (owner decision
@@ -47,7 +47,7 @@ from collections.abc import Callable
 from tree_sitter import Node
 
 from ...normalise import TARGETS, Canvas, Normalised, is_catalogue_title
-from ...title_length import length_guards
+from ...title_length import title_lengths
 from ...treesitter import Source, js_string, syntax_problems, walk
 from .regions import DIRECTIVE, Orientation, find_directives, grammar_for
 
@@ -146,13 +146,14 @@ def _one_directive(source: Source) -> StepResult:
 def _strip_title(source: Source) -> StepResult:
     edits: list[TextEdit] = []
     changes: list[str] = []
-    titles: list[Node] = []
+    titles: list[tuple[Node, int]] = []
     for node in walk(source.root):
         if node.type in ("string", "template_string"):
             value = js_string(source, node)
             if value is None or not is_catalogue_title(value):
                 continue
-            titles.append(node)
+            units = value.encode("utf-16-le", "surrogatepass")  # JavaScript counts these, two bytes each
+            titles.append((node, len(units) // 2))
             span = source.node_span(node)
             edits.append((span.start, span.end, '""'))
             changes.append(f"emptied the catalogue title at {span.lines()}")
@@ -165,8 +166,8 @@ def _strip_title(source: Source) -> StepResult:
             trail = len(text.rstrip())
             edits.append((span.start + lead, span.start + trail, '{""}'))
             changes.append(f"emptied the catalogue title at {span.lines()}")
-    guards, guarded = length_guards(source, titles, length="{}.length", greatest="Math.max")
-    return _apply(source.code, edits + guards), changes + guarded, []
+    lengths, kept = title_lengths(source, titles, length="{}.length", greatest="Math.max")
+    return _apply(source.code, edits + lengths), changes + kept, []
 
 
 # --- helpers -----------------------------------------------------------------------------
