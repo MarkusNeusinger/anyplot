@@ -72,6 +72,19 @@ for (let i = troughIdx; i < drawdowns.length; i++) {
 const maxDDDuration = troughIdx - peakIdx;
 const recoveryTime = recoveryIdx >= 0 ? recoveryIdx - troughIdx : null;
 
+// Recoveries worth marking: a drawdown deeper than this threshold returning to zero.
+const MIN_MARKED_DEPTH = -5; // percent
+let episodeDepth = 0;
+const markedRecoveries = [];
+drawdowns.forEach((dd, i) => {
+  if (dd < -1e-9) {
+    episodeDepth = Math.min(episodeDepth, dd);
+  } else {
+    if (i > 0 && drawdowns[i - 1] < -1e-9 && episodeDepth < MIN_MARKED_DEPTH) markedRecoveries.push(i);
+    episodeDepth = 0;
+  }
+});
+
 // --- Scales -------------------------------------------------------------------
 const x = d3
   .scaleUtc()
@@ -146,10 +159,10 @@ g.append("line")
   .attr("stroke", t.ink)
   .attr("stroke-width", 1.5);
 
-// --- Recovery markers: every return to zero (new high) after a drawdown ---------
+// --- Recovery markers: every return to zero after a drawdown deeper than 5 % ----
 g.append("g")
   .selectAll("circle")
-  .data(points.filter((p, i) => i > 0 && i !== recoveryIdx && drawdowns[i] >= -1e-9 && drawdowns[i - 1] < -1e-9))
+  .data(markedRecoveries.filter((i) => i !== recoveryIdx).map((i) => points[i]))
   .join("circle")
   .attr("cx", (d) => x(d.date))
   .attr("cy", y(0))
@@ -198,6 +211,19 @@ troughLabel
   .style("font-weight", "700")
   .text(`Max drawdown: ${drawdowns[troughIdx].toFixed(1)}%`);
 
+// --- Hover targets: invisible circles at every day, native SVG <title> tooltip ----
+const dayFormat = d3.utcFormat("%b %-d, %Y");
+g.append("g")
+  .selectAll("circle")
+  .data(points)
+  .join("circle")
+  .attr("cx", (d) => x(d.date))
+  .attr("cy", (d) => y(d.drawdown))
+  .attr("r", 6)
+  .attr("fill", "transparent")
+  .append("title")
+  .text((d) => `${dayFormat(d.date)}: drawdown ${d.drawdown.toFixed(1)}%`);
+
 // --- Axes ------------------------------------------------------------------------
 const xAxis = g
   .append("g")
@@ -243,7 +269,7 @@ svg
   .text("drawdown-basic · javascript · d3 · anyplot.ai");
 
 // --- Key statistics callout (spec-required: max DD %, duration, recovery time) ---
-const recoveryText = recoveryTime !== null ? `${recoveryTime} days` : "not yet recovered";
+const recoveryText = recoveryTime !== null ? `${recoveryTime} trading days` : "not yet recovered";
 svg
   .append("text")
   .attr("x", width / 2)
