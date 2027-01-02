@@ -1,7 +1,7 @@
 """ anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -145,17 +145,27 @@ chart = pygal.XY(
     ),
     spacing=30,
     tooltip_border_radius=8,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # Reference lines at 3200 px: the global rule beats the stroke_style widths
+        "inline:.serie-0 .line, .serie-1 .line { stroke-width: 5px !important; stroke-dasharray: 24, 16 !important; }",
+        "inline:.serie-2 .line { stroke-width: 9px !important; }",
+        "inline:.serie-3 .line { stroke-width: 5px !important; stroke-dasharray: 24, 16 !important; }",
+        # Hide the solid axis line pygal draws at x = 0, so the null line's dashes show
+        "inline:.axis.x .guides .line:not(.guide) { stroke: none !important; }",
+    ],
 )
 
 # Funnel boundaries — pseudo 95% CI diagonal lines
 se_values = np.linspace(0, se_top, 60)
 funnel_left = [(float(pooled_effect - CI_Z * se), float(se)) for se in se_values]
 chart.add(
-    "95% Pseudo CI",
+    "Pseudo 95% limits (dashed diagonals)",
     funnel_left,
     stroke=True,
     show_dots=False,
-    stroke_style={"width": 4, "dasharray": "14, 6"},
+    stroke_style={"width": 5, "dasharray": "24, 16"},
     formatter=lambda x: "",
 )
 
@@ -165,27 +175,27 @@ chart.add(
     funnel_right,
     stroke=True,
     show_dots=False,
-    stroke_style={"width": 4, "dasharray": "14, 6"},
+    stroke_style={"width": 5, "dasharray": "24, 16"},
     formatter=lambda x: "",
 )
 
 # Vertical line at pooled effect (solid, prominent)
 chart.add(
-    f"Pooled Effect (LOR = {pooled_effect:.2f})",
+    f"Pooled effect {pooled_effect:.2f} (solid line)",
     [(pooled_effect, 0.0), (pooled_effect, se_top)],
     stroke=True,
     show_dots=False,
-    stroke_style={"width": 6},
+    stroke_style={"width": 9},
     formatter=lambda x: "",
 )
 
 # Vertical dashed line at null effect
 chart.add(
-    f"Null Effect (LOR = {NULL_EFFECT:g})",
+    f"No effect {NULL_EFFECT:g} (dashed vertical line)",
     [(NULL_EFFECT, 0.0), (NULL_EFFECT, se_top)],
     stroke=True,
     show_dots=False,
-    stroke_style={"width": 3, "dasharray": "10, 8"},
+    stroke_style={"width": 5, "dasharray": "24, 16"},
     formatter=lambda x: "",
 )
 
@@ -201,7 +211,7 @@ lp_points = [
     {"value": (r[EFFECT_SIZE], r[STD_ERROR]), "label": f"{r[STUDY]}: LOR={r[EFFECT_SIZE]:.2f}, SE={r[STD_ERROR]:.2f}"}
     for _, r in studies[~precise].iterrows()
 ]
-chart.add("Low-precision studies (bias region)", lp_points, stroke=False, dots_size=18, formatter=lambda x: "")
+chart.add("Low-precision studies", lp_points, stroke=False, dots_size=18, formatter=lambda x: "")
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
