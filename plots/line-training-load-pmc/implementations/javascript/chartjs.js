@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-training-load-pmc: Training Load Performance Management Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -55,6 +55,15 @@ const labels = data.map((d) => d[DAY]);
 const tsbPos = data.map((d) => (d[TSB] == null ? null : Math.max(d[TSB], 0)));
 const tsbNeg = data.map((d) => (d[TSB] == null ? null : Math.min(d[TSB], 0)));
 
+// Form group: TSB outline and both fills (dataset indices) switch together from either form legend entry
+const FORM_GROUP = [1, 2, 4];
+const FORM_UP = "Form (TSB) above zero: fresh";
+const FORM_DOWN = "Form (TSB) below zero: fatigued";
+const tsbValues = data.map((d) => d[TSB]).filter((v) => v != null);
+// Fixed right-axis range so the axis and its zero stay in place while the form is hidden
+const tsbMin = Math.floor(Math.min(...tsbValues) / 5) * 5;
+const tsbMax = Math.ceil(Math.max(...tsbValues) / 5) * 5;
+
 // --- Mount ---------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -75,7 +84,7 @@ new Chart(canvas, {
                 label: TSS,
                 data: data.map((d) => d[TSS]),
                 yAxisID: "y",
-                backgroundColor: t.palette[2] + "59",
+                backgroundColor: t.inkSoft + "52",
                 borderWidth: 0,
                 barPercentage: 0.7,
             },
@@ -174,20 +183,55 @@ new Chart(canvas, {
                 align: "end",
                 labels: {
                     color: t.ink,
-                    font: { size: 14 },
-                    filter: (item) => !item.text.startsWith("_"),
+                    font: { size: 16 },
                     usePointStyle: true,
                     pointStyleWidth: 28,
-                    boxHeight: 12,
+                    boxHeight: 14,
                     padding: 18,
+                    generateLabels(chart) {
+                        const shown = (i) => chart.isDatasetVisible(i);
+                        const base = { fontColor: t.ink, lineWidth: 0 };
+                        const line = (i, text, color, dash) => ({
+                            ...base, text, datasetIndex: i, group: [i], hidden: !shown(i),
+                            pointStyle: "line", strokeStyle: color, fillStyle: color,
+                            lineWidth: chart.data.datasets[i].borderWidth, lineDash: dash || [],
+                        });
+                        const swatch = (i, text, color, group) => ({
+                            ...base, text, datasetIndex: i, group, hidden: !shown(i),
+                            pointStyle: "rect", fillStyle: color, strokeStyle: color,
+                        });
+                        return [
+                            swatch(0, TSS, t.inkSoft + "52", [0]),
+                            line(6, CTL, t.palette[0]),
+                            line(5, ATL, t.palette[1], [8, 4]),
+                            swatch(1, FORM_UP, t.palette[2] + "99", FORM_GROUP),
+                            swatch(2, FORM_DOWN, t.palette[4] + "99", FORM_GROUP),
+                        ];
+                    },
+                },
+                onClick(e, item, legend) {
+                    const chart = legend.chart;
+                    const next = !chart.isDatasetVisible(item.group[0]);
+                    item.group.forEach((i) => chart.setDatasetVisibility(i, next));
+                    chart.update();
+                },
+            },
+            tooltip: {
+                mode: "index",
+                intersect: false,
+                // one box per day naming only the four real series, never the helper datasets
+                filter: (item) => !item.dataset.label.startsWith("_") && item.dataset.label !== undefined,
+                callbacks: {
+                    label: (item) => `${item.dataset.label}: ${item.formattedValue}`,
                 },
             },
         },
+        interaction: { mode: "index", intersect: false },
         scales: {
             x: {
                 ticks: {
                     color: t.inkSoft,
-                    font: { size: 12 },
+                    font: { size: 14 },
                     maxTicksLimit: 13,
                     maxRotation: 0,
                 },
@@ -206,7 +250,7 @@ new Chart(canvas, {
                 min: 0,
                 ticks: {
                     color: t.inkSoft,
-                    font: { size: 12 },
+                    font: { size: 14 },
                 },
                 grid: { color: t.grid },
                 border: { color: t.inkSoft },
@@ -219,9 +263,12 @@ new Chart(canvas, {
             },
             y1: {
                 position: "right",
+                display: true,
+                min: tsbMin,
+                max: tsbMax,
                 ticks: {
                     color: t.inkSoft,
-                    font: { size: 12 },
+                    font: { size: 14 },
                 },
                 grid: { drawOnChartArea: false },
                 border: { color: t.inkSoft },
