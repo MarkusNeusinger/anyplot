@@ -1,7 +1,7 @@
 """ anyplot.ai
 pyramid-basic: Basic Pyramid Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-10
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import math
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, CustomJSTickFormatter, HoverTool, Range1d, Span
+from bokeh.models import ColumnDataSource, HoverTool, Range1d, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -64,14 +64,14 @@ p = figure(
 sides = [(MALE, -1, IMPRINT_PALETTE[0]), (FEMALE, 1, IMPRINT_PALETTE[1])]
 for name, sign, color in sides:
     source = ColumnDataSource(data={"age": categories, "bar": sign * df[name], "value": df[name]})
-    bars = p.hbar(y="age", right="bar", height=0.7, source=source, color=color, alpha=0.85, legend_label=name)
+    bars = p.hbar(y="age", right="bar", height=0.7, source=source, color=color, legend_label=name)
     p.add_tools(HoverTool(renderers=[bars], tooltips=[(AGE_GROUP, "@age"), (name, "@value{0,0} thousand")]))
 
 # Shared central axis
 p.add_layout(Span(location=0, dimension="height", line_color=INK_SOFT, line_width=3, line_alpha=0.5))
 
 # Magnitudes on both sides instead of negative numbers on the left
-p.xaxis.formatter = CustomJSTickFormatter(code="return Math.abs(tick).toString()")
+p.xaxis.major_label_overrides = {-value: str(value) for value in range(1, limit + 1)}
 
 # Style
 p.background_fill_color = PAGE_BG
@@ -106,6 +106,8 @@ p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
 p.legend.label_text_font_size = "34pt"
 p.legend.background_fill_alpha = 0.9
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
 
 # Save
 output_file(f"plot-{THEME}.html")
@@ -127,6 +129,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

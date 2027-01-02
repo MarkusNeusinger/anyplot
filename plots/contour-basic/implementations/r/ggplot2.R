@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' contour-basic: Basic Contour Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-12-06
+#' Quality: 83/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(ragg)
@@ -40,9 +40,9 @@ p <- ggplot(df, aes(x = .data[[LONGITUDE]], y = .data[[LATITUDE]])) +
   geom_raster(aes(fill = .data[[ANOMALY]]), interpolate = TRUE) +
   geom_contour(aes(z = .data[[ANOMALY]]), color = INK, linewidth = 0.4, alpha = 0.7, bins = 12) +
   scale_fill_gradient2(
-    low      = "#AE3030",
+    low      = "#4467A3",
     mid      = DIV_MID,
-    high     = "#4467A3",
+    high     = "#AE3030",
     midpoint = 0
   ) +
   coord_fixed() +
