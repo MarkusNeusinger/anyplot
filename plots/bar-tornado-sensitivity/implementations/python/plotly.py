@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 87/100 | Updated: 2027-01-02
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -69,7 +69,7 @@ high_colors = [f"rgba({_HIGH_RGB},{0.50 + 0.50 * i / max(n - 1, 1):.2f})" for i 
 
 # Axis limits from the data, with room for the outside value labels
 lo, hi = np.nanmin([low_values, high_values]), np.nanmax([low_values, high_values])
-pad = 0.36 * (hi - lo)
+pad = 0.15 * (hi - lo)
 
 fig = go.Figure()
 
@@ -82,7 +82,7 @@ for legend_name, legend_rgb in (("Low Scenario", _LOW_RGB), ("High Scenario", _H
             base=base_npv,
             orientation="h",
             name=legend_name,
-            marker={"color": f"rgb({legend_rgb})"},
+            marker={"color": f"rgb({legend_rgb})", "line": {"width": 0}},
             hoverinfo="skip",
         )
     )
@@ -194,7 +194,7 @@ fig.update_layout(
         "borderwidth": 1,
         "itemsizing": "constant",
     },
-    margin={"l": 10, "r": 140, "t": 90, "b": 60},
+    margin={"l": 10, "r": 50, "t": 90, "b": 60},
     plot_bgcolor=PAGE_BG,
     paper_bgcolor=PAGE_BG,
     font={"color": INK},

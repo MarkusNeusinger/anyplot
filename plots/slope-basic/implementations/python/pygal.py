@@ -1,7 +1,7 @@
 """ anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -86,7 +86,7 @@ custom_style = Style(
 # (print_labels); the direction colors are explained in the x-axis title.
 vmin = float(min(df[Q1].min(), df[Q4].min()))
 vmax = float(max(df[Q1].max(), df[Q4].max()))
-chart = pygal.Line(
+chart = pygal.XY(
     width=3200,
     height=1800,
     title="slope-basic · python · pygal · anyplot.ai",
@@ -103,13 +103,21 @@ chart = pygal.Line(
     print_values=False,
     print_labels=True,
     range=(vmin - 10, vmax + 6),
-    margin_right=480,
+    xrange=(-0.36, 1.36),
+    x_value_formatter=lambda x: {0: Q1, 1: Q4}.get(round(x), ""),
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # Start labels: right-aligned, left of the start dots, centred on them
+        "inline:.text-overlay text.label:first-child { text-anchor: end; transform: translate(-64px, -28px); }",
+    ],
 )
 
-chart.x_labels = [Q1, Q4]
+chart.x_labels = [0, 1]
+chart.x_labels_major = [0, 1]
 
 for name, start, end in zip(ordered[PRODUCT], ordered[Q1], ordered[Q4], strict=True):
-    chart.add(name, [{"value": float(start), "label": name}, {"value": float(end), "label": name}])
+    chart.add(name, [{"value": (0, float(start)), "label": name}, {"value": (1, float(end)), "label": name}])
 
 # Save PNG and interactive HTML
 chart.render_to_png(f"plot-{THEME}.png")
