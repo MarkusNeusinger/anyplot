@@ -52,28 +52,36 @@ const LEADS = {
 
 // Data: replace this block with your own recording, one object per sample
 const data = (() => {
-  // Per-lead amplitude/polarity gains for a normal-axis sinus rhythm (aVR inverts;
-  // the precordial leads show R-wave progression V1->V4->V6).
-  const GAIN = {
-    I: 0.9, II: 1.15, III: 0.55,
-    aVR: -0.95, aVL: 0.45, aVF: 0.7,
-    V1: 0.55, V2: 0.85, V3: 1.05, V4: 1.2, V5: 1.0, V6: 0.8,
+  // Wave heights in mV for the two limb leads I and II and the six precordial
+  // leads (r = R wave, s = S wave depth, p = P wave, t = T wave; V1's T is flat).
+  // III, aVR, aVL and aVF follow from I and II at every sample (Einthoven/Goldberger).
+  const WAVES = {
+    I: { r: 0.95, s: 0.12, p: 0.1, t: 0.25 },
+    II: { r: 1.3, s: 0.2, p: 0.14, t: 0.35 },
+    V1: { r: 0.2, s: 1.0, p: 0.1, t: 0 },
+    V2: { r: 0.3, s: 1.2, p: 0.1, t: 0.3 },
+    V3: { r: 0.75, s: 0.8, p: 0.1, t: 0.38 },
+    V4: { r: 1.35, s: 0.4, p: 0.12, t: 0.4 },
+    V5: { r: 1.25, s: 0.2, p: 0.12, t: 0.35 },
+    V6: { r: 0.95, s: 0.1, p: 0.12, t: 0.28 },
   };
-  const T0 = 0.84; // beat period ≈ 71 bpm
+  const T0 = 60 / 71; // beat period, 71 bpm
+  const R_FIRST = 0.36; // the first R wave stands 0.36 s after the start (P starts at 0.15 s, PR 0.16 s)
   const DT = 0.002; // 500 Hz sampling
   const DURATION = 10; // seconds, long enough for the rhythm strip
   const gauss = (tau, a, c, w) => a * Math.exp(-(((tau - c) / w) ** 2));
-  // One P-QRS-T complex, tau in seconds relative to the R peak.
-  const beat = (tau) =>
-    gauss(tau, 0.12, -0.2, 0.028) + // P wave
-    gauss(tau, -0.08, -0.038, 0.013) + // Q
-    gauss(tau, 1.1, 0.0, 0.013) + // R
-    gauss(tau, -0.22, 0.04, 0.016) + // S
-    gauss(tau, 0.32, 0.3, 0.07); // T wave
-  const signal = (tt) => {
-    const k0 = Math.floor(tt / T0) - 1;
+  // One P-QRS-T complex for a lead, tau in seconds relative to its R peak.
+  // PR 0.16 s (P onset to QRS onset), QRS 0.09 s, QT 0.37 s (QRS onset to T end).
+  const beat = (tau, w) =>
+    gauss(tau, w.p, -0.145, 0.03) + // P wave
+    gauss(tau, -0.05 * w.r, -0.03, 0.007) + // Q
+    gauss(tau, w.r, 0.0, 0.011) + // R
+    gauss(tau, -w.s, 0.023, 0.01) + // S
+    gauss(tau, w.t, 0.19, 0.055); // T wave
+  const signal = (tt, w) => {
+    const k0 = Math.max(0, Math.floor((tt - R_FIRST) / T0));
     let v = 0;
-    for (let k = k0; k <= k0 + 2; k++) v += beat(tt - k * T0);
+    for (let k = k0; k <= k0 + 1; k++) v += beat(tt - R_FIRST - k * T0, w);
     return v;
   };
   // Tiny fixed-seed LCG for faint, realistic baseline noise.
@@ -87,7 +95,15 @@ const data = (() => {
   for (let i = 0; i * DT <= DURATION + 1e-9; i++) {
     const tt = i * DT;
     const row = { [TIME]: Math.round(tt * 1000) / 1000 };
-    for (const [lead, column] of Object.entries(LEADS)) row[column] = GAIN[lead] * signal(tt) + (rnd() - 0.5) * 0.012;
+    const mv = {};
+    for (const lead of ["I", "II", "V1", "V2", "V3", "V4", "V5", "V6"]) {
+      mv[lead] = signal(tt, WAVES[lead]) + (rnd() - 0.5) * 0.012;
+    }
+    mv.III = mv.II - mv.I;
+    mv.aVR = -(mv.I + mv.II) / 2;
+    mv.aVL = mv.I - mv.II / 2;
+    mv.aVF = mv.II - mv.I / 2;
+    for (const [lead, column] of Object.entries(LEADS)) row[column] = mv[lead];
     rows.push(row);
   }
   return rows;
@@ -103,10 +119,16 @@ const W_MM = LEFT_MARGIN + 4 * COL_W;
 const plotW = size.width - MARGIN.left - MARGIN.right;
 const plotH = size.height - MARGIN.top - MARGIN.bottom;
 const H_MM = (W_MM * plotH) / plotW; // height that keeps 1 mm square
-const BAND_H = H_MM / (ROWS.length + 1); // lead rows + 1 rhythm strip
+// The top row's tallest wave and the rhythm strip's deepest dip fix the room the
+// baselines need; the bands share the height between them evenly.
+const colMax = (lead) => Math.max(...data.map((d) => d[LEADS[lead]]));
+const colMin = (lead) => Math.min(...data.map((d) => d[LEADS[lead]]));
+const TOP_BASE = H_MM - Math.max(...ROWS[0].map(colMax)) * MM_PER_MV - 1.5;
+const BOTTOM_BASE = -colMin(RHYTHM_LEAD) * MM_PER_MV + 1.5;
+const BAND_H = (TOP_BASE - BOTTOM_BASE) / ROWS.length;
 
 const colX = (j) => LEFT_MARGIN + j * COL_W;
-const baseY = (r) => H_MM - (r + 0.5) * BAND_H; // row 0 at top
+const baseY = (r) => TOP_BASE - r * BAND_H; // row 0 at top, rhythm strip last
 
 // A lead trace: time -> (x mm, y mm), limited to the first `seconds` of the recording.
 const trace = (lead, seconds, xOff, base) =>
@@ -130,7 +152,12 @@ const series = [];
 // 12 small leads (first series = Lead I, brand green).
 ROWS.forEach((names, r) =>
   names.forEach((lead, j) => {
-    series.push({ ...traceOpts, name: lead, data: trace(lead, COL_SEC, colX(j), baseY(r)) });
+    series.push({
+      ...traceOpts,
+      name: lead,
+      custom: { xOff: colX(j), base: baseY(r) },
+      data: trace(lead, COL_SEC, colX(j), baseY(r)),
+    });
   }),
 );
 
@@ -138,14 +165,16 @@ ROWS.forEach((names, r) =>
 series.push({
   ...traceOpts,
   name: `${RHYTHM_LEAD} (rhythm strip)`,
+  custom: { xOff: LEFT_MARGIN, base: baseY(ROWS.length) },
   data: trace(RHYTHM_LEAD, Infinity, LEFT_MARGIN, baseY(ROWS.length)),
 });
 
-// 1 mV calibration pulses (10 mm tall, ~0.2 s wide) at the left of every band.
+// 1 mV calibration pulses (10 mm tall, 5 mm wide) at the left of every band.
+const CAL_W = 5;
 const calData = [];
 for (let r = 0; r <= ROWS.length; r++) {
   const b = baseY(r);
-  calData.push([2, b], [3, b], [3, b + MM_PER_MV], [7, b + MM_PER_MV], [7, b], [9, b], [null, null]);
+  calData.push([2, b], [3, b], [3, b + MM_PER_MV], [3 + CAL_W, b + MM_PER_MV], [3 + CAL_W, b], [4 + CAL_W, b], [null, null]);
 }
 series.push({
   type: "line",
@@ -228,7 +257,15 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "16px" },
   },
   legend: { enabled: false },
-  tooltip: { enabled: false },
+  tooltip: {
+    useHTML: false,
+    formatter() {
+      const { xOff, base } = this.series.userOptions.custom;
+      const sec = (this.x - xOff) / MM_PER_SEC;
+      const mv = (this.y - base) / MM_PER_MV;
+      return `<b>Lead ${this.series.name}</b><br/>t = ${sec.toFixed(3)} s<br/>${mv.toFixed(2)} mV`;
+    },
+  },
   xAxis: { ...axisCommon, max: W_MM },
   yAxis: { ...axisCommon, max: H_MM },
   plotOptions: { series: { animation: false } },
