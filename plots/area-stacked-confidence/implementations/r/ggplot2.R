@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' area-stacked-confidence: Stacked Area Chart with Confidence Bands
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
@@ -67,8 +67,8 @@ p <- ggplot(stacked, aes(x = .data[[QUARTER]], fill = .data[[SOURCE]], color = .
   geom_ribbon(aes(ymin = .bottom, ymax = .top), alpha = 0.55, color = NA) +
   geom_ribbon(aes(ymin = .top + .data[[LOWER]] - .data[[OUTPUT]],
                   ymax = .top + .data[[UPPER]] - .data[[OUTPUT]],
-                  fill = after_scale(scales::col_mix(fill, "white", 0.55))),
-              alpha = 0.5, color = NA) +
+                  fill = .data[[SOURCE]]),
+              alpha = 0.40, color = NA, show.legend = FALSE) +
   geom_line(aes(y = .top), linewidth = 0.9) +
   scale_fill_manual(values = IMPRINT_PALETTE) +
   scale_color_manual(values = IMPRINT_PALETTE) +

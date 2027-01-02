@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-stacked-confidence: Stacked Area Chart with Confidence Bands
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -71,7 +71,7 @@ const centerSeries = seriesData.map((s, i) => ({
   stack: "revenue",
   stacking: "normal",
   color: t.palette[i],
-  fillOpacity: 0.85,
+  fillOpacity: 0.55,
   lineWidth: 2,
   marker: { enabled: false },
 }));
@@ -79,7 +79,7 @@ const centerSeries = seriesData.map((s, i) => ({
 const bandSeries = seriesData.flatMap((s, i) => {
   const base = months.map((_, idx) => cumulativeBelow[i][idx] + s.lower[idx]);
   const width = months.map((_, idx) => s.upper[idx] - s.lower[idx]);
-  const bandColor = Highcharts.color(t.palette[i]).setOpacity(0.28).get();
+  const bandColor = Highcharts.color(t.palette[i]).setOpacity(0.4).get();
   // xAxis.reversedStacks defaults to true, so within a stack the FIRST series
   // added ends up on top: the visible band must be added before its
   // invisible base to land above it, not below.
