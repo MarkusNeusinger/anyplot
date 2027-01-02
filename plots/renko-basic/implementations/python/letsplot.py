@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 renko-basic: Basic Renko Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 77/100 | Updated: 2026-11-22
@@ -15,11 +15,12 @@ from lets_plot import (
     element_line,
     element_rect,
     element_text,
-    geom_tile,
+    geom_rect,
     ggplot,
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_fill_manual,
     theme,
     theme_minimal,
@@ -33,6 +34,7 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"  # INK at 15 %
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -41,6 +43,8 @@ BEARISH = IMPRINT_PALETTE[4]  # red: price fell
 
 # Constants
 BRICK_SHARE = 0.02  # a brick is about this share of the median close
+UP = "bullish"  # direction label of a brick that rose
+DOWN = "bearish"  # direction label of a brick that fell
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
@@ -59,6 +63,8 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 BRICK = "Brick index"
 DIRECTION = "Direction"
+LOW = "Brick low ($)"
+HIGH = "Brick high ($)"
 
 closes = df[CLOSE].dropna().to_numpy()
 raw_size = np.median(closes) * BRICK_SHARE
@@ -66,28 +72,32 @@ magnitude = 10 ** np.floor(np.log10(raw_size))
 BRICK_SIZE = round(raw_size / magnitude) * magnitude  # price move that completes one brick, a round number
 base = (closes[0] // BRICK_SIZE) * BRICK_SIZE
 rows = []
+last_low = base - BRICK_SIZE  # bottom of the newest brick; the first up brick starts at base
 for price in closes:
-    while price >= base + BRICK_SIZE:
-        rows.append({BRICK: len(rows), "low": base, DIRECTION: "bullish"})
-        base += BRICK_SIZE
-    while price <= base - BRICK_SIZE:
-        base -= BRICK_SIZE
-        rows.append({BRICK: len(rows), "low": base, DIRECTION: "bearish"})
+    # Up brick: a close of two bricks above the newest brick's bottom (one above its top).
+    # Down brick: a close of one brick below the newest brick's bottom. Both hold for same direction and reversal.
+    while price >= last_low + 2 * BRICK_SIZE or price <= last_low - BRICK_SIZE:
+        step = BRICK_SIZE if price >= last_low + 2 * BRICK_SIZE else -BRICK_SIZE
+        last_low += step
+        rows.append({BRICK: len(rows), LOW: last_low, HIGH: last_low + BRICK_SIZE, DIRECTION: UP if step > 0 else DOWN})
 
 bricks = pd.DataFrame(rows)
-bricks[CLOSE] = bricks["low"] + BRICK_SIZE / 2  # tile centre
-bricks["height"] = BRICK_SIZE
+bricks["left"] = bricks[BRICK] - 0.44
+bricks["right"] = bricks[BRICK] + 0.44
 
 plot = (
-    ggplot(bricks, aes(x=BRICK, y=CLOSE, fill=DIRECTION))
-    + geom_tile(aes(height="height"), width=0.88, color=PAGE_BG, size=0.6)
-    + scale_fill_manual(values={"bullish": BULLISH, "bearish": BEARISH})
+    ggplot(bricks, aes(xmin="left", xmax="right", ymin=LOW, ymax=HIGH, fill=DIRECTION))
+    + geom_rect(
+        color=PAGE_BG, size=0.6, tooltips=layer_tooltips().line(f"@{{{DIRECTION}}}").line(f"@{{{LOW}}} to @{{{HIGH}}}")
+    )
+    + scale_fill_manual(values={UP: BULLISH, DOWN: BEARISH})
     + labs(x=BRICK, y=CLOSE, title="renko-basic · python · letsplot · anyplot.ai")
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
-        panel_grid_major=element_line(color=INK, size=0.15),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        panel_border=element_blank(),
+        panel_grid_major=element_line(color=GRID, size=0.3),
         panel_grid_minor=element_blank(),
         axis_title=element_text(size=12, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
