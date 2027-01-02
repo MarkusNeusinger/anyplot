@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 81
 review:
   strengths:
   - Imprint colors in canonical order, identical in both themes, with chrome threaded
@@ -23,20 +23,19 @@ review:
     beside the 3D box
   weaknesses:
   - 'SC-02 (both): nothing tells high from distant — no floor shadow, drop lines,
-    smaller far points or height color, which C3 of the spec requires besides the
-    box → add one such cue, for example a faint floor shadow of every point. Likely
+    smaller far points or height color, which the spec''s depth bullet requires besides
+    the box → add one such cue, for example a faint floor shadow of every point. Likely
     cause: only one scatter! layer per group at the data positions.'
   - 'DQ-01 (both): the three groups are round Gaussian clusters, which the spec''s
     Data asks to avoid → a structure that uses all three dimensions, such as a layer,
     a bent band or stretched groups. Likely cause: isotropic randn spreads around
     three centers.'
-  - 'Suggestion: the 2400×2400 square canvas would suit the near-cubic Axis3 box and
-    let it fill more of the frame.'
+  - 'Suggestion: a descriptive title prefix would name what the clusters are.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; Axis3 back walls in the elevated #FFFDF6 tone, floor pane hidden
-      Chrome: dark bold title 'scatter-3d · julia · makie · anyplot.ai' centered on top; axis titles Vibration (mm/s), Temperature (°C), Pressure (bar) and soft-gray tick labels all readable; legend 'Operating mode' (Idle, Normal, Stress) right beside the box, vertically centered
-      Data: three round clusters stacked in pressure — Idle in #009E73 near the floor, Normal in #C475FD at about 2 bar, Stress in #4467A3 at about 5 bar; markers at alpha 0.85 with a page-colored stroke; no shadow, drop line or other height cue
+      Chrome: bold dark title 'scatter-3d · julia · makie · anyplot.ai' centered on top; axis titles Vibration (mm/s), Temperature (°C), Pressure (bar) and soft-gray tick labels all readable; legend 'Operating mode' (Idle, Normal, Stress) right beside the box, vertically centered
+      Data: three round clusters stacked in pressure — Idle in #009E73 near the floor, Normal in #C475FD at about 1.5 bar, Stress in #4467A3 at about 5 bar; markers at alpha 0.85 with a page-colored stroke; no shadow, drop line or other height cue
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -96,7 +95,7 @@ review:
         max: 2
         passed: true
         comment: 'Imprint #009E73, #C475FD, #4467A3 in canonical order, identical
-          in both themes; #FAF8F1 / #1A1A17 backgrounds; chrome from theme tokens'
+          in both themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 9
       max: 20
@@ -120,7 +119,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Groups shown as three clusters; no hierarchy chosen beyond the data
+        comment: Three clusters stacked in pressure; no hierarchy chosen beyond the
+          data
     spec_compliance:
       score: 14
       max: 15
@@ -136,9 +136,8 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: C1, C2 and C4 met, but C3's extra cue telling high from distant (floor
-          shadow, drop lines, smaller far points or a height color) is missing (defect
-          line)
+        comment: C1, C2 and C4 met, but C3's extra cue telling high from distant is
+          missing (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -151,19 +150,19 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title scatter-3d · julia · makie · anyplot.ai; legend titled Operating
-          mode with Idle, Normal, Stress
+        comment: Title scatter-3d · julia · makie · anyplot.ai; legend Operating mode
+          with Idle, Normal, Stress
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 4
         max: 6
         passed: false
         comment: Three round Gaussian clusters, which the spec's Data asks to avoid
-          in favour of a layer, a bent band or stretched groups (defect line)
+          (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against the axes: vibration 0–8 mm/s, 50–100 °C, 1–5 bar
-          are plausible; the spec has no Check values'
+        comment: 'Checked against the axes: 0–8 mm/s, 50–100 °C, 1–5 bar are plausible;
+          the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -187,7 +186,7 @@ review:
         max: 3
         passed: true
         comment: Tokens, columns, Data block ending in df, plot, save; one loop over
-          groups, no functions
+          groups
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,35 +213,35 @@ review:
         comment: Figure(size = (1600, 900)), save plot-$(THEME).png with px_per_unit
           = 2
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: 'scatter! per group with label and Legend(fig, ax, title) built from
-          the plot labels: the legend comes from the plot itself'
+        comment: scatter! per group with label and Legend(fig, ax, title) built from
+          the plot labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Axis3 camera (azimuth/elevation), aspect tuple, per-pane visibility
-          and colors (xypanelvisible, xzpanelcolor) and per-spine colors
+          and colors, per-spine colors
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-088727901d
   rendered_at: '2026-12-09T11:37:36Z'
   last_kept:
-    pr: 24419
+    pr: 26620
     code: regression
-    note: '#24419 was kept because the review found it worse than the live version
-      here: The legend moved from right beside the box to the far right canvas edge,
-      about 750 px from the data, and the box now fills less of the canvas width (legend
-      and right half of the canvas, both renders). Keep these as the live version
-      has them.'
+    note: '#26620 was kept because the review found it worse than the live version
+      here: The z tick label ''−30'' and the y tick label ''30'' now overlap at the
+      left front corner of the box, where the predecessor''s auto limits kept every
+      tick label clear (left front corner of the box, both re. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
