@@ -2,50 +2,49 @@ library: pygal
 language: python
 specification_id: ecg-twelve-lead
 created: '2026-03-19T20:07:49Z'
-updated: '2026-12-01T14:42:06Z'
+updated: '2027-01-02T01:09:50Z'
 generated_by: claude-sonnet
-workflow_run: 46669132440
+workflow_run: 53226641375
 issue: 4554
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/pygal/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - Standard clinical 3x4 layout (I/aVR/V1/V4 · II/aVL/V2/V5 · III/aVF/V3/V6) with
-    every strip labeled by its lead name, plus a full-width 'II · rhythm' strip clear
-    of the trace.
-  - ECG paper with 1 mm light and 5 mm bold red ruling behind every strip in both
-    themes, deepened on the dark background so it stays subordinate to the traces.
-  - 'Square paper cells and a true 25 mm/s · 10 mm/mV scale: x_max is derived from
-    the y range so a bold box is 0.2 s by 0.5 mV, the 1 mV pulse spans two bold boxes,
-    and the rhythm strip shares the column time scale.'
-  - Realistic synthetic P-QRS-T morphology with lead-specific amplitudes (inverted
-    aVR, deep S in V1-V2, R-wave progression to V4) from one seeded model.
+    every strip labeled, plus a full-width 'II · rhythm' strip.
+  - 'ECG paper with 1 mm light and 5 mm bold red ruling and square cells: x_max is
+    derived from the y range so a bold box is 0.2 s by 0.5 mV, and the 1 mV / 0.2
+    s pulse spans two bold boxes by one.'
+  - 'Physiologically consistent data: only leads I and II are generated, III, aVR,
+    aVL and aVF follow by Einthoven/Goldberger at every sample; PR 0.18 s, QRS 0.10
+    s, QT ~0.36 s; rS in V1-V2 and R progression to V4.'
+  - Opaque 5 px traces read clearly over the ruling in both themes, the blue precordial
+    leads included.
   - 'Idiomatic pygal: one XY chart, the whole ruling drawn as four interrupted series
-    via allow_interruptions and None breaks, per-series stroke_style widths and line
-    joins.'
+    via allow_interruptions and None breaks.'
   - Theme tokens threaded through Style and the injected labels; Imprint green and
     blue identical in both renders.
   weaknesses:
+  - 'Suggestion: the per-series stroke_style widths (3.0 / 3.6 / 3.2, lines 225, 236-237,
+    244) are overridden by the injected 5 px !important rule and could be dropped.'
   - 'Suggestion: a small caption naming the green limb-lead and blue precordial-lead
     groups would explain the two trace colors.'
-  - 'Suggestion: the precordial blue reads dimmer than the green on the dark ruling;
-    a slightly heavier stroke would even the two groups.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page under a light-red ECG-paper ruling (thin 1 mm lines, bold 5 mm lines) with square cells, covering the whole plot area.
+      Background: warm off-white #FAF8F1 page under a light-red ECG ruling (thin 1 mm, bold 5 mm lines) with square cells filling the plot area.
       Chrome: bold dark monospace title 'ecg-twelve-lead · python · pygal · anyplot.ai' centered at top; bold dark lead labels I, aVR, V1, V4 / II, aVL, V2, V5 / III, aVF, V3, V6 above each strip; 'II · rhythm' above the bottom strip; muted '25 mm/s · 10 mm/mV · 1 mV cal' bottom-right. All readable, no overlap, no clipping.
-      Data: limb leads #009E73 green, precordial leads #4467A3 blue, three beats per strip; dark-ink 1 mV calibration pulses spanning two bold boxes at the left of each row; full-width green Lead II rhythm strip with 14 beats at the same beat spacing as the columns.
+      Data: limb leads #009E73 green, precordial #4467A3 blue, opaque 5 px traces, three beats per strip on a clean baseline; dark-ink 1 mV pulses at the left of each row; small complexes in III and aVL, deep negative QRS in aVR, rS in V1-V2, tallest R in V4; full-width green Lead II rhythm strip with 14 beats.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 under a deepened dark-red ruling that stays visible and subordinate.
+      Background: warm near-black #1A1A17 under a deepened red ruling, visible and subordinate.
       Chrome: title, lead labels and rhythm label in light ink, scale note muted light gray; no dark-on-dark text.
-      Data: identical green and blue lead colors to the light render; calibration pulses flip to light ink; precordial blue reads dimmer than green but clearly visible.
+      Data: green and blue identical to the light render; pulses flip to light ink; the opaque blue precordial traces stand out clearly from the red ruling.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,41 +56,41 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 60, lead labels 46, scale note 44, all set explicitly; readable
-          in both themes
+        comment: Title 60, lead labels 46, scale note 44, all explicit; readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Lead labels and 'II · rhythm' sit clear of every trace; no collisions
+        comment: Labels clear of every trace; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Traces at 3.0-3.6 px stand out from the ruling in both themes; precordial
-          blue on dark is dimmer but clearly visible
+        comment: Opaque 5 px traces stand out from the ruling in both themes, blue
+          precordials included
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue lead groups are CVD-safe; red carries only the paper ruling
+        comment: Green/blue groups CVD-safe; red carries only the paper ruling
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the paper fills the canvas, rhythm strip runs the full
-          width, nothing cut off
+        comment: 3200x1800; paper fills the canvas, rhythm strip runs the full width,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No numeric axes (permitted, C6); the scale note states 25 mm/s ·
-          10 mm/mV · 1 mV cal
+        comment: No numeric axes (permitted, C6); scale note states 25 mm/s · 10 mm/mV
+          · 1 mV cal
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,22 +107,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Monospace instrument-style typography and ink-colored calibration
-          pulses chosen beyond the baseline
+        comment: 'Beyond the baseline: monospace instrument-style typography for title
+          and lead labels, ink-colored calibration pulses, paper as the only frame'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: All chart chrome removed so the paper is the only frame; scale note
-          muted in the bottom margin; labels aligned to each strip start
+        comment: All pygal chrome removed so the ruling is the frame; lead labels
+          aligned to each strip start; scale note muted in the bottom margin; ruling
+          alpha tuned per theme
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Limb (green) vs precordial (blue) grouping is a hierarchy the implementation
-          chose itself
+        comment: Limb leads green vs precordial leads blue is a grouping the implementation
+          chose itself, not prescribed by the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,23 +139,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 3x4 layout labeled; C2 square cells (bold box ~53x53 px); C3 1
-          mV pulse spans two bold boxes = 10 mm/mV; C4 P-QRS-T morphology; C5 rhythm
-          strip at the same 25 mm/s, full width, labeled
+        comment: C1 3x4 layout labeled; C2 1/5 mm red ruling with square cells; C3
+          1 mV pulse 0.2 s x 1 mV = 5 mm x 10 mm on every row; C4 P-QRS-T with limb
+          leads derived from I and II, R progression to V4; C5 full-width Lead II
+          strip labeled
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x at 1 unit/s, voltage on y at 1 unit/mV; marks at their
-          sampled values
+        comment: 1 x unit per s, 1 y unit per mV; marks at their sampled values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'ecg-twelve-lead · python · pygal · anyplot.ai'; every strip
-          directly labeled; no legend needed
+        comment: Mandated title; every strip directly labeled; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -165,8 +164,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 12 leads, inverted aVR, deep S in V1-V2, R-wave progression,
-          rhythm strip with 14 beats
+        comment: All 12 leads, inverted aVR, rS in V1-V2, R progression peaking at
+          V4, S shrinking to V6, 14-beat rhythm strip
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,8 +177,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code: P 0.08-0.20 mV, R up to 1.4 mV (QRS p-p up to 1.6
-          mV), T 0.12-0.40 mV, within the Notes'' ranges; no Check values line'
+        comment: 'Checked in code: III = II - I, aVR = -(I+II)/2, aVL = I - II/2,
+          aVF = II - I/2 at every sample (lines 106-116); lead II P 0.20, R 1.2, T
+          0.35 mV; PR 0.18 s, QRS 0.10 s, QT ~0.36 s at 75 bpm; pulse 1 mV = two bold
+          boxes in the render'
     code_quality:
       score: 10
       max: 10
@@ -189,13 +190,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-down script; one short to_px helper
+        comment: Flat top-down script; one short to_px helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,8 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One data model for all leads; x range derived from the y range for
-          square cells; no fake UI
+        comment: One waveform model for all leads; x range derived from the y range
+          for square cells; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,7 +217,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -224,21 +225,22 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY with Style and per-series options draws grid, pulses and
-          traces; text injected into the SVG because pygal has no annotation API
+        comment: pygal.XY with a themed Style draws ruling, pulses and traces as data
+          series; allow_interruptions with None breaks for the multi-segment ruling
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: allow_interruptions with None breaks draws the whole ruling in four
-          series; per-series stroke_style width/linecap/linejoin
+        passed: false
+        comment: Per-series stroke_style (linecap, linejoin) and interrupted series
+          draw the whole ECG paper in four series; injected text is a small extra
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-01T14:38:22Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T01:05:37Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
   - annotations
   - layer-composition
@@ -249,4 +251,3 @@ impl_tags:
   dataprep: []
   styling:
   - minimal-chrome
-  - grid-styling
