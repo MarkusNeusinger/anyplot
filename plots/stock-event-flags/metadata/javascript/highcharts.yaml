@@ -2,53 +2,58 @@ library: highcharts
 language: javascript
 specification_id: stock-event-flags
 created: '2026-08-26T16:08:00Z'
-updated: '2026-12-15T03:20:15Z'
+updated: '2027-01-02T03:59:46Z'
 generated_by: claude-sonnet
-workflow_run: 49453356325
+workflow_run: 53244639398
 issue: 3749
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
   - Event types are encoded redundantly by marker shape and Imprint color (purple
     triangle = earnings, blue diamond = dividend, ochre square = split, cyan circle
-    = news), and each flag box's border repeats its type color, so the legend and
-    the flags read as one system in both themes
+    = news), and each flag box's border repeats its type color, so legend and flags
+    read as one system in both themes
   - Alternating per-point dataLabels offsets (-60 / -96 px) plus yAxis maxPadding
     keep all eight flags clear of the price line and of each other, including the
     close Feb 19 / Mar 11 pair
-  - 'Native Highcharts idioms carry the chart: a datetime xAxis, xAxis.plotLines for
-    the dashed date connectors, per-point dataLabels overrides for flag heights, and
-    series-level dataLabels.borderColor'
   - Theme tokens threaded through every chrome element and the color scheme pinned
     with palette.colorScheme = t.theme; flag boxes sit on the elevated surface with
     ink text, readable on both pages
-  - 'Library-native interactivity: tooltips with a formatted trading date and an interactive
-    legend that toggles event types in the HTML view'
   - 'Clean notebook structure: column constants with role comments, one Data block
-    built from a seeded LCG, and the four event series derived by one map over EVENT_STYLE'
+    built from a seeded LCG, event series derived from the records'
+  - 'Native Highcharts idioms carry the chart: datetime xAxis, xAxis.plotLines for
+    the dashed connectors with ids, per-point dataLabels overrides, series-level dataLabels.borderColor'
+  - 'Library-native interactivity: each flag''s tooltip names the event, the full
+    date and the close, and the series show/hide events take the type''s dashed plotLines
+    along with the legend toggle; further event types in a table get their own style
+    and legend entry'
   weaknesses:
-  - 'Suggestion: a shaded background band for an extended event (for example an earnings
-    quiet period) would use the optional layer the Notes allow, drawn with xAxis.plotBands
-    behind the price.'
-  - 'Suggestion: the band between about 185 and 195 holds only the Analyst Upgrade
-    flag; a slightly smaller yAxis maxPadding would give the price line more height.'
+  - 'DQ-03 (both): the Q1 results are flagged on Apr 10, 10 days after the quarter
+    ends, and the Q4 and Q2 results 2 to 2.5 weeks after theirs, earlier than the
+    spec''s three to six weeks → place each results flag three to six weeks after
+    its quarter end (about +2 to +4 weeks). Likely cause: the eventAt trading-day
+    indices 10, 71 and 141.'
+  - 'Suggestion: the band between about 185 and 195 holds no flag; a slightly smaller
+    yAxis maxPadding would give the price line more height.'
+  - 'Suggestion: Highcharts.color(t.ink).setOpacity(0.3).get() would replace the six-line
+    hexToRgba helper.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "stock-event-flags · javascript · highcharts · anyplot.ai" bold dark ink, centered; y-axis title "Close Price (USD)" and ticks 145–195 in soft ink; datetime ticks Jan 8 … Sep 16; subtle horizontal grid; legend below (Close Price, Earnings, Dividend, Stock Split, News). All readable.
-      Data: close-price line in #009E73 rising from about 149 to 180 over 190 trading days. Eight events as markers on the price (purple triangles = earnings, dark-blue diamonds = dividend, ochre square = split, cyan circles = news), each with a rounded label box above it at alternating heights, border in the event color, joined to its date by a thin grey dashed vertical line. No label overlaps another label or the price line.
+      Chrome: title "stock-event-flags · javascript · highcharts · anyplot.ai" in bold dark ink, centered; y-axis title "Close Price (USD)" and ticks 145-195 in soft ink; datetime ticks Jan 8 … Sep 16; subtle horizontal grid; legend below (Close Price, Earnings, Dividend, Stock Split, News). All readable.
+      Data: close-price line in #009E73 rising from about 149 to 180 over 190 trading days. Eight events as markers on the price (purple triangles = earnings, dark-blue diamonds = dividend, ochre square = split, cyan circles = news), each with a rounded label box above at alternating heights, border in the event color, and a thin grey dashed vertical line at its date through the full plot height. No label overlaps another label or the price line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis title, ticks and legend in light ink, fully readable; no dark-on-dark text. Grid subtle.
-      Data: identical categorical colors to the light render (green line, purple/blue/ochre/cyan event markers); flag boxes on the dark elevated surface with light text and the same colored borders; dashed connectors still visible.
+      Chrome: title, axis title, ticks and legend in light ink, fully readable; no dark-on-dark text; grid subtle.
+      Data: categorical colors identical to the light render (green line, purple/blue/ochre/cyan markers); flag boxes on the dark elevated surface with light text and the same colored borders; dashed connectors still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,28 +65,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis title 16px, ticks/legend 14px, flags 13px bold;
-          readable in both themes
+        comment: Title 22px, axis title 16px, ticks and legend 14px, flag labels 13px
+          bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Alternating flag heights keep all labels clear of each other and
-          of the price line
+        comment: Alternating flag heights keep all eight label boxes clear of each
+          other and of the price line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Radius-7 markers with page-colored outline stand out on the 190-point
-          line; legend glyphs match
+        comment: Radius-7 markers with a page-colored outline stand out on the 190-point
+          line; legend glyphs match shape and color
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape and color both encode event type; CVD-safe Imprint hues
+        comment: Event type is carried by shape and color together; CVD-safe Imprint
+          hues
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -94,14 +100,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Close Price (USD) with unit; datetime ticks self-explanatory
+        comment: Close Price (USD) with unit; datetime ticks need no title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Price line #009E73, events Imprint positions 2/3/4/6, backgrounds
-          #FAF8F1/#1A1A17, colors identical across themes'
+          #FAF8F1/#1A1A17, data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -110,16 +116,16 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Flag boxes on the elevated surface with borders in the event color,
-          tying flags to the legend glyphs
+        passed: false
+        comment: Flag boxes on the elevated surface with borders in the event color
+          tie each flag to its marker and legend glyph
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Connectors at 30% ink so they guide without competing with the price;
-          y-only grid
+          padded, rounded flag boxes
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -136,16 +142,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Price line with event flags; flags series module not in the core
-          bundle, scatter + dataLabels is the core form
+        comment: Price line with event flags; scatter markers plus boxed dataLabels
+          are the core-bundle form of flags
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 price line at its values; C2 flags above the price, alternating,
-          clear of neighbors; C3 dashed vertical lines at each event date through
-          the price; C4 types by shape+color with labels; C5 not drawn (optional)
+        comment: 'C1 price line at its values; C2 flags above the price, alternating,
+          clear of neighbors; C3 dashed vertical lines at each event date; C4 types
+          by shape+color with labels; C5 not drawn (optional); Notes hover bullet
+          met: flag tooltip names the event, date and close'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -159,7 +166,7 @@ review:
         passed: true
         comment: Mandated title; legend names the price and the four event types
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -167,20 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four event types from the spec, eight events, beats and a miss
+        comment: All four event types, eight events, beats and a miss
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional tech company, plausible earnings/dividend/split/news labels
+        comment: Fictional tech company with plausible earnings, dividend, split and
+          news labels
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 190 trading days (weekdays only), prices 149–180, dividends $0.24/$0.26;
-          no Check values in the Notes
+        passed: false
+        comment: 190 weekday trading days, prices 149-180, dividends $0.24/$0.26,
+          results about three months apart; Q1 results only 10 days after quarter
+          end (defect line)
     code_quality:
       score: 10
       max: 10
@@ -190,8 +199,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: column constants, Data block, short hexToRgba helper,
-          chart; makeLcg is the allowed seeded generator'
+        comment: 'Top to bottom: column constants, Data block, short helpers, chart
+          call; makeLcg is the allowed seeded generator'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,14 +218,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Four event series derived by one map over EVENT_STYLE; appropriate
-          complexity
+        comment: Appropriate complexity; the six-line hexToRgba is a handful of lines
+          (suggestion only)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation disabled, credits off'
+        comment: 'Renders into #container, animation disabled, credits off, colorScheme
+          pinned'
     library_mastery:
       score: 6
       max: 10
@@ -225,30 +235,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: datetime axis, xAxis.plotLines for connectors, per-point dataLabels
-          overrides, series-level dataLabels.borderColor
+          overrides, series-level dataLabels.borderColor, addPlotLine/removePlotLine
+          by id
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-point dataLabels styling as flags and tooltip xDateFormat; otherwise
-          standard
+        comment: Series-level tooltip pointFormat with a date format, and series show/hide
+          events that remove and restore the type's plotLines with the legend toggle
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T03:17:10Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-664d4020b6
+  rendered_at: '2027-01-02T03:56:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - reference-lines
+  - hover-tooltips
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
   styling:
-  - publication-ready
-  - theme-adaptive
+  - edge-highlighting
