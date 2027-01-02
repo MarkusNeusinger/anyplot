@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frequency-polygon-basic: Frequency Polygon for Distribution Comparison
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-22
@@ -42,7 +42,7 @@ df = pd.DataFrame(
                 rng.lognormal(mean=np.log(52), sigma=0.3, size=300),
             ]
         ),
-        COURIER: ["Bike courier"] * 300 + ["Van fleet"] * 300 + ["Postal service"] * 300,
+        COURIER: ["Bike courier"] * 300 + ["Van fleet"] * 300 + ["Car courier"] * 300,
     }
 )
 
