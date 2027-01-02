@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: pending | Updated: 2026-11-30
 """
 
 import os
@@ -14,14 +14,14 @@ from plotnine import (
     element_blank,
     element_rect,
     element_text,
+    geom_path,
     geom_text,
     geom_tile,
     ggplot,
     guide_legend,
     guides,
     labs,
-    scale_alpha_manual,
-    scale_color_identity,
+    scale_color_manual,
     scale_fill_gradientn,
     scale_x_continuous,
     scale_y_reverse,
@@ -37,6 +37,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"
+AMBER = "#DDCC77"  # outline of projected cells
 
 # Imprint sequential ramp for fields (colored cells that fill the plot), as (position, hex) stops
 SEQ_FIELDS = (
@@ -44,9 +45,6 @@ SEQ_FIELDS = (
     if THEME == "light"
     else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 )
-
-# Constants
-PROJECTED_ALPHA = 0.35  # opacity of the projected (estimated) cells
 
 # Columns: set these to your table's column names
 ACCIDENT_YEAR = "Accident Year"  # role: accident_year
@@ -103,12 +101,10 @@ df = pd.DataFrame(rows)
 df["label"] = df[AMOUNT].apply(lambda v: f"{v:,}")
 df["region"] = df[IS_PROJECTED].map({False: "Actual", True: "Projected"})
 
-# Cell annotation color: pick the ink with better contrast against the tile as it is drawn
+# Cell annotation color: pick the ink with better contrast against the tile
 ramp = LinearSegmentedColormap.from_list("imprint_seq", [(p, c) for p, c in SEQ_FIELDS])
-page_rgb = np.array(to_rgb(PAGE_BG))
 amount_pos = (df[AMOUNT] - df[AMOUNT].min()) / (df[AMOUNT].max() - df[AMOUNT].min())
-alpha = np.where(df[IS_PROJECTED], PROJECTED_ALPHA, 1.0)
-tile_rgb = np.array([ramp(p)[:3] for p in amount_pos]) * alpha[:, None] + page_rgb * (1 - alpha[:, None])
+tile_rgb = np.array([ramp(p)[:3] for p in amount_pos])
 
 
 def luminance(rgb):
@@ -121,6 +117,13 @@ lum = luminance(tile_rgb)
 contrast_dark = (lum + 0.05) / (luminance(np.array(to_rgb(dark_ink))) + 0.05)
 contrast_light = (luminance(np.array(to_rgb(light_ink))) + 0.05) / (lum + 0.05)
 df["text_color"] = np.where(contrast_dark >= contrast_light, dark_ink, light_ink)
+
+# Staircase along the latest evaluation diagonal: right edge of the last observed cell in each row
+edge_pts = []
+for year, grp in df[~df[IS_PROJECTED]].groupby(ACCIDENT_YEAR):
+    edge_x = grp[DEV_PERIOD].max() + 0.5
+    edge_pts += [(edge_x, year - 0.5), (edge_x, year + 0.5)]
+df_edge = pd.DataFrame(edge_pts, columns=[DEV_PERIOD, ACCIDENT_YEAR])
 
 # Development factors in a separate row below the triangle, centred between the periods they link
 dev_factor_y = df[ACCIDENT_YEAR].max() + 1.3
@@ -137,23 +140,31 @@ years = sorted(df[ACCIDENT_YEAR].unique())
 
 plot = (
     ggplot(df, aes(x=DEV_PERIOD, y=ACCIDENT_YEAR))
-    + geom_tile(aes(fill=AMOUNT, alpha="region"), color=PAGE_BG, size=0.8)
-    + geom_text(aes(label="label", color="text_color"), size=4.2)
+    + geom_tile(aes(fill=AMOUNT, color="region"), size=0.8)
+    + geom_path(aes(x=DEV_PERIOD, y=ACCIDENT_YEAR), data=df_edge, color=INK, size=1.0, inherit_aes=False)
+)
+# Cell amounts: one layer per ink so the color stays a constant and the tile outline keeps the color scale
+for ink in (dark_ink, light_ink):
+    plot += geom_text(aes(label="label"), data=df[df["text_color"] == ink], size=6, color=ink)
+plot = (
+    plot
     + geom_text(
         aes(x=DEV_PERIOD, y=ACCIDENT_YEAR, label="label"),
         data=df_dev,
-        size=4.2,
-        color=BRAND,
+        size=6.5,
+        color=INK,
         fontweight="bold",
         inherit_aes=False,
     )
     # Imprint sequential ramp for fields: green (low magnitude) to deep violet-blue (high magnitude)
     + scale_fill_gradientn(
-        colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS], name="Cumulative\nAmount"
+        colors=[c for _, c in SEQ_FIELDS],
+        values=[p for p, _ in SEQ_FIELDS],
+        name="Cumulative\nAmount",
+        labels=lambda breaks: [f"{v:,.0f}" for v in breaks],
     )
-    + scale_alpha_manual(values={"Actual": 1.0, "Projected": PROJECTED_ALPHA}, name="Region")
-    + guides(alpha=guide_legend(override_aes={"fill": BRAND}))
-    + scale_color_identity()
+    + scale_color_manual(values={"Actual": PAGE_BG, "Projected": AMBER}, name="Region")
+    + guides(color=guide_legend(override_aes={"fill": [BRAND, BRAND]}))
     + scale_x_continuous(breaks=periods, labels=[str(d) for d in periods], expand=(0, 0.5))
     + scale_y_reverse(
         breaks=years + [dev_factor_y], labels=[str(y) for y in years] + [DEV_FACTOR], expand=(0, 0.2, 0, 1.0)
@@ -162,19 +173,19 @@ plot = (
         x=DEV_PERIOD,
         y=ACCIDENT_YEAR,
         title="heatmap-loss-triangle · python · plotnine · anyplot.ai",
-        subtitle="Cumulative Paid Claims — Actual vs Projected  ·  Development Factors shown below",
+        subtitle="Cumulative Paid Claims (USD thousands)",
     )
     + theme_minimal()
     + theme(
         figure_size=(6, 6),
         plot_title=element_text(size=12, ha="center", weight="bold", color=INK),
         plot_subtitle=element_text(size=9, ha="center", color=INK_SOFT),
-        plot_margin=0.02,
+        plot_margin=0.03,
         axis_title=element_text(size=10, color=INK),
         axis_text_x=element_text(size=8, color=INK_SOFT),
         axis_text_y=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(size=8, weight="bold", color=INK),
-        legend_text=element_text(size=8, color=INK_SOFT),
+        legend_text=element_text(size=7.5, color=INK_SOFT),
         legend_position="right",
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
