@@ -49,6 +49,17 @@ const whiskerData = (subset) =>
     [null, null],
   ]);
 
+const CI_LABEL = "95% CI";
+
+const pointData = (subset) =>
+  subset.map((d) => ({
+    x: d[COEFFICIENT],
+    y: d.index,
+    name: d[VARIABLE],
+    ciLower: d[CI_LOWER],
+    ciUpper: d[CI_UPPER],
+  }));
+
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
@@ -88,20 +99,48 @@ Highcharts.chart("container", {
     line: { marker: { enabled: false }, enableMouseTracking: false, showInLegend: false, lineWidth: 3 },
     scatter: { marker: { radius: 8, lineColor: t.pageBg, lineWidth: 1.5 } },
   },
+  tooltip: {
+    useHTML: false,
+    headerFormat: "",
+    pointFormatter: function () {
+      const fmt = (v) => Highcharts.numberFormat(v, 1, ".", "");
+      return `<b>${this.name}</b><br/>${fmt(this.x)}, ${CI_LABEL} ${fmt(this.ciLower)} to ${fmt(this.ciUpper)}`;
+    },
+  },
+  // Each scatter series is followed by its interval series, linked to it, so one
+  // legend click hides or shows the markers and their intervals together.
   series: [
-    { type: "line", name: "CI (not significant)", data: whiskerData(notSignificantRows), color: inkMuted },
-    { type: "line", name: "CI (significant)", data: whiskerData(significantRows), color: t.palette[0] },
     {
       type: "scatter",
-      name: "Not significant (95% CI includes 0)",
-      data: notSignificantRows.map((row) => ({ x: row[COEFFICIENT], y: row.index })),
+      name: `Not significant (${CI_LABEL} includes 0)`,
+      data: pointData(notSignificantRows),
       color: inkMuted,
+      marker: { symbol: "square" },
+      zIndex: 2,
+    },
+    {
+      type: "line",
+      name: "CI (not significant)",
+      data: whiskerData(notSignificantRows),
+      color: inkMuted,
+      linkedTo: ":previous",
+      zIndex: 1,
     },
     {
       type: "scatter",
-      name: "Significant (95% CI excludes 0)",
-      data: significantRows.map((row) => ({ x: row[COEFFICIENT], y: row.index })),
+      name: `Significant (${CI_LABEL} excludes 0)`,
+      data: pointData(significantRows),
       color: t.palette[0],
+      marker: { symbol: "triangle" },
+      zIndex: 2,
+    },
+    {
+      type: "line",
+      name: "CI (significant)",
+      data: whiskerData(significantRows),
+      color: t.palette[0],
+      linkedTo: ":previous",
+      zIndex: 1,
     },
   ],
 });
