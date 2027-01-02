@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -6,9 +6,13 @@ Quality: 84/100 | Updated: 2026-12-03
 
 import os
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.colors import to_hex, to_rgb
+from matplotlib.path import Path
 from matplotlib.ticker import MaxNLocator
+from matplotlib.transforms import Bbox
 from plotnine import (
     aes,
     coord_fixed,
@@ -23,6 +27,7 @@ from plotnine import (
     labs,
     scale_color_manual,
     scale_fill_identity,
+    scale_size_identity,
     theme,
     theme_void,
 )
@@ -74,25 +79,14 @@ quarters = df[QUARTER].unique().tolist()
 region_color_map = {region: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, region in enumerate(regions)}
 
 
-def hex_to_rgb(hex_color):
-    hex_color = hex_color.lstrip("#")
-    return tuple(int(hex_color[i : i + 2], 16) / 255 for i in (0, 2, 4))
-
-
-def rgb_to_hex(rgb):
-    clamped = (max(0.0, min(1.0, c)) for c in rgb)
-    r, g, b = (round(c * 255) for c in clamped)
-    return f"#{r:02X}{g:02X}{b:02X}"
-
-
 def shade(hex_color, amount):
     """Lighten (amount > 0, toward white) or darken (amount < 0, toward black)."""
-    r, g, b = hex_to_rgb(hex_color)
+    r, g, b = to_rgb(hex_color)
     if amount >= 0:
         r, g, b = (r + (1 - r) * amount, g + (1 - g) * amount, b + (1 - b) * amount)
     else:
         r, g, b = (r * (1 + amount), g * (1 + amount), b * (1 + amount))
-    return rgb_to_hex((r, g, b))
+    return to_hex((max(0.0, min(1.0, r)), max(0.0, min(1.0, g)), max(0.0, min(1.0, b))), keep_alpha=False).upper()
 
 
 HEIGHT_SCALE = 3.5 / df[REVENUE].max()
@@ -105,7 +99,7 @@ bars = [
 bars.sort(key=lambda b: -(b["i"] + b["j"]))
 
 faces = []
-value_labels = []
+outlines, lid_centers = [], []
 poly_id = 0
 for bar in bars:
     i, j = bar["i"], bar["j"]
@@ -124,18 +118,20 @@ for bar in bars:
     # Right face — y = y0
     right_corners = [(x0, y0, 0), (x1, y0, 0), (x1, y0, h), (x0, y0, h)]
 
+    bar_outlines = []
     for corners, fill_hex in ((top_corners, top_color), (left_corners, left_color), (right_corners, right_color)):
-        for order, (gx, gy, gz) in enumerate(corners):
-            px, py = project(gx, gy, gz)
+        projected = [project(gx, gy, gz) for gx, gy, gz in corners]
+        for order, (px, py) in enumerate(projected):
             faces.append({"poly_id": poly_id, "order": order, "px": px, "py": py, "fill_hex": fill_hex})
+        bar_outlines.append(Path(projected + [projected[0]], closed=True))
         poly_id += 1
+    outlines.append(bar_outlines)
 
-    # Value label above the bar top (only feasible for grids under 25 bars, see spec Notes)
-    label_px, label_py = project((x0 + x1) / 2, (y0 + y1) / 2, h)
-    value_labels.append({"px": label_px, "py": label_py + 0.18, "label": f"{bar['revenue']:.0f}"})
+    # Value label goes on the bar's own lid, see below
+    lid_px, lid_py = project((x0 + x1) / 2, (y0 + y1) / 2, h)
+    lid_centers.append((lid_px, lid_py, f"{bar['revenue']:.0f}"))
 
 faces_df = pd.DataFrame(faces)
-labels_df = pd.DataFrame(value_labels)
 
 # Base-plane grid lines (relate bars to their categorical position)
 grid_lines = []
@@ -228,7 +224,6 @@ plot = (
     + geom_path(axis_df, aes(x="px", y="py", group="line_id"), color=INK_SOFT, size=0.5)
     + geom_path(tick_marks_df, aes(x="px", y="py", group="line_id"), color=INK_SOFT, size=0.5)
     + geom_point(legend_proxy_df, aes(x="px", y="py", color=REGION), size=0.001, alpha=0)
-    + geom_text(labels_df, aes(x="px", y="py", label="label"), color="#1A1A17", size=8, fontweight="bold")
     + geom_text(tick_labels_df, aes(x="px", y="py", label="label"), color=INK_SOFT, size=8, ha="right")
     + geom_text(axis_title_df, aes(x="px", y="py", label="label"), color=INK, size=10, angle=90)
     + geom_text(region_ticks_df, aes(x="px", y="py", label="label"), color=INK_SOFT, size=8, angle=30)
@@ -246,5 +241,45 @@ plot = (
     + labs(title="bar-3d-categorical · python · plotnine · anyplot.ai")
     + anyplot_theme
 )
+
+# Value labels sit on their own lid, just behind its center, in dark ink (contrast to every lid >= 4.5).
+# The drawn panel gives the data units per inch, which turns a font size into a text box in data units.
+fig = (plot + theme()).draw()
+ax = fig.axes[0]
+units_per_inch = fig.dpi / (ax.transData.transform((1, 0))[0] - ax.transData.transform((0, 0))[0])
+plt.close(fig)
+
+LABEL_INK = "#1A1A17"
+LABEL_SIZES = (8, 7.5, 7, 6.5, 6)  # pt, largest first; a label that fits at none of them is left out
+LID_HALF_W = (BAR_W + BAR_D) / 2 * COS30
+LID_HALF_H = (BAR_W + BAR_D) / 2 * SIN30
+BEHIND = 0.04  # lift of the text above the lid's center
+PAD = 0.03
+
+value_labels = []
+for n, (lid_px, lid_py, text) in enumerate(lid_centers):
+    nearer = [path for bar_outlines in outlines[n + 1 :] for path in bar_outlines]
+    for size in LABEL_SIZES:
+        half_w = len(text) * 0.62 * size / 72 * units_per_inch / 2 + PAD
+        half_h = 0.72 * size / 72 * units_per_inch / 2 + PAD
+        cy = lid_py + BEHIND
+        on_lid = all(
+            abs(sx * half_w) / LID_HALF_W + abs(cy - lid_py + sy * half_h) / LID_HALF_H <= 1
+            for sx in (-1, 1)
+            for sy in (-1, 1)
+        )
+        box = Bbox([[lid_px - half_w, cy - half_h], [lid_px + half_w, cy + half_h]])
+        if on_lid and not any(path.intersects_bbox(box, filled=True) for path in nearer):
+            value_labels.append({"px": lid_px, "py": cy, "label": text, "size": size})
+            break
+
+plot = plot + geom_text(
+    pd.DataFrame(value_labels, columns=["px", "py", "label", "size"]),
+    aes(x="px", y="py", label="label", size="size"),
+    color=LABEL_INK,
+    fontweight="bold",
+    show_legend=False,
+)
+plot = plot + scale_size_identity()
 
 plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in")
