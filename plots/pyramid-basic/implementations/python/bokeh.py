@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pyramid-basic: Basic Pyramid Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-10
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, CustomJSTickFormatter, HoverTool, Range1d, Span
+from bokeh.models import ColumnDataSource, HoverTool, Range1d, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -71,7 +71,7 @@ for name, sign, color in sides:
 p.add_layout(Span(location=0, dimension="height", line_color=INK_SOFT, line_width=3, line_alpha=0.5))
 
 # Magnitudes on both sides instead of negative numbers on the left
-p.xaxis.formatter = CustomJSTickFormatter(code="return Math.abs(tick).toString()")
+p.xaxis.major_label_overrides = {-value: str(value) for value in range(1, limit + 1)}
 
 # Style
 p.background_fill_color = PAGE_BG
@@ -127,6 +127,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
