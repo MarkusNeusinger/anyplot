@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-bar: Polar Bar Chart (Wind Rose)
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-21
+Quality: 79/100 | Updated: 2026-11-21
 """
 
 import os

@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-bar: Polar Bar Chart (Wind Rose)
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 81/100 | Updated: 2027-01-02
+// Quality: 82/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -111,7 +111,16 @@ chart.setOption({
     name: FREQUENCY,
     max: radiusMax,
     nameTextStyle: { color: t.inkSoft, fontSize: 13 },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    // No "0" label under the innermost bars; a page-coloured plate keeps the
+    // rim line from striking through the outermost value.
+    axisLabel: {
+      color: t.inkSoft,
+      fontSize: 13,
+      showMinLabel: false,
+      backgroundColor: t.pageBg,
+      padding: [1, 4],
+      borderRadius: 3,
+    },
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
