@@ -42,16 +42,16 @@ const datasets = data.map((d, i) => {
     data: [fraction, 1 - fraction],
     backgroundColor: [ringColors[i], hexToRgba(ringColors[i], trackAlpha)],
     borderWidth: 0,
-    borderRadius: (ctx) => (ctx.dataIndex === 0 ? 32 : 0),
   };
 });
 
-const avgPct = Math.round((data.reduce((sum, d) => sum + Math.min(fractionOf(d), 1), 0) / data.length) * 100);
+// Plain average of the shares the legend prints (a ring beyond its goal counts in full)
+const avgPct = Math.round((data.reduce((sum, d) => sum + fractionOf(d), 0) / data.length) * 100);
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Plugin: center summary + glowing progress-tip dots
+// Plugin: center summary + round caps
 const centerTextPlugin = {
   id: "centerText",
   afterDraw(chart) {
@@ -84,20 +84,21 @@ const centerTextPlugin = {
     ctx.fillText("avg. complete", cx, cy + 30);
     ctx.restore();
 
-    // Glowing dot at each ring's progress endpoint (skips full / over-100% rings)
+    // Half-round caps of the full ring width, centred on each partial ring's start and end angle.
+    // A ring at or beyond its goal stays a closed ring with no caps, so it has no seam.
     data.forEach((d, i) => {
       if (fractionOf(d) >= 1) return;
       const arc = chart.getDatasetMeta(i).data[0];
       if (!arc) return;
-      const dotR = (arc.outerRadius - arc.innerRadius) / 2;
+      const capR = (arc.outerRadius - arc.innerRadius) / 2;
       const midR = (arc.outerRadius + arc.innerRadius) / 2;
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(arc.x + midR * Math.cos(arc.endAngle), arc.y + midR * Math.sin(arc.endAngle), dotR, 0, Math.PI * 2);
       ctx.fillStyle = ringColors[i];
-      ctx.shadowColor = hexToRgba(ringColors[i], 0.55);
-      ctx.shadowBlur = 14;
-      ctx.fill();
+      [arc.startAngle, arc.endAngle].forEach((angle) => {
+        ctx.beginPath();
+        ctx.arc(arc.x + midR * Math.cos(angle), arc.y + midR * Math.sin(angle), capR, 0, Math.PI * 2);
+        ctx.fill();
+      });
       ctx.restore();
     });
   },
@@ -138,9 +139,8 @@ new Chart(canvas, {
           generateLabels() {
             return data.map((d, i) => {
               const fraction = fractionOf(d);
-              const prefix = fraction > 1 ? ">" : "";
               return {
-                text: `${d[METRIC]} · ${d[VALUE]}/${d[GOAL]} ${d[UNIT]} · ${prefix}${Math.round(fraction * 100)}%`,
+                text: `${d[METRIC]} · ${d[VALUE]}/${d[GOAL]} ${d[UNIT]} · ${Math.round(fraction * 100)}%`,
                 fillStyle: ringColors[i],
                 fontColor: t.ink,
                 strokeStyle: "transparent",
@@ -153,7 +153,22 @@ new Chart(canvas, {
           },
         },
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        backgroundColor: t.elevated ?? t.bg,
+        titleColor: t.ink,
+        bodyColor: t.inkSoft,
+        borderColor: t.grid,
+        borderWidth: 1,
+        titleFont: { size: 18 },
+        bodyFont: { size: 16 },
+        callbacks: {
+          title: (items) => data[items[0].datasetIndex][METRIC],
+          label: (item) => {
+            const d = data[item.datasetIndex];
+            return `${d[VALUE]}/${d[GOAL]} ${d[UNIT]} · ${Math.round(fractionOf(d) * 100)}%`;
+          },
+        },
+      },
     },
   },
 });
