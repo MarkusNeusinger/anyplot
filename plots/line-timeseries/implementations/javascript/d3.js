@@ -5,7 +5,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 100, right: 60, bottom: 70, left: 110 };
+const margin = { top: 80, right: 60, bottom: 70, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
@@ -37,16 +37,6 @@ const data = Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(2024, 0, 1 
 // Plot: reads only data and the constants above
 const series = data.filter((d) => d[DATE] != null && d[CLOSE] != null).map((d) => ({ date: new Date(d[DATE]), close: d[CLOSE] }));
 
-// 30-session rolling average via d3.cumsum prefix sums: smooths the daily noise into
-// a trend line (an expanding window for the first 29 sessions).
-const WINDOW = 30;
-const cum = d3.cumsum(series, (d) => d.close);
-const rolling = series.map((d, i) => {
-  const lo = Math.max(0, i - WINDOW + 1);
-  const sum = cum[i] - (lo > 0 ? cum[lo - 1] : 0);
-  return { date: d.date, avg: sum / (i - lo + 1) };
-});
-
 // --- Scales -------------------------------------------------------------
 const x = d3.scaleUtc().domain(d3.extent(series, (d) => d.date)).range([0, iw]);
 const y = d3.scaleLinear().domain(d3.extent(series, (d) => d.close)).nice().range([ih, 0]);
@@ -71,8 +61,7 @@ gridX.select(".domain").remove();
 const line = d3
   .line()
   .x((d) => x(d.date))
-  .y((d) => y(d.close))
-  .curve(d3.curveMonotoneX);
+  .y((d) => y(d.close));
 
 g.append("path")
   .datum(series)
@@ -83,21 +72,41 @@ g.append("path")
   .attr("stroke-linecap", "round")
   .attr("d", line);
 
-// --- Rolling average overlay: highlights the year's trend reversals ---------
-const avgLine = d3
-  .line()
-  .x((d) => x(d.date))
-  .y((d) => y(d.avg))
-  .curve(d3.curveMonotoneX);
-
-g.append("path")
-  .datum(rolling)
+// --- Hover: nearest observation, marker and tooltip (interactive page only) -----
+const bisectDate = d3.bisector((d) => d.date).center;
+const fmtDate = d3.utcFormat("%b %-d, %Y");
+const focus = g.append("circle").attr("r", 6).attr("fill", t.palette[0]).attr("stroke", t.ink).attr("stroke-width", 2).style("display", "none");
+const tip = d3
+  .select("#container")
+  .append("div")
+  .style("position", "absolute")
+  .style("pointer-events", "none")
+  .style("display", "none")
+  .style("padding", "6px 10px")
+  .style("border-radius", "4px")
+  .style("font-size", "14px")
+  .style("background", t.elevatedBg)
+  .style("color", t.ink)
+  .style("border", `1px solid ${t.grid}`);
+g.append("rect")
+  .attr("width", iw)
+  .attr("height", ih)
   .attr("fill", "none")
-  .attr("stroke", t.ink)
-  .attr("stroke-width", 2)
-  .attr("stroke-dasharray", "6,4")
-  .attr("stroke-linecap", "round")
-  .attr("d", avgLine);
+  .style("pointer-events", "all")
+  .on("mousemove", (event) => {
+    const [mx] = d3.pointer(event);
+    const d = series[bisectDate(series, x.invert(mx))];
+    focus.style("display", null).attr("cx", x(d.date)).attr("cy", y(d.close));
+    tip
+      .style("display", null)
+      .style("left", `${margin.left + x(d.date) + 14}px`)
+      .style("top", `${margin.top + y(d.close) - 40}px`)
+      .text(`${fmtDate(d.date)}: $${d.close.toFixed(2)}`);
+  })
+  .on("mouseleave", () => {
+    focus.style("display", "none");
+    tip.style("display", "none");
+  });
 
 // --- Axes -------------------------------------------------------------------
 // d3's default UTC time-scale tick format is already "smart": it switches
@@ -144,23 +153,3 @@ svg
   .style("font-size", "22px")
   .style("font-weight", "600")
   .text("line-timeseries · javascript · d3 · anyplot.ai");
-
-// --- Legend: distinguishes the daily series from the smoothed trend --------
-const legendItems = [
-  { label: "Daily close", stroke: t.palette[0], dash: null },
-  { label: "30-session avg", stroke: t.ink, dash: "6,4" },
-];
-const legendG = svg.append("g").attr("transform", `translate(${width - margin.right - 130},64)`);
-legendItems.forEach((item, i) => {
-  const row = legendG.append("g").attr("transform", `translate(0,${i * 20})`);
-  row
-    .append("line")
-    .attr("x1", 0)
-    .attr("x2", 22)
-    .attr("y1", 0)
-    .attr("y2", 0)
-    .attr("stroke", item.stroke)
-    .attr("stroke-width", 3)
-    .attr("stroke-dasharray", item.dash);
-  row.append("text").attr("x", 28).attr("y", 4).attr("fill", t.inkSoft).style("font-size", "14px").text(item.label);
-});
