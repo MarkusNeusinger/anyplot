@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 circlepacking-basic: Circle Packing Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -29,13 +29,20 @@ style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=tuple(IMPRINT_PALETTE),
 )
 
 # Constants
+SECTOR_DEPTH, LEAF_DEPTH = 1, 2  # nesting levels below the root
 PAD = 0.14  # gap between sibling circles and inside a parent, as a share of the mean leaf radius
-LABEL_MIN_SIZE = 24  # leaf labels smaller than this many px are left to the tooltip
-LEAF_INK = "#1A1A17"  # leaf fills are mid-tone in both themes, so dark text reads on both
+LABEL_MIN_SIZE = 28  # a leaf name or value that would be set smaller than this many px is left out
+LEAF_LABEL_MAX = 54  # largest leaf label size, in px
+SECTOR_LABEL_SIZE = 46  # sector names, in px
+FOOTER_SIZE = 44  # key line at the bottom, in px
+DARK_INK, LIGHT_INK = "#1A1A17", "#FAF8F1"  # leaf text: dark on light fills, light on dark fills
+CHAR_WIDTH = {"bold": 0.66, "normal": 0.53}  # average DejaVu Sans glyph width per font size, by weight
 
 # Columns: set these to your table's column names
 NODE = "id"  # role: id
@@ -46,7 +53,7 @@ LABEL = "label"  # role: label
 # Data: replace this block with your own table, for example df = pd.read_csv("tree.csv")
 df = pd.DataFrame(
     [
-        ("city", None, None, "Riverton"),
+        ("city", None, None, "Alderwick"),
         ("transport", "city", None, "Transport"),
         ("health", "city", None, "Health"),
         ("education", "city", None, "Education"),
@@ -169,18 +176,15 @@ CENTER_X, CENTER_Y = SIZE / 2, SIZE / 2 + 50
 scale = (SIZE / 2 - 160) / max(tree["r"], 1e-9)
 
 circles = []  # (depth, x, y, r, row, sector index)
-
-
-def flatten(sub, x, y, depth, sector):
+pending = [(tree, CENTER_X, CENTER_Y, 0, -1)]
+while pending:
+    sub, x, y, depth, sector = pending.pop()
     circles.append((depth, x, y, sub["r"] * scale, sub["row"], sector))
     for index, k in enumerate(sub["kids"]):
-        flatten(k, x + k["dx"] * scale, y + k["dy"] * scale, depth + 1, index if depth == 0 else sector)
-
-
-flatten(tree, CENTER_X, CENTER_Y, 0, -1)
+        pending.append((k, x + k["dx"] * scale, y + k["dy"] * scale, depth + 1, index if depth == 0 else sector))
 
 # SVG, written as text: pygal has no circle-packing chart, so the shapes are plain SVG
-title = "Riverton city budget · circlepacking-basic · python · pygal · anyplot.ai"
+title = "Alderwick city budget · circlepacking-basic · python · pygal · anyplot.ai"
 title_size = round(52 * min(1.0, 67 / len(title)))
 parts = [
     f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">',
@@ -204,29 +208,65 @@ for depth, x, y, r, row, sector in circles:
     )
 
 
-def text(x, y, content, size, fill, weight="bold", halo=False):
-    """One text element; a halo is a separate stroked copy underneath because cairosvg ignores paint-order."""
-    attrs = f'x="{x:.1f}" y="{y:.1f}" text-anchor="middle" font-family="sans-serif" font-size="{size:.0f}px"'
-    out = ""
-    if halo:
-        out += f'<text {attrs} font-weight="{weight}" fill="none" stroke="{PAGE_BG}" stroke-width="12" stroke-linejoin="round">{escape(content)}</text>'
-    return out + f'<text {attrs} font-weight="{weight}" fill="{fill}">{escape(content)}</text>'
+def text(x, y, content, size, fill, weight="bold"):
+    return (
+        f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="middle" font-family="sans-serif" font-size="{size:.0f}px" '
+        f'font-weight="{weight}" fill="{fill}">{escape(content)}</text>'
+    )
 
 
-for depth, x, y, r, row, _sector in circles:
+def luminance(hex_color):
+    """Relative luminance of an #RRGGBB colour."""
+    channels = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+for depth, x, y, r, row, sector in circles:
     if r <= 0:
         continue
-    if depth == 1:
-        # The sector name sits above the circle, or below it for sectors in the lower half
-        upper = y < CENTER_Y
-        parts.append(text(x, y - r - 18 if upper else y + r + 52, names[row], 46, INK, halo=True))
-    elif depth == 2:
-        size = min(54, 2 * r * 0.78 / (0.66 * max(len(names[row]), 1)))
+    if depth == SECTOR_DEPTH:
+        # The sector name goes into the free band of its own circle, above or below the packed leaves
+        leaves = [(lx, ly, lr) for d, lx, ly, lr, _, s in circles if d == LEAF_DEPTH and s == sector]
+        for size in range(SECTOR_LABEL_SIZE, 30, -2):
+            half_w = CHAR_WIDTH["bold"] * len(names[row]) * size / 2
+            above, below = 0.78 * size, 0.22 * size
+            best = (-1e9, x, y)
+            for base in range(int(y - r), int(y + r), 4):
+                for cx in range(int(x - r / 2), int(x + r / 2) + 1, 10):
+                    corners = [(cx + sx * half_w, base + dy) for sx in (-1, 1) for dy in (-above, below)]
+                    slack = r - max(math.hypot(px - x, py - y) for px, py in corners) - 24
+                    for lx, ly, lr in leaves:
+                        gap_x = max(abs(lx - cx) - half_w, 0)
+                        gap_y = max(base - above - ly, ly - (base + below), 0)
+                        slack = min(slack, math.hypot(gap_x, gap_y) - lr - 16)
+                    best = max(best, (slack - 0.02 * abs(cx - x), cx, base))
+            if best[0] >= 0:
+                break
+        parts.append(text(best[1], best[2], names[row], size, INK))
+    elif depth == LEAF_DEPTH:
+        # Label size follows the circle; a name that cannot fit at the minimum size is left to the tooltip
+        name, value_text = names[row], f"{values[row]:.0f}"
+        fill_ink = LIGHT_INK if luminance(IMPRINT_PALETTE[sector]) < 0.18 else DARK_INK
+        for with_value in (True, False):
+            size = int(min(LEAF_LABEL_MAX, max(r * 0.42, LABEL_MIN_SIZE)))
+            while size >= LABEL_MIN_SIZE:
+                weight = "bold" if size >= 40 else "normal"
+                half_w = CHAR_WIDTH[weight] * len(name) * size / 2
+                half_h = size * (0.95 if with_value else 0.5)
+                if math.hypot(half_w, half_h) <= r * 0.98:
+                    break
+                size -= 1
+            if size >= LABEL_MIN_SIZE:
+                break
         if size >= LABEL_MIN_SIZE:
-            parts.append(text(x, y + size * 0.05, names[row], size, LEAF_INK))
-            parts.append(text(x, y + size * 1.05, f"{values[row]:.0f}", size * 0.78, LEAF_INK, weight="normal"))
+            value_size = size * 0.78
+            shown = with_value and value_size >= LABEL_MIN_SIZE
+            parts.append(text(x, y + (size * 0.05 if not shown else -size * 0.05), name, size, fill_ink, weight))
+            if shown:
+                parts.append(text(x, y + size * 0.95, value_text, value_size, fill_ink, "normal"))
 
-parts.append(text(SIZE / 2, SIZE - 40, f"Circle area = {BUDGET}; color = sector", 34, INK_SOFT, weight="normal"))
+parts.append(text(SIZE / 2, SIZE - 40, f"Circle area = {BUDGET}; color = sector", FOOTER_SIZE, INK_SOFT, "normal"))
 parts.append("</svg>")
 svg_text = "".join(parts)
 
