@@ -1,7 +1,7 @@
 // anyplot.ai
 // ternary-density: Ternary Density Plot
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -41,7 +41,7 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 // --- Layout -------------------------------------------------------------------
-const margin = { top: 110, right: 170, bottom: 60, left: 60 };
+const margin = { top: 100, right: 170, bottom: 100, left: 60 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
@@ -114,7 +114,9 @@ contourG.selectAll("path.band").data(densityContours).join("path")
   .attr("d", geoPath)
   .attr("fill", (d) => colorScale(d.value))
   .attr("fill-opacity", 0.7)
-  .attr("stroke", "none");
+  .attr("stroke", "none")
+  .append("title")
+  .text((d) => `Density level: ${d.value.toFixed(4)}`);
 
 // Key density levels get a subtle outline so bands read individually.
 const keyLevels = densityContours.filter((_, i) => i % 3 === 2);
@@ -148,6 +150,37 @@ for (const v of vertexLabels) {
     .style("font-size", "19px").style("font-weight", "600")
     .attr("fill", t.ink)
     .text(v.text);
+}
+
+// --- Percentage labels at one end of each grid line, just outside the frame ---
+const tickSize = "15px";
+const nx = Math.sqrt(3) / 2; // outward normal of the slanted edges: (±nx, -0.5)
+for (const lvl of [20, 40, 60, 80]) {
+  const [rx, ry] = project(lvl, 0, 100 - lvl); // sand on the right edge
+  g.append("text").attr("x", rx + nx * 16).attr("y", ry - 8 + 4)
+    .attr("text-anchor", "start").style("font-size", tickSize).attr("fill", t.inkSoft).text(lvl);
+  const [lx, ly] = project(100 - lvl, lvl, 0); // silt on the left edge
+  g.append("text").attr("x", lx - nx * 16).attr("y", ly - 8 + 4)
+    .attr("text-anchor", "end").style("font-size", tickSize).attr("fill", t.inkSoft).text(lvl);
+  const [bx, by] = project(0, 100 - lvl, lvl); // clay along the base
+  g.append("text").attr("x", bx).attr("y", by + 28)
+    .attr("text-anchor", "middle").style("font-size", tickSize).attr("fill", t.inkSoft).text(lvl);
+}
+
+// Scale names beside their edges, the slanted two turned along the edge
+const axisNames = [
+  { text: SAND, at: project(50, 0, 50), dx: nx * 78, dy: -39, angle: 60 },
+  { text: SILT, at: project(50, 50, 0), dx: -nx * 78, dy: -39, angle: -60 },
+  { text: CLAY, at: project(0, 50, 50), dx: 0, dy: 66, angle: 0 },
+];
+for (const a of axisNames) {
+  const x = a.at[0] + a.dx;
+  const y = a.at[1] + a.dy;
+  g.append("text")
+    .attr("transform", `translate(${x},${y}) rotate(${a.angle})`)
+    .attr("text-anchor", "middle")
+    .style("font-size", "17px").attr("fill", t.inkSoft)
+    .text(a.text);
 }
 
 // --- Density legend (anchored to the triangle's own right edge, not the

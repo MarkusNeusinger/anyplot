@@ -12,46 +12,59 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-density/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 72
 review:
   strengths:
-  - 'Density surface uses imprint_seq (#009E73 -> #4467A3) with a High/Low colorbar,
-    identical data colors in both themes'
-  - Smooth KDE raster clipped to the triangle with a clipPath, so no density color
-    leaks past the edges
-  - Contours at 20/40/60/80 % of the peak in a light line follow the same KDE surface
-    and close around the coffee and soda peaks
-  - pygal XY chart with a themed Style draws triangle, dashed ternary grid and contour
-    series; the pixel scale is calibrated so the triangle is equilateral
+  - Smooth KDE raster clipped to the triangle with a clipPath, with a High/Low color
+    bar
+  - Contours at 20/40/60/80 % of the peak follow the same KDE surface and close around
+    the coffee and soda peaks
+  - pygal XY with a themed Style draws triangle, dashed ternary grid and contour series;
+    the pixel scale is calibrated so the triangle is equilateral
   - Flavor-profile scenario with three distinct drink groups gives two peaks and an
     edge ridge
   weaknesses:
+  - 'VQ-07 (both): the density uses a legacy two-stop ramp #009E73 to #4467A3 taken
+    from the categorical palette, the same in both themes → the imprint_seq fields
+    stops of each theme (SEQ_FIELDS) sampled with ramp_color. Likely cause: SEQ_LOW,
+    SEQ_HIGH = IMPRINT_PALETTE[0], IMPRINT_PALETTE[2].'
+  - 'VQ-04 (both): both ramp ends have almost the same lightness, so low and high
+    density differ by hue alone → a ramp whose lightness changes along its length,
+    as the fields stops do. Likely cause: the two-stop green-to-blue blend.'
   - 'VQ-05 (both): about 400 px of empty canvas between the title and the Bitter vertex
-    label, while the colorbar''s High label ends about 15 px from the right canvas
-    edge → shift the triangle and colorbar up and pull the colorbar left by about
-    80 px so margins balance. Likely cause: Y_PAD=0.16 with margin_top=40 and cb_x
+    label, while the color bar''s High label ends about 15 px from the right canvas
+    edge → move the triangle up and enlarge it, and keep the color bar at least 80
+    px from the right edge. Likely cause: Y_PAD = 0.16 with margin_top = 40 and cb_x
     = px_x(1) + 190.'
-  - 'CQ-01 (code): eight helper functions (to_xy, level_segments, build, calibrate,
-    px_x, px_y, loc_x, loc_y) break the linear script structure → inline the coordinate
-    conversions and the chart build. Likely cause: the calibration loop and the contour
-    chaining wrapped in functions.'
-  - 'Suggestion: the ~45-line marching-squares and segment-chaining block (lines 88–132)
-    could shrink if a contouring utility becomes available.'
+  - 'SC-02 (both): the left edge of the triangle is a serrated staircase where the
+    contours run down the cut-off density edge and the cells stop short of it, against
+    C2''s clean confined surface → compute the density and contours past the triangle
+    and clip both to it. Likely cause: Z set to NaN outside the triangle before contouring.'
+  - 'CQ-01 (code): build() holds the whole chart construction inside a function →
+    build the chart at top level inside the calibration loop. Likely cause: the calibration
+    wrapped around a build helper.'
+  - 'LM-01 (code): the density field, the plot''s main content, is SVG rects spliced
+    into pygal''s SVG, so pygal draws only frame, grid and contours → pygal has no
+    series type that takes a triangular scalar field; the route stays the file''s
+    unless the field is carried by pygal series. Likely cause: raster built as raw
+    markup.'
+  - 'Suggestion: the ~45-line marching-squares and segment-chaining block could shrink
+    if a contouring utility becomes available.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400.
-      Chrome: two-line title "Beverage Flavor Profiles" / "ternary-density · python · pygal · anyplot.ai" in dark ink; bold vertex labels Sweet (%) bottom-left, Sour (%) bottom-right, Bitter (%) top; 25/50/75 % tick labels on all three edges in INK_SOFT; colorbar "Density" with High/Low at right. All readable.
-      Data: equilateral triangle filled with a smooth green (#009E73, low) to blue (#4467A3, high) KDE surface; a coffee peak near 80 % bitter, a sweet-led soda pair of peaks near the bottom-left, a ridge along the sweet-bitter edge; thin light contour lines; dashed dark grid at 25/50/75 % parallel to the sides.
+      Background: warm off-white #FAF8F1, 2400x2400 square.
+      Chrome: two-line title "Beverage Flavor Profiles" / "ternary-density · python · pygal · anyplot.ai" in dark ink; bold vertex labels Sweet (%), Sour (%), Bitter (%); 25/50/75 % tick labels along all three edges in INK_SOFT; color bar "Density" with High/Low, the High label ending about 15 px from the right canvas edge. All readable.
+      Data: equilateral triangle about 1710 px wide filled with a smooth green (#009E73, low) to blue (#4467A3, high) KDE surface; coffee peak near 80 % bitter, a pair of soda peaks near the bottom-left, a ridge along the sweet-bitter edge; thin light contours at 20/40/60/80 %; dashed dark grid at 25/50/75 %. The left edge is serrated where the contours run down the cut-off density edge. About 400 px of empty canvas between title and Bitter label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, vertex labels, tick labels and colorbar text in light ink (#F0EFE8 / #B8B7B0); triangle edge and grid in light tones; no dark-on-dark text.
-      Data: density raster and contour colors identical to the light render; only chrome flips.
+      Chrome: title, vertex labels, tick labels and color bar text in light ink; triangle edge and grid in light tones; no dark-on-dark text.
+      Data: density raster and contour colors identical to the light render (the same two-stop ramp in both themes); serrated left edge as in light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -59,48 +72,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (54 title, 56 bold vertex names, 40 ticks, 44/36 colorbar)
-          on the 2400 canvas; all readable in both themes
+        comment: 'Explicit sizes: title 54, bold vertex names 56, ticks 40, color
+          bar 44/36 on the 2400 canvas; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels sit clear of the triangle edges
+        comment: No text collisions; tick labels sit clear of the triangle edges,
+          color bar labels clear of the triangle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Density raster, thin light contours and dashed grid all visible in
-          both themes
+        comment: Density raster, thin light contours and the dashed grid are visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Green-to-blue sequential ramp, lightness-monotone, CVD-safe
+        passed: false
+        comment: 'Two-stop green #009E73 to blue #4467A3 ramp with almost the same
+          lightness at both ends; low and high density are told apart by hue alone
+          (defect line)'
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: Empty band of about 400 px between the title and the Bitter label
-          while the colorbar's High label sits about 15 px from the right edge (defect
-          line)
+        comment: About 400 px of empty canvas between the title and the Bitter label
+          while the color bar's High label ends about 15 px from the right canvas
+          edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Vertex labels Sweet (%), Sour (%), Bitter (%) with units
+        comment: Vertex labels Sweet (%), Sour (%), Bitter (%) with units; color bar
+          titled Density
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq #009E73 -> #4467A3 for density; #FAF8F1 / #1A1A17 backgrounds;
-          theme tokens on all chrome'
+        passed: false
+        comment: Legacy two-stop ramp built from the categorical palette, not the
+          imprint_seq fields stops of each theme (defect line)
     design_excellence:
       score: 8
       max: 20
@@ -110,13 +127,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: The style-guide baseline, nothing beyond it
+        comment: 'The style-guide baseline: typography hierarchy of title, bold vertex
+          names and soft ticks, nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Grid and frame rules met, nothing beyond
+        comment: Grid and frame rules met, one light contour color for all levels;
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -124,7 +143,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -135,27 +154,25 @@ review:
         comment: Ternary KDE density surface on an equilateral triangle
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: C1 vertices labelled, continuous surface; C2 clipped to the triangle
-          and smooth; C3 imprint_seq with High/Low colorbar; C4 dashed grid parallel
-          to the sides, visible over the peaks; C5 contours at 20/40/60/80 % of the
-          peak, closed or ending at edges
+        passed: false
+        comment: 'C1, C3, C4, C5 met; C2 missed: the left edge is a serrated staircase
+          where the contours run down the cut-off density edge (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sweet bottom-left, Sour bottom-right, Bitter top; edge ticks name
-          the component whose grid lines end there
+        comment: Sweet bottom-left, Sour bottom-right, Bitter top; rows normalised
+          to shares; edge ticks name the component whose grid lines end there
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Descriptive title above ternary-density · python · pygal · anyplot.ai;
-          colorbar labelled Density High/Low
+          color bar Density with High/Low
     data_quality:
       score: 15
       max: 15
@@ -165,22 +182,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two compact peaks (sodas, coffee) and a ridge along the sweet-bitter
-          edge, plus large low-density areas
+        comment: Two compact peaks (sodas, coffee), a ridge along the sweet-bitter
+          edge, large low-density areas
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Beverage flavor profiles (sweet/sour/bitter) with named drink groups;
-          neutral
+          neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Rows normalised to shares summing to 100 %; no Check values in the
-          Notes
+        comment: Shares normalised to 100 %; no Check values in the Notes
     code_quality:
       score: 9
       max: 10
@@ -190,8 +206,8 @@ review:
         score: 2
         max: 3
         passed: false
-        comment: Eight helper functions (to_xy, level_segments, build, calibrate,
-          px_x, px_y, loc_x, loc_y) (defect line)
+        comment: build() holds the whole chart construction inside a function (defect
+          line); the other helpers are short coordinate helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,8 +225,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Marching squares written out, but no allowed package provides a non-plotting
-          contour call; no fake UI
+        comment: Marching squares written out, but no installed package offers a contour
+          call for pygal; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,26 +234,37 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: pygal.XY with a Style object draws the frame, grid and contours;
-          raster and colorbar spliced into the SVG
+        comment: 'The file draws the main content: the density raster is SVG rects
+          spliced into pygal''s output (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: The file draws the data (route), so 0
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-2a7b04a927
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
   rendered_at: '2026-11-22T17:00:39Z'
+  last_kept:
+    pr: 26992
+    code: regression
+    note: '#26992 was kept because the review found it worse than the live version
+      here: The density surface now shows visible ~10 px square tiles with faint cell
+      seams along every gradient; the predecessor''s surface read smooth (around both
+      peaks and the sweet-bitter ridge, both renders); The dashed ternary grid fades
+      into the peak cores, where the predecessor''s grid stayed visible over its peaks
+      (bottom soda peak and coffee peak cores, both renders). Keep these as the live
+      version has them.'
+  drawn_by_file: file
 impl_tags:
   dependencies:
   - scipy

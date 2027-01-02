@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-scatter: Polar Scatter Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-20
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -29,7 +29,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 RINGS = 8  # target number of radial gridlines
-COMPASS = {0: "E", 45: "NE", 90: "N", 135: "NW", 180: "W", 225: "SW", 270: "S", 315: "SE"}
+COMPASS = {0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW"}
 
 # Columns: set these to your table's column names
 DIRECTION = "Wind direction (°)"  # role: theta
@@ -53,10 +53,10 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-# Polar to Cartesian (bokeh has no native polar axes)
+# Polar to Cartesian, bearing clockwise from north (bokeh has no native polar axes)
 theta = np.radians(df[DIRECTION])
-df["x"] = df[SPEED] * np.cos(theta)
-df["y"] = df[SPEED] * np.sin(theta)
+df["x"] = df[SPEED] * np.sin(theta)
+df["y"] = df[SPEED] * np.cos(theta)
 
 raw_step = df[SPEED].max() / RINGS
 magnitude = 10 ** np.floor(np.log10(raw_step))
@@ -84,28 +84,28 @@ p = figure(
 # Radial gridlines (circles) with radius labels along the sparse SE spoke
 ring = np.linspace(0, 2 * np.pi, 200)
 for r in np.arange(step, rim + step / 2, step):
-    p.line(r * np.cos(ring), r * np.sin(ring), line_color=INK_SOFT, line_width=2, line_alpha=0.2)
+    p.line(r * np.sin(ring), r * np.cos(ring), line_color=INK_SOFT, line_width=2, line_alpha=0.2)
     p.text(
-        [r * np.cos(-np.pi / 4) + rim * 0.01],
-        [r * np.sin(-np.pi / 4) - rim * 0.01],
+        [r * np.sin(3 * np.pi / 4) + rim * 0.01],
+        [r * np.cos(3 * np.pi / 4) - rim * 0.01],
         text=[f"{r:g}"],
         text_font_size="24pt",
         text_color=INK_SOFT,
         text_baseline="top",
     )
 
-# Angular spokes every 30°
-for angle in range(0, 360, 30):
+# Angular spokes at the labelled compass bearings
+for angle in COMPASS:
     rad = np.radians(angle)
-    p.line([0, rim * np.cos(rad)], [0, rim * np.sin(rad)], line_color=INK_SOFT, line_width=2, line_alpha=0.2)
+    p.line([0, rim * np.sin(rad)], [0, rim * np.cos(rad)], line_color=INK_SOFT, line_width=2, line_alpha=0.2)
 
 # Compass labels
 for angle, name in COMPASS.items():
     rad = np.radians(angle)
     cardinal = angle % 90 == 0
     p.text(
-        [label_r * np.cos(rad)],
         [label_r * np.sin(rad)],
+        [label_r * np.cos(rad)],
         text=[name],
         text_font_size="32pt" if cardinal else "26pt",
         text_font_style="bold" if cardinal else "normal",
@@ -152,8 +152,8 @@ legend = Legend(
     title_text_font_size="26pt",
     title_text_color=INK,
     spacing=12,
-    glyph_height=30,
-    glyph_width=30,
+    glyph_height=80,
+    glyph_width=80,
     background_fill_color=ELEVATED_BG,
     background_fill_alpha=0.9,
     border_line_color=INK_SOFT,
@@ -194,6 +194,10 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

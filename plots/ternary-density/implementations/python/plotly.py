@@ -1,7 +1,7 @@
 """ anyplot.ai
 ternary-density: Ternary Density Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -27,10 +27,11 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(250,248,241,0.55)"  # drawn over the density fill, so light in both themes
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-# Imprint sequential colormap (single-polarity density)
-IMPRINT_SEQ = [[0.0, IMPRINT_PALETTE[0]], [1.0, IMPRINT_PALETTE[2]]]
+# Imprint sequential colormap, fields stops (the density fills the triangle)
+if THEME == "light":
+    IMPRINT_SEQ = [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
+else:
+    IMPRINT_SEQ = [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
 
 # Columns: set these to your table's column names
 SAND = "Sand (%)"  # role: component_a
@@ -78,18 +79,13 @@ density = kde(np.vstack([xx.ravel(), yy.ravel()])).reshape(xx.shape)
 density = np.where(inside, density, np.nan)
 
 
-def to_ternary(x, y):
-    """Cartesian triangle coordinates -> (sand, silt, clay) in the data's own total."""
-    total = df[components].sum(axis=1).mean()
-    frac_c = y * 2 / sqrt3
-    frac_b = x - frac_c / 2
-    return (1 - frac_b - frac_c) * total, frac_b * total, frac_c * total
-
-
 fig = go.Figure()
 
 # Density surface: a lattice of overlapping markers fills the triangle without gaps
-a_fill, b_fill, c_fill = to_ternary(xx[inside], yy[inside])
+total = df[components].sum(axis=1).mean()
+frac_c = yy[inside] * 2 / sqrt3
+frac_b = xx[inside] - frac_c / 2
+a_fill, b_fill, c_fill = (1 - frac_b - frac_c) * total, frac_b * total, frac_c * total
 fig.add_trace(
     go.Scatterternary(
         a=a_fill,
@@ -120,7 +116,6 @@ fig.add_trace(
 )
 
 # Ternary grid drawn over the fill (plotly paints its own grid beneath the markers)
-total = df[components].sum(axis=1).mean()
 for level in np.arange(0.2, 1.0, 0.2):
     for i in range(3):
         j, k = (i + 1) % 3, (i + 2) % 3
@@ -154,7 +149,7 @@ fig.update_layout(
         "sum": 100,
         "bgcolor": PAGE_BG,
         "aaxis": {
-            "title": {"text": SAND, "font": {"size": 13, "color": INK}},
+            "title": {"text": ""},
             "tickfont": {"size": 11, "color": INK_SOFT},
             "dtick": 20,
             "gridcolor": GRID,
@@ -163,7 +158,7 @@ fig.update_layout(
             "linewidth": 1.5,
         },
         "baxis": {
-            "title": {"text": SILT, "font": {"size": 13, "color": INK}},
+            "title": {"text": ""},
             "tickfont": {"size": 11, "color": INK_SOFT},
             "tickangle": 45,
             "dtick": 20,
@@ -173,7 +168,7 @@ fig.update_layout(
             "linewidth": 1.5,
         },
         "caxis": {
-            "title": {"text": CLAY, "font": {"size": 13, "color": INK}},
+            "title": {"text": ""},
             "tickfont": {"size": 11, "color": INK_SOFT},
             "tickangle": -45,
             "dtick": 20,
@@ -183,6 +178,20 @@ fig.update_layout(
             "linewidth": 1.5,
         },
     },
+    annotations=[
+        {
+            "text": text,
+            "x": (px - 150) / 1700,
+            "y": (1000 - py) / 850,
+            "xref": "paper",
+            "yref": "paper",
+            "xanchor": anchor,
+            "yanchor": "middle",
+            "showarrow": False,
+            "font": {"size": 13, "color": INK},
+        }
+        for text, px, py, anchor in [(SAND, 830, 130, "right"), (SILT, 380, 1045, "right"), (CLAY, 1600, 1055, "left")]
+    ],
     template="none",
     autosize=False,
     margin={"l": 60, "r": 60, "t": 60, "b": 50},

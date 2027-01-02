@@ -4,6 +4,16 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from core.database import connection
+
+
+@pytest.fixture(autouse=True)
+def module_as_before():
+    """These tests reload the module with an invented address; without this, every later test would see it."""
+    before = dict(vars(connection))
+    yield
+    vars(connection).update(before)
+
 
 class TestIsDbConfigured:
     """Tests for is_db_configured function."""
@@ -113,6 +123,23 @@ class TestCreateDirectEngine:
 
             call_args = mock_create.call_args
             assert call_args[1].get("poolclass") is not None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("environment", "hidden"), [("production", True), ("development", False)])
+    async def test_a_failed_statement_names_its_parameters_only_in_development(self, monkeypatch, environment, hidden):
+        """The API logs some of these errors, and a parameter can be a feedback message or a search text."""
+        monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@localhost/db")
+        monkeypatch.setenv("ENVIRONMENT", environment)
+
+        import importlib
+
+        import core.database.connection as conn
+
+        importlib.reload(conn)
+        engine = conn._create_direct_engine()
+
+        assert engine.sync_engine.hide_parameters is hidden
+        await engine.dispose()
 
     def test_uses_pool_in_production(self, monkeypatch):
         """Should use connection pool in production."""
@@ -632,6 +659,7 @@ class TestCreateCloudSqlEngineAsync:
             kwargs = mock_create.call_args[1]
             assert "async_creator" in kwargs
             assert "creator" not in kwargs
+            assert kwargs["hide_parameters"] is conn.HIDE_PARAMETERS
 
             # The async creator awaits connect_async with the asyncpg driver
             await kwargs["async_creator"]()

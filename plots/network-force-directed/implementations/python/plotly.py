@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -17,235 +17,261 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Source"  # role: source
-TARGET = "Target"  # role: target
-SOURCE_TEAM = "Source team"  # role: source_group
-TARGET_TEAM = "Target team"  # role: target_group
-NODE = "Node"  # role: extra
-TEAM = "Teams"  # role: extra
+SOURCE = "Character A"  # role: source
+TARGET = "Character B"  # role: target
+SOURCE_GROUP = "Group A"  # role: source_group
+TARGET_GROUP = "Group B"  # role: target_group
+NODE = "Character"  # role: extra
+GROUP = "Group"  # role: extra
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
-# Social network: 50 nodes in 3 teams, corporate collaboration graph
-np.random.seed(42)
-team_names = ["Engineering", "Marketing", "Sales"]
-team_sizes = [18, 17, 15]
-bounds = np.cumsum([0, *team_sizes])
-team_by_node = np.repeat(team_names, team_sizes)
-
-# Intra-team edges (dense within-team connections), then sparse cross-team bridges
-edge_pairs = []
-for lo, hi in zip(bounds[:-1], bounds[1:], strict=True):
-    for i in range(lo, hi):
-        for j in range(i + 1, hi):
-            if np.random.random() < 0.3:
-                edge_pairs.append((i, j))
-edge_pairs += [(0, 18), (5, 20), (10, 25), (18, 35), (22, 40), (30, 45), (8, 38), (15, 48)]
-df = pd.DataFrame(edge_pairs, columns=[SOURCE, TARGET])
-df[SOURCE_TEAM] = team_by_node[df[SOURCE]]
-df[TARGET_TEAM] = team_by_node[df[TARGET]]
+# Invented novel: 32 characters in four groups who appear in the same scene, 66 pairs
+groups = {
+    "House Corvane": "Aldric Brannoc Celestine Dorwen Eadmund Fenella Godric Hesper Ilsabet",
+    "House Maldry": "Jorund Kestrel Lysander Marguerite Nerys Oswin Perrin Quillon",
+    "Gilded Heron inn": "Rowena Sabine Tobias Ulrich Vesna Wystan Xanthe",
+    "Saint Oda abbey": "Yorick Zenobia Ambrose Bertha Cormac Dunstan Emeric Faustine",
+}
+scenes = [
+    "Aldric-Brannoc Aldric-Celestine Aldric-Dorwen Aldric-Eadmund Aldric-Fenella Aldric-Godric Aldric-Hesper",
+    "Aldric-Ilsabet Aldric-Rowena Aldric-Jorund Aldric-Yorick",
+    "Brannoc-Celestine Celestine-Dorwen Dorwen-Eadmund Eadmund-Fenella Godric-Hesper Hesper-Ilsabet",
+    "Brannoc-Ilsabet Fenella-Godric",
+    "Jorund-Kestrel Jorund-Lysander Jorund-Marguerite Kestrel-Lysander Lysander-Nerys Marguerite-Nerys",
+    "Nerys-Oswin Oswin-Perrin Perrin-Quillon Quillon-Jorund Kestrel-Marguerite Oswin-Quillon",
+    "Rowena-Sabine Rowena-Tobias Rowena-Ulrich Rowena-Vesna Rowena-Wystan Rowena-Xanthe Rowena-Marguerite",
+    "Rowena-Perrin Rowena-Yorick Rowena-Zenobia",
+    "Sabine-Tobias Tobias-Ulrich Ulrich-Vesna Vesna-Wystan Wystan-Xanthe Sabine-Xanthe",
+    "Yorick-Zenobia Yorick-Ambrose Zenobia-Ambrose Ambrose-Bertha Bertha-Cormac Cormac-Dunstan",
+    "Dunstan-Emeric Emeric-Faustine Faustine-Yorick Zenobia-Cormac Ambrose-Dunstan",
+    "Brannoc-Lysander Fenella-Tobias Godric-Faustine Nerys-Vesna Quillon-Cormac Ilsabet-Bertha",
+    "Oswin-Dunstan Wystan-Emeric",
+]
+group_of = {name: group for group, names in groups.items() for name in names.split()}
+df = pd.DataFrame([scene.split("-") for scene in " ".join(scenes).split()], columns=[SOURCE, TARGET])
+df[SOURCE_GROUP] = df[SOURCE].map(group_of)
+df[TARGET_GROUP] = df[TARGET].map(group_of)
 
 # Plot
-ends = pd.concat(
-    [df[[SOURCE, SOURCE_TEAM]].set_axis([NODE, TEAM], axis=1), df[[TARGET, TARGET_TEAM]].set_axis([NODE, TEAM], axis=1)]
+nodes = (
+    pd.concat(
+        [
+            df[[SOURCE, SOURCE_GROUP]].set_axis([NODE, GROUP], axis=1),
+            df[[TARGET, TARGET_GROUP]].set_axis([NODE, GROUP], axis=1),
+        ]
+    )
+    .dropna(subset=[NODE])
+    .drop_duplicates(NODE, ignore_index=True)
 )
-nodes = ends.drop_duplicates(NODE).sort_values(NODE).reset_index(drop=True)
 n = len(nodes)
-team_names = list(dict.fromkeys(nodes[TEAM]))
-is_bridge = df[SOURCE_TEAM] != df[TARGET_TEAM]
-edges_intra = list(zip(df.loc[~is_bridge, SOURCE], df.loc[~is_bridge, TARGET], strict=True))
-edges_bridge = list(zip(df.loc[is_bridge, SOURCE], df.loc[is_bridge, TARGET], strict=True))
-all_edges = list(zip(df[SOURCE], df[TARGET], strict=True))
-row_of = {node: row for row, node in enumerate(nodes[NODE])}
-edge_rows = [(row_of[s], row_of[t]) for s, t in all_edges]
+index = {name: i for i, name in enumerate(nodes[NODE])}
+pairs = sorted(
+    {
+        tuple(sorted((index[s], index[t])))
+        for s, t in zip(df[SOURCE], df[TARGET], strict=True)
+        if pd.notna(s) and pd.notna(t) and s != t
+    }
+)
+edge_idx = np.array(pairs)
+m = len(edge_idx)
+degree = np.bincount(edge_idx.ravel(), minlength=n)
+sizes = 9 + 1.6 * degree  # marker diameter in px
+radius = sizes / 2
 
-# Force-directed layout: Fruchterman-Reingold algorithm
-positions = np.random.rand(n, 2) * 2 - 1
-k = 0.5
+# Geometry in px: the axes run from 0 to the plot width and height, so x and y share one scale
+CANVAS = 600
+MARGIN = {"l": 30, "r": 30, "t": 70, "b": 72}
+W = CANVAS - MARGIN["l"] - MARGIN["r"]
+H = CANVAS - MARGIN["t"] - MARGIN["b"]
+LABEL_FONT = 11
+label_nodes = np.argsort(-degree, kind="stable")[: max(1, round(n / 4))]
+min_gap = 0.74 * np.sqrt(W * H / n)
+low = radius[:, None] + 2
+high = np.array([W, H]) - low
+is_end = np.zeros((m, n), dtype=bool)
+is_end[np.arange(m), edge_idx[:, 0]] = True
+is_end[np.arange(m), edge_idx[:, 1]] = True
+t_line = np.linspace(0, 1, 40)[None, :, None]
+group_rows = [
+    np.flatnonzero((nodes[GROUP] == g).fillna(False).to_numpy(dtype=bool)) for g in nodes[GROUP].dropna().unique()
+]
 
-for iteration in range(200):
-    displacement = np.zeros((n, 2))
+best_score, best_pos, best_labels = None, None, None
+for attempt in range(16):
+    # Force-directed layout: Fruchterman-Reingold, seeded so every run gives the same picture
+    rng = np.random.default_rng(42 + attempt)
+    p = rng.random((n, 2))
+    k = np.sqrt(1 / n)
+    for it in range(300):
+        delta = p[:, None, :] - p[None, :, :]
+        dist = np.maximum(np.linalg.norm(delta, axis=2), 1e-3)
+        disp = ((k * k / dist**2)[:, :, None] * delta).sum(axis=1)
+        d_e = p[edge_idx[:, 0]] - p[edge_idx[:, 1]]
+        pull = (np.maximum(np.linalg.norm(d_e, axis=1), 1e-3) / k)[:, None] * d_e
+        np.add.at(disp, edge_idx[:, 0], -pull)
+        np.add.at(disp, edge_idx[:, 1], pull)
+        # Weak pull of every node toward the centre of its group, so each group stays in one place
+        for g_rows in group_rows:
+            disp[g_rows] -= 0.6 * (p[g_rows] - p[g_rows].mean(axis=0))
+        step = np.maximum(np.linalg.norm(disp, axis=1), 1e-9)
+        p += disp / step[:, None] * np.minimum(step, 0.1 * (1 - it / 300))[:, None]
+    p = (p - p.min(axis=0)) / (p.max(axis=0) - p.min(axis=0) + 1e-9)
+    pos = low + p * (high - low)
 
-    for i in range(n):
-        for j in range(i + 1, n):
-            diff = positions[i] - positions[j]
-            dist = max(np.linalg.norm(diff), 0.01)
-            repulsive_force = (k * k / dist) * (diff / dist)
-            displacement[i] += repulsive_force
-            displacement[j] -= repulsive_force
+    # Room for the names: close nodes push each other apart, and every line pushes away a node it does not join
+    for _ in range(120):
+        before = pos.copy()
+        delta = pos[:, None, :] - pos[None, :, :]
+        dist = np.maximum(np.linalg.norm(delta, axis=2), 1e-6)
+        np.fill_diagonal(dist, np.inf)
+        pos = pos + ((delta / dist[:, :, None]) * (np.maximum(min_gap - dist, 0) / 2)[:, :, None]).sum(axis=1) * 0.5
+        a, b = pos[edge_idx[:, 0]][:, None, :], pos[edge_idx[:, 1]][:, None, :]
+        ab = b - a
+        t = np.clip(((pos[None, :, :] - a) * ab).sum(axis=2) / (ab**2).sum(axis=2), 0, 1)
+        away = pos[None, :, :] - (a + t[:, :, None] * ab)
+        away_len = np.linalg.norm(away, axis=2)
+        perp = np.concatenate([-ab[..., 1:], ab[..., :1]], axis=2) / np.linalg.norm(ab, axis=2)[:, :, None]
+        away = np.where((away_len < 1e-6)[:, :, None], perp, away / np.maximum(away_len, 1e-6)[:, :, None])
+        need = np.where(is_end, 0, np.maximum(radius[None, :] + 5 - away_len, 0))
+        pos = np.clip(pos + (away * need[:, :, None]).sum(axis=0) * 0.5, low, high)
+        if np.abs(pos - before).max() < 0.01:
+            break
 
-    for src, tgt in edge_rows:
-        diff = positions[src] - positions[tgt]
-        dist = max(np.linalg.norm(diff), 0.01)
-        attractive_force = (dist * dist / k) * (diff / dist)
-        displacement[src] -= attractive_force
-        displacement[tgt] += attractive_force
+    # Clearance of each line from the nodes it does not join
+    a, b = pos[edge_idx[:, 0]][:, None, :], pos[edge_idx[:, 1]][:, None, :]
+    ab = b - a
+    t = np.clip(((pos[None, :, :] - a) * ab).sum(axis=2) / (ab**2).sum(axis=2), 0, 1)
+    clearance = np.where(is_end, np.inf, np.linalg.norm(pos[None, :, :] - (a + t[:, :, None] * ab), axis=2) - radius)
+    samples = (a + t_line * ab).reshape(-1, 2)
 
-    temperature = 1 - iteration / 200
-    for i in range(n):
-        disp_norm = np.linalg.norm(displacement[i])
-        if disp_norm > 0:
-            positions[i] += (displacement[i] / disp_norm) * min(disp_norm, 0.15 * temperature)
+    # Names beside their nodes: the nearest free side of each node, the node's own name always the closest
+    labels = []
+    boxes = []
+    for i in label_nodes:
+        text = str(nodes[NODE][i])
+        w, h, g = 0.56 * LABEL_FONT * len(text) + 6, LABEL_FONT * 1.25 + 4, 3
+        cx, cy, r = pos[i, 0], pos[i, 1], radius[i]
+        o = 0.707 * r + g
+        # (left, bottom, text anchors, the point the text is anchored at)
+        options = [
+            (cx - w / 2, cy + r + g, "center", "bottom", cx, cy + r + g),
+            (cx - w / 2, cy - r - g - h, "center", "top", cx, cy - r - g),
+            (cx + r + g, cy - h / 2, "left", "middle", cx + r + g, cy),
+            (cx - r - g - w, cy - h / 2, "right", "middle", cx - r - g, cy),
+            (cx + o, cy + o, "left", "bottom", cx + o, cy + o),
+            (cx - o - w, cy + o, "right", "bottom", cx - o, cy + o),
+            (cx + o, cy - o - h, "left", "top", cx + o, cy - o),
+            (cx - o - w, cy - o - h, "right", "top", cx - o, cy - o),
+        ]
+        ranked = []
+        for order, (x0, y0, xanchor, yanchor, ax, ay) in enumerate(options):
+            x1, y1 = x0 + w, y0 + h
+            gap_x = np.maximum(np.maximum(x0 - pos[:, 0], pos[:, 0] - x1), 0)
+            gap_y = np.maximum(np.maximum(y0 - pos[:, 1], pos[:, 1] - y1), 0)
+            to_node = np.hypot(gap_x, gap_y)
+            own = to_node[i]
+            others = np.arange(n) != i
+            to_centre = np.hypot(pos[:, 0] - (x0 + x1) / 2, pos[:, 1] - (y0 + y1) / 2)
+            own_centre = to_centre[i]
+            free = (
+                x0 >= 0
+                and y0 >= 0
+                and x1 <= W
+                and y1 <= H
+                and np.all(to_node[others] >= np.maximum(10 + radius[others], 1.25 * own + 3))
+                and all(x0 > bx1 + 3 or x1 < bx0 - 3 or y0 > by1 + 3 or y1 < by0 - 3 for bx0, by0, bx1, by1 in boxes)
+            )
+            nearer = np.any(to_centre[others] < 1.25 * own_centre + 3)
+            crossings = np.sum(
+                (samples[:, 0] > x0) & (samples[:, 0] < x1) & (samples[:, 1] > y0) & (samples[:, 1] < y1)
+            )
+            ranked.append((not free, nearer, crossings, order, (x0, y0, x1, y1, xanchor, yanchor, ax, ay)))
+        ranked.sort()
+        x0, y0, x1, y1, xanchor, yanchor, ax, ay = ranked[0][-1]
+        boxes.append((x0, y0, x1, y1))
+        labels.append((text, xanchor, yanchor, ax, ay, ranked[0][0]))
 
-pos_min = positions.min(axis=0)
-pos_max = positions.max(axis=0)
-positions = (positions - pos_min) / (pos_max - pos_min + 1e-6)
-pos = dict(zip(nodes[NODE], positions, strict=True))
-
-# Node degrees
-degrees = dict.fromkeys(nodes[NODE], 0)
-for src, tgt in all_edges:
-    degrees[src] += 1
-    degrees[tgt] += 1
+    # Groups that sit together: mean distance of a node to the centre of its own group, as a share of the plot size
+    spread = np.mean([np.linalg.norm(pos[g_rows] - pos[g_rows].mean(axis=0), axis=1).mean() for g_rows in group_rows])
+    score = (-sum(label[5] for label in labels), min(clearance.min(), 5), -round(spread / np.sqrt(W * H), 2))
+    if best_score is None or score > best_score:
+        best_score, best_pos, best_labels = score, pos.copy(), labels
+pos, labels = best_pos, best_labels
 
 fig = go.Figure()
 
-# Intra-community edges: thin and subtle — team cohesion background
-intra_x, intra_y = [], []
-for src, tgt in edges_intra:
-    x0, y0 = pos[src]
-    x1, y1 = pos[tgt]
-    intra_x.extend([x0, x1, None])
-    intra_y.extend([y0, y1, None])
-
+# One line per linked pair, quiet under the nodes
+edge_x = np.column_stack([pos[edge_idx[:, 0], 0], pos[edge_idx[:, 1], 0], np.full(m, np.nan)]).ravel()
+edge_y = np.column_stack([pos[edge_idx[:, 0], 1], pos[edge_idx[:, 1], 1], np.full(m, np.nan)]).ravel()
 fig.add_trace(
     go.Scatter(
-        x=intra_x,
-        y=intra_y,
+        x=edge_x,
+        y=edge_y,
         mode="lines",
-        line={"width": 1.2, "color": INK_SOFT},
-        opacity=0.2,
-        hoverinfo="none",
+        line={"width": 1.4, "color": INK_SOFT},
+        opacity=0.55,
+        hoverinfo="skip",
         showlegend=False,
     )
 )
 
-# Bridge edges: dotted lines of the same width — highlight cross-team connections
-bridge_x, bridge_y = [], []
-for src, tgt in edges_bridge:
-    x0, y0 = pos[src]
-    x1, y1 = pos[tgt]
-    bridge_x.extend([x0, x1, None])
-    bridge_y.extend([y0, y1, None])
-
-fig.add_trace(
-    go.Scatter(
-        x=bridge_x,
-        y=bridge_y,
-        mode="lines",
-        line={"width": 1.2, "color": INK_MUTED, "dash": "dot"},
-        opacity=0.65,
-        hoverinfo="none",
-        name="Cross-team link",
-        showlegend=True,
-    )
-)
-
-# Node traces: one per community for legend grouping
-for comm_idx, comm_name in enumerate(team_names):
-    comm_ids = list(nodes.loc[nodes[TEAM] == comm_name, NODE])
-    x_vals = [pos[nid][0] for nid in comm_ids]
-    y_vals = [pos[nid][1] for nid in comm_ids]
-    sizes = [10 + degrees[nid] * 2 for nid in comm_ids]
-    hover_text = [f"Node {nid}<br>Team: {comm_name}<br>Connections: {degrees[nid]}" for nid in comm_ids]
-
+# One node trace per group; size = number of links, fully opaque so no line shows through a node
+group_names = list(dict.fromkeys(nodes[GROUP].dropna()))
+for g_idx, group_name in enumerate(group_names):
+    rows = np.flatnonzero((nodes[GROUP] == group_name).fillna(False).to_numpy(dtype=bool))
+    color = IMPRINT_PALETTE[g_idx % len(IMPRINT_PALETTE)]
     fig.add_trace(
         go.Scatter(
-            x=x_vals,
-            y=y_vals,
+            x=pos[rows, 0],
+            y=pos[rows, 1],
             mode="markers",
-            marker={
-                "size": sizes,
-                "color": IMPRINT_PALETTE[comm_idx % len(IMPRINT_PALETTE)],
-                "line": {"width": 2, "color": PAGE_BG},
-                "opacity": 0.92,
-            },
-            name=comm_name,
-            text=hover_text,
-            hoverinfo="text",
+            marker={"size": sizes[rows], "color": color, "opacity": 1, "line": {"width": 2, "color": PAGE_BG}},
+            customdata=np.column_stack([nodes[NODE].to_numpy()[rows], nodes[GROUP].to_numpy()[rows], degree[rows]]),
+            hovertemplate="<b>%{customdata[0]}</b><br>Group: %{customdata[1]}<br>Links: %{customdata[2]}<extra></extra>",
+            showlegend=False,
+        )
+    )
+    # Legend entry with a fixed marker size (the node sizes vary)
+    fig.add_trace(
+        go.Scatter(
+            x=[None],
+            y=[None],
+            mode="markers",
+            marker={"size": 12, "color": color, "opacity": 1},
+            name=group_name,
+            hoverinfo="skip",
         )
     )
 
-# Hub annotations: label the top-degree node per community only
-title_str = "network-force-directed · python · plotly · anyplot.ai"
-n_chars = len(title_str)
-ratio = 67 / n_chars if n_chars > 67 else 1.0
-title_fontsize = max(round(16 * ratio), 11)
-
-# Points sampled along every edge, so a label box can avoid covering a link
-edge_samples = np.array([pos[s] + t * (pos[e] - pos[s]) for s, e in all_edges for t in np.linspace(0, 1, 40)])
-
-hub_annotations = []
-placed_boxes = []
-for comm_name in team_names:
-    top_node = max(nodes.loc[nodes[TEAM] == comm_name, NODE], key=lambda nid: degrees[nid])
-    x, y = pos[top_node]
-    # Label box (about 0.24 x 0.06 data units) goes to the nearest spot that covers no node
-    half_w, half_h = 0.12, 0.03
-    candidates = sorted(
-        ((dx, dy) for dx in np.linspace(-0.3, 0.3, 25) for dy in np.linspace(-0.2, 0.2, 21)),
-        key=lambda d: np.hypot(d[0] * 0.6, d[1]),
-    )
-    for dx, dy in candidates:
-        cx, cy = x + dx, y + dy
-        covers_node = np.any(
-            (np.abs(positions[:, 0] - cx) < half_w + 0.03) & (np.abs(positions[:, 1] - cy) < half_h + 0.03)
-        )
-        covers_edge = np.any(
-            (np.abs(edge_samples[:, 0] - cx) < half_w + 0.01) & (np.abs(edge_samples[:, 1] - cy) < half_h + 0.01)
-        )
-        inside = half_w - 0.04 < cx < 1.04 - half_w and half_h - 0.04 < cy < 1.04 - half_h
-        covers_legend = cx + half_w > 0.76 and cy - half_h < 0.24  # legend sits bottom-right
-        covers_label = any(
-            abs(cx - px) < 2 * half_w + 0.02 and abs(cy - py) < 2 * half_h + 0.02 for px, py in placed_boxes
-        )
-        if (
-            inside
-            and not covers_node
-            and not covers_edge
-            and not covers_legend
-            and not covers_label
-            and np.hypot((dx) * 0.6, dy) > 0.07
-        ):
-            break
-    placed_boxes.append((cx, cy))
-    hub_annotations.append(
-        {
-            "x": x,
-            "y": y,
-            "ax": cx,
-            "ay": cy,
-            "axref": "x",
-            "ayref": "y",
-            "text": f"{comm_name} hub",
-            "showarrow": True,
-            "arrowwidth": 1,
-            "arrowcolor": INK_SOFT,
-            "arrowhead": 0,
-            "standoff": 0,
-            "font": {"size": 12, "color": INK, "family": "Arial"},
-            "bgcolor": ELEVATED_BG,
-            "bordercolor": INK_SOFT,
-            "borderwidth": 1,
-            "borderpad": 4,
-            "xanchor": "center",
-            "yanchor": "middle",
-        }
-    )
-
-hub_annotations.append(
+# Names of the best-connected quarter, beside their nodes
+annotations = [
+    {
+        "x": x,
+        "y": y,
+        "xref": "x",
+        "yref": "y",
+        "text": text,
+        "showarrow": False,
+        "xanchor": xanchor,
+        "yanchor": yanchor,
+        "borderpad": 0,
+        "bgcolor": "rgba(250,248,241,0.85)" if THEME == "light" else "rgba(26,26,23,0.85)",
+        "font": {"size": LABEL_FONT, "color": INK, "family": "Arial"},
+    }
+    for text, xanchor, yanchor, x, y, _ in labels
+]
+annotations.append(
     {
         "xref": "paper",
         "yref": "paper",
         "x": 0.5,
-        "y": -0.01,
-        "text": "Node size = number of connections (degree); dotted lines link teams",
+        "y": -38 / H,
+        "text": "Line = both appear in the same scene · node size = number of links",
         "showarrow": False,
         "font": {"size": 12, "color": INK_SOFT, "family": "Arial"},
         "xanchor": "center",
@@ -253,28 +279,43 @@ hub_annotations.append(
     }
 )
 
+title_str = "network-force-directed · python · plotly · anyplot.ai"
+n_chars = len(title_str)
+title_fontsize = max(round(16 * (67 / n_chars if n_chars > 67 else 1.0)), 11)
+
 fig.update_layout(
     autosize=False,
+    width=CANVAS,
+    height=CANVAS,
     title={"text": title_str, "font": {"size": title_fontsize, "color": INK}, "x": 0.5, "xanchor": "center"},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-0.04, 1.04]},
-    yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-0.04, 1.04]},
+    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [0, W], "constrain": "domain"},
+    yaxis={
+        "showgrid": False,
+        "zeroline": False,
+        "showticklabels": False,
+        "range": [0, H],
+        "scaleanchor": "x",
+        "scaleratio": 1,
+    },
     legend={
-        "title": {"text": TEAM, "font": {"size": 12, "color": INK}},
-        "font": {"size": 10, "color": INK_SOFT},
-        "x": 0.98,
-        "y": 0.02,
-        "xanchor": "right",
-        "yanchor": "bottom",
+        "title": {"text": GROUP, "font": {"size": 12, "color": INK}, "side": "left"},
+        "orientation": "h",
+        "itemwidth": 30,
+        "font": {"size": 11, "color": INK_SOFT},
+        "x": 0.5,
+        "y": -6 / H,
+        "xanchor": "center",
+        "yanchor": "top",
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
-    annotations=hub_annotations,
-    margin={"l": 30, "r": 30, "t": 70, "b": 55},
+    annotations=annotations,
+    margin={**MARGIN, "pad": 0},
 )
 
-fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
+fig.write_image(f"plot-{THEME}.png", width=CANVAS, height=CANVAS, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
