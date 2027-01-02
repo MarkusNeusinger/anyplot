@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: pending | Updated: 2026-11-30
 """
 
 # Remove this script's directory from sys.path so 'import bokeh' finds the installed package,
@@ -30,6 +30,7 @@ from bokeh.models import (
     Legend,
     LegendItem,
     LinearColorMapper,
+    NumeralTickFormatter,
     Title,
 )
 from bokeh.plotting import figure
@@ -44,10 +45,8 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette (canonical order); the heatmap itself uses the Imprint sequential field ramp
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# The heatmap uses the Imprint sequential field ramp
 SEQ_FIELDS = (
     [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
@@ -55,7 +54,8 @@ SEQ_FIELDS = (
 )
 
 # Constants
-PROJECTED_ALPHA = 0.55  # fill opacity of the projected (IBNR) cells
+HATCH_SCALE = 70  # tile size of the diagonal hatching on the projected (IBNR) cells: wide spacing
+HATCH_WEIGHT = 2  # thin hatching lines
 
 
 def ramp_color(stops, t):
@@ -97,7 +97,11 @@ full_triangle = np.zeros((n, n))
 for i in range(n):
     full_triangle[i, 0] = initial_claims[i]
     for j in range(1, n):
-        full_triangle[i, j] = full_triangle[i, j - 1] * dev_factors[j - 1] * np.random.normal(1.0, 0.02)
+        if i + j >= n:  # projected: the cell before it times the printed factor
+            link = dev_factors[j - 1]
+        else:  # observed: noise on the growth beyond 1, so paid amounts never fall
+            link = 1 + (dev_factors[j - 1] - 1) * np.random.normal(1.0, 0.1)
+        full_triangle[i, j] = full_triangle[i, j - 1] * link
 
 rows, cols = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
 df = pd.DataFrame(
@@ -121,19 +125,13 @@ cells = df.assign(
     text=[f"{v:,.0f}" if pd.notna(v) else "" for v in df[AMOUNT]],
     status=np.where(is_projected, "Projected (IBNR)", "Actual"),
 )
-# Cell text takes whichever of ink or page color contrasts more with the fill as drawn
-# (projected cells are blended with the page color)
+# Numbers and hatching take whichever of ink or page color contrasts more with the cell fill
 text_colors = []
-for amount, projected in zip(cells[AMOUNT], is_projected, strict=True):
+for amount in cells[AMOUNT]:
     if not math.isfinite(amount):
         text_colors.append(INK)
         continue
     fill = ramp_color(SEQ_FIELDS, (amount - low) / (high - low))
-    if projected:
-        fill = "#" + "".join(
-            f"{round(int(fill[k : k + 2], 16) * PROJECTED_ALPHA + int(PAGE_BG[k : k + 2], 16) * (1 - PROJECTED_ALPHA)):02X}"
-            for k in (1, 3, 5)
-        )
     lum = luminance(fill)
     contrast_ink = (max(lum, luminance(INK)) + 0.05) / (min(lum, luminance(INK)) + 0.05)
     contrast_page = (max(lum, luminance(PAGE_BG)) + 0.05) / (min(lum, luminance(PAGE_BG)) + 0.05)
@@ -178,7 +176,7 @@ r_actual = p.rect(
     line_width=3,
 )
 
-# Projected cells: reduced opacity + dashed border to flag IBNR estimates
+# Projected cells: full ramp color under wide, thin diagonal hatching + dashed border to flag IBNR estimates
 r_proj = p.rect(
     x="x",
     y="y",
@@ -186,11 +184,25 @@ r_proj = p.rect(
     height=1,
     source=source_proj,
     fill_color=transform(AMOUNT, mapper),
-    fill_alpha=PROJECTED_ALPHA,
+    fill_alpha=1.0,
+    hatch_pattern="right_diagonal_line",
+    hatch_color="text_color",
+    hatch_alpha=0.75,
+    hatch_scale=HATCH_SCALE,
+    hatch_weight=HATCH_WEIGHT,
     line_color=INK_SOFT,
     line_width=2,
     line_dash="dashed",
 )
+
+# Edge between observed and projected cells: categorical factor k spans [k, k + 1] in
+# synthetic coordinates; row i (top first) spans y in [n_years - i, n_years + 1 - i] and its
+# last observed column ends at x = its count of observed cells
+observed_per_year = (~is_projected).groupby(df[ACCIDENT_YEAR]).sum().sort_index()
+n_years = len(observed_per_year)
+edge_x = [int(k) for k in observed_per_year for _ in range(2)]
+edge_y = [y for i in range(n_years) for y in (n_years + 1 - i, n_years - i)]
+p.line(edge_x, edge_y, line_color=INK, line_width=7, line_join="miter")
 
 # Cell annotations
 p.text(
@@ -200,7 +212,7 @@ p.text(
     source=source_text,
     text_align="center",
     text_baseline="middle",
-    text_font_size="22pt",
+    text_font_size="25pt",
     text_color="text_color",
 )
 
@@ -241,8 +253,8 @@ legend = Legend(
     orientation="horizontal",
     label_text_font_size="34pt",
     label_text_color=INK_SOFT,
-    glyph_width=50,
-    glyph_height=40,
+    glyph_width=90,
+    glyph_height=60,
     border_line_color=None,
     background_fill_color=ELEVATED_BG,
     background_fill_alpha=0.0,
@@ -263,7 +275,7 @@ p.text(
     source=ColumnDataSource(factor_cells),
     text_align="center",
     text_baseline="middle",
-    text_font_size="22pt",
+    text_font_size="25pt",
     text_font_style="bold",
     text_color=INK,
 )
@@ -281,6 +293,7 @@ p.add_layout(
 color_bar = ColorBar(
     color_mapper=mapper,
     ticker=BasicTicker(desired_num_ticks=8),
+    formatter=NumeralTickFormatter(format="0,0"),
     label_standoff=14,
     major_label_text_font_size="28pt",
     major_label_text_color=INK_SOFT,
