@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-02
@@ -121,7 +121,8 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     stroke_width=5,
-    opacity=1.0,
+    opacity="1",
+    stroke_opacity="1",
 )
 
 # Chart — pygal XY configured as dendrogram (3200×1800 landscape)
