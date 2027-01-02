@@ -31,13 +31,13 @@ const SST = "Sea Surface Temp (°C)"; // role: color
 // Data: replace this block with your own records, one object per row
 const rand = makeLcg(42);
 const data = Array.from({ length: 220 }, () => {
-  const rawLongitude = -170 + rand() * 60; // degrees W, Pacific basin (negative = west)
+  const eastwardShare = rand(); // 0 at the western edge, 1 at the eastern edge of the basin
   const latitude = -10 + rand() * 50; // degrees N, equator to mid-latitude
   const baseTemp = 29 - 0.32 * Math.abs(latitude - 5); // warmer near the equator
-  const gradient = (rawLongitude + 170) * 0.02; // mild east-west drift
+  const gradient = eastwardShare * 60 * 0.02; // mild east-west drift
   const noise = (rand() - 0.5) * 2.5;
   return {
-    [LONGITUDE]: -rawLongitude, // positive magnitude, paired with the "(°W)" suffix
+    [LONGITUDE]: 180 - eastwardShare * 50, // degrees W, 180 in the west down to 130 in the east
     [LATITUDE]: latitude,
     [SST]: Number((baseTemp + gradient + noise).toFixed(2)),
   };
@@ -51,55 +51,90 @@ const lons = data.map((d) => d[LONGITUDE]).filter((v) => v != null);
 const lats = data.map((d) => d[LATITUDE]).filter((v) => v != null);
 const warmest = valid.reduce((a, b) => (b[2] > a[2] ? b : a));
 const coldest = valid.reduce((a, b) => (b[2] < a[2] ? b : a));
+// Color bar range: round 2 °C steps that cover every temperature
+const tempMin = Math.floor(Math.min(...temps) / 2) * 2;
+const tempMax = Math.ceil(Math.max(...temps) / 2) * 2;
 
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
-  title: {
-    text: "scatter-color-mapped · javascript · echarts · anyplot.ai",
-    left: "center",
-    textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
+  title: [
+    {
+      text: "scatter-color-mapped · javascript · echarts · anyplot.ai",
+      left: "center",
+      textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
+    },
+    {
+      text: SST,
+      left: 1385,
+      top: 105,
+      textStyle: { color: t.ink, fontSize: 15, fontWeight: 500 },
+    },
+  ],
+  tooltip: {
+    trigger: "item",
+    formatter: (p) =>
+      p.componentType === "markPoint"
+        ? `${p.data.name}: ${p.value.toFixed(1)} °C`
+        : `${LONGITUDE}: ${p.value[0].toFixed(1)}<br/>${LATITUDE}: ${p.value[1].toFixed(1)}<br/>${SST}: ${p.value[2].toFixed(1)}`,
   },
-  grid: { left: 90, right: 220, top: 100, bottom: 90 },
-  xAxis: {
-    type: "value",
-    name: LONGITUDE,
-    nameLocation: "middle",
-    nameGap: 40,
-    nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: Math.floor(Math.min(...lons) / 10) * 10,
-    max: Math.ceil(Math.max(...lons) / 10) * 10,
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    splitLine: { lineStyle: { color: t.grid, opacity: 0.6 } },
-  },
-  yAxis: {
-    type: "value",
-    name: LATITUDE,
-    nameLocation: "middle",
-    nameGap: 55,
-    nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: Math.floor(Math.min(...lats) / 10) * 10,
-    max: Math.ceil(Math.max(...lats) / 10) * 10,
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    splitLine: { lineStyle: { color: t.grid, opacity: 0.6 } },
-  },
+  grid: [
+    { left: 90, right: 220, top: 100, bottom: 90 },
+    { right: 120, width: 30, top: 150, bottom: 150 }, // color bar
+  ],
+  xAxis: [
+    {
+      type: "value",
+      name: LONGITUDE,
+      nameLocation: "middle",
+      nameGap: 40,
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      inverse: true, // like a map: 180 °W on the left, 130 °W on the right
+      min: Math.floor(Math.min(...lons) / 10) * 10,
+      max: Math.ceil(Math.max(...lons) / 10) * 10,
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
+      axisLine: { lineStyle: { color: t.inkSoft } },
+      splitLine: { lineStyle: { color: t.grid, opacity: 0.6 } },
+    },
+    { type: "category", gridIndex: 1, data: [0], show: false },
+  ],
+  yAxis: [
+    {
+      type: "value",
+      name: LATITUDE,
+      nameLocation: "middle",
+      nameGap: 55,
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      min: Math.floor(Math.min(...lats) / 10) * 10,
+      max: Math.ceil(Math.max(...lats) / 10) * 10,
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
+      axisLine: { lineStyle: { color: t.inkSoft } },
+      splitLine: { lineStyle: { color: t.grid, opacity: 0.6 } },
+    },
+    {
+      type: "value",
+      gridIndex: 1,
+      position: "right",
+      min: tempMin,
+      max: tempMax,
+      interval: 2,
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
+      axisLine: { show: false },
+      axisTick: { lineStyle: { color: t.inkSoft } },
+      splitLine: { show: false },
+    },
+  ],
+  // Maps the third column to the ramp; the bar on the right is drawn from the same stops
   visualMap: {
+    show: false,
     type: "continuous",
     dimension: 2,
-    min: Math.floor(Math.min(...temps)),
-    max: Math.ceil(Math.max(...temps)),
-    orient: "vertical",
-    right: 40,
-    top: "middle",
-    itemHeight: 500,
-    text: [SST, ""],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
+    seriesIndex: 0,
+    min: tempMin,
+    max: tempMax,
     inRange: { color: imprintSeq },
-    calculable: true,
   },
   series: [
     {
@@ -107,7 +142,7 @@ chart.setOption({
       data: points,
       symbolSize: 16,
       itemStyle: {
-        opacity: 0.75,
+        opacity: 1,
         borderColor: t.pageBg,
         borderWidth: 1,
       },
@@ -127,6 +162,32 @@ chart.setOption({
           { name: "Coldest", coord: [coldest[0], coldest[1]], value: coldest[2] },
         ],
       },
+    },
+    {
+      // Color bar: one gradient rect over the second grid, same stops as the points
+      type: "custom",
+      xAxisIndex: 1,
+      yAxisIndex: 1,
+      silent: true,
+      data: [[0, tempMin]],
+      renderItem: (params) => ({
+        type: "rect",
+        shape: {
+          x: params.coordSys.x,
+          y: params.coordSys.y,
+          width: params.coordSys.width,
+          height: params.coordSys.height,
+        },
+        style: {
+          fill: new echarts.graphic.LinearGradient(
+            0,
+            1,
+            0,
+            0,
+            t.seqMarks.map(([offset, color]) => ({ offset, color })),
+          ),
+        },
+      }),
     },
   ],
 });
