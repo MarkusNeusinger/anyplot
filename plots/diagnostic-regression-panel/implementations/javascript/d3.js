@@ -236,25 +236,30 @@ function labelInfluential(g, xs, ys, indices, offsetFn) {
   const iw = panelW - panelMargin.left - panelMargin.right;
   const ih = panelH - panelMargin.top - panelMargin.bottom;
 
-  const domain = d3.extent([...qqData.map((d) => d.theoretical), ...qqData.map((d) => d.sample)]);
-  const x = d3.scaleLinear().domain(domain).nice().range([0, iw]);
-  const y = d3.scaleLinear().domain(domain).nice().range([ih, 0]);
+  // each axis fitted to its own quantiles with a margin on every side
+  const padExtent = ([lo, hi]) => [lo - (hi - lo) * 0.08, hi + (hi - lo) * 0.08];
+  const x = d3.scaleLinear().domain(padExtent(d3.extent(qqData, (d) => d.theoretical))).range([0, iw]);
+  const y = d3.scaleLinear().domain(padExtent(d3.extent(qqData, (d) => d.sample))).range([ih, 0]);
 
   addGrid(g, x, y, iw, ih);
   styleAxis(g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(5)));
   styleAxis(g.append("g").call(d3.axisLeft(y).ticks(5)));
 
-  const refDomain = x.domain();
+  // y = x, drawn over the span both axes share and clipped to the panel
+  const refLo = Math.max(x.domain()[0], y.domain()[0]);
+  const refHi = Math.min(x.domain()[1], y.domain()[1]);
   g.append("line")
-    .attr("x1", x(refDomain[0])).attr("y1", y(refDomain[0]))
-    .attr("x2", x(refDomain[1])).attr("y2", y(refDomain[1]))
+    .attr("x1", x(refLo)).attr("y1", y(refLo))
+    .attr("x2", x(refHi)).attr("y2", y(refHi))
     .attr("stroke", t.inkSoft).attr("stroke-dasharray", "4,4").attr("stroke-width", 1.5);
 
   g.selectAll("circle").data(qqData).join("circle")
     .attr("cx", (d) => x(d.theoretical)).attr("cy", (d) => y(d.sample))
     .attr("r", (d) => (topInfluential.includes(d.idx) ? 7 : 5))
     .attr("fill", t.palette[0]).attr("fill-opacity", 0.75)
-    .attr("stroke", t.pageBg).attr("stroke-width", 1);
+    .attr("stroke", t.pageBg).attr("stroke-width", 1)
+    .append("title")
+    .text((d) => `Observation ${d.idx}\nTheoretical quantile: ${d.theoretical.toFixed(2)}\n${STD_RESID}: ${d.sample.toFixed(2)}`);
 
   const byIdx = new Map(qqData.map((d) => [d.idx, d]));
   // The 45-degree reference line runs bottom-left to top-right on screen; a
