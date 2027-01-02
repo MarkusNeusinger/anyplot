@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-04
@@ -38,7 +38,8 @@ GRID_MINOR_ALPHA = 0.18 if THEME == "light" else 0.22
 MM_PER_S = 25  # paper speed, 25 mm/s
 MM_PER_MV = 10  # gain, 10 mm/mV
 CAL_MV = 1.0  # calibration pulse height
-CAL_MM = 3  # calibration pulse width and left offset in mm of paper
+CAL_W_MM = 5  # calibration pulse width in mm of paper
+CAL_OFFSET_MM = 1  # gap between the strip's left edge and the pulse in mm of paper
 STRIP_S = 2.5  # seconds shown per column; sets the paper scale of the canvas
 RHYTHM_REPEATS = 4  # the 2.5 s strip repeated to a 10 s rhythm strip
 
@@ -67,47 +68,55 @@ sampling_rate = 1000
 n_samples = 2500
 t = np.arange(n_samples) / sampling_rate
 beat_interval = 60.0 / 72
-beat_centers = np.arange(beat_interval / 2, n_samples / sampling_rate, beat_interval)
+R_FIRST = 0.49  # s, first R peak: the calibration pulse and the first P wave fit to its left
+beat_centers = np.arange(R_FIRST, n_samples / sampling_rate, beat_interval)
 
-# Gaussian pulse parameters: (center_offset, sigma, amplitude)
-p_wave_params = [(-0.18, 0.012, 0.15), (-0.15, 0.012, 0.10)]
-qrs_params = [(-0.04, 0.004, -0.10), (0.0, 0.004, 1.20), (0.03, 0.004, -0.25)]
-t_wave_params = [(0.20, 0.025, 0.30)]
+# Intervals in s: PR (P onset to QRS onset), QRS duration, QT (QRS onset to T end)
+PR, QRS, QT = 0.16, 0.09, 0.37
+P_WIDTH, T_WIDTH = 0.09, 0.18
+# Gaussian centers relative to the R peak; a Gaussian spans about six sigma
+p_center = -QRS / 2 - PR + P_WIDTH / 2
+s_center = QRS / 4
+t_center = -QRS / 2 + QT - T_WIDTH / 2
 
-# Lead transformation factors (approximate Einthoven/Goldberger/Wilson relations)
-lead_transforms = {
-    "lead_I": {"scale": 0.65, "invert": False, "p_scale": 0.8, "t_scale": 0.7},
-    "lead_II": {"scale": 1.0, "invert": False, "p_scale": 1.0, "t_scale": 1.0},
-    "lead_III": {"scale": 0.55, "invert": False, "p_scale": 0.5, "t_scale": 0.6},
-    "lead_aVR": {"scale": 0.75, "invert": True, "p_scale": 0.9, "t_scale": 0.8},
-    "lead_aVL": {"scale": 0.45, "invert": False, "p_scale": 0.6, "t_scale": 0.5},
-    "lead_aVF": {"scale": 0.70, "invert": False, "p_scale": 0.7, "t_scale": 0.8},
-    "lead_V1": {"scale": 0.80, "invert": True, "p_scale": 0.3, "t_scale": 0.4},
-    "lead_V2": {"scale": 1.10, "invert": False, "p_scale": 0.4, "t_scale": 0.5},
-    "lead_V3": {"scale": 1.15, "invert": False, "p_scale": 0.5, "t_scale": 0.6},
-    "lead_V4": {"scale": 1.10, "invert": False, "p_scale": 0.7, "t_scale": 0.8},
-    "lead_V5": {"scale": 0.90, "invert": False, "p_scale": 0.8, "t_scale": 0.9},
-    "lead_V6": {"scale": 0.70, "invert": False, "p_scale": 0.9, "t_scale": 0.8},
+# Wave heights in mV per independently measured lead (limb leads III, aVR, aVL, aVF follow from I and II)
+waves = {
+    LEAD_I: {"r": 0.80, "s": 0.12, "p": 0.10, "t": 0.20},
+    LEAD_II: {"r": 1.15, "s": 0.18, "p": 0.16, "t": 0.35},
+    LEAD_V[0]: {"r": 0.25, "s": 0.90, "p": 0.10, "t": 0.00},
+    LEAD_V[1]: {"r": 0.40, "s": 1.10, "p": 0.10, "t": 0.30},
+    LEAD_V[2]: {"r": 0.75, "s": 0.75, "p": 0.11, "t": 0.35},
+    LEAD_V[3]: {"r": 1.20, "s": 0.30, "p": 0.12, "t": 0.35},
+    LEAD_V[4]: {"r": 1.30, "s": 0.15, "p": 0.13, "t": 0.30},
+    LEAD_V[5]: {"r": 1.00, "s": 0.10, "p": 0.13, "t": 0.25},
 }
 
 
-def synth_beat(params):
-    """Sum Gaussian P-QRS-T complexes at each beat center for one lead."""
+def synth_lead(w):
+    """Sum Gaussian P, R, S and T waves at each beat for one lead, plus baseline noise."""
     signal = np.zeros(n_samples)
     for center in beat_centers:
         shifted = t - center
-        for offset, sigma, amp in p_wave_params:
-            signal += amp * params["p_scale"] * np.exp(-((shifted - offset) ** 2) / (2 * sigma**2))
-        for offset, sigma, amp in qrs_params:
-            signal += amp * params["scale"] * np.exp(-((shifted - offset) ** 2) / (2 * sigma**2))
-        for offset, sigma, amp in t_wave_params:
-            signal += amp * params["t_scale"] * np.exp(-((shifted - offset) ** 2) / (2 * sigma**2))
-    if params["invert"]:
-        signal = -signal
-    return signal + np.random.normal(0, 0.015, n_samples)
+        for offset, width, amp in (
+            (p_center, P_WIDTH / 6, w["p"]),
+            (0.0, QRS / 10, w["r"]),
+            (s_center, QRS / 10, -w["s"]),
+            (t_center, T_WIDTH / 6, w["t"]),
+        ):
+            signal += amp * np.exp(-((shifted - offset) ** 2) / (2 * width**2))
+    return signal + np.random.normal(0, 0.01, n_samples)
 
 
-df = pd.DataFrame({TIME: t, **{name: synth_beat(lead_transforms[name]) for name in LEAD_COLUMNS}})
+measured = {name: synth_lead(w) for name, w in waves.items()}
+lead_i, lead_ii = measured[LEAD_I], measured[LEAD_II]
+limb = {
+    LEAD_III: lead_ii - lead_i,
+    LEAD_AVR: -(lead_i + lead_ii) / 2,
+    LEAD_AVL: lead_i - lead_ii / 2,
+    LEAD_AVF: lead_ii - lead_i / 2,
+}
+
+df = pd.DataFrame({TIME: t, **{name: {**measured, **limb}[name] for name in LEAD_COLUMNS}})
 
 # Plot: reads only df and the constants above
 step = df[TIME].diff().median()
@@ -129,8 +138,8 @@ panel_h = round(30 * px_per_mm)
 rhythm_h = round(40 * px_per_mm)
 title_h = 1800 - len(CLINICAL_LAYOUT) * panel_h - rhythm_h
 mv_per_px = 1 / (px_per_mm * MM_PER_MV)
-cal_x0 = CAL_MM / 2 / MM_PER_S
-cal_x1 = cal_x0 + CAL_MM / MM_PER_S
+cal_x0 = CAL_OFFSET_MM / MM_PER_S
+cal_x1 = cal_x0 + CAL_W_MM / MM_PER_S
 
 
 rhythm_df = pd.DataFrame({TIME: rhythm_t, RHYTHM_LEAD: rhythm_signal})
