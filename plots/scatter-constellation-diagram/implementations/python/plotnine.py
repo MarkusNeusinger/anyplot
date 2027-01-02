@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-02
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -104,6 +104,7 @@ cell_shade = [PAGE_BG if (ri + ci) % 2 == 0 else CHECKER_ALT for ri, ci in cells
 sample = np.random.default_rng(42).choice(len(df), size=N_ERROR_VECTORS, replace=False)
 
 title = "scatter-constellation-diagram · python · plotnine · anyplot.ai"
+caption = f"EVM = {evm:.1f}%  ·  SNR = {SNR_DB} dB  ·  {len(df):,} symbols"
 ticks = sorted({*ideal_levels, 0})
 color_map = {RECEIVED_LABEL: RECEIVED_COLOR, IDEAL_LABEL: IDEAL_COLOR}
 
@@ -143,7 +144,7 @@ plot = (
     + scale_x_continuous(breaks=ticks, minor_breaks=[])
     + scale_y_continuous(breaks=ticks, minor_breaks=[])
     + coord_fixed(ratio=1, xlim=(-reach, reach), ylim=(-reach, reach))
-    + labs(x=I_COL, y=Q_COL, title=title)
+    + labs(x=I_COL, y=Q_COL, title=title, caption=caption)
     + theme_minimal()
     + theme(
         figure_size=(6, 6),
@@ -155,19 +156,16 @@ plot = (
         panel_grid_major=element_blank(),
         panel_grid_minor=element_blank(),
         axis_line=element_line(color=INK_SOFT, size=0.6),
-        legend_position="right",
+        legend_position="bottom",
+        legend_direction="horizontal",
+        legend_margin=6,
+        plot_caption=element_text(size=9, weight="bold", color=INK, ha="center"),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_blank(),
-        legend_key=element_rect(fill=PAGE_BG),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     )
 )
 
-# Notes sit in the free space under the legend, right of the panel, at the legend's text size
-fig = plot.draw()
-note_x = 0.895
-fig.text(note_x, 0.40, f"EVM = {evm:.1f}%", fontsize=8, fontweight="bold", color=INK, ha="center", va="top")
-fig.text(note_x, 0.365, f"SNR = {SNR_DB} dB,\n{len(df):,} symbols", fontsize=8, color=INK_SOFT, ha="center", va="top")
-
 # Save
-fig.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
+plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in", verbose=False)
