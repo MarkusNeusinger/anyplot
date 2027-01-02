@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waveform-audio: Audio Waveform Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -97,7 +97,8 @@ fig.add_trace(
         fillcolor="rgba(0,158,115,0.18)",
         line={"color": "rgba(0,158,115,0.5)", "width": 0.5},
         name="Peak envelope (min / max)",
-        hovertemplate="Time: %{x:.3f}s<br>Amplitude: %{y:.3f}<extra></extra>",
+        legendgroup="peak-envelope",
+        hoverinfo="skip",
     )
 )
 
@@ -118,9 +119,28 @@ fig.add_trace(
 for edge in (amp_max, amp_min):
     fig.add_trace(
         go.Scatter(
-            x=time_blocks, y=edge, mode="lines", line={"color": BRAND, "width": 1.2}, showlegend=False, hoverinfo="skip"
+            x=time_blocks,
+            y=edge,
+            mode="lines",
+            line={"color": BRAND, "width": 1.2},
+            showlegend=False,
+            legendgroup="peak-envelope",
+            hoverinfo="skip",
         )
     )
+
+# Invisible read-out trace: one tooltip at any height, with the block's time, maximum and minimum
+fig.add_trace(
+    go.Scatter(
+        x=time_blocks,
+        y=np.zeros_like(time_blocks),
+        mode="lines",
+        line={"color": "rgba(0,0,0,0)", "width": 0},
+        showlegend=False,
+        customdata=np.column_stack([amp_max, amp_min]),
+        hovertemplate="Time: %{x:.3f} s, max %{customdata[0]:.2f}, min %{customdata[1]:.2f}<extra></extra>",
+    )
+)
 
 # Zero reference line
 fig.add_hline(y=0, line_dash="solid", line_color=GRID, line_width=1)
@@ -147,6 +167,12 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
+    hovermode="x",
+    hoverlabel={
+        "bgcolor": "#FFFDF6" if THEME == "light" else "#242420",
+        "bordercolor": INK_SOFT,
+        "font": {"size": 12, "color": INK},
+    },
     title={
         "text": "waveform-audio · python · plotly · anyplot.ai",
         "font": {"size": 16, "color": INK, "family": "Arial Black, sans-serif"},
@@ -160,6 +186,7 @@ fig.update_layout(
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "zeroline": False,
+        "hoverformat": ".3f",
         "linecolor": INK_SOFT,
         "linewidth": 1,
         "ticks": "outside",
@@ -190,6 +217,7 @@ fig.update_layout(
         "bgcolor": "#FFFDF6" if THEME == "light" else "#242420",
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
+        "tracegroupgap": 0,
         "font": {"size": 10, "color": INK_SOFT},
     },
     margin={"l": 80, "r": 40, "t": 45, "b": 60},
