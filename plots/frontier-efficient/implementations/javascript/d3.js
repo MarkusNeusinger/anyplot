@@ -1,7 +1,7 @@
 // anyplot.ai
 // frontier-efficient: Efficient Frontier for Portfolio Optimization
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: pending | Updated: 2027-01-02
+// Quality: 87/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
