@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -97,7 +97,7 @@ ci_color = (
 series_colors = (
     [colors[g] for g in groups]  # fitted curves
     + [colors[g] for g in groups]  # data points
-    + [ci_color, ci_color]  # 95% CI upper and lower
+    + [ci_color]  # 95% CI band
     + [colors[g] for g in groups]  # EC50 references
     + [INK_MUTED]  # asymptotes (structural, very subtle)
     + [colors[g] for g in groups]  # error bars
@@ -119,6 +119,7 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
+    stroke_opacity="1",
     font_family="sans-serif",
 )
 
@@ -140,11 +141,21 @@ chart = pygal.XY(
     truncate_legend=-1,
     range=(0, 105),
     allow_interruptions=True,
-    js=[],
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # pygal's own .line rule outranks the series stroke width: set the curves and the band outline here
+        "inline:.series.serie-0 .line, .series.serie-1 .line { stroke-width: 10px !important; }",
+        "inline:.series.serie-4 .line { stroke-width: 0 !important; }",
+        "inline:.series.serie-4 .fill { fill-opacity: 1; }",
+    ],
     print_values=False,
     value_formatter=lambda y: f"{y:.1f}%",
     x_value_formatter=fmt_concentration,
 )
+
+# A filled series normally fills down to the axis; the CI band is a closed polygon, so fill it as drawn
+chart._fill = lambda values: values
 
 # Restrict y-axis ticks to 5 clean quartile levels: reduces grid clutter
 chart.y_labels = [0, 25, 50, 75, 100]
@@ -156,7 +167,7 @@ for g in groups:
         f"{g}  EC₅₀={ec50:.1e} M, Hill={hill:.1f}",
         list(zip(log_smooth.tolist(), four_pl(conc_smooth, *fits[g][0]).tolist(), strict=True)),
         show_dots=False,
-        stroke_style={"width": 8, "linecap": "round", "linejoin": "round"},
+        stroke_style={"width": 10, "linecap": "round", "linejoin": "round"},
     )
 
 # Data points (scatter, no connecting line)
@@ -170,19 +181,11 @@ for g in groups:
         dots_size=14,
     )
 
-# 95% CI bounds: semi-transparent dashed pair in the color of the CI compound
-chart.add(
-    f"95% CI ({ci_group[-1]})",
-    list(zip(log_smooth.tolist(), ci_upper.tolist(), strict=True)),
-    show_dots=False,
-    stroke_style={"width": 3, "dasharray": "8, 5"},
+# 95% CI: one closed polygon (upper bound forward, lower bound back), filled and without outline
+band = list(zip(log_smooth.tolist(), ci_upper.tolist(), strict=True)) + list(
+    zip(log_smooth[::-1].tolist(), ci_lower[::-1].tolist(), strict=True)
 )
-chart.add(
-    None,
-    list(zip(log_smooth.tolist(), ci_lower.tolist(), strict=True)),
-    show_dots=False,
-    stroke_style={"width": 3, "dasharray": "8, 5"},
-)
+chart.add(f"95% CI ({ci_group[-1]})", band + band[:1], show_dots=False, fill=True, stroke=True)
 
 # EC50 reference lines: vertical + horizontal crosshair per compound
 for i, g in enumerate(groups):
