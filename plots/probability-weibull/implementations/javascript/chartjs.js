@@ -31,11 +31,18 @@ const sorted = data.filter((d) => d[TIME] != null && d[TIME] > 0).sort((a, b) =>
 const failures = sorted.filter((d) => !d[CENSORED]);
 const suspensions = sorted.filter((d) => d[CENSORED]);
 const nFail = failures.length;
+const nUnits = sorted.length;
 
-// Median rank plotting positions: F_j = (j+1 - 0.3) / (nFail + 0.4)
-const failureData = failures.map((d, j) => {
-  const F = (j + 1 - 0.3) / (nFail + 0.4);
-  return { x: d[TIME], y: Math.log(-Math.log(1 - F)), F };
+// Johnson's adjusted ranks (suspensions count as units still at risk), then Benard's
+// median rank: rank = prev + (n + 1 - prev) / (1 + units from this one to the end),
+// F = (rank - 0.3) / (n + 0.4)
+let prevRank = 0;
+const failureData = [];
+sorted.forEach((d, i) => {
+  if (d[CENSORED]) return;
+  prevRank += (nUnits + 1 - prevRank) / (1 + (nUnits - i));
+  const F = (prevRank - 0.3) / (nUnits + 0.4);
+  failureData.push({ x: d[TIME], y: Math.log(-Math.log(1 - F)), F });
 });
 
 // OLS Weibull fit: ln(-ln(1-F)) = beta * ln(t) + c
@@ -116,6 +123,7 @@ new Chart(canvas, {
         data: fitData,
         borderColor: t.palette[2],
         borderWidth: 3,
+        pointStyle: 'line',
         pointRadius: 0,
         fill: false,
         tension: 0,
@@ -128,6 +136,7 @@ new Chart(canvas, {
         borderColor: t.inkSoft,
         borderWidth: 2,
         borderDash: [10, 6],
+        pointStyle: 'line',
         pointRadius: 0,
         fill: false,
         order: 4,
@@ -172,7 +181,9 @@ new Chart(canvas, {
         labels: {
           color: t.ink,
           font: { size: 14 },
-          boxWidth: 22,
+          usePointStyle: true,
+          boxWidth: 14,
+          boxHeight: 14,
           padding: 14,
         },
       },
