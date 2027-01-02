@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: pending | Updated: 2027-01-02
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 # Remove the script's own directory from sys.path so 'bokeh.py' doesn't shadow
