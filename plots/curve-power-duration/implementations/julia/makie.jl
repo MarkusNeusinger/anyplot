@@ -1,7 +1,7 @@
 # anyplot.ai
 # curve-power-duration: Mean-Maximal Power Duration Curve
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 82/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -46,10 +46,14 @@ w_prime = 20_000.0  # J — anaerobic work capacity (W′)
 p_max   = 1_100.0   # W — neuromuscular peak at 1 s
 n_emp   = 45
 dur     = exp.(range(log(1.0), log(18_000.0); length = n_emp))
-# The neuromuscular cap limits power below the CP model at short durations; the model governs from ~32 s.
-base    = [min(p_max * t^(-0.05), cp + w_prime / t) for t in dur]
-weights = [exp(-((log(t) - log(300.0))^2) / (2.0 * log(8.0)^2)) for t in dur]
-power   = base .+ abs.(randn(n_emp)) .* 12.0 .* weights
+# Mean-maximal power anchors (duration in s, power in W); the curve is interpolated log-log between them
+anchor_t = [1.0, 5.0, 30.0, 60.0, 120.0, 300.0, 1_200.0, 18_000.0]
+anchor_p = [p_max, 920.0, 720.0, 560.0, 435.0, 342.0, 296.0, 270.0]
+seg      = [min(findlast(<=(t), anchor_t), length(anchor_t) - 1) for t in dur]
+frac     = [(log(t) - log(anchor_t[i])) / (log(anchor_t[i + 1]) - log(anchor_t[i])) for (t, i) in zip(dur, seg)]
+base     = [exp(log(anchor_p[i]) + f * (log(anchor_p[i + 1]) - log(anchor_p[i]))) for (f, i) in zip(frac, seg)]
+# A longer effort contains every shorter one, so the best power can only fall: small dips, then a running minimum
+power   = accumulate(min, base .- abs.(randn(n_emp)) .* 3.0 .* (dur .> 1.0))
 df = DataFrame(
     DURATION => dur,
     POWER    => power,
@@ -111,14 +115,6 @@ for dur_ref in REF_DUR
     vlines!(ax, [dur_ref]; ymax = 0.89, color = (INK_SOFT, 0.45), linewidth = 1.0, linestyle = :dash)
 end
 
-# CP model overlay (dashed, Imprint position 3 — blue)
-lines!(ax, coalesce.(df[!, DURATION], NaN), model_shown;
-    color     = IMPRINT_PALETTE[3],
-    linewidth = 2.5,
-    linestyle = :dash,
-    label     = MODEL,
-)
-
 # Empirical MMP curve (solid, Imprint position 1 — brand green)
 lines!(ax, coalesce.(df[!, DURATION], NaN), coalesce.(df[!, POWER], NaN);
     color     = IMPRINT_PALETTE[1],
@@ -130,6 +126,14 @@ scatter!(ax, coalesce.(df[!, DURATION], NaN), coalesce.(df[!, POWER], NaN);
     markersize  = 8,
     strokewidth = 1,
     strokecolor = PAGE_BG,
+)
+
+# CP model overlay (dashed, Imprint position 3 — blue), drawn after the empirical curve so its dashes stay visible where the two coincide
+lines!(ax, coalesce.(df[!, DURATION], NaN), model_shown;
+    color     = IMPRINT_PALETTE[3],
+    linewidth = 2.5,
+    linestyle = :dash,
+    label     = MODEL,
 )
 
 # CP asymptote line and label
