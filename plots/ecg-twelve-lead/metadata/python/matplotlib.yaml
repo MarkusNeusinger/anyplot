@@ -2,17 +2,17 @@ library: matplotlib
 language: python
 specification_id: ecg-twelve-lead
 created: '2026-03-19T20:07:16Z'
-updated: '2026-12-01T14:44:24Z'
+updated: '2027-01-02T01:09:01Z'
 generated_by: claude-sonnet
-workflow_run: 46667391942
+workflow_run: 53226203424
 issue: 4554
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - Standard clinical 3x4 lead layout plus a full-width 10 s Lead II rhythm strip,
@@ -24,31 +24,28 @@ review:
     with the red ruling tuned per theme so it stays subordinate to the green trace
   - 1 mV calibration pulse drawn as a rectangular step on the rhythm strip's grid,
     heart rate derived from the Lead II R-wave rising edges
+  - 'Synthetic data follows cardiac physiology: leads I, II and V1-V6 carry their
+    own P-QRS-T heights, III, aVR, aVL and aVF are computed from I and II at every
+    sample, rS in V1/V2 and R peaking in V5'
   weaknesses:
-  - 'VQ-02 (both): the ''II (rhythm)'' label box covers the top of the rhythm strip''s
-    first R wave (about 2 mm of the largest deflection hidden behind the semi-opaque
-    box) → keep the label clear of the trace, e.g. start the rhythm strip''s beat
-    train later or place its label in the lower margin beside the calibration pulse.
-    Likely cause: label at (0.004, 0.94) in axes fractions spans about 1.3 s of the
-    10 s strip while beat_offset puts the first R wave at 0.61 s.'
   - 'Suggestion: lead panels could show consecutive 2.5 s windows of the 10 s recording
     per column, as clinical printouts do, instead of the same first 2.5 s in every
     column.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the strips sit under a pale salmon 1 mm ruling and a deeper salmon 5 mm ruling, with square cells; the four lead columns touch, forming one continuous sheet per row.
-      Chrome: title 'ecg-twelve-lead · python · matplotlib · anyplot.ai' top-left in dark ink; '25 mm/s · 10 mm/mV · Normal Sinus Rhythm' right-aligned in soft ink, flush with the strips' right edge; bold dark lead labels (I, aVR, V1, V4 / II, aVL, V2, V5 / III, aVF, V3, V6, 'II (rhythm)') on semi-opaque page boxes; italic 'HR: ~75 bpm' bottom-right of the rhythm strip; dark rectangular 1 mV calibration pulse with '1 mV' beside it at the rhythm strip's lower left. No ticks. All text readable.
-      Data: green #009E73 traces in all 13 strips, three beats per lead panel starting right of the labels, 13 beats on the 10 s rhythm strip; aVR and V1 downward, aVL small. The 'II (rhythm)' label box covers the tip of the rhythm strip's first R wave.
+      Background: warm off-white #FAF8F1 page; every strip sits under a pale salmon 1 mm ruling and a deeper salmon 5 mm ruling with square cells; the four lead columns touch, forming one continuous sheet per row.
+      Chrome: title 'ecg-twelve-lead · python · matplotlib · anyplot.ai' top-left in dark ink; '25 mm/s · 10 mm/mV · Normal Sinus Rhythm' right-aligned in soft ink, flush with the strips' right edge; bold dark lead labels (I, aVR, V1, V4 / II, aVL, V2, V5 / III, aVF, V3, V6) top-left of each panel on semi-opaque page boxes; 'II (rhythm)' sits below the rhythm strip's baseline right of the dark 1 mV calibration pulse and its '1 mV' text; italic 'HR: ~75 bpm' bottom-right. No ticks. All text readable, no label touches a trace.
+      Data: green #009E73 traces in all 13 strips, three beats per lead panel; aVR fully downward (P, QRS, T), V1/V2 small r with deep S, aVL small, R largest in V5, 13 beats on the 10 s rhythm strip with every R wave at full height.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with a deep maroon ruling (fine and bold), visible but subordinate.
-      Chrome: title, lead labels and calibration pulse in light ink; subtitle and HR note in soft and muted light grey; no dark-on-dark text.
+      Background: warm near-black #1A1A17 with a deep maroon fine and bold ruling, visible but subordinate.
+      Chrome: title, lead labels and calibration pulse in light ink; subtitle, '1 mV' and HR note in soft/muted light grey; no dark-on-dark text.
       Data: identical #009E73 traces and layout as the light render; only chrome and ruling flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,12 +57,11 @@ review:
           calibration and HR text); all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'II (rhythm)' label box covers the tip of the rhythm strip's
-          first R wave (defect line); the twelve lead labels now sit clear of their
-          traces
+        passed: true
+        comment: 'No text touches a trace: the ''II (rhythm)'' label sits below the
+          baseline right of ''1 mV''; lead labels clear of the first complexes'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -84,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; four rows of strips fill the canvas, nothing
-          cut off
+        comment: Canvas gate passed (3200x1800); four strip rows fill the canvas,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -116,15 +112,15 @@ review:
         score: 4
         max: 6
         passed: false
-        comment: Columns butt together into one continuous sheet of paper like a clinical
-          printout; lead labels on semi-opaque page boxes; calibration pulse inset
-          one 1 mm cell with its label clear of it
+        comment: Columns butt together into one continuous sheet like a clinical printout;
+          lead labels on semi-opaque page boxes; calibration pulse inset one 1 mm
+          cell
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Heart rate derived from the Lead II R waves and the rhythm diagnosis
+        comment: Heart rate derived from the Lead II R waves and the rhythm statement
           in the subtitle frame the reading clinically
     spec_compliance:
       score: 15
@@ -141,10 +137,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 3x4 grouping and labels, C2 1 mm/5 mm ruling with square cells
-          (cell size computed in inches for both axes), C3 rectangular 1 mV pulse
-          on the shared 25 mm/s 10 mm/mV scale, C4 P-QRS-T in every lead, C5 full-width
-          Lead II rhythm strip labelled - all present
+        comment: C1 3x4 grouping and labels, C2 1 mm/5 mm ruling with square cells,
+          C3 rectangular 1 mV pulse on the shared scale, C4 P-QRS-T in every lead
+          with limb leads derived from I and II and R growing to V5, C5 full-width
+          labelled Lead II strip - all present
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -167,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: P-QRS-T complexes in all 12 leads, inverted aVR and V1, small aVL,
-          13 beats on the 10 s rhythm strip
+        comment: P-QRS-T complexes in all 12 leads, downward aVR, rS in V1/V2, 13
+          beats on the 10 s rhythm strip
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,8 +176,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code and against the ruling: P 0.15 mV x lead scale (0.06-0.18),
-          R 0.4-1.2 mV, T 0.1-0.3 mV, beat period 0.8 s giving the computed 75 bpm;
+        comment: 'Checked in code: lead II P 0.16, R 1.10, T 0.35 mV; PR ~0.14 s,
+          QRS ~0.10 s, QT ~0.34 s at 75 bpm; V1/V2 r 0.30/0.35 before S 0.8/1.0; R
+          peaks in V5 (1.25); S shrinks V2->V6; aVR P, QRS, T negative by -(I+II)/2;
           no Check values in the spec'
     code_quality:
       score: 10
@@ -211,8 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Inch arithmetic is what fixes square cells across touching columns;
-          HR derived from the data
+        comment: Inch arithmetic fixes square cells across touching columns; HR derived
+          from the data
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,7 +217,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -232,15 +229,15 @@ review:
           ticker.MultipleLocator major/minor locators, transAxes label placement
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: matplotlib's major/minor tick-grid system reused as the 1 mm / 5
           mm ECG ruling
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-01T14:40:27Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-9e27273498
+  rendered_at: '2027-01-02T01:04:59Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,8 +248,6 @@ impl_tags:
   - data-generation
   - iteration-over-groups
   - explicit-figure
-  dataprep:
-  - time-series
+  dataprep: []
   styling:
   - grid-styling
-  - publication-ready
