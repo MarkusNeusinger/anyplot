@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-loss-triangle: Actuarial Loss Development Triangle
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-02
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -45,7 +45,6 @@ const rampAt = (stops, v) => {
 };
 const rgba = (rgb, a) => `rgba(${rgb.join(",")},${a})`;
 const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
-const MUTED = 0.38;
 
 const lo = Math.min(...amounts);
 const hi = Math.max(...amounts);
@@ -61,8 +60,14 @@ const cells = (projected) =>
     .filter((d) => d[PROJECTED] === projected && d[AMOUNT] != null)
     .map((d) => ({
       value: [periods.indexOf(d[PERIOD]), years.indexOf(d[YEAR]), d[AMOUNT]],
-      itemStyle: { color: rgba(cellRgb(d[AMOUNT]), projected ? MUTED : 1) },
-      label: { color: projected ? t.inkSoft : labelOn(cellRgb(d[AMOUNT])) },
+      itemStyle: {
+        color: rgba(cellRgb(d[AMOUNT]), 1),
+        // Projected cells: full ramp colour under thin diagonal hatching in the label ink
+        ...(projected && {
+          decal: { symbol: "rect", dashArrayX: [1, 0], dashArrayY: [1, 8], rotation: Math.PI / 4, color: labelOn(cellRgb(d[AMOUNT])) },
+        }),
+      },
+      label: { color: labelOn(cellRgb(d[AMOUNT])), textBorderColor: rgba(cellRgb(d[AMOUNT]), 1), textBorderWidth: projected ? 4 : 0 },
     }));
 
 // Grid geometry for the evaluation-date staircase (CSS pixels)
@@ -82,6 +87,14 @@ lastActual.forEach((last, i) => {
 });
 
 const legendLeft = Math.round((size - 370) / 2);
+
+// Colour bar geometry (CSS pixels): ticks are graphic text placed from the same top, height and range
+const barTop = Math.round(gridTop + (size - gridTop - gridBottom - 420) / 2);
+const barHeight = 420, barWidth = 18, barRight = 70;
+const barX = size - barRight - barWidth;
+const barTicks = [];
+for (let v = Math.ceil(lo / 10000) * 10000; v <= hi; v += 10000) barTicks.push(v);
+const tickY = (v) => barTop + barHeight * (1 - (v - lo) / (hi - lo));
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -94,6 +107,14 @@ chart.setOption({
     top: 22,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "normal" },
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
+  },
+  tooltip: {
+    trigger: "item",
+    backgroundColor: t.pageBg,
+    borderColor: t.inkSoft,
+    textStyle: { color: t.ink, fontSize: 14 },
+    formatter: (p) =>
+      `Accident year ${years[p.value[1]]}, period ${periods[p.value[0]]}<br/>${p.seriesName}: $${fmt(p.value[2])}K`,
   },
   grid: { left: gridLeft, right: gridRight, top: gridTop, bottom: gridBottom },
   xAxis: {
@@ -134,13 +155,12 @@ chart.setOption({
     seriesIndex: [],
     show: true,
     orient: "vertical",
-    right: 12,
-    top: "middle",
-    itemHeight: 200,
-    itemWidth: 18,
+    right: barRight,
+    top: barTop,
+    padding: 0,
+    itemHeight: barHeight,
+    itemWidth: barWidth,
     inRange: { color: ramp.map((rgb) => rgba(rgb, 1)) },
-    text: [`$${fmt(hi)}K`, `$${fmt(lo)}K`],
-    textStyle: { color: t.inkSoft, fontSize: 12 },
     calculable: false,
   },
   series: [
@@ -148,7 +168,7 @@ chart.setOption({
       name: "Actual",
       type: "heatmap",
       data: cells(false),
-      label: { show: true, fontSize: 13, formatter: (p) => fmt(p.value[2]) },
+      label: { show: true, fontSize: 15, formatter: (p) => fmt(p.value[2]) },
       itemStyle: { borderColor: t.pageBg, borderWidth: 1.5 },
       emphasis: { disabled: true },
     },
@@ -156,12 +176,23 @@ chart.setOption({
       name: "Projected (IBNR)",
       type: "heatmap",
       data: cells(true),
-      label: { show: true, fontSize: 13, fontStyle: "italic", formatter: (p) => fmt(p.value[2]) },
+      label: { show: true, fontSize: 15, fontStyle: "italic", formatter: (p) => fmt(p.value[2]) },
       itemStyle: { borderColor: t.inkSoft, borderWidth: 1.5 },
       emphasis: { disabled: true },
     },
   ],
   graphic: [
+    // Colour bar ticks at round amounts, and its unit above
+    { type: "text", x: barX, y: barTop - 30, style: { text: "$K", fill: t.inkSoft, fontSize: 14, fontFamily: "sans-serif" } },
+    ...barTicks.flatMap((v) => [
+      { type: "rect", shape: { x: barX + barWidth, y: tickY(v) - 0.75, width: 5, height: 1.5 }, style: { fill: t.inkSoft } },
+      {
+        type: "text",
+        x: barX + barWidth + 9,
+        y: tickY(v) - 8,
+        style: { text: fmt(v), fill: t.inkSoft, fontSize: 13, fontFamily: "sans-serif" },
+      },
+    ]),
     // Evaluation-date diagonal: bold staircase between observed and projected cells
     { type: "polyline", shape: { points: boundaryPoints }, style: { stroke: t.ink, lineWidth: 2.5, fill: "none" }, z: 10 },
     {
@@ -171,11 +202,13 @@ chart.setOption({
       children: [
         { type: "rect", shape: { x: 0, y: 2, width: 18, height: 14 }, style: { fill: rgba(ramp[160], 1) } },
         { type: "text", x: 22, y: 0, style: { text: "Actual (Observed)", fill: t.inkSoft, fontSize: 14, fontFamily: "sans-serif" } },
-        {
-          type: "rect",
-          shape: { x: 200, y: 2, width: 18, height: 14 },
-          style: { fill: rgba(ramp[160], MUTED), stroke: t.inkSoft, lineWidth: 1.5 },
-        },
+        { type: "rect", shape: { x: 200, y: 2, width: 18, height: 14 }, style: { fill: rgba(ramp[160], 1), stroke: t.inkSoft, lineWidth: 1.5 } },
+        // Hatching in the swatch: diagonal strokes clipped to the 18 x 14 box
+        ...[4, 9, 14].map((k) => ({
+          type: "line",
+          shape: { x1: 200 + Math.max(0, k - 14), y1: 2 + Math.min(14, k), x2: 200 + Math.min(18, k), y2: 2 + Math.max(0, k - 18) },
+          style: { stroke: labelOn(ramp[160]), lineWidth: 1 },
+        })),
         { type: "text", x: 222, y: 0, style: { text: "Projected / IBNR", fill: t.inkSoft, fontSize: 14, fontFamily: "sans-serif" } },
       ],
     },
