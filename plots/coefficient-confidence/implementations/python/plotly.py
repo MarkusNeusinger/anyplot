@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 coefficient-confidence: Coefficient Plot with Confidence Intervals
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-22
@@ -23,6 +23,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 NULL_VALUE = 0  # the null hypothesis: no effect
+CI_LEVEL = "95% CI"  # interval name shown in the hover box
 
 # Columns: set these to your table's column names
 VARIABLE = "Predictor variable"  # role: variable
@@ -63,7 +64,8 @@ pad = 0.1 * (df[CI_UPPER].max() - df[CI_LOWER].min())
 
 fig = go.Figure()
 
-# Confidence intervals: one line per coefficient, end caps as short vertical ticks
+# Confidence intervals: one line per coefficient, end caps as short vertical ticks;
+# each joins the legend group of its significance class so a legend click toggles points and intervals together
 for _, row in df.iterrows():
     color = IMPRINT_PALETTE[0] if row[SIGNIFICANT] else INK_SOFT
     fig.add_trace(
@@ -73,6 +75,7 @@ for _, row in df.iterrows():
             mode="lines+markers",
             line={"color": color, "width": 2},
             marker={"symbol": "line-ns", "size": 8, "color": color, "line": {"width": 1.5, "color": color}},
+            legendgroup=str(bool(row[SIGNIFICANT])),
             showlegend=False,
             hoverinfo="skip",
         )
@@ -93,15 +96,19 @@ for flag, label, color in groups:
                 "line": {"width": 2, "color": color},
             },
             name=label,
+            legendgroup=str(flag),
             customdata=rows[[CI_LOWER, CI_UPPER]],
-            hovertemplate="%{y}<br>Estimate: %{x:.3f}<br>95% CI: [%{customdata[0]:.3f}, %{customdata[1]:.3f}]<extra></extra>",
+            hovertemplate=f"%{{y}}<br>Estimate: %{{x:.3f}}<br>{CI_LEVEL}: [%{{customdata[0]:.3f}}, %{{customdata[1]:.3f}}]<extra></extra>",
         )
     )
 
 # Reference line at the null value
 fig.add_vline(x=NULL_VALUE, line={"color": INK, "width": 1.5, "dash": "dash"})
 
-# Style
+# Style: title and legend are placed in container pixels so the gap between them is fixed
+CANVAS_H = 450
+TITLE_TOP_PX = 24
+LEGEND_TOP_PX = 52
 fig.update_layout(
     autosize=False,
     title={
@@ -109,6 +116,9 @@ fig.update_layout(
         "font": {"size": 16, "color": INK},
         "x": 0.5,
         "xanchor": "center",
+        "y": 1 - TITLE_TOP_PX / CANVAS_H,
+        "yref": "container",
+        "yanchor": "top",
     },
     xaxis={
         "title": {"text": COEFFICIENT, "font": {"size": 12, "color": INK}},
@@ -131,8 +141,9 @@ fig.update_layout(
     font={"color": INK},
     legend={
         "orientation": "h",
-        "yanchor": "bottom",
-        "y": 1.02,
+        "yanchor": "top",
+        "yref": "container",
+        "y": 1 - LEGEND_TOP_PX / CANVAS_H,
         "xanchor": "center",
         "x": 0.5,
         "font": {"size": 10, "color": INK_SOFT},
@@ -140,7 +151,7 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
-    margin={"l": 130, "r": 40, "t": 80, "b": 60},
+    margin={"l": 130, "r": 40, "t": 95, "b": 60},
 )
 
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
