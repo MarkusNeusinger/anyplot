@@ -2,11 +2,11 @@ library: matplotlib
 language: python
 specification_id: parallel-basic
 created: '2025-12-23T18:11:57Z'
-updated: '2026-12-02T12:03:12Z'
+updated: '2027-01-02T05:17:17Z'
 generated_by: claude-sonnet
-workflow_run: 46876192113
+workflow_run: 53252424354
 issue: 820
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/matplotlib/plot-dark.png
@@ -15,32 +15,33 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - One vectorized LineCollection draws all 150 polylines at alpha 0.4, so the Setosa
-    bundle on the petal axes reads darker than single strays in both themes
-  - Every dimension is min-max normalized and each tick label keeps its original unit
-    and range, e.g. 'Petal Length (cm) (1.3-6.6)'
-  - The legend sits outside the axes in one row between the title and the plot, has
-    the reader title 'Species', and covers no lines
+  - 'One vectorized LineCollection (line 62) draws all 90 polylines at alpha 0.4 with
+    straight segments, so each class forms a darker bundle: Small car low on weight,
+    power and fuel and high on range, Van the opposite, Family car between'
+  - The invented car data links neighboring variables (power and fuel rise with weight,
+    range falls with fuel), so lines run side by side between related axes and the
+    expected crossing appears between fuel use and range
+  - Every dimension is min-max normalized and each axis name keeps its unit and original
+    range, e.g. 'Weight (kg) (874-2,029)', with thousands separators for large ranges
+  - The legend sits outside the axes in one row between title and plot, has the reader
+    title 'Class', and covers no lines
   - 'Theme tokens reach every piece of chrome: title, ticks, y-label, legend frame
-    and grid all read correctly on #FAF8F1 and #1A1A17'
-  - 'The Imprint positions 1-3 (#009E73, #C475FD, #4467A3) are given to the species
-    in data order and are identical in both renders'
+    and grid read correctly on #FAF8F1 and #1A1A17; Imprint positions 1-3 are identical
+    in both renders'
   weaknesses:
   - 'Suggestion: the legend box sits close under the title; a few points more title
     pad would give both more breathing room.'
-  - 'Suggestion: ordering the axes so that the petal dimensions sit next to each other
-    first would make the species separation visible sooner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas and the axes.
-      Chrome: the title 'parallel-basic · python · matplotlib · anyplot.ai' is dark ink and centered. Below it, a one-row framed legend titled 'Species' lists Setosa, Versicolor and Virginica. The y-axis is labelled 'Normalized Value' with ticks 0.0-1.0. Four x ticks name each dimension with its unit and original range, e.g. 'Sepal Length (cm) (4.3-7.9)'. Soft vertical axis lines mark each dimension and a subtle horizontal grid runs behind the lines. All text is readable.
-      Data: 150 polylines at alpha 0.4. Setosa is #009E73 and drops to near 0 on the petal axes, Versicolor #C475FD sits in the middle band, and Virginica #4467A3 is on top. Overlapping bundles read darker.
+      Background: warm off-white #FAF8F1 across canvas and axes.
+      Chrome: dark-ink title 'parallel-basic · python · matplotlib · anyplot.ai' centered on top; below it a framed one-row legend titled 'Class' (Small car, Family car, Van). Y-axis 'Normalized Value' with ticks 0.0-1.0; four x ticks name each dimension with unit and original range: 'Weight (kg) (874-2,029)', 'Engine power (kW) (44-127)', 'Fuel use (l/100 km) (3.4-9.7)', 'Range per tank (km) (551-969)'. Soft vertical axis lines per dimension, subtle horizontal grid. All text readable; the rightmost label fits inside the canvas.
+      Data: 90 polylines at alpha 0.4. Small car #009E73 bundle low on the first three axes and high on range; Family car #C475FD in the middle band; Van #4467A3 on top then falling to low range. The lines cross between fuel use and range, as the opposite relation implies; bundles read darker than stray lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title is in light ink. Tick labels, the y-label, the legend text and title, and the legend frame are in light-gray soft ink on an elevated dark fill. Grid and axis lines are subtle but visible. There is no dark-on-dark text.
-      Data: the same three Imprint hues as the light render. The green Setosa bundle and the lavender and blue bundles are all clearly visible.
+      Chrome: light-ink title; tick labels, y-label, legend text and title in light soft ink on an elevated dark legend fill with light frame. Grid and axis lines subtle but visible. No dark-on-dark text.
+      Data: the same three Imprint hues as the light render; green and lavender bundles bright, the blue Van bundle somewhat dimmer on the dark surface but clearly visible, single stray Van lines faint yet distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,48 +53,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes are set explicitly (title 12, labels 10, ticks 8). All
-          text reads in both themes.
+        comment: Sizes set explicitly (title 12, y-label 10, ticks and legend 8) at
+          the library prompt's references; all text reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: The legend sits outside the axes and covers no lines. No text collides
-          with other text.
+        comment: Legend outside the axes, no text collisions; line overlap is expected
+          (C5) and handled with alpha
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: With 150 lines at linewidth 2 and alpha 0.4, the bundles stay distinguishable.
-          Legend line samples match the lines.
+        comment: 90 lines at width 2 and alpha 0.4 keep bundles and strays distinguishable;
+          legend line samples match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are CVD-distinguishable.
+        comment: Green, lavender and blue are CVD-distinguishable; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The plot fills the canvas and nothing is cut off. The rightmost tick
-          label fits.
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Dimension names include units and original ranges.
+        comment: Dimension names with units and original ranges; y-label states normalization
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint 1-3 in order, first series #009E73. Both backgrounds are
-          correct.'
+        comment: 'Imprint 1-3 in order, first series #009E73, correct backgrounds
+          in both themes'
     design_excellence:
       score: 9
       max: 20
@@ -102,21 +103,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: The style-guide baseline, nothing beyond it.
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: A one-row legend placed outside the axes between title and plot keeps
-          the data area clear. Original ranges are folded into the tick labels.
+        passed: false
+        comment: Legend placed outside in one row between title and plot, and each
+          axis name carries its original range as a second line
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The data is displayed; no hierarchy was chosen beyond the Notes.
+        comment: Data displayed; the axis ordering is what the Notes ask for, no hierarchy
+          chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -126,29 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A plain parallel-coordinates plot. The vertical lines are the variable
-          axes themselves (C1), not reference lines.
+        comment: Plain parallel coordinates with category color; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Normalization, alpha, color by category with a legend, and evenly
-          spaced named axes are all present (C1-C4).
+        comment: Normalization, axis ordering of related variables, alpha and category
+          color all present; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Straight segments cross each axis at the normalized value, and 0-1
-          fills each axis.
+        comment: Each polyline crosses every axis at its normalized value with straight
+          segments
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title is in the mandated form. The legend is titled 'Species'
-          with reader labels.
+        comment: Mandated title; legend 'Class' with reader labels
     data_quality:
       score: 15
       max: 15
@@ -158,21 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows one separated cluster (Setosa) and two overlapping ones, plus
-          crossings and strays.
+        comment: Bundles, group overlap, stray lines, positive and negative relations
+          between neighbors all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris-like botanical measurements, neutral.
+        comment: Invented cars with generic class names; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ranges follow the real Iris ranges (sepal length 4.3-7.9, petal width
-          0.1-2.5 cm). No Check values are given in the spec.
+        comment: No Check values in the spec; ranges read off the axis names (874-2,029
+          kg, 44-127 kW, 3.4-9.7 l/100 km, 551-969 km) are plausible for cars
     code_quality:
       score: 10
       max: 10
@@ -182,32 +182,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports, constants, data, plot, save.'
+        comment: Imports, data, plot, save top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every import is used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized normalization and a dict comprehension for the data; nothing
-          to remove.
+        comment: Vectorized segments, no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with the current API.
+        comment: Saves plot-{THEME}.png with current API
     library_mastery:
       score: 6
       max: 10
@@ -217,23 +216,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: LineCollection via add_collection, proxy Line2D legend handles, and
-          bbox_to_anchor with ncols for legend placement.
+        comment: LineCollection via add_collection, proxy Line2D legend handles, bbox_to_anchor
+          with ncols
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: matplotlib's LineCollection draws all observations as one artist.
+        comment: matplotlib's LineCollection draws all observations as one artist
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-02T11:59:59Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-9e27273498
+  rendered_at: '2027-01-02T05:13:51Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - manual-ticks
+  - custom-legend
   patterns:
   - data-generation
   - explicit-figure
@@ -241,4 +240,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
-  - minimal-chrome
+  - grid-styling
