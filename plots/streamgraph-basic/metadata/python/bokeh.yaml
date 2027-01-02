@@ -2,41 +2,52 @@ library: bokeh
 language: python
 specification_id: streamgraph-basic
 created: '2025-12-23T21:55:42Z'
-updated: '2026-12-03T00:47:58Z'
+updated: '2027-01-02T03:21:42Z'
 generated_by: claude-sonnet
-workflow_run: 47005224681
+workflow_run: 53240367117
 issue: 856
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - Silhouette baseline computed from the pivoted table centers the six-genre stack
-    on zero (C2)
-  - PCHIP interpolation gives flowing edges without overshoot, keeping each layer's
-    thickness equal to its monthly value (C3)
+    on a horizontal middle axis, layers lying directly on one another (C1, C2)
+  - PCHIP interpolation gives flowing edges without overshoot, so each layer's thickness
+    stays its monthly value (C3)
+  - Vertical axis carries no value ticks and its title 'Streaming hours (layer thickness)'
+    says what the thickness measures, with its unit, built from the value column constant
+  - x range fitted exactly from the first to the last month, so the stream fills the
+    plot width from the Jan 2022 tick on
   - Imprint palette in canonical order, fills identical in both themes, page-colored
-    seam stroke between layers
-  - Theme tokens threaded through title, axis, grid and legend chrome; readable in
-    both renders
-  - HoverTool names the genre of each layer in the interactive HTML
+    seam stroke separating neighbouring layers
+  - Theme tokens threaded through title, axis, grid and legend chrome; all text readable
+    in both renders
+  - HoverTool over transparent per-month quad hit boxes names genre, month and that
+    month's hours in a 34pt HTML tooltip with follow_mouse in the interactive HTML
   weaknesses:
-  - 'Suggestion: drop the signed y tick labels (−100) the spec permits omitting, since
-    only thickness is read.'
+  - 'CQ-04 (code): line 104 `p.yaxis.axis_line_color = None` is overridden by line
+    123 `p.yaxis.axis_line_color = INK_SOFT` (the y axis line still shows in both
+    renders), and lines 112, 121 and 125 style y tick labels and ticks that `p.yaxis.ticker
+    = []` removed → keep one y axis line setting and delete the styling of the removed
+    ticks. Likely cause: the tick removal was added without removing the older y-axis
+    styling block.'
+  - 'Suggestion: the legend box sits within a few pixels of the right canvas edge;
+    a slightly wider right border would give it breathing room.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: bold dark title 'streamgraph-basic · python · bokeh · anyplot.ai'; italic dark 'Month' and 'Streaming hours (relative)' axis titles; grey tick labels (Jan 2022..Jan 2024, -100..100); faint grid; legend at right titled 'Genre' on a cream fill. All readable, nothing clipped. Y range about ±115, so the stream fills the plot height.
-      Data: six PCHIP-smoothed layers centered on y=0, bottom to top Pop #009E73, Rock #C475FD, Hip-Hop #4467A3, Electronic #BD8233, Jazz #AE3030, Classical #2ABCCD, separated by thin page-colored seams; first series is #009E73.
+      Chrome: bold dark title 'streamgraph-basic · python · bokeh · anyplot.ai' top left; italic dark axis titles 'Month' and 'Streaming hours (layer thickness)'; grey x tick labels Jan 2022, May 2022, Sep 2022, Jan 2023, May 2023, Sep 2023; no y value ticks; faint vertical grid; legend at the right titled 'Genre' on a cream fill, close to but inside the right edge. All text readable, nothing clipped.
+      Data: six PCHIP-smoothed layers centered on the middle axis, bottom to top Pop #009E73, Rock #C475FD, Hip-Hop #4467A3, Electronic #BD8233, Jazz #AE3030, Classical #2ABCCD, separated by thin page-colored seams; the stream starts exactly at the Jan 2022 tick and ends at the right plot edge (Dec 2023), filling the height with small headroom. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: same layout with light title and axis titles, light-grey ticks, faint grid, legend on a dark elevated fill with light text. No dark-on-dark text.
+      Chrome: same layout with light title and axis titles, light-grey x tick labels, faint grid, legend on a dark elevated fill with light text. No dark-on-dark text.
       Data: layer colors and shapes identical to the light render; seams near-black.
       Legibility verdict: PASS
   criteria_checklist:
@@ -69,20 +80,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues with distinct lightness; no red-green sole signal
+        comment: Imprint hues with distinct lightness between neighbours; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: '1.07x headroom: the stream fills the plot height; legend fits at
-          the right, nothing clipped'
+        comment: Stream fills width and height; legend fits at the right, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Month / Streaming hours (relative)
+        comment: '''Month'' and ''Streaming hours (layer thickness)'': descriptive,
+          with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -128,15 +141,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Smooth PCHIP edges, silhouette baseline, distinct colors, legend;
-          C1-C5 all met
+        comment: Smooth PCHIP edges, silhouette baseline, distinct colors, legend,
+          thickness named with unit; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: PCHIP shapes curves between months without overshoot; thickness equals
-          the value at each month
+        comment: PCHIP shapes curves between months without overshoot; x range fitted
+          to the first and last month; no misleading value ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,10 +177,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values 5-65 per genre on a relative scale; the spec has no Check
-          values
+        comment: Values 5-65 hours per genre per month, plausible; the spec has no
+          Check values
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -190,10 +203,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Appropriate complexity; scipy PCHIP for the smoothing
+        comment: Line 104 overridden by line 123, and lines 112/121/125 style removed
+          y ticks (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,12 +230,13 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: HoverTool naming the genre on each layer in the HTML output
+        passed: false
+        comment: HoverTool restricted to transparent quad hit renderers with an HTML
+          template and point_policy='follow_mouse', reading month and hours per layer
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-03T00:45:28Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
+  rendered_at: '2027-01-02T03:18:08Z'
 impl_tags:
   dependencies:
   - scipy
@@ -230,14 +245,16 @@ impl_tags:
   - hover-tooltips
   - html-export
   - custom-legend
-  - patches
   patterns:
   - data-generation
+  - long-to-wide
   - iteration-over-groups
   - columndatasource
   dataprep:
   - interpolation
-  - pivot
+  - cumulative-sum
+  - time-series
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling

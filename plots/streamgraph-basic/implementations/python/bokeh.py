@@ -1,7 +1,7 @@
 """ anyplot.ai
 streamgraph-basic: Basic Stream Graph
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -31,12 +31,12 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Columns: set these to your table's column names
 MONTH = "Month"  # role: time
 GENRE = "Genre"  # role: category
-HOURS = "Streaming hours (relative)"  # role: value
+HOURS = "Streaming hours"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("streams.csv")
 # Monthly streaming hours by music genre over two years
 np.random.seed(42)
-months = pd.date_range(start="2022-01-01", periods=24, freq="ME")
+months = pd.date_range(start="2022-01-01", periods=24, freq="MS")
 base = np.linspace(0, 4 * np.pi, len(months))
 genres = {
     "Pop": 45 + 18 * np.sin(base) + np.random.randn(len(months)) * 3,
@@ -88,7 +88,7 @@ p = figure(
     height=1800,
     title="streamgraph-basic · python · bokeh · anyplot.ai",
     x_axis_label=MONTH,
-    y_axis_label=HOURS,
+    y_axis_label=f"{HOURS} (layer thickness)",
     x_axis_type="datetime",
     toolbar_location=None,
     min_border_bottom=160,
@@ -97,6 +97,11 @@ p = figure(
     min_border_right=50,
 )
 p.y_range = Range1d(start=-y_limit, end=y_limit)
+# The stream starts and ends exactly at its first and last month
+p.x_range = Range1d(start=months_smooth[0], end=months_smooth[-1])
+# Vertical position carries no value: only the layer thickness is read
+p.yaxis.ticker = []
+p.yaxis.axis_line_color = None
 
 # Font sizes for 3200×1800 px canvas
 p.title.text_font_size = "50pt"
@@ -132,14 +137,37 @@ for i, cat in enumerate(categories):
     xs = np.concatenate([x_values, x_values[::-1]])
     ys = np.concatenate([y_top_smooth[:, i], y_bottom_smooth[:, i][::-1]])
 
-    source = ColumnDataSource(data={"x": xs, "y": ys, "genre": [cat] * len(xs)})
+    source = ColumnDataSource(data={"x": xs, "y": ys})
     renderer = p.patch(
         x="x", y="y", source=source, fill_color=IMPRINT_PALETTE[i], fill_alpha=0.85, line_color=PAGE_BG, line_width=1
     )
     legend_items.append((str(cat), [renderer]))
-    hover_renderers.append(renderer)
 
-p.add_tools(HoverTool(renderers=hover_renderers, tooltips=[(GENRE, "@genre")]))
+    # Invisible hit boxes along the layer, each naming genre, month and that month's hours
+    month_idx = np.rint(x_smooth).astype(int)
+    half_step = (x_values[1] - x_values[0]) / 2
+    hits = ColumnDataSource(
+        data={
+            "left": x_values - half_step,
+            "right": x_values + half_step,
+            "bottom": y_bottom_smooth[:, i],
+            "top": y_top_smooth[:, i],
+            "genre": [cat] * n_smooth,
+            "month": table.index[month_idx].strftime("%b %Y"),
+            "hours": [f"{v:.1f}" for v in values[month_idx, i]],
+        }
+    )
+    hover_renderers.append(
+        p.quad(left="left", right="right", bottom="bottom", top="top", source=hits, fill_alpha=0, line_alpha=0)
+    )
+
+p.add_tools(
+    HoverTool(
+        renderers=hover_renderers,
+        tooltips="<div style='font-size:34pt'>@genre, @month, @hours</div>",
+        point_policy="follow_mouse",
+    )
+)
 
 # Legend outside the plot area
 legend = Legend(items=legend_items, location="center", title=GENRE)
