@@ -535,6 +535,12 @@ def test_still_passes_contained_by_the_sandbox(library: str, body: str) -> None:
     assert security(body, library) == [], security(body, library)
 
 
+def test_the_message_for_a_refused_name_is_a_sentence() -> None:
+    for body, name in (("const v = location;", "location"), ("const o = { m() { this.location; } };", "this.location")):
+        messages = [finding.message for finding in security(body)]
+        assert messages == [f"'{name}' is not allowed: the plot reaches no network"]
+
+
 def test_the_library_global_is_the_files_own() -> None:
     assert security("const chart = echarts.init(el);", "chartjs")[0].message == (
         "'echarts' is echarts's global, which this page does not load"

@@ -362,7 +362,7 @@ DENIED_NAMES: dict[str, str] = {
             "FormData",
             "sendBeacon",
         ),
-        "the network",
+        "network",
     ),
     **dict.fromkeys(
         ("localStorage", "sessionStorage", "indexedDB", "caches", "cookieStore", "Blob", "File", "FileReader", "URL"),
