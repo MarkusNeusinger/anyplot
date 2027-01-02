@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dashboard-metrics-tiles: Real-Time Dashboard Tiles
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-26
@@ -51,21 +51,33 @@ df = pd.DataFrame(
         LOWER_IS_BETTER: [True, True, True, False, True, True],
     }
 )
+# History: ends at the printed value, starts where the printed change says the period began
 histories = []
-for idx, change in enumerate(df[CHANGE_PERCENT]):
-    np.random.seed(100 + idx * 17)
-    walk = 50 + np.cumsum(np.random.randn(HISTORY_POINTS) * 5)
-    walk = walk + np.linspace((-15 if change < 0 else 15), 0, HISTORY_POINTS)
-    span = walk.max() - walk.min()
-    histories.append(tuple(20 + 60 * (walk - walk.min()) / (span + 0.001)))
+for idx, (current, change) in enumerate(zip(df[CURRENT_VALUE], df[CHANGE_PERCENT], strict=True)):
+    rng = np.random.default_rng(100 + idx * 17)
+    first = current / (1 + change / 100)
+    ramp = np.linspace(first, current, HISTORY_POINTS)
+    wobble = np.cumsum(rng.standard_normal(HISTORY_POINTS)) * abs(current - first) * 0.35
+    wobble = wobble - wobble[0] - np.linspace(0, 1, HISTORY_POINTS) * (wobble[-1] - wobble[0])
+    histories.append(tuple(ramp + wobble))
 df[HISTORY] = histories
 
 # Plot: reads only df and the constants above
 tiles = []
 statuses = list(dict.fromkeys(df[STATUS]))
 for _, row in df.iterrows():
-    values = row[HISTORY]
-    spark_df = pd.DataFrame({"t": range(len(values)), "v": values})
+    # Each sparkline is scaled to its own range, into the middle of the box; no usable history leaves it empty
+    raw = row[HISTORY]
+    values = pd.to_numeric(
+        pd.Series(raw if isinstance(raw, (list, tuple, np.ndarray, pd.Series)) else []), errors="coerce"
+    )
+    if values.empty or values.isna().any():
+        values = pd.Series([], dtype=float)
+    span = values.max() - values.min() if len(values) else 0
+    scaled = 20 + 60 * (values - values.min()) / span if span > 0 else values * 0 + 50
+    spark_df = pd.DataFrame(
+        {"t": range(len(scaled)), "v": scaled.to_numpy(), "actual": values.to_numpy(), "metric": row[METRIC_NAME]}
+    )
 
     # Headline value, formatted by magnitude
     value = row[CURRENT_VALUE]
@@ -104,11 +116,24 @@ for _, row in df.iterrows():
             ),
         )
         .encode(
-            x=alt.X("t:Q", axis=None, scale=alt.Scale(domain=[0, len(values) - 1], nice=False)),
+            x=alt.X("t:Q", axis=None, scale=alt.Scale(domain=[0, max(len(values) - 1, 1)], nice=False)),
             y=alt.Y("v:Q", axis=None, scale=alt.Scale(domain=[0, 100])),
         )
-        .properties(width=TILE_WIDTH, height=SPARK_HEIGHT)
     )
+    hover = (
+        alt.Chart(spark_df)
+        .mark_point(opacity=0, size=150)
+        .encode(
+            x=alt.X("t:Q", axis=None, scale=alt.Scale(domain=[0, max(len(values) - 1, 1)], nice=False)),
+            y=alt.Y("v:Q", axis=None, scale=alt.Scale(domain=[0, 100])),
+            tooltip=[
+                alt.Tooltip("metric:N", title="Metric"),
+                alt.Tooltip("t:Q", title="Period"),
+                alt.Tooltip("actual:Q", title="Value", format=",.4~g"),
+            ],
+        )
+    )
+    sparkline = alt.layer(sparkline, hover).properties(width=TILE_WIDTH, height=SPARK_HEIGHT)
 
     # Change indicator text row
     change_row = (
