@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -24,7 +24,6 @@ from plotnine import (  # noqa: E402
     geom_ribbon,
     geom_text,
     ggplot,
-    guide_legend,
     guides,
     labs,
     scale_alpha_identity,
@@ -49,10 +48,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 SEMANTIC = {  # opinion scale: positive -> neutral -> negative
     "Strongly Agree": IMPRINT_PALETTE[0],  # brand green
-    "Agree": IMPRINT_PALETTE[2],  # blue
+    "Agree": "#4F8A6C",  # darker muted green
     "Neutral": INK_MUTED,  # Imprint muted anchor, theme-adaptive
-    "Disagree": IMPRINT_PALETTE[3],  # ochre
-    "Strongly Disagree": IMPRINT_PALETTE[4],  # matte red
+    "Disagree": "#8F4A4A",  # dark muted red
+    "Strongly Disagree": IMPRINT_PALETTE[4],  # Imprint red
 }
 NODE_WIDTH = 0.055  # layout units of the 0-1 canvas
 NODE_GAP = 0.018
@@ -60,7 +59,7 @@ TOTAL_HEIGHT = 0.78
 Y_START = 0.88
 BAND_HALF_WIDTH = 0.09
 HEADER_Y = 0.95
-MIN_FLOW_SHARE = 0.008  # flows below this share of a wave's respondents are left undrawn
+TEXT_SIZE = 8  # points: headers, category names, counts and net shifts match the former legend text
 DELTA_SHARE = 0.015  # category changes above this share get a label
 ALPHA_STABLE = 0.55
 ALPHA_NET = 0.42  # the dominant direction of a net flow
@@ -124,7 +123,7 @@ cats = pd.unique(pd.concat([df[SOURCE], df[TARGET]]).dropna()).tolist()
 cat_rank = {cat: i for i, cat in enumerate(cats)}
 cat_colors = {cat: SEMANTIC.get(cat, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, cat in enumerate(cats)}
 n_waves = len(waves)
-x_positions = np.linspace(0.14, 0.86, n_waves)
+x_positions = np.linspace(0.0, 1.0, n_waves)
 transitions = df.dropna(subset=[FLOW]).assign(
     fw=lambda d: d[WAVE].map({w: i for i, w in enumerate(waves)}),
     is_stable=lambda d: d[SOURCE] == d[TARGET],
@@ -200,8 +199,6 @@ for _, row in transitions.iterrows():
     src["offset_out"] += fh_src
     tgt["offset_in"] += fh_tgt
     wave_total = transitions[transitions["fw"] == fw][FLOW].sum()
-    if count < MIN_FLOW_SHARE * wave_total:
-        continue
 
     if row["is_stable"]:
         alpha = ALPHA_STABLE
@@ -252,8 +249,8 @@ bands_df = pd.DataFrame(
     {
         "xmin": x_positions - BAND_HALF_WIDTH,
         "xmax": x_positions + BAND_HALF_WIDTH,
-        "ymin": 0.0,
-        "ymax": HEADER_Y - 0.015,
+        "ymin": 0.04,
+        "ymax": HEADER_Y - 0.025,
     }
 )
 
@@ -284,13 +281,13 @@ plot = (
         aes(x="label_x", y="label_y", label="count", color="ink"),
         ha="center",
         va="center",
-        size=3.6,
+        size=TEXT_SIZE,
         fontweight="bold",
     )
     + geom_label(
         changes_df,
         aes(x="x", y="y", label="label", color="ink"),
-        size=3.6,
+        size=TEXT_SIZE,
         fontweight="bold",
         va="center",
         ha="center",
@@ -299,11 +296,11 @@ plot = (
         label_size=0,
         label_padding=0.12,
     )
-    + scale_fill_manual(values=cat_colors, name="Opinion", breaks=cats)
+    + scale_fill_manual(values=cat_colors, breaks=cats)
     + scale_color_identity()
-    + guides(fill=guide_legend(override_aes={"alpha": 1}))
+    + guides(fill="none")
     + labs(title=title, subtitle=subtitle, x="", y="")
-    + coord_cartesian(xlim=(-0.17, 1.1), ylim=(0.0, 0.98))
+    + coord_cartesian(xlim=(-0.235, 1.235), ylim=(0.03, 0.985))
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -316,19 +313,15 @@ plot = (
         axis_title=element_blank(),
         plot_title=element_text(size=12, ha="center", weight="bold", color=INK),
         plot_subtitle=element_text(size=8, ha="center", color=INK_SOFT, margin={"b": 8}),
-        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
-        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
-        legend_text=element_text(size=8, color=INK_SOFT),
-        legend_title=element_text(size=9, weight="bold", color=INK),
-        legend_position="right",
-        plot_margin=0.05,
+        legend_position="none",
+        plot_margin=0.02,
     )
 )
 
 # Wave column headers
 for w, label in enumerate(waves):
     plot = plot + annotate(
-        "text", x=x_positions[w], y=HEADER_Y, label=label, size=4.2, color=INK, fontweight="bold", ha="center"
+        "text", x=x_positions[w], y=HEADER_Y, label=label, size=TEXT_SIZE, color=INK, fontweight="bold", ha="center"
     )
 
 # Category labels flanking the first and the last wave
@@ -340,7 +333,7 @@ for w, side, ha in ((0, -1, "right"), (n_waves - 1, 1, "left")):
             x=x_positions[w] + side * (NODE_WIDTH / 2 + 0.015),
             y=(pos["y_top"] + pos["y_bottom"]) / 2,
             label=cat,
-            size=3.6,
+            size=TEXT_SIZE,
             color=INK,
             fontweight="bold",
             ha=ha,
