@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-split: Split Violin Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-19
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -58,12 +58,30 @@ df = pd.concat(frames, ignore_index=True)
 
 # Plot
 periods = df[PERIOD].unique().tolist()
+categories = df[AGE_GROUP].unique().tolist()
+# Each box sits inside its own half of the violin, 0.07 of a category width off the center line
+BOX_OFFSET = 0.07
+box_df = df.assign(
+    box_x=df[AGE_GROUP].map({c: i + 1 for i, c in enumerate(categories)})
+    + df[PERIOD].map({periods[0]: -BOX_OFFSET, periods[1]: BOX_OFFSET}),
+    box_group=df[AGE_GROUP] + "|" + df[PERIOD],
+)
 plot = (
     ggplot(df, aes(x=AGE_GROUP, y=BLOOD_PRESSURE, fill=PERIOD))
     + geom_violin(df[df[PERIOD] == periods[0]], style="left", alpha=0.85, size=0.4, scale="width", position="identity")
     + geom_violin(df[df[PERIOD] == periods[1]], style="right", alpha=0.85, size=0.4, scale="width", position="identity")
-    + geom_boxplot(width=0.12, alpha=0.9, outlier_alpha=0.5, outlier_size=1, size=0.4, color=INK, position="identity")
-    + scale_x_discrete(limits=df[AGE_GROUP].unique().tolist())
+    + geom_boxplot(
+        box_df,
+        aes(x="box_x", group="box_group"),
+        width=0.1,
+        alpha=0.9,
+        outlier_alpha=0.5,
+        outlier_size=1,
+        size=0.4,
+        color=INK,
+        position="identity",
+    )
+    + scale_x_discrete(limits=categories)
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=periods)
     + labs(title="violin-split · python · plotnine · anyplot.ai")
     + theme_minimal()
@@ -82,6 +100,7 @@ plot = (
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_title=element_text(size=9, color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
+        legend_margin=6,
         legend_position="right",
     )
 )
