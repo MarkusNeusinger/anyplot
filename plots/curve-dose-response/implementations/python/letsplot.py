@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-05
@@ -43,6 +43,7 @@ LOG_CONC = "log10 concentration"  # role: extra
 FIT = "Fitted response (%)"  # role: extra
 LOWER = "Lower 95% bound"  # role: extra
 UPPER = "Upper 95% bound"  # role: extra
+CONC_TEXT = "Concentration text"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("assay.csv")
 np.random.seed(42)
@@ -74,7 +75,9 @@ for name, group in df.groupby(COMPOUND, sort=False):
     p0 = [resp.min(), resp.max(), np.sqrt(conc.min() * conc.max()), 1.0]
     popt, pcov = curve_fit(four_pl, conc, resp, p0=p0, bounds=([-np.inf, -np.inf, 0, 0], np.inf), maxfev=10000)
     fitted = four_pl(conc_smooth, *popt)
-    fit_rows.append(pd.DataFrame({COMPOUND: name, LOG_CONC: np.log10(conc_smooth), FIT: fitted}))
+    fit_rows.append(
+        pd.DataFrame({COMPOUND: name, CONCENTRATION: conc_smooth, LOG_CONC: np.log10(conc_smooth), FIT: fitted})
+    )
     ec50_rows.append(
         {COMPOUND: name, LOG_CONC: np.log10(popt[2]), FIT: popt[0] + (popt[1] - popt[0]) / 2, "ec50": popt[2]}
     )
@@ -89,6 +92,13 @@ for name, group in df.groupby(COMPOUND, sort=False):
         band = pd.DataFrame({LOG_CONC: np.log10(conc_smooth), LOWER: fitted - CI_Z * se, UPPER: fitted + CI_Z * se})
 
 df_fit = pd.concat(fit_rows, ignore_index=True)
+
+# Tooltip texts: concentration as "1.4e-7", response values with one decimal
+for frame in (df, df_fit):
+    frame[CONC_TEXT] = [f"{v:.1e}".replace("e-0", "e-").replace("e+0", "e") for v in frame[CONCENTRATION]]
+df["resp_text"] = [f"{v:.1f}" for v in df[RESPONSE]]
+df["sem_text"] = [f"{v:.1f}" for v in df[RESPONSE_SEM]]
+df_fit["fit_text"] = [f"{v:.1f}" for v in df_fit[FIT]]
 df_ec50 = pd.DataFrame(ec50_rows)
 df_asym = pd.DataFrame(asym_rows)
 df_ec50["x_left"] = df_fit[LOG_CONC].min()
@@ -110,6 +120,7 @@ plot = (
         color="transparent",
         size=0,
         alpha=0.15,
+        tooltips="none",
     )
     # Top and bottom asymptotes
     + geom_hline(
@@ -119,6 +130,7 @@ plot = (
         size=0.6,
         alpha=0.35,
         show_legend=False,
+        tooltips="none",
     )
     # EC50 crosshair: horizontal to the curve and vertical down to the axis
     + geom_segment(
@@ -142,10 +154,15 @@ plot = (
         data=df_fit,
         mapping=aes(x=LOG_CONC, y=FIT, color=COMPOUND),
         size=2.2,
-        tooltips=layer_tooltips().line(f"@{COMPOUND}").line(f"Response: @{{{FIT}}}"),
+        tooltips=layer_tooltips()
+        .line(f"@{{{COMPOUND}}}")
+        .line(f"Conc: @{{{CONC_TEXT}}} M")
+        .line("Response: @fit_text %"),
     )
     # SEM error bars and measured points
-    + geom_errorbar(data=df, mapping=aes(x=LOG_CONC, ymin="lo", ymax="hi", color=COMPOUND), width=0.08, size=0.7)
+    + geom_errorbar(
+        data=df, mapping=aes(x=LOG_CONC, ymin="lo", ymax="hi", color=COMPOUND), width=0.08, size=0.7, tooltips="none"
+    )
     + geom_point(
         data=df,
         mapping=aes(x=LOG_CONC, y=RESPONSE, color=COMPOUND, fill=COMPOUND),
@@ -153,9 +170,9 @@ plot = (
         shape=21,
         stroke=1.5,
         tooltips=layer_tooltips()
-        .line(f"@{COMPOUND}")
-        .line(f"Conc: @{{{CONCENTRATION}}}")
-        .line(f"Response: @{{{RESPONSE}}} ± @{{{RESPONSE_SEM}}}"),
+        .line(f"@{{{COMPOUND}}}")
+        .line(f"Conc: @{{{CONC_TEXT}}} M")
+        .line("Response: @resp_text % ± @sem_text"),
     )
     # EC50 values, right-aligned just left of each crosshair and above its half-maximal line
     + geom_text(
@@ -191,6 +208,7 @@ plot = (
         axis_ticks=element_line(color=INK_SOFT, size=0.5),
         legend_position=[0.18, 0.88],
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0),
+        axis_tooltip=element_blank(),
         plot_margin=[30, 30, 20, 20],
     )
     + ggsize(800, 450)
