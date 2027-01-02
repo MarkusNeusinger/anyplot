@@ -10,12 +10,12 @@ const BIN_COUNT = 10; // equal-width probability bins, as the spec's Notes ask
 
 // Columns: set these to your data's column names
 const Y_TRUE = "y_true"; // role: y_true
-const Y_PROB = ["Logistic Regression", "Random Forest"]; // role: y_prob
+const Y_PROB = ["Logistic Regression", "Naive Bayes"]; // role: y_prob
 
 // Data: replace this block with your own records, one object per row.
 // 2,000 simulated diagnostic screenings: a latent true disease risk drives the
 // binary outcome, and two classifiers predict probabilities from it — one
-// well-calibrated (logistic regression), one overconfident (random forest).
+// well-calibrated (logistic regression), one overconfident (naive Bayes).
 const data = (() => {
   let state = 20260225 >>> 0;
   const rand = () => {
@@ -96,8 +96,11 @@ Highcharts.chart("container", {
         const yAxis = chart.yAxis[0];
         const anchorX = xAxis.toPixels(maxGapX);
         const anchorY = yAxis.toPixels(maxGapY);
-        const labelX = anchorX + (maxGapX < 0.5 ? 16 : -176);
-        const labelY = anchorY + (maxGapY > 0.5 ? -56 : 24);
+        // Put the box on the side of the point that faces away from the diagonal
+        // (below-right when the curve lies under it), in the empty plot area.
+        const away = maxGapY < maxGapX ? 1 : -1;
+        const labelX = xAxis.toPixels(maxGapX + 0.02);
+        const labelY = yAxis.toPixels(maxGapY - away * 0.08) - (away > 0 ? 0 : 24);
         chart.renderer
           .label(`Largest gap: ${maxGap.toFixed(2)}`, labelX, labelY, "callout", anchorX, anchorY)
           .attr({
@@ -108,7 +111,7 @@ Highcharts.chart("container", {
             padding: 6,
             zIndex: 8,
           })
-          .css({ color: t.ink, fontSize: "13px" })
+          .css({ color: t.ink, fontSize: "14px" })
           .add();
       },
     },
