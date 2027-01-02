@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -43,13 +43,12 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — position 1 always first series
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-BRAND = IMPRINT_PALETTE[0]
 
 # Constants
 REFERENCE_S = [5, 60, 300, 1200]  # sprint, 1 min, 5 min, 20 min (FTP proxy) markers
 REFERENCE_LABELS = ["5 s", "1 min", "5 min", "20 min\n(FTP proxy)"]
 TICK_NAMES = {1: "1 s", 5: "5 s", 30: "30 s", 60: "1 min", 300: "5 min", 1200: "20 min", 3600: "1 h", 18000: "5 h"}
-MODEL_FROM_S = 300  # the hyperbolic CP model holds from about 5 min
+MODEL_FROM_S = 50  # the hyperbolic CP model is drawn from just before 1 min
 
 # Columns: set these to your table's column names
 DURATION = "Duration"  # role: duration_s
@@ -61,8 +60,8 @@ MODEL = "CP model (P = CP + W′/t)"  # role: model_power_w
 np.random.seed(42)
 cp_watts = 280
 w_prime = 20000
-anchor_dur = np.array([1, 5, 15, 30, 60, 120, 300, 600, 1200, 3600, 7200, 18000])
-anchor_pwr = np.array([1050, 820, 620, 520, 430, 365, 350, 316, 298, 287, 283, 278])
+anchor_dur = np.array([1, 5, 15, 30, 60, 120, 180, 300, 600, 1200, 3600, 7200, 18000])
+anchor_pwr = np.array([1060, 890, 770, 680, 550, 434, 387, 345, 316, 298, 287, 283, 278])
 durations = np.logspace(0, np.log10(18000), 50)
 empirical_power = PchipInterpolator(np.log10(anchor_dur), anchor_pwr)(np.log10(durations))
 noise_scale = np.where(durations < 120, 0.025, 0.012)
@@ -79,7 +78,7 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 # Critical power is the intercept of the model against 1/t
-fitted = df.dropna(subset=[MODEL])
+fitted = df.dropna(subset=[DURATION, MODEL])
 cp = np.polyfit(1 / fitted[DURATION], fitted[MODEL], 1)[1] if len(fitted) > 1 else df[POWER].min()
 top = df[POWER].max()
 bottom = df[[POWER, MODEL]].min().min()
@@ -113,7 +112,8 @@ anyplot_theme = theme(
 
 plot = (
     ggplot(long_df, aes(DURATION, "power_w", color="series", linetype="series"))
-    + geom_line(size=1.2)
+    + geom_line(data=long_df[long_df["series"] == POWER], size=1.6)
+    + geom_line(data=long_df[long_df["series"] == MODEL], size=0.9)
     + geom_vline(xintercept=REFERENCE_S, color=INK_MUTED, linetype="dotted", size=0.5)
     + geom_hline(yintercept=cp, color=INK_MUTED, linetype="dotted", size=0.4)
     + annotate(
