@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -27,7 +27,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — first series brand green; semantic red for threshold line
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -61,9 +60,17 @@ df = df.dropna(subset=[TIME]).sort_values(TIME).reset_index(drop=True)
 failure_times_sorted = df.loc[~df[CENSORED], TIME].to_numpy()
 censored_times_vals = df.loc[df[CENSORED], TIME].to_numpy()
 
-# Median rank plotting positions (Benard's approximation)
-ranks = np.arange(1, len(failure_times_sorted) + 1)
-median_rank = (ranks - 0.3) / (len(failure_times_sorted) + 0.4)
+# Johnson's adjusted ranks: all units count, suspensions shift the ranks of later failures
+n_units = len(df)
+units_from_here = n_units - np.flatnonzero(~df[CENSORED].to_numpy())  # units from each failure to the end
+adjusted_rank = np.zeros(len(units_from_here))
+previous_rank = 0.0
+for k, remaining in enumerate(units_from_here):
+    previous_rank += (n_units + 1 - previous_rank) / (1 + remaining)
+    adjusted_rank[k] = previous_rank
+
+# Median rank plotting positions (Benard's approximation on the adjusted ranks)
+median_rank = (adjusted_rank - 0.3) / (n_units + 0.4)
 
 # Weibull linearized transform: ln(-ln(1-F))
 weibull_y = np.log(-np.log(1 - median_rank))
