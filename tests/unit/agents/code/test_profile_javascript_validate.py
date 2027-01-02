@@ -628,6 +628,70 @@ def test_the_order_of_the_uses_decides_nothing(names: str) -> None:
     assert judged == judged[:1] * len(judged)
 
 
+@pytest.mark.parametrize(
+    "grow",
+    [
+        'let k2 = "{}";\nk2 += "{}";\nk2 += "{}";',
+        'let k2 = "{}";\nk2 = k2 + "{}";\nk2 = k2 + "{}";',
+        'let k2 = "{}";\nk2 = `${{k2}}{}`;\nk2 = `${{k2}}{}`;',
+        'let k2 = "{}";\nlet k1 = k2 + "{}"; k2 = k1;\nk1 = k2 + "{}"; k2 = k1;',
+    ],
+)
+@pytest.mark.parametrize(
+    ("library", "denied", "allowed", "use"),
+    [
+        ("chartjs", ("co", "ok", "ie"), ("sa", "les", "Pct"), "x[k2];"),
+        ("chartjs", ("lo", "cat", "ion"), ("sa", "les", "Pct"), 'x[k2].replace("a", "b");'),
+        ("d3", ("o", "bje", "ct"), ("t", "sp", "an"), "x.append(k2);"),
+        ("d3", ("svg:O", "Bje", "Ct"), ("svg:t", "sp", "an"), "x.append(k2);"),
+        ("muix", ("o", "bje", "ct"), ("t", "sp", "an"), "const Tag = k2; const e = <Tag />;"),
+    ],
+)
+def test_a_text_that_a_name_adds_to_itself_is_judged_by_its_pieces(
+    grow: str, library: str, denied: tuple[str, ...], allowed: tuple[str, ...], use: str
+) -> None:
+    head = "const x = BarChart;\n" if library == "muix" else ""
+
+    assert security(f"{head}{grow.format(*denied)}\n{use}", library)
+    assert security(f"{head}{grow.format(*allowed)}\n{use}", library) == []
+
+
+def test_a_piece_that_only_the_run_knows_stays_an_open_text() -> None:
+    """A name that is made from itself is the only unknown piece that the file may fill in."""
+    for values in ('const k2 = x.id + "kie";', 'let k2 = x.id;\nk2 = k2 + "Pct";', 'let k2 = "coo";\nk2 += x.id;'):
+        assert security(f"{values}\nconst v = x[k2];") == [], values
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "x.toString.call(x.size, 36)",
+        "x.toString.apply(x.size, [36])",
+        "x.toString.call(...x.sizes)",
+        'x["toString"].call(x.size, 36)',
+        'x.trim.call("href ")',
+        'x.slice.call("a.href", 2)',
+    ],
+)
+def test_a_method_that_call_or_apply_runs_is_read_like_the_method(key: str) -> None:
+    (finding,) = security(f"const v = x[{key}];")
+    assert "a key from a string builder" in finding.message
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "x.toString.call(x.size)",
+        "Math.max.apply(null, x)",
+        'x.indexOf.call("abc", name)',
+        'x.rank.call(x, "abc")',
+        'rank.call("abc", 1)',
+    ],
+)
+def test_a_function_that_call_or_apply_runs_may_give_a_key(key: str) -> None:
+    assert security(f"const rank = (v) => v;\nconst v = x[{key}];") == []
+
+
 def test_a_file_whose_names_are_made_from_each_other_too_often_is_refused() -> None:
     """Past the limit the scan reads names without all their texts, so no rule can go by what it finds."""
     pairs = [f'let a{n} = "a"; let b{n} = a{n} + "b"; a{n} = b{n}; x.append(b{n});\n' for n in range(MAX_LOOPS + 1)]

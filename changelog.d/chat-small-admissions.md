@@ -11,3 +11,10 @@
   `Scattergl` was refused. The form the chat works on now has `Scatter` in its
   place, which draws the same picture. This opens bifurcation-basic, whose
   200,000 points take about five seconds, and manhattan-gwas.
+
+### Security
+
+- **Agent chat code validator: a name built step by step is read in full.** Where
+  JavaScript code puts a text together in several steps, the check compares what
+  each step adds, and no longer only the text that stands in one place. Every
+  catalogue plot the chat accepted before is still accepted.

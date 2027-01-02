@@ -87,7 +87,8 @@ SECURITY rules (rule ids in parentheses):
   gives it. None of the texts of a key may be a member of `DENIED_MEMBERS`, nor be able to
   spell one of `DENIED_MEMBER_STRINGS` once the run fills in its unknown parts
   (`[]["con" + "structor"]`; the catalogue's `` w[`z_${v}`] `` and `r[m + "Norm"]` cannot).
-  A key that the reader can't read is refused: from a string builder whose text literals
+  A name that is made from itself (`k += "a"`) has no last text, so what it adds may not be
+  a piece of a denied name either, of a member or of a tag (`Spelling.may_be`). A key that the reader can't read is refused: from a string builder whose text literals
   don't decide (`String.fromCharCode(n)`, `atob(...)`, `n.toString(36)`), from a value that
   is none of `VALUE_TYPES` (`[k]`), or with more than `MAX_SPELLINGS` texts. So is a file
   whose names are made from each other more than `MAX_LOOPS` times. A written key, and an
@@ -782,15 +783,24 @@ class Spelling(NamedTuple):
     """Whether a string builder, or more code than the scan follows, makes a piece that only the run knows."""
     function: bool = False
     """Whether it is a function or a class, which makes an element itself where a tag is asked for."""
+    unfinished: bool = False
+    """Whether a piece stands for a name that is made from itself, so what it holds may be in the file."""
 
     @property
     def text(self) -> str | None:
         """The whole text, when literals decide it."""
         return None if None in self.parts else "".join(part for part in self.parts if part is not None)
 
+    def may_be(self, names: frozenset[str]) -> bool:
+        """Whether the text is one of `names`, for a rule that asks for a whole text. An unfinished one is compared by
+        its written pieces; one with any other unknown piece is no whole text."""
+        return (self.unfinished or self.text is not None) and could_spell(self.parts, names)
+
 
 OPAQUE = Spelling((None,))
 """Any text: what a parameter, a data field or a calculation gives."""
+UNFINISHED = Spelling((None,), unfinished=True)
+"""What a name gives while it is read: another reading would find a longer text each time (`k = k + "a"`)."""
 UNREADABLE = Spelling((None,), built=True)
 
 
@@ -940,7 +950,9 @@ def _has_letter(spelling: Spelling) -> bool:
 
 def _is_denied_tag(tag: Spelling) -> bool:
     """Whether a text is a tag of `DENIED_TAGS`, in any case and with any namespace prefix."""
-    return tag.text is not None and tag.text.rsplit(":", 1)[-1].strip().lower() in DENIED_TAGS
+    name = "".join("\0" if part is None else part for part in tag.parts).rsplit(":", 1)[-1].strip().lower()
+    parts = tuple(None if part == "\0" else part for part in re.split("(\0)", name))
+    return tag._replace(parts=parts).may_be(DENIED_TAGS)
 
 
 def _is_unread_tag(tag: Spelling) -> bool:
@@ -977,7 +989,7 @@ def _followed(start: Spelling, end: Spelling) -> Spelling:
             tail = tail[1:]
         elif last is not None and first is not None:
             head, tail = head[:-1], (last + first, *tail[1:])
-    return Spelling((*head, *tail), start.built or end.built)
+    return Spelling((*head, *tail), built=start.built or end.built, unfinished=start.unfinished or end.unfinished)
 
 
 def key_pattern(parts: Sequence[str | None]) -> str:
@@ -1306,7 +1318,7 @@ class _Scan:
         index = node.child_by_field_name("index") if node is not None and node.type == "subscript_expression" else None
         if node is None or index is None:
             return node is not None and js_property(self.source, node) == LOCATION
-        return any(spelling.text == LOCATION for spelling in self.spellings(index))
+        return any(spelling.may_be(frozenset({LOCATION})) for spelling in self.spellings(index))
 
     def check_call(self, node: Node) -> None:
         name = self.callee_name(node)
@@ -1470,10 +1482,10 @@ class _Scan:
         if place in self.followed:
             if place == self.followed[-1]:
                 self.returns += 1
-                return self.rounds.get(place, [OPAQUE])
+                return self.rounds.get(place, [UNFINISHED])
             if self.loops < MAX_LOOPS:
                 self.loops += 1
-                return self.rounds.setdefault(place, [OPAQUE])
+                return self.rounds.setdefault(place, [UNFINISHED])
             message = "names are made from each other too often to follow them; make each text from names of its own"
             self.add("banned-name", message, None)
             return [UNREADABLE]
@@ -1523,7 +1535,7 @@ class _Scan:
                 right = writer.child_by_field_name(field) if writer.type != "for_in_statement" else None
                 operator = writer.child_by_field_name("operator")
                 if right is not None and operator is not None and self.source.text(operator) == "+=":
-                    found += joined([[OPAQUE], self.spellings(right), [OPAQUE]])
+                    found += joined([[UNFINISHED], self.spellings(right), [UNFINISHED]])
                 elif right is not None:
                     found += self.spellings(right)
         # the digits of a counter are in no name that a rule knows
@@ -1588,7 +1600,7 @@ class _Scan:
             separator = self.spellings(arguments[0]) if arguments else [_written(",")]
             pieces = [piece for item in items for piece in (separator, self.spellings(item))]
             if sum(child.type == "," for child in inner.children) == len(items) - 1:  # a hole has a separator too
-                return [Spelling(text.parts, built=text.text is None) for text in joined(pieces[1:])]
+                return [text._replace(built=text.text is None) for text in joined(pieces[1:])]
         if method in ("fromCharCode", "fromCodePoint") and inner is not None and self.source.text(inner) == "String":
             codes = [js_number(self.source, item) for item in arguments]
             # `fromCharCode` takes the low 16 bits of a number
@@ -1596,9 +1608,15 @@ class _Scan:
             whole = all(0 <= point <= 0x10FFFF and not 0xD800 <= point <= 0xDFFF for point in points)
             if whole and len(points) == len(codes):
                 return [_written("".join(map(chr, points)))]
+        listed = node.child_by_field_name("arguments")  # `js_arguments` leaves out a tagged template's
+        given = js_named(listed) if listed is not None else []
+        handed = self.member_name(inner) if method in ("call", "apply") and inner is not None and arguments else None
+        if handed is not None:
+            # `x.trim.call(value, ...)` is `value.trim(...)`; a spread may hold both the value and what follows it
+            method, inner = handed, js_unwrap(arguments[0])
+            given = given if inner.type == "spread_element" else given[1:]
         written = inner is not None and any(_has_letter(spelling) for spelling in self.spellings(inner))
-        given = node.child_by_field_name("arguments")  # `js_arguments` leaves out a tagged template's
-        builds = method in STRING_BUILDERS or (method == "toString" and given is not None and js_named(given))
+        builds = method in STRING_BUILDERS or (method == "toString" and given)
         return [UNREADABLE] if builds or (written and method not in TEXT_NUMBERS) else [OPAQUE]
 
     def text_of(self, node: Node) -> str | None:
@@ -1773,7 +1791,7 @@ class _Scan:
         a table's numbered column) fits many names, so such a key is compared with the fewest names it can be."""
         if spelling not in self.kinds:
             self.kinds[spelling] = KeyKind(
-                member=spelling.text in DENIED_MEMBERS
+                member=spelling.may_be(DENIED_MEMBERS)
                 or could_spell(spelling.parts, DENIED_MEMBER_STRINGS | {REACT_MARKUP}),
                 write=could_spell(spelling.parts, WRITE_CHECKED) or could_be_handler(spelling.parts),
             )
