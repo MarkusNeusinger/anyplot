@@ -110,7 +110,7 @@ const rugPlugin = {
     const { ctx, chartArea, scales } = chart;
     const xScale = scales.x;
     ctx.save();
-    ctx.strokeStyle = hexToRgba(brand, 0.3);
+    ctx.strokeStyle = hexToRgba(brand, 0.65);
     ctx.lineWidth = 1.5;
     responseTimes.forEach((value) => {
       const xPixel = xScale.getPixelForValue(value);
@@ -138,11 +138,13 @@ const modeGuidesPlugin = {
     ctx.strokeStyle = hexToRgba(t.inkSoft, 0.5);
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
-    ctx.font = "12px sans-serif";
+    ctx.font = "15px sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    const lineTop = chartArea.top + 16;
+    // Labels sit fully below the top gridline; guides start under the text.
+    const labelTop = chartArea.top + 8;
+    const lineTop = labelTop + 15 + 6;
     modes.forEach((mode, i) => {
       const xPixel = xScale.getPixelForValue(mode.x);
       const yPixel = yScale.getPixelForValue(mode.y);
@@ -150,7 +152,7 @@ const modeGuidesPlugin = {
       ctx.moveTo(xPixel, lineTop);
       ctx.lineTo(xPixel, yPixel);
       ctx.stroke();
-      ctx.fillText(modeLabels[i], xPixel, chartArea.top);
+      ctx.fillText(modeLabels[i], xPixel, labelTop);
     });
     ctx.restore();
   },
@@ -178,7 +180,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 4, bottom: 4 } },
+    layout: { padding: { top: 4, bottom: 4, right: 28 } },
     plugins: {
       title: {
         display: true,
@@ -188,14 +190,25 @@ new Chart(canvas, {
         padding: { bottom: 20 },
       },
       legend: { display: false },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          title: (items) => `${items[0].parsed.x.toFixed(1)} minutes`,
+          label: (item) => `Density: ${item.parsed.y.toFixed(3)}`,
+        },
+      },
     },
+    interaction: { mode: "nearest", axis: "x", intersect: false },
     scales: {
       x: {
         type: "linear",
         min: gridMin,
         max: gridMax,
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        ticks: {
+          color: t.inkSoft,
+          font: { size: 14 },
+          stepSize: 2,
+          includeBounds: false,
+        },
         grid: { display: false },
         border: { color: t.inkSoft },
         title: {
