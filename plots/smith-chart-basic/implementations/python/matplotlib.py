@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -145,7 +145,7 @@ ax.scatter(
     zorder=7,
 )
 # Label offsets in points, one per key point in sweep order, chosen to clear the locus
-LABEL_OFFSETS = [(15, -36), (0, -20), (60, -35), (-30, -45), (45, 35)]
+LABEL_OFFSETS = [(15, -36), (0, -42), (60, -35), (-30, -45), (45, 35)]
 for idx, offset in zip(key_indices, LABEL_OFFSETS, strict=False):
     gx, gy = gamma.real[idx], gamma.imag[idx]
     ax.annotate(
