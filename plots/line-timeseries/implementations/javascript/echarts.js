@@ -45,21 +45,25 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 20 },
   },
   grid: { left: 100, right: 110, top: 110, bottom: 90 },
+  tooltip: { trigger: "axis", valueFormatter: (v) => `${v}°C` },
   dataZoom: [{ type: "inside" }],
   xAxis: {
     type: "time",
+    // keep the axis line and its labels at the bottom edge, not at y = 0
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     name: DAY,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: true, lineStyle: { color: t.grid, opacity: 0.6 } },
   },
   yAxis: {
     type: "value",
-    scale: true,
+    min: -5,
+    max: 25,
+    interval: 5,
     name: TEMP,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     nameGap: 55,
@@ -90,7 +94,8 @@ chart.setOption({
         },
         data: [
           { type: "max", name: "Peak" },
-          { type: "min", name: "Trough" },
+          // label below and slightly right of its dot, clear of the line, axis and the 0 grid line
+          { type: "min", name: "Trough", label: { position: "bottom", offset: [34, 6] } },
         ],
       },
       markLine: {
