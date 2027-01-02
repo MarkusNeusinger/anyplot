@@ -1,7 +1,7 @@
 """ anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -53,7 +53,6 @@ DEFICIT = "#DDCC77"  # amber anchor — caution / deficit
 PEF_RED = "#AE3030"  # Imprint position 5 (matte red) — PEF emphasis
 
 # Constants
-FEV1_SHARE = 0.75  # FEV1 as a share of FVC; the loop has no time axis, so it is reported as a number only
 MEASURED = "Measured"
 PREDICTED_NORMAL = "Predicted normal"
 DEFICIT_LABEL = "Deficit vs predicted"
@@ -68,27 +67,24 @@ FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"  # role: flow_predicted_insp
 
 # Data: replace this block with your own table, for example df = pd.read_csv("spirometry.csv")
 n = 150
-k = 2.5
 
 
-def expiratory(volume, fvc, pef):
-    # Sharp rise to PEF, then a roughly linear decline to FVC
-    t = volume / fvc
-    flow = pef * (4 * t * np.exp(-k * t) / (4 * (1 / k) * np.exp(-1))) * (1 - t**1.5)
-    peak = np.argmax(flow)
-    flow[:peak] = np.linspace(0, flow[peak], peak)
-    return flow / flow.max() * pef
+def expiratory(volume, v_peak, fvc, pef):
+    # Sharp rise to PEF at v_peak, then a straight decline to zero flow at FVC
+    rise = pef * np.sin(0.5 * np.pi * np.clip(volume / v_peak, 0, 1))
+    decline = pef * (fvc - volume) / (fvc - v_peak)
+    return np.where(volume <= v_peak, rise, decline)
 
 
-vol_m = np.linspace(0, 4.8, n)
-vol_p = np.linspace(0, 5.2, n)
+vol_m = np.unique(np.append(np.linspace(0, 4.8, n), 0.5))
+vol_p = np.unique(np.append(np.linspace(0, 5.2, n), 0.6))
 df = pd.DataFrame(
     {
         VOLUME: vol_m,
-        FLOW_EXP: expiratory(vol_m, 4.8, 9.5),
+        FLOW_EXP: expiratory(vol_m, 0.5, 4.8, 9.5),
         FLOW_INSP: -6.0 * np.sin(np.pi * vol_m / 4.8),
         VOLUME_PRED: vol_p,
-        FLOW_PRED_EXP: expiratory(vol_p, 5.2, 10.5),
+        FLOW_PRED_EXP: expiratory(vol_p, 0.6, 5.2, 10.5),
         FLOW_PRED_INSP: -6.8 * np.sin(np.pi * vol_p / 5.2),
     }
 )
@@ -124,7 +120,14 @@ df_ribbon = pd.DataFrame(
 # PEF is the highest point of the measured expiratory limb
 peak = df[FLOW_EXP].idxmax()
 pef, fvc = df[FLOW_EXP].max(), df[VOLUME].max()
-fev1 = FEV1_SHARE * fvc
+
+# FEV1: volume after one second of the measured limb; each volume step takes its size divided by its mean flow
+limb = df[[VOLUME, FLOW_EXP]].dropna()
+step_volume = np.diff(limb[VOLUME].to_numpy())
+step_flow = (limb[FLOW_EXP].to_numpy()[1:] + limb[FLOW_EXP].to_numpy()[:-1]) / 2
+elapsed = np.cumsum(step_volume / step_flow)
+fev1 = np.interp(1.0, elapsed, limb[VOLUME].to_numpy()[1:])
+
 df_pef = pd.DataFrame({VOLUME: [df[VOLUME][peak]], flow_loop: [pef], "label": [f"PEF = {pef:.1f} L/s"]})
 clinical_text = f"FVC = {fvc:.1f} L\nFEV₁ = {fev1:.1f} L\nPEF = {pef:.1f} L/s\nFEV₁/FVC = {fev1 / fvc:.0%}"
 
@@ -133,6 +136,7 @@ x_max = max(df[VOLUME].max(), df[VOLUME_PRED].max())
 y_min = min(df[FLOW_INSP].min(), df[FLOW_PRED_INSP].min())
 y_max = max(df[FLOW_EXP].max(), df[FLOW_PRED_EXP].max())
 y_pad = 0.07 * (y_max - y_min)
+label_lift = (y_max - pef) + 0.025 * (y_max - y_min)  # lifts the PEF label above the predicted peak
 
 plot = (
     ggplot(loops, aes(x=VOLUME, y=flow_loop, color="type", linetype="type", size="type", alpha="type"))
@@ -151,10 +155,9 @@ plot = (
         mapping=aes(x=VOLUME, y=flow_loop, label="label"),
         color=PEF_RED,
         size=8.5,
-        ha="left",
+        ha="center",
         va="bottom",
-        nudge_x=0.05 * x_max,
-        nudge_y=0.15 * pef,
+        nudge_y=label_lift,
         fontweight="bold",
         inherit_aes=False,
     )
@@ -185,7 +188,7 @@ plot = (
     )
     + scale_x_continuous(minor_breaks=[])
     + scale_y_continuous(minor_breaks=[])
-    + coord_cartesian(xlim=(-0.058 * x_max, 1.154 * x_max), ylim=(y_min - y_pad, y_max + y_pad))
+    + coord_cartesian(xlim=(-0.058 * x_max, 1.154 * x_max), ylim=(y_min - y_pad, y_max + 2.4 * y_pad))
     + labs(title="spirometry-flow-volume · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(

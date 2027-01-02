@@ -2,22 +2,22 @@ library: altair
 language: python
 specification_id: spirometry-flow-volume
 created: '2026-03-18T22:16:42Z'
-updated: '2026-12-04T20:44:00Z'
+updated: '2027-01-02T04:04:06Z'
 generated_by: claude-sonnet
-workflow_run: 47420288052
+workflow_run: 53245092939
 issue: 4557
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/altair/plot-dark.html
-quality_score: 91
+quality_score: 89
 review:
   strengths:
-  - 'Measured loop in #009E73 at 3.5 px over the predicted loop as a thinner dashed
-    muted-ink overlay; the measured loop stays the more prominent (C5)'
-  - Closed loops built by concatenating each limb with the reversed other limb and
+  - 'Measured loop in #009E73 at 3.5 px over a thinner dashed muted-ink predicted
+    loop; the measured loop stays the more prominent (C5)'
+  - Closed loops built by concatenating each limb with the reversed other limb plus
     an order channel, so both loops close at zero flow (C1)
   - 'PEF marker sits on the highest point of the measured limb and the clinical block
     agrees with the loop: PEF 9.5 at the peak, FVC 4.8 at the loop''s width (C3, C4)'
@@ -26,19 +26,23 @@ review:
   - 'Both renders theme-correct: chrome flips, data colors identical, no dark-on-dark
     text'
   weaknesses:
+  - 'DQ-03 (both): the synthetic rise to PEF takes about 0.30 s (18 linear steps from
+    zero flow; the first step alone costs about 0.12 s) where the spec''s Data asks
+    for 0.1-0.2 s → a rise of about 0.15 s (-0.15 s), which also lifts FEV1 by roughly
+    0.2 L. Likely cause: the rise in expiratory_limb() starts from exactly zero flow
+    over rise_share=0.12 of the volume; start the rise from a small positive flow
+    or steepen its first steps.'
   - 'Suggestion: the PEF marker label repeats the value of the clinical block; the
     marker could carry just ''PEF'' and sit closer to the peak.'
-  - 'Suggestion: a tick every 2.5 L/s on the flow axis would make intermediate flows
-    easier to read than the 5 L/s steps.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct; the chart fills the 3200x1800 canvas.
-      Chrome: dark bold title 'spirometry-flow-volume · python · altair · anyplot.ai' near the top-left; axis titles 'Volume (L)' and 'Flow (L/s)'; dark-gray ticks (x 0-5, y -5 to 10); subtle grid; framed Measured/Predicted legend in the lower-right corner. All text readable.
-      Data: measured loop solid #009E73 (thick), predicted loop gray dashed (thinner), red filled PEF marker on the peak with 'PEF = 9.5 L/s' inside the loop clear of both curves, blue dashed FEV1 chord at 3.2 L spanning the loop, bold FVC/FEV1/PEF block upper right, italic muted Expiration/Inspiration labels in the left corners, dashed zero line.
+      Background: warm off-white #FAF8F1; the chart fills the 3200x1800 canvas.
+      Chrome: dark bold title 'spirometry-flow-volume · python · altair · anyplot.ai' top-left; axis titles 'Volume (L)' and 'Flow (L/s)'; dark-grey ticks (x 0-5, y -5 to 10); subtle grid; framed Measured/Predicted legend lower right. All text readable.
+      Data: measured loop solid #009E73 (thick), predicted loop grey dashed (thinner), red filled PEF marker on the peak with 'PEF = 9.5 L/s' inside the loop, blue dashed FEV1 chord at 3.8 L spanning the measured loop, its 'FEV₁' label left of the line midway between the upper limb and zero, bold FVC 4.8 / FEV₁ 3.8 / PEF 9.5 block upper right, italic muted Expiration/Inspiration labels in the left corners, dashed zero line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
+      Background: warm near-black #1A1A17.
       Chrome: light title, axis titles and tick labels; subtle grid; legend on the elevated dark surface with a light frame; no dark-on-dark text.
       Data: categorical colors identical to the light render (#009E73, #AE3030, #4467A3); predicted overlay on the lighter muted ink; same annotations, all readable.
       Legibility verdict: PASS
@@ -54,6 +58,13 @@ review:
         passed: true
         comment: Font sizes set explicitly (title 16, axis titles 12, ticks 10, annotations
           12-13); every text reads clearly in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: 'No text collides: PEF label inside the loop clear of both curves,
+          FEV1 label beside its line, clinical block and legend in empty corners'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -67,7 +78,14 @@ review:
         max: 2
         passed: true
         comment: Measured vs predicted differ by dash and weight as well as hue; red
-          PEF and blue FEV1 marks carry direct labels, so no color is the sole signal
+          PEF and blue FEV1 marks carry direct labels
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 'autosize fit at 800x450: the chart fills the 3200x1800 canvas; nothing
+          cut off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -79,53 +97,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Measured loop #009E73, predicted on the theme-adaptive muted ink,
-          PEF Imprint red #AE3030, FEV1 Imprint blue #4467A3; #FAF8F1 / #1A1A17 backgrounds;
-          chrome flips, data colors identical'
-      - id: VQ-02
-        name: No Overlap
-        score: 6
-        max: 6
-        passed: true
-        comment: 'No text collides: the PEF label sits inside the loop clear of both
-          curves, FEV1 label right of its line, clinical block and legend in empty
-          corners'
-      - id: VQ-05
-        name: Layout & Canvas
-        score: 4
-        max: 4
-        passed: true
-        comment: 'autosize fit at 800x450: the chart fills the 3200x1800 canvas, title
-          near the top, axes reaching to the sides, legend in the lower-right corner'
+        comment: 'Measured loop #009E73, predicted on theme-adaptive muted ink, PEF
+          Imprint red #AE3030, FEV1 Imprint blue #4467A3; #FAF8F1 / #1A1A17 backgrounds;
+          data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond the baseline: semantic color roles (red focal PEF, blue FEV1,
           muted reference loop), a bold clinical summary block and a quieter italic
-          muted tier for the Expiration/Inspiration region labels'
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
-        max: 6
-        passed: false
-        comment: 'A focal point the implementation chose: the filled red PEF marker
-          against the green/gray loops leads the eye, and the measured-inside-predicted
-          comparison reads at once'
+          muted tier for the Expiration/Inspiration labels'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: 'Beyond the baseline: framed legend on the elevated surface with
-          corner radius, line-weight hierarchy 3.5/2/1.5/1.2, FEV1 chord clipped to
-          the loop, fitted domains (nice=False) leaving room for the corner region
-          labels'
+        passed: true
+        comment: 'Beyond the baseline: line-weight hierarchy 3.5/2/1.5/1.2, FEV1 chord
+          clipped to the loop, fitted domains (nice=False) leaving room for the corner
+          labels, framed legend with corner radius'
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Focal point chosen by the implementation: filled red PEF marker
+          against the green/grey loops; the measured-inside-predicted comparison reads
+          at once'
     spec_compliance:
       score: 15
       max: 15
@@ -142,24 +144,24 @@ review:
         max: 4
         passed: true
         comment: 'PEF labelled point, FVC/FEV1/PEF text block, dashed predicted loop,
-          ''Volume (L)''/''Flow (L/s)'', closed loop, solid vs dashed styling: all
+          ''Volume (L)''/''Flow (L/s)'', closed loops, solid vs dashed styling: all
           present; C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Volume on x, flow on y; domains fitted a little outside the data,
-          ticks at round values
+        comment: Volume on x, flow on y; domains fitted a little outside the data;
+          marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend Measured/Predicted matches the
-          two loops; PEF marker and FEV1 line labelled directly
+        comment: Title in the mandated format; Measured/Predicted legend matches the
+          loops; PEF and FEV1 labelled directly
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -178,16 +180,25 @@ review:
           values
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Checked: PEF label 9.5 L/s equals the peak read off the axis (~9.5);
-          FVC 4.8 L equals where the measured loop closes on the x-axis; FEV1 3.2
-          L = 0.67 x FVC, plausible ratio. No ''Check values:'' in the spec'
+        passed: false
+        comment: 'Checked: PEF 9.5 L/s equals the peak read off the axis; FVC 4.8
+          L where the measured loop closes; FEV1 3.8 L recomputed from the limb (time
+          = volume step / mean flow, 1 s) gives 3.78 L, and the FEV1 line stands at
+          3.8 L; FEV1/FVC 79 % with a nearly straight limb. Deducted: the rise to
+          PEF takes about 0.30 s instead of 0.1-0.2 s (defect line)'
     code_quality:
       score: 10
       max: 10
       items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; one short pure-math helper expiratory_limb() in the
+          Data block, a loop over both curves to close the loops
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,6 +211,13 @@ review:
         max: 2
         passed: true
         comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; real Vega-Lite interactivity, no fake UI;
+          canvas fallback is the library prompt's snippet
       - id: CQ-05
         name: Output & API
         score: 1
@@ -207,20 +225,6 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
           6 API
-      - id: CQ-01
-        name: KISS Structure
-        score: 3
-        max: 3
-        passed: true
-        comment: Top to bottom; one short pure-math helper expiratory_limb() in the
-          Data block, a loop over both curves to close the loops
-      - id: CQ-04
-        name: Code Elegance
-        score: 2
-        max: 2
-        passed: true
-        comment: Appropriate complexity; real Vega-Lite interactivity, no fake UI;
-          the canvas fallback is the library prompt's snippet
     library_mastery:
       score: 7
       max: 10
@@ -229,7 +233,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'Idiomatic Altair beyond the defaults: layered charts sharing encodings,
           an order channel to close the loop, scale-mapped strokeDash, alt.condition
           for stroke width, transform_filter on a selection'
@@ -237,22 +241,26 @@ review:
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: Vega-Lite nearest-point selection parameter (pointerover) driving
-          a hover rule, highlight point and tooltip in the HTML export
+        passed: true
+        comment: Vega-Lite nearest-point selection (pointerover) driving a hover rule,
+          highlight point and tooltip in the HTML export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-04T20:40:11Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T04:00:29Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - cumulative-sum
+  - interpolation
   styling:
   - alpha-blending
