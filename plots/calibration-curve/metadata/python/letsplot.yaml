@@ -2,61 +2,50 @@ library: letsplot
 language: python
 specification_id: calibration-curve
 created: '2025-12-26T19:37:18Z'
-updated: '2026-11-20T17:52:28Z'
+updated: '2027-01-02T09:36:39Z'
 generated_by: claude-sonnet
-workflow_run: 44785802268
+workflow_run: 53278464957
 issue: 2331
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/python/letsplot/plot-dark.html
-quality_score: 80
+quality_score: 88
 review:
   strengths:
-  - 'Theme tokens threaded through every chrome element: title, subtitle, ticks, axis
-    lines and grid read cleanly on both #FAF8F1 and #1A1A17, with the #009E73 curve
-    identical in both'
+  - 'Theme tokens reach every chrome element of both panels and the composite title:
+    title, subtitle, axis titles, ticks, axis lines, grid and the ''Perfect calibration''
+    label read cleanly on #FAF8F1 and #1A1A17, with the #009E73 curve identical in
+    both'
+  - gggrid with heights=[3, 1], sharex='all' and align=True puts the histogram in
+    its own quarter-height panel on the same probability axis, with its own 'Seeds
+    per bin' count axis; the curve panel drops its duplicate x ticks
+  - The probability axes run from -0.04 to 1.04 with expand=[0, 0], so the three bin
+    markers at 0 and the four at 1 are drawn whole while the ticks stay at 0-1
+  - The dashed diagonal is named in place with a 'Perfect calibration' label rotated
+    to the line's on-screen slope, below the line and clear of the curve
   - Brier score (0.052) and ECE (0.188) are computed from the data and shown in the
-    subtitle, directly under the title of the single model they describe
-  - Ten equal-width bins with empty bins dropped; each bin is a visible point on an
-    unsmoothed line, against a dashed diagonal that stays distinct in both themes
+    subtitle of the single model they describe; ten equal-width bins, empty bins dropped,
+    each bin a visible point on an unsmoothed line
   - lets-plot layer_tooltips() with formatted Predicted / Observed / Bin size lines
     for the HTML output
-  - Canonical 3200x1800 canvas with text at the library's reference sizes
   weaknesses:
-  - 'DE-02 (both): the panel is boxed by all four borders, including top and right,
-    where a calibration curve needs none → an L-shaped frame (left and bottom axis
-    lines only). Likely cause: the default panel border left on; set panel_border=element_blank()
-    and keep axis_line.'
-  - 'SC-02 (both): C4 missed: the histogram of predicted probabilities is drawn inside
-    the calibration panel instead of as a secondary panel sharing the probability
-    axis → a smaller separate panel below the curve (for example gggrid with a shorter
-    height). Likely cause: geom_bar added to the same ggplot as the curve.'
-  - 'SC-03 (both): the histogram bars are read against the ''Fraction of positives''
-    axis, scaled so the tallest bar sits at 0.25, while the subtitle calls them a
-    ''share of predictions per bin'' → bars on their own axis showing the real share
-    or count. Likely cause: share = counts / counts.max() * HIST_HEIGHT plotted on
-    the curve''s y scale.'
-  - 'DQ-02 (both): the columns are the generic ''Actual outcome'' and ''Predicted
-    probability'' with no application context → name a concrete scenario from the
-    spec''s applications (for example ''Loan defaulted'' and ''Predicted default probability'').
-    Likely cause: the Y_TRUE / Y_PROB column names.'
-  - 'Suggestion: the code comment calls the model overconfident, but the curve (below
-    the diagonal at low probabilities, above it at high ones) shows an underconfident
-    model; the comment could say so.'
+  - 'Suggestion: the diagonal line layer still opens lets-plot''s default tooltip
+    with bare x/y numbers in the HTML; tooltips=''none'' on it would match its label
+    layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title "calibration-curve · python · letsplot · anyplot.ai" in dark ink top-left, subtitle "Brier score 0.052 · ECE 0.188 · grey bars: share of predictions per bin" in soft grey; axis titles "Mean predicted probability" / "Fraction of positives" and ticks 0-1 in steps of 0.2 all dark and readable; subtle grid; the panel is boxed on all four sides.
-      Data: #009E73 calibration line with 10 bin points: flat at 0 up to ~0.34, rising through 0.36 at 0.45 and 0.94 at 0.56, flat at 1.0 from 0.65 to 0.94 (an S shape across the dashed dark-grey diagonal). 20 muted grey histogram bars along the bottom, tallest ~0.25, bimodal around 0.12 and 0.75.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 composite, no white band around the grid.
+      Chrome: title "calibration-curve · python · letsplot · anyplot.ai" in dark ink top-left, subtitle "Brier score 0.052 · ECE 0.188" in soft grey; upper panel y title "Share of seeds that germinated" with ticks 0-1 by 0.2; lower panel y title "Seeds per bin" with ticks 0 and 100; shared x title "Predicted germination probability" with ticks 0-1 under the histogram only. Only the left and bottom axis lines are drawn, in clearly visible dark grey; subtle grid. All text readable.
+      Data: #009E73 calibration line with 10 whole bin markers: flat at 0 up to ~0.34, 0.36 at 0.45, 0.94 at 0.56, flat at 1.0 from 0.65 to 0.94 - an S shape across the dark-grey dashed diagonal, which carries a rotated "Perfect calibration" label below it near x 0.7. Lower panel: 20 muted grey count bars, bimodal around 0.12 (~115) and 0.78 (~58), nearly empty around 0.45-0.55.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title in light ink, subtitle, ticks and axis titles in light grey, all readable; no dark-on-dark text; grid subtle; panel border in soft grey.
-      Data: identical #009E73 curve and points; diagonal flips to light grey dashes; histogram bars in dark grey, still distinct from the background.
+      Background: warm near-black #1A1A17 across the composite.
+      Chrome: title in light ink, subtitle, tick labels, axis titles and the diagonal's label in light grey - no dark-on-dark text; left and bottom axis lines light grey and visible; grid subtle.
+      Data: the #009E73 curve and markers are identical to the light render; the diagonal flips to light-grey dashes; histogram bars in mid grey, distinct from the background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -68,43 +57,44 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 16, subtitle 12, axis titles 12, ticks 10 at ggsize(800, 450):
-          the library''s reference sizes, readable in both themes'
+        comment: 'Title 16, subtitle 12, axis titles 12, ticks 10, diagonal label
+          geom_text size 5 (~10 px) at ggsize(800, 450): the library''s reference
+          sizes, readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the dashed diagonal crosses the muted histogram
-          bars but stays readable
+        comment: No text collisions; the 'Perfect calibration' label sits below the
+          dashed line, clear of the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 bin points at size 3.5 on a 1.2 line are prominent for sparse
-          data; histogram bars are solid and muted
+        comment: 10 bin markers at size 3.5 on a 1.2 line, all drawn whole thanks
+          to the -0.04/1.04 axis margin; muted histogram bars visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series against a neutral dashed diagonal and grey bars;
+        comment: One green series against a neutral dashed diagonal and grey bars;
           no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canonical canvas, panel fills the canvas, nothing cut off,
-          title about 46 % of the width
+        comment: 3200x1800 canonical canvas, composite filled in the page color, curve
+          panel three times the histogram's height, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Mean predicted probability'' and ''Fraction of positives'': descriptive,
-          unitless probabilities'
+        comment: '''Predicted germination probability'', ''Share of seeds that germinated'',
+          ''Seeds per bin'': reader text, unitless probabilities and a count'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -113,32 +103,35 @@ review:
         comment: 'Curve #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips, data
           color identical'
     design_excellence:
-      score: 7
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: The style-guide baseline typography with a soft subtitle; nothing
-          beyond it
+        passed: true
+        comment: 'Beyond the baseline: the diagonal''s label set at the line''s on-screen
+          angle (21°) in the soft ink, and a subtitle carrying the metrics in a lighter
+          tier under the title'
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 3
         max: 6
-        passed: false
-        comment: All four panel borders drawn where the plot type needs none (defect
-          line)
+        passed: true
+        comment: 'Beyond the spine rule: the curve panel''s duplicate x ticks and
+          title removed so the two panels read as one figure, and a small axis margin
+          so edge markers stay whole without shifting the 0-1 ticks'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Histogram muted and capped at a quarter of the height so the green
-          curve is the focal point; subtitle explains the bars
+        passed: true
+        comment: The green curve is the single focal element; the histogram is pushed
+          into a short muted panel below, where its gap at 0.45-0.55 explains the
+          steep stretch above it
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,32 +139,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Binned reliability diagram with points and connecting line
+        comment: Binned reliability diagram with points and connecting line plus the
+          optional histogram panel
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Diagonal, 10 equal-width bins, Brier + ECE in the subtitle present;
-          C4 missed: the histogram is overlaid in the main panel, not a secondary
-          panel (defect line)'
+        passed: true
+        comment: Diagonal (named in place), 10 equal-width bins, Brier + ECE in the
+          subtitle, histogram as a smaller secondary panel on the shared axis (C1-C4
+          met; C5 conditional, one model)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Curve points sit at their computed bin means; the histogram bars
-          read against the 'Fraction of positives' axis with an arbitrary scale (defect
-          line)
+        passed: true
+        comment: Markers sit at each bin's computed mean predicted / observed pair;
+          histogram counts on their own axis from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'calibration-curve · python · letsplot · anyplot.ai'; single
-          series, no legend needed (N/A)
+          series, the diagonal directly labelled, no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -179,23 +172,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a strong S-shaped miscalibration, the diagonal, the prediction
-          distribution and both summary metrics; the multi-model case is conditional
+        comment: Strong S-shaped miscalibration, diagonal, bimodal prediction distribution
+          and both summary metrics
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Generic 'Actual outcome' / 'Predicted probability' with no application
-          domain (defect line)
+        passed: true
+        comment: 'Seed germination prediction: a plausible, neutral applied classification
+          scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 1000 samples (in the 500-10000 range); Brier = mean squared
-          error of prob vs outcome; ECE = bin-size-weighted |observed - predicted|
-          over non-empty bins, both computed, not placed'
+        comment: 'Checked: 1000 samples (in 500-10000); Brier = mean squared difference
+          of prob and outcome; ECE = bin-size-weighted |observed - predicted| over
+          non-empty bins; both computed, not placed. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -205,7 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: 'Linear script: imports, data, binning, two panels, gggrid, save;
+          no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,13 +211,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, lets_plot all used
+        comment: os, numpy, pandas, lets_plot, ggsave all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Binning via one groupby/agg; ECE in one vectorized line
+        comment: Binning via one groupby/agg, histogram via np.histogram, ECE in one
+          vectorized line; one shared frame theme for both panels
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,7 +226,7 @@ review:
         passed: true
         comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -239,31 +234,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered ggplot composition with per-layer data; layer_tooltips()
-          with .line()/.format() instead of a pre-formatted tooltip column
+        comment: Layered ggplot composition with per-layer data, a reusable theme()
+          object added to both panels, and gggrid(..., sharex='all', align=True, heights=...)
+          for the composite
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: lets-plot's layer_tooltips builder for bin details in the HTML output
+        passed: true
+        comment: lets-plot's gggrid with shared x and aligned panels, and the layer_tooltips()
+          builder with per-field formats
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-c82e6bcb31
-  rendered_at: '2026-11-20T17:47:51Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T09:32:44Z'
 impl_tags:
   dependencies: []
   techniques:
+  - subplots
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
   - groupby-aggregation
   dataprep:
   - binning
-  - normalization
   styling:
   - alpha-blending
   - grid-styling
