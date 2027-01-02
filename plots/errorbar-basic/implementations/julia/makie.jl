@@ -1,7 +1,7 @@
 # anyplot.ai
 # errorbar-basic: Basic Error Bar Plot
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 83/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -22,14 +22,14 @@ const IMPRINT_PALETTE = [
 
 # Columns: set these to your table's column names
 const LIGHT = "Light intensity"            # role: x
-const HEIGHT = "Mean seedling height (cm)" # role: y
-const SD = "Standard deviation (cm)"       # role: error
+const MASS = "Mean seedling dry mass (mg)"   # role: y
+const SD = "Standard deviation (mg)"         # role: error
 
-# Data: mean seedling height under 6 light levels, SD from 20 seedlings each
+# Data: mean seedling dry mass under 6 light levels, SD from 20 seedlings each
 Random.seed!(42)
 df = DataFrame(
     LIGHT => ["50 lux", "100 lux", "200 lux", "400 lux", "800 lux", "1600 lux"],
-    HEIGHT => [1.2, 2.8, 4.5, 6.1, 7.3, 7.8],
+    MASS => [1.2, 2.8, 4.5, 6.1, 7.3, 7.8],
     SD => [0.35, 0.42, 0.51, 0.68, 0.72, 0.85],
 )
 
@@ -49,7 +49,7 @@ ax = Axis(
     titlesize         = 20,
     titlecolor        = INK,
     xlabel            = LIGHT,
-    ylabel            = HEIGHT,
+    ylabel            = MASS,
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -71,15 +71,15 @@ ax = Axis(
     xticks            = (1:length(levels), levels),
 )
 
-errorbars!(ax, x, df[!, HEIGHT], df[!, SD];
+errorbars!(ax, x, df[!, MASS], df[!, SD];
     color        = IMPRINT_PALETTE[1],
-    linewidth    = 2.5,
-    whiskerwidth = 12,
+    linewidth    = 3.5,
+    whiskerwidth = 30,
 )
 
-scatter!(ax, x, df[!, HEIGHT];
+scatter!(ax, x, df[!, MASS];
     color       = IMPRINT_PALETTE[1],
-    markersize  = 14,
+    markersize  = 26,
     strokewidth = 1.5,
     strokecolor = PAGE_BG,
 )
