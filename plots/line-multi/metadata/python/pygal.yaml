@@ -2,55 +2,49 @@ library: pygal
 language: python
 specification_id: line-multi
 created: '2025-12-24T21:32:38Z'
-updated: '2026-12-03T00:05:35Z'
+updated: '2027-01-02T00:37:09Z'
 generated_by: claude-sonnet
-workflow_run: 46999487928
+workflow_run: 53222727858
 issue: 1825
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - Electronics leads as the focal series with a 4 px solid stroke and larger dots
-    while the other series use distinct dash patterns as a redundant cue to color
+  - Electronics leads as the only solid and thickest line while the other series use
+    four distinct dash patterns as a redundant cue to color
+  - Legend keys are line samples in each series' color, weight and dash, set by inline
+    style rules that work in the PNG and the HTML for any number of series
   - pygal's hermite/cardinal interpolation gives smooth lines that pass through every
     monthly value
-  - A single pygal Style object carries the theme tokens and the Imprint palette,
-    so both renders are theme-correct
+  - A single pygal Style object carries the theme tokens, the Imprint palette and
+    full stroke opacity, so both renders are theme-correct
   - Interactive HTML output with pygal's native tooltips for each data point
-  - Uniform 44 px tick labels on both axes and a muted grid that stays visible in
-    both themes
   weaknesses:
-  - 'VQ-03 (dark): the Home Goods line, #4467A3 at 2.5 px with a ''2, 6'' dot pattern,
-    puts ink on only a quarter of its length and fades into the #1A1A17 page between
-    its markers -> a denser pattern or a wider stroke (about 3.5 px, +1 px) so the
-    line reads end to end. Likely cause: the ''2, 6'' dasharray at stroke_style width
-    2.5.'
-  - 'SC-04 (both): the legend keys are small solid squares that show each series''
-    color but not its dash pattern, although three of the lines are told apart by
-    dash as well (C3) -> a legend key that carries the line style. Likely cause: pygal''s
-    default square legend key (legend_box_size=30).'
-  - 'Suggestion: the legend sits at the far left, away from the lines; legend_at_bottom
-    with legend_at_bottom_columns=4 would bring it under the plot.'
+  - 'Suggestion: the lead line is only 2 px thicker than the others (11 vs 9 px);
+    a wider gap would make the focal hierarchy read at a glance.'
+  - 'Suggestion: the legend sits in a column at the far left, away from the lines;
+    legend_at_bottom with legend_at_bottom_columns=4 would bring it under the plot
+    and widen the plot area.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'line-multi · python · pygal · anyplot.ai' centered at the top in dark sans-serif; y-axis title 'Sales (thousands USD)' rotated at left, x-axis title 'Month' centered below Jan-Dec ticks; y ticks 30-110 all one size; muted dashed horizontal grid; legend top-left with four colored squares (Electronics, Clothing, Home Goods, Sports).
-      Data: Electronics #009E73 solid bolder line with larger dots rising 45->110; Clothing lavender dashed; Home Goods blue dotted; Sports ochre dash-dot rising to 72 in Jul then falling to 28. Smooth curves through every dot.
+      Chrome: title 'line-multi · python · pygal · anyplot.ai' centered at the top in dark sans-serif; y-axis title 'Sales (thousands USD)' rotated at left, x-axis title 'Month' below Jan-Dec ticks; y ticks 30-110 the same size as the x ticks; thin dotted muted horizontal guides, quieter than every line; legend column at top-left with ~85 px line-sample keys (solid green, dashed lavender, short-dashed blue, dash-dot ochre) clear of their names.
+      Data: Electronics #009E73 solid 11 px line rising 45->110; Clothing #C475FD dashed; Home Goods #4467A3 short dashes; Sports #BD8233 dash-dot rising to 72 in Jul then falling to 28; ~25 px opaque dots on every value; smooth curves through every dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light text, all readable; no dark-on-dark text; grid muted gray, visible.
-      Data: same four series colors as light; Home Goods dotted blue line is faint between its dots on the dark page.
+      Chrome: title, axis titles, ticks and legend names in light text, all readable; no dark-on-dark text; guides muted gray, visible but quiet.
+      Data: same four series colors, dash patterns and legend keys as the light render; the short-dashed Home Goods blue line reads end to end on the dark page; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -69,25 +63,26 @@ review:
           (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Dots sized for 12 sparse points, but the dotted Home Goods line fades
-          on the dark page (defect line)
+        comment: Opaque 9-11 px lines and 25 px dots suit 12 sparse points; the short-dash
+          Home Goods line reads end to end on both pages; legend keys are visible
+          line samples
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues plus distinct dash patterns as a redundant cue;
-          CVD-safe
+        comment: Four Imprint hues plus four distinct dash patterns as a redundant
+          cue; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas; legend, title and axis titles fit; x
-          and y tick labels the same size
+        comment: Plot fills the canvas beside the left legend column; title, legend
+          and axis titles fit; x and y tick labels the same size
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,35 +94,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Electronics #009E73 first, Imprint canonical order, full 8-position
-          list; #FAF8F1/#1A1A17 backgrounds; grid from INK_MUTED in both themes'
+        comment: 'Electronics #009E73 first, Imprint canonical order, strokes fully
+          opaque; #FAF8F1/#1A1A17 backgrounds, guides from INK_MUTED'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: a deliberate clean sans font stack and a stroke-weight
-          hierarchy (4 px hero vs 2.5 px dashed) within the palette'
+        passed: false
+        comment: 'Above default: a deliberate sans font stack and a stroke hierarchy
+          (11 px solid lead vs 9 px dashed series) with butt caps that keep the dash
+          gaps crisp'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Above default: vertical guides off, horizontal dashed guides only,
-          margins and spacing tuned so the plot fills the canvas'
+        passed: false
+        comment: 'Above default: guides thinned to 2 px at 0.55 opacity so every line
+          outranks them, vertical guides off, legend keys spaced as line samples clear
+          of their names'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Above default: Electronics chosen as the focal series with a bolder
-          solid stroke and larger dots, the others recede behind dash patterns'
+        passed: false
+        comment: 'Above default: Electronics chosen as the lead series, the only solid
+          and thickest line, the others recede behind dash patterns'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,28 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-line chart on shared axes
+        comment: Correct multi-line chart on one shared pair of axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Distinct colors, legend, varied line styles and markers at data points
-          all present
+          all present; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Months on x, sales on y, all data visible; the cardinal spline (c=0.25)
-          passes through every value with negligible overshoot (<0.2 units)
+          passes through every value without visible overshoot
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend names every series, but its squares
-          carry color only, not the dash patterns (defect line)
+        comment: Title format correct; legend keys are line samples in each series'
+          color, weight and dash
     data_quality:
       score: 15
       max: 15
@@ -166,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four series that cross, diverge (Sports seasonal hump vs. steady
-          growth) and differ in level
+        comment: Four series that cross, diverge (Sports seasonal hump vs steady growth)
+          and differ in level
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, column constants, Data, Plot, Save top to bottom;
-          one loop over the series
+        comment: Imports, tokens, Data, Plot, Save top to bottom; swatch_rule is a
+          short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; nothing an available call replaces
+        comment: Appropriate complexity; the style rules are what the change request
+          asks for
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,35 +215,38 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Above default: a pygal Style object carries all theme tokens, per-series
-          options passed to chart.add (stroke_style, dots_size), render_to_png plus
-          render for the HTML'
+        passed: false
+        comment: 'Above default: Style object carries the theme tokens, per-series
+          stroke_style/dots_size on chart.add, legend_box_size, and pygal''s css list
+          with inline rules as the library prompt documents'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: 'Above default: pygal''s hermite/cardinal interpolation and per-series
-          stroke_style dasharray; tooltips in the HTML'
+        comment: 'Above default: pygal''s hermite/cardinal interpolation, style rules
+          targeting pygal''s SVG classes to turn legend keys into dashed line samples;
+          native tooltips in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T00:01:57Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T00:33:28Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - grid-styling
