@@ -43,13 +43,6 @@ const labels = data.map((d) => String(d[DATE]).slice(0, 10));
 const n = data.length;
 const salesKUsd = data.map((d) => (Number.isFinite(d[VALUE]) ? d[VALUE] : null));
 
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
 // Classical additive decomposition (centered 2xPERIOD moving average)
 const trend = new Array(n).fill(null);
 for (let i = HALF_PERIOD; i < n - HALF_PERIOD; i++) {
@@ -70,130 +63,145 @@ const seasonal = Array.from({ length: n }, (_, i) => centeredSeasonalIndex[i % P
 const residual = salesKUsd.map((v, i) => (trend[i] === null || v === null ? null : v - trend[i] - seasonal[i]));
 const zeroLine = new Array(n).fill(0);
 
-// --- Layout: four stacked panels sharing one time axis ----------------------
-const container = document.getElementById("container");
-container.style.display = "flex";
-container.style.flexDirection = "column";
-container.style.boxSizing = "border-box";
-container.style.padding = "10px 22px 4px";
-container.style.backgroundColor = t.pageBg;
-
+// One chart, four stacked y scales over a single shared time axis
 const PANELS = [
-  { key: "original", title: "Original", axisLabel: VALUE, data: salesKUsd, kind: "line", showMainTitle: true, flex: 1.2 },
-  { key: "trend", title: "Trend", axisLabel: VALUE, data: trend, kind: "line", showMainTitle: false, flex: 1 },
-  { key: "seasonal", title: "Seasonal", axisLabel: "Effect ($k)", data: seasonal, kind: "line", showMainTitle: false, flex: 1 },
-  { key: "residual", title: "Residual", axisLabel: VALUE, data: residual, kind: "points", showMainTitle: false, flex: 1 },
+  { id: "yOriginal", title: "Original", axisLabel: VALUE, data: salesKUsd, kind: "line", weight: 1.2 },
+  { id: "yTrend", title: "Trend", axisLabel: VALUE, data: trend, kind: "line", weight: 1 },
+  { id: "ySeasonal", title: "Seasonal", axisLabel: "Effect ($k)", data: seasonal, kind: "line", weight: 1 },
+  { id: "yResidual", title: "Residual", axisLabel: VALUE, data: residual, kind: "points", weight: 1 },
 ];
 
-PANELS.forEach((panel, idx) => {
-  const row = document.createElement("div");
-  row.style.flex = `${panel.flex} 1 0`;
-  row.style.minHeight = "0";
-  row.style.position = "relative";
-  row.style.borderBottom = idx < PANELS.length - 1 ? `1px solid ${t.grid}` : "none";
-  row.style.paddingBottom = idx < PANELS.length - 1 ? "4px" : "0";
-  container.appendChild(row);
+const datasets = PANELS.map((panel) => ({
+  label: panel.title,
+  data: panel.data,
+  yAxisID: panel.id,
+  borderColor: t.palette[0],
+  backgroundColor: t.palette[0],
+  borderWidth: panel.kind === "line" ? 3 : 0,
+  showLine: panel.kind === "line",
+  pointRadius: panel.kind === "line" ? 0 : 4,
+  pointHoverRadius: 6,
+  spanGaps: false,
+  tension: 0.15,
+  fill: false,
+}));
+datasets.push({
+  label: "Zero reference",
+  data: zeroLine,
+  yAxisID: "yResidual",
+  borderColor: t.inkSoft,
+  backgroundColor: t.inkSoft,
+  borderWidth: 1.5,
+  borderDash: [6, 5],
+  pointRadius: 0,
+  pointHoverRadius: 0,
+  showLine: true,
+});
 
-  const canvas = document.createElement("canvas");
-  row.appendChild(canvas);
-
-  const isBottom = idx === PANELS.length - 1;
-  const isOriginal = panel.key === "original";
-  const datasets = [
-    {
-      label: panel.title,
-      data: panel.data,
-      borderColor: t.palette[0],
-      backgroundColor: isOriginal
-        ? (context) => {
-            const { chartArea, ctx } = context.chart;
-            if (!chartArea) return hexToRgba(t.palette[0], 0.2);
-            const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-            gradient.addColorStop(0, hexToRgba(t.palette[0], 0.3));
-            gradient.addColorStop(1, hexToRgba(t.palette[0], 0.02));
-            return gradient;
-          }
-        : t.palette[0],
-      borderWidth: panel.kind === "line" ? 3 : 0,
-      showLine: panel.kind === "line",
-      pointRadius: panel.kind === "line" ? 0 : 4,
-      pointHoverRadius: 0,
-      spanGaps: false,
-      tension: 0.15,
-      fill: isOriginal ? "start" : false,
+// Bottom-up scale order puts the first panel on top; bounds leave room for the panel name
+const yScales = {};
+[...PANELS].reverse().forEach((panel) => {
+  const values = panel.data.filter((v) => v !== null);
+  const lo = Math.min(...values, ...(panel.kind === "points" ? [0] : []));
+  const hi = Math.max(...values, ...(panel.kind === "points" ? [0] : []));
+  yScales[panel.id] = {
+    type: "linear",
+    position: "left",
+    stack: "decomposition",
+    stackWeight: panel.weight,
+    min: lo - 0.1 * (hi - lo),
+    max: hi + 0.2 * (hi - lo),
+    ticks: {
+      color: t.inkSoft,
+      font: { size: 15 },
+      maxTicksLimit: 8,
+      // the padded bounds are not round numbers: leave them unlabelled so panels do not collide
+      callback(value) {
+        return value === this.min || value === this.max ? "" : value;
+      },
     },
-  ];
-  if (panel.key === "residual") {
-    datasets.push({
-      label: "Zero reference",
-      data: zeroLine,
-      borderColor: t.ink,
-      borderWidth: 1.5,
-      borderDash: [6, 5],
-      pointRadius: 0,
-      showLine: true,
+    grid: { display: false },
+    border: { color: t.grid },
+    title: { display: true, text: panel.axisLabel, color: t.ink, font: { size: 17 } },
+  };
+});
+
+// Panel names (bold, top-left of each panel) and hairline dividers between panels
+const panelFrames = {
+  id: "panelFrames",
+  afterDraw(chart) {
+    const { ctx, chartArea } = chart;
+    ctx.save();
+    PANELS.forEach((panel, idx) => {
+      const scale = chart.scales[panel.id];
+      ctx.font = "600 19px sans-serif";
+      ctx.fillStyle = t.ink;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText(panel.title, chartArea.left + 12, scale.top + 8);
+      if (idx < PANELS.length - 1) {
+        ctx.strokeStyle = t.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(chartArea.left, scale.bottom);
+        ctx.lineTo(chartArea.right, scale.bottom);
+        ctx.stroke();
+      }
     });
-  }
+    ctx.restore();
+  },
+};
 
-  new Chart(canvas, {
-    type: "line",
-    data: { labels, datasets },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      interaction: { mode: "index", intersect: false },
-      plugins: {
-        tooltip: {
-          filter: (item) => item.dataset.label !== "Zero reference" && item.raw !== null,
-          callbacks: {
-            title: (items) =>
-              items.length
-                ? new Date(labels[items[0].dataIndex]).toLocaleDateString("en-US", {
-                    month: "long",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  })
-                : "",
-            label: (item) => `${item.dataset.label}: ${item.parsed.y.toFixed(1)} $k`,
-          },
-        },
-        title: {
-          display: panel.showMainTitle,
-          text: "timeseries-decomposition · javascript · chartjs · anyplot.ai",
-          color: t.ink,
-          font: { size: 22, weight: "500" },
-          padding: { bottom: 8 },
-        },
-        subtitle: {
-          display: true,
-          text: panel.title,
-          color: t.ink,
-          align: "start",
-          font: { size: 19, weight: "600" },
-          padding: { bottom: 6 },
-        },
-        legend: { display: false },
-      },
-      scales: {
-        x: {
-          ticks: {
-            display: isBottom,
-            color: t.inkSoft,
-            font: { size: 15 },
-            maxRotation: 0,
-            autoSkip: false,
-            callback: (value, index) => (labels[index].endsWith("-01-01") ? labels[index].slice(0, 4) : ""),
-          },
-          grid: { color: (ctx) => (labels[ctx.index]?.endsWith("-01-01") ? t.grid : "transparent"), drawTicks: false },
-          title: { display: isBottom, text: DATE, color: t.ink, font: { size: 17 } },
-        },
-        y: {
-          ticks: { color: t.inkSoft, font: { size: 15 } },
-          grid: { display: false },
-          title: { display: true, text: panel.axisLabel, color: t.ink, font: { size: 17 } },
+const canvas = document.createElement("canvas");
+document.getElementById("container").appendChild(canvas);
+
+new Chart(canvas, {
+  type: "line",
+  data: { labels, datasets },
+  plugins: [panelFrames],
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    layout: { padding: { top: 6, right: 22, bottom: 4, left: 10 } },
+    interaction: { mode: "index", intersect: false },
+    plugins: {
+      tooltip: {
+        filter: (item) => item.dataset.label !== "Zero reference" && item.raw !== null,
+        callbacks: {
+          title: (items) =>
+            items.length
+              ? new Date(labels[items[0].dataIndex]).toLocaleDateString("en-US", {
+                  month: "long",
+                  year: "numeric",
+                  timeZone: "UTC",
+                })
+              : "",
+          label: (item) => `${item.dataset.label}: ${item.parsed.y.toFixed(1)} $k`,
         },
       },
+      title: {
+        display: true,
+        text: "timeseries-decomposition · javascript · chartjs · anyplot.ai",
+        color: t.ink,
+        font: { size: 22, weight: "500" },
+        padding: { bottom: 8 },
+      },
+      legend: { display: false },
     },
-  });
+    scales: {
+      x: {
+        ticks: {
+          color: t.inkSoft,
+          font: { size: 15 },
+          maxRotation: 0,
+          autoSkip: false,
+          callback: (value, index) => (labels[index].endsWith("-01-01") ? labels[index].slice(0, 4) : ""),
+        },
+        grid: { color: (ctx) => (labels[ctx.index]?.endsWith("-01-01") ? t.grid : "transparent"), drawTicks: false },
+        title: { display: true, text: DATE, color: t.ink, font: { size: 17 } },
+      },
+      ...yScales,
+    },
+  },
 });
