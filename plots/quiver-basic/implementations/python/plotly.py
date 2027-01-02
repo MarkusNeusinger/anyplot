@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 quiver-basic: Basic Quiver Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -14,8 +14,8 @@ sys.path = [p for p in sys.path if os.path.abspath(p) != _this_dir]
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-import plotly.figure_factory as ff  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
+from plotly.colors import sample_colorscale  # noqa: E402
 
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -24,10 +24,7 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette: brand green is the first (and here, only) categorical color
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-BRAND = IMPRINT_PALETTE[0]
-# Imprint marks ramp: wind speed is single-polarity (0 -> max) and colors points on the page
+# Imprint marks ramp: wind speed is single-polarity (0 -> max) and colors the arrows on the page
 SEQ_MARKS = (
     [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
     if THEME == "light"
@@ -36,7 +33,7 @@ SEQ_MARKS = (
 
 # Constants
 SCALE_FACTOR = 0.32  # longest arrow, in data units (a bit under the grid spacing)
-MIN_LENGTH_FRAC = 0.18  # floor so calm-centre arrows stay visible
+HEAD_FRAC = 0.3  # arrow head length as a share of the arrow's own length
 
 # Columns: set these to your table's column names
 X_POS = "X position (km)"  # role: x
@@ -53,27 +50,51 @@ df = pd.DataFrame({X_POS: X.flatten(), Y_POS: Y.flatten(), U_WIND: -Y.flatten() 
 # Plot: reads only df and the constants above
 magnitude = np.hypot(df[U_WIND], df[V_WIND])
 speed_label = "Wind speed (m/s)"
-safe_magnitude = magnitude.where(magnitude > 0, 1.0)
+max_speed = magnitude.max()
 
-# Arrow length is proportional to relative magnitude on one shared scale, with a small floor
-length_frac = MIN_LENGTH_FRAC + (1 - MIN_LENGTH_FRAC) * magnitude / magnitude.max()
-u_norm = df[U_WIND] / safe_magnitude * length_frac * SCALE_FACTOR
-v_norm = df[V_WIND] / safe_magnitude * length_frac * SCALE_FACTOR
+# Arrow length is strictly proportional to speed on one shared scale; a zero vector has no arrow.
+# Each arrow is its own trace (shaft, head, and points along the shaft for hovering), colored by speed.
+# Rows with a missing or zero vector are left out (a NaN comparison is False).
+moving = df[magnitude > 0]
+arrow_speed = magnitude[moving.index]
+arrow_colors = sample_colorscale(SEQ_MARKS, list(arrow_speed / max_speed))
+fig = go.Figure()
+for x0, y0, u, v, speed, color in zip(
+    moving[X_POS], moving[Y_POS], moving[U_WIND], moving[V_WIND], arrow_speed, arrow_colors, strict=True
+):
+    dx, dy = u / max_speed * SCALE_FACTOR, v / max_speed * SCALE_FACTOR
+    x1, y1 = x0 + dx, y0 + dy
+    head = HEAD_FRAC * np.array([dx, dy])
+    wing = HEAD_FRAC * 0.5 * np.array([-dy, dx])
+    shaft_t = np.linspace(0, 1, 6)
+    xs = list(x0 + shaft_t * dx) + [x1 - head[0] + wing[0], x1, x1 - head[0] - wing[0]]
+    ys = list(y0 + shaft_t * dy) + [y1 - head[1] + wing[1], y1, y1 - head[1] - wing[1]]
+    fig.add_trace(
+        go.Scatter(
+            x=xs,
+            y=ys,
+            mode="lines",
+            line={"width": 2, "color": color},
+            customdata=[[x0, y0, speed]] * len(xs),
+            hovertemplate="x: %{customdata[0]:.2f} km<br>y: %{customdata[1]:.2f} km"
+            "<br>speed: %{customdata[2]:.1f} m/s<extra></extra>",
+            showlegend=False,
+        )
+    )
 
-fig = ff.create_quiver(
-    df[X_POS], df[Y_POS], u_norm, v_norm, scale=1, arrow_scale=0.3, line={"width": 2, "color": BRAND}
-)
-
-# Scatter points at the arrow bases carry the wind-speed color and the color bar
+# Invisible helper trace that only carries the color bar for the arrow colors
 fig.add_trace(
     go.Scatter(
-        x=df[X_POS],
-        y=df[Y_POS],
+        x=[df[X_POS].iloc[0]],
+        y=[df[Y_POS].iloc[0]],
         mode="markers",
+        hoverinfo="skip",
         marker={
-            "size": 6,
-            "opacity": 0.65,
-            "color": magnitude,
+            "size": 0.1,
+            "opacity": 0,
+            "color": [0.0],
+            "cmin": 0,
+            "cmax": max_speed,
             "colorscale": SEQ_MARKS,
             "colorbar": {
                 "title": {"text": speed_label, "font": {"size": 12, "color": INK}},
@@ -84,7 +105,6 @@ fig.add_trace(
             },
             "showscale": True,
         },
-        hovertemplate="x: %{x:.2f} km<br>y: %{y:.2f} km<br>speed: %{marker.color:.2f} m/s<extra></extra>",
     )
 )
 
@@ -110,8 +130,7 @@ fig.update_layout(
         "range": x_range,
         "showgrid": True,
         "gridcolor": GRID,
-        "zeroline": True,
-        "zerolinecolor": INK_SOFT,
+        "zeroline": False,
         "linecolor": INK_SOFT,
     },
     yaxis={
@@ -120,8 +139,7 @@ fig.update_layout(
         "range": y_range,
         "showgrid": True,
         "gridcolor": GRID,
-        "zeroline": True,
-        "zerolinecolor": INK_SOFT,
+        "zeroline": False,
         "linecolor": INK_SOFT,
         "scaleanchor": "x",
         "scaleratio": 1,
