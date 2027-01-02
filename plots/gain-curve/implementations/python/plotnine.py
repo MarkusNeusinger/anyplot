@@ -1,7 +1,7 @@
 """anyplot.ai
 gain-curve: Cumulative Gains Chart
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-02
+Quality: pending | Updated: 2027-01-02
 """
 
 import os
