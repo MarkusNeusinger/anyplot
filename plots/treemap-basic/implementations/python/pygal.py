@@ -1,7 +1,7 @@
 """anyplot.ai
 treemap-basic: Basic Treemap
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-02
+Quality: pending | Updated: 2027-01-02
 """
 
 import os
