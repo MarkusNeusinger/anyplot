@@ -2,43 +2,43 @@ library: muix
 language: javascript
 specification_id: psychrometric-basic
 created: '2026-06-16T23:32:48Z'
-updated: '2026-12-12T21:02:12Z'
+updated: '2027-01-02T05:56:03Z'
 generated_by: claude-sonnet
-workflow_run: 49025296614
+workflow_run: 53256292836
 issue: 4583
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - 'Moist-air relations computed from ASHRAE formulas at 101.325 kPa; verified off
     the axes: saturation ≈27.2 g/kg at 30 °C, h = 20 kJ/kg at w = 0 ≈19.9 °C, v =
-    0.85 m³/kg at w = 0 ≈26.9 °C, state 1 ≈13.3 g/kg'
+    0.85 at w = 0 ≈26.9 °C, state 1 ≈13.3 g/kg, state 2 ≈9.0 g/kg at 90 % RH'
   - Four line families told apart by Imprint color in canonical order and by dash
-    pattern, so the dense web stays legible in both themes and under CVD
+    pattern, legible in both themes and under CVD
   - Every property line labeled directly in its family color with a page-colored halo
-    at its exit from the frame or the saturation curve
-  - Saturation curve drawn at double weight as the prominent upper boundary; non-RH
-    lines stop at it through null values
+    at its exit from the frame or its meeting with the saturation curve
   - Comfort zone drawn as the true 20-26 °C × 30-60 % RH polygon with curved RH edges
     in a neutral tint that recedes behind the cyan process arrow
   - Overlay composed inside LineChart with useXScale / useYScale / useDrawingArea
     and per-family styling through sx data-series selectors
+  - In the HTML, hovering names only the nearest line with its name, value and both
+    coordinates with units, never a negative humidity ratio
   weaknesses:
   - 'Suggestion: the 2-unit grid on both axes adds a fifth line web under 25 property
     lines; a coarser grid (every 5 °C / 4 g/kg) would let the property families carry
     the chart.'
-  - 'Suggestion: the saturation-pressure expression is written out four times (lines
-    46, 57, 112, 121); one inline arrow function would shorten the data block.'
+  - 'Suggestion: the saturation-pressure expression is written out four times; one
+    inline arrow function would shorten the data block.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
       Chrome: centred title "psychrometric-basic · javascript · muix · anyplot.ai" in dark ink, soft-ink subtitle (ASHRAE relations at 101.325 kPa, -10 to 50 °C, 25 property lines), one-row key (saturation, RH, wet-bulb, enthalpy, specific volume, cooling process, comfort zone). Axis titles "Dry-bulb temperature (°C)" and "Humidity ratio (g water / kg dry air)", ticks every 2 units, subtle full grid. All readable.
-      Data: brand green #009E73 RH curves 10-90 % under a heavy saturation curve; lavender dashed wet-bulb lines 5-30°, blue dash-dot enthalpy lines 20-100 kJ/kg, ochre dotted specific-volume lines 0.80-0.95, each labeled in its color. Grey dashed-outline comfort polygon labeled "Comfort zone"; cyan arrow from state 1 (30 °C, ≈13.3 g/kg) to state 2 (14 °C, ≈9 g/kg) labeled "Cooling & dehumidification". Empty region above saturation.
+      Data: brand green #009E73 RH curves 10-90 % under a heavy saturation curve, labelled 10%-100% at the top and right edges; lavender dashed wet-bulb lines 5-30° labelled where they leave saturation; blue dash-dot enthalpy lines 20-100; ochre dotted specific-volume lines 0.80-0.95. Grey dashed-outline comfort polygon with curved RH edges labelled "Comfort zone"; cyan arrow from state 1 (30 °C, ≈13.3 g/kg) to state 2 (14 °C, ≈9 g/kg) labelled "Cooling & dehumidification". Empty region above saturation.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -65,68 +65,71 @@ review:
         max: 6
         passed: true
         comment: Direct labels carry page-colored halos; right-edge labels stacked
-          with an 18 px gap guard (30% / 0.95); labels crossing lines stay readable
-          through the halo
+          with an 18 px gap (30% / 0.95 clear); process label crossed by RH lines
+          stays readable through its halo
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: All four families visible in both themes; key glyphs reproduce each
-          family's color, dash and weight
+          family's color, dash and weight; saturation curve at double weight
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Families separated by color and dash pattern (solid / dashed / dash-dot
-          / dotted), never hue alone
+        comment: Families separated by hue and by dash pattern, so no family relies
+          on color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot area fills the canvas below a title/subtitle/key
-          band; empty area above saturation is permitted
+        comment: Plot area fills the canvas under a compact title, subtitle and key
+          row; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Dry-bulb temperature (°C) and Humidity ratio (g water / kg dry air)
+        comment: '''Dry-bulb temperature (°C)'' and ''Humidity ratio (g water / kg
+          dry air)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First family #009E73, Imprint positions 1-4 in order, cyan (position
-          6) for the process; #FAF8F1 / #1A1A17 backgrounds; neutral ink tint for
-          the comfort zone'
+        comment: 'RH family #009E73 first, then Imprint positions in order; process
+          in Imprint cyan; neutral comfort tint; #FAF8F1 / #1A1A17 backgrounds, chrome
+          flips correctly'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Title > subtitle > key band typographic hierarchy; bold family-colored
-          halo labels; weight hierarchy saturation 3.6 > families
+        passed: false
+        comment: Clear hierarchy title > soft-ink subtitle stating pressure and range
+          > one-row key with true line glyphs; family weights tuned (saturation 3.6,
+          volume dots 2.4)
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Labels placed at each line's exit along the frame and stacked with
-          a gap guard; the 2-unit grid was not tuned to the dense line web
+        passed: false
+        comment: Labels placed at each line's exit edge or saturation meeting with
+          halos and a stacking guard; comfort zone outlined with a dashed edge and
+          centred label
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: A receding neutral comfort tint against a vivid cyan process with
-          numbered states makes the process the focal point
+        passed: false
+        comment: Comfort zone kept in a neutral tint so the cyan process arrow is
+          the focal point over the green RH web
     spec_compliance:
       score: 15
       max: 15
@@ -136,29 +139,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard psychrometric chart at one pressure; no extra layers beyond
-          those the Notes ask for
+        comment: 'Psychrometric chart, basic variant: only the property families,
+          labels, process path and comfort zone'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Prominent saturation, RH 10-100 %, wet-bulb, enthalpy, specific volume,
-          process arrow, comfort-zone polygon, direct labels; C1-C5 all shown
+        comment: Prominent saturation curve, RH 10-100 %, wet-bulb meeting saturation
+          at its own temperature, enthalpy and volume lines, direct labels, process
+          ending at 90 % RH, comfort polygon on 30/60 % RH edges; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = dry bulb -10..50 °C, y = humidity ratio 0..30 g/kg; state points
-          at true coordinates; readable 2-unit ticks
+          at their computed coordinates; readable 2-unit ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; the key names every family, the process and the comfort
-          zone
+        comment: Mandated title; key names saturation, each family with units, the
+          process and the comfort zone
     data_quality:
       score: 15
       max: 15
@@ -174,38 +178,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard-atmosphere HVAC cooling and dehumidification
+        comment: Standard-atmosphere HVAC cooling coil process; neutral state names
+          1 and 2
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked (render and computation): w_sat(30 °C) ≈ 27.2 g/kg, h =
-          20 kJ/kg meets w = 0 at ≈19.9 °C, v = 0.85 meets w = 0 at ≈26.9 °C, state
-          1 (30 °C, 50 % RH) ≈ 13.3 g/kg; all computed, none placed'
+        comment: 'Checked in render and computation: w_sat(30 °C) ≈ 27.2 g/kg, wet-bulb
+          20° meets saturation at 20 °C / ≈14.7 g/kg, h = 20 kJ/kg meets w = 0 at
+          ≈19.9 °C, v = 0.85 at w = 0 ≈26.9 °C, state 1 (30 °C, 50 %) ≈13.3 g/kg,
+          state 2 (14 °C, 90 %) ≈9.0 g/kg; all computed'
     code_quality:
       score: 10
       max: 10
       items:
-      - id: CQ-01
-        name: KISS Structure
-        score: 3
-        max: 3
-        passed: true
-        comment: Only the Overlays component the MUI X hooks require plus the default
-          export
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
         comment: Deterministic formulas
-      - id: CQ-03
-        name: Clean Imports
-        score: 2
-        max: 2
-        passed: true
-        comment: LineChart and the three hooks, all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -218,34 +211,49 @@ review:
         max: 1
         passed: true
         comment: Default export on the harness mount, MUI X v9 API (hideLegend, labelStyle,
-          data-series selectors), skipAnimation
+          data-series selectors, slots), skipAnimation
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Only the Overlays component the MUI X hooks require, its event handler,
+          and the default export
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: useState, LineChart and the three hooks, all used
     library_mastery:
       score: 7
       max: 10
       items:
-      - id: LM-01
-        name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: LineChart series with null gaps to stop lines at saturation, per-family
-          styling via sx selectors on data-series, hideLegend / disableAxisListener
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: SVG overlay composed as a chart child through useXScale / useYScale
+        passed: false
+        comment: SVG overlay composed as a LineChart child through useXScale / useYScale
           / useDrawingArea
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: LineChart series with null gaps stopping lines at saturation, per-family
+          styling via sx data-series selectors, hideLegend / disableAxisListener,
+          tooltip replaced through slots
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T20:59:07Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-7de92615e3
+  rendered_at: '2027-01-02T05:52:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - hover-tooltips
   - layer-composition
   patterns:
   - data-generation
@@ -253,3 +261,4 @@ impl_tags:
   dataprep: []
   styling:
   - publication-ready
+  - alpha-blending
