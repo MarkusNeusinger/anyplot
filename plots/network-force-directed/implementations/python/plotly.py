@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 86/100 | Updated: 2027-01-02
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -97,6 +97,9 @@ is_end = np.zeros((m, n), dtype=bool)
 is_end[np.arange(m), edge_idx[:, 0]] = True
 is_end[np.arange(m), edge_idx[:, 1]] = True
 t_line = np.linspace(0, 1, 40)[None, :, None]
+group_rows = [
+    np.flatnonzero((nodes[GROUP] == g).fillna(False).to_numpy(dtype=bool)) for g in nodes[GROUP].dropna().unique()
+]
 
 best_score, best_pos, best_labels = None, None, None
 for attempt in range(16):
@@ -112,6 +115,9 @@ for attempt in range(16):
         pull = (np.maximum(np.linalg.norm(d_e, axis=1), 1e-3) / k)[:, None] * d_e
         np.add.at(disp, edge_idx[:, 0], -pull)
         np.add.at(disp, edge_idx[:, 1], pull)
+        # Weak pull of every node toward the centre of its group, so each group stays in one place
+        for g_rows in group_rows:
+            disp[g_rows] -= 0.6 * (p[g_rows] - p[g_rows].mean(axis=0))
         step = np.maximum(np.linalg.norm(disp, axis=1), 1e-9)
         p += disp / step[:, None] * np.minimum(step, 0.1 * (1 - it / 300))[:, None]
     p = (p - p.min(axis=0)) / (p.max(axis=0) - p.min(axis=0) + 1e-9)
@@ -190,11 +196,11 @@ for attempt in range(16):
         boxes.append((x0, y0, x1, y1))
         labels.append((text, xanchor, yanchor, ax, ay, ranked[0][0]))
 
-    score = (-sum(label[5] for label in labels), min(clearance.min(), 5))
+    # Groups that sit together: mean distance of a node to the centre of its own group, as a share of the plot size
+    spread = np.mean([np.linalg.norm(pos[g_rows] - pos[g_rows].mean(axis=0), axis=1).mean() for g_rows in group_rows])
+    score = (-sum(label[5] for label in labels), min(clearance.min(), 5), -round(spread / np.sqrt(W * H), 2))
     if best_score is None or score > best_score:
         best_score, best_pos, best_labels = score, pos.copy(), labels
-    if score[0] == 0 and clearance.min() >= 5:
-        break
 pos, labels = best_pos, best_labels
 
 fig = go.Figure()

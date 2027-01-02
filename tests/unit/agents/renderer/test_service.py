@@ -312,6 +312,19 @@ class TestRender:
 
         assert response.status_code == 503 and response.json() == {"detail": "stuck"}
 
+    async def test_an_answer_that_cannot_be_encoded_is_a_json_500_too(
+        self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """The encoder's error quotes the answer, so it must not leave the route either."""
+        monkeypatch.setattr(
+            RenderResponse, "model_dump", lambda self, **options: {"stderr_tail": "SECRET-CELL-VALUE \ud83d"}
+        )
+
+        response = await client.post("/render", json=body(), headers=auth())
+
+        assert response.status_code == 500 and response.json() == {"detail": "internal"}
+        assert "SECRET" not in caplog.text and "UnicodeEncodeError" in caplog.text
+
     async def test_an_unexpected_error_is_a_json_500_without_its_message(
         self, client: httpx.AsyncClient, fake: FakeExecutor, caplog: pytest.LogCaptureFixture
     ) -> None:

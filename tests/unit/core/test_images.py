@@ -2,6 +2,7 @@
 
 import subprocess
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from PIL import Image
@@ -16,6 +17,13 @@ from core.images import (
     optimize_png,
     process_plot_image,
 )
+
+
+@pytest.fixture(autouse=True)
+def no_font_download(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Draw with the cached or the fallback font: without a cached one, `core.images` fetches the brand font from Cloud
+    Storage. Patched at the client, because the CLI tests run the module anew."""
+    monkeypatch.setattr("google.cloud.storage.Client", MagicMock(side_effect=RuntimeError("no download in tests")))
 
 
 @pytest.fixture

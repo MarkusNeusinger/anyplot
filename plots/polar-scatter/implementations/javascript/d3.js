@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-scatter: Polar Scatter Plot
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: square
 
@@ -12,7 +12,6 @@ const { width, height } = window.ANYPLOT_SIZE;
 const THETA = "Wind direction (°)"; // role: theta
 const RADIUS = "Wind speed (m/s)"; // role: radius
 const PERIOD = "Time of day"; // role: category
-const GUST = "Outlier gust"; // role: extra
 
 // Data: replace this block with your own records, one object per row
 const data = (() => {
@@ -32,13 +31,11 @@ const data = (() => {
   const rows = [];
   for (const cfg of config) {
     for (let i = 0; i < 30; i++) {
-      const isOutlier = i % 10 === 9; // every 10th observation is a gust
-      const spreadMul = isOutlier ? 1.7 : 1;
+      const spreadMul = i % 10 === 9 ? 1.7 : 1; // every 10th observation strays further
       rows.push({
         [THETA]: (cfg.angle + noise() * cfg.angleSpread * spreadMul + 360) % 360,
         [RADIUS]: Math.max(0.5, cfg.speedBase + noise() * cfg.speedSpread * spreadMul),
         [PERIOD]: cfg.category,
-        [GUST]: isOutlier,
       });
     }
   }
@@ -65,11 +62,11 @@ const radialScale = d3
   .range([0, plotRadius]);
 const domainMax = radialScale.domain()[1];
 const radialTicks = radialScale.ticks(4).filter((v) => v > 0);
-const markerRadius = d3.scaleLinear().domain([0, domainMax]).range([5, 10]).clamp(true);
 
+// d3.pointRadial measures the angle clockwise from 12 o'clock, like a compass
 function toXY(thetaDeg, r) {
-  const rad = (thetaDeg * Math.PI) / 180;
-  return [cx + r * Math.sin(rad), cy - r * Math.cos(rad)];
+  const [x, y] = d3.pointRadial((thetaDeg * Math.PI) / 180, r);
+  return [cx + x, cy + y];
 }
 
 // --- SVG mount ------------------------------------------------------------
@@ -168,21 +165,24 @@ spokeGroup
   .text((d) => d.label);
 
 // --- Data points ---------------------------------------------------------
-// Marker radius grows with speed and outlier gusts render slightly larger
-// and more opaque, giving the cluster a subtle visual hierarchy instead of
-// a flat wall of uniform dots.
+// Every dot is identical (radius, opacity, outline): only position and color carry meaning.
 svg
   .selectAll("circle.observation")
   .data(data.filter((d) => d[THETA] != null && d[RADIUS] != null))
   .join("circle")
-  .attr("class", (d) => `observation${d[GUST] ? " outlier" : ""}`)
+  .attr("class", "observation")
   .attr("cx", (d) => toXY(d[THETA], radialScale(d[RADIUS]))[0])
   .attr("cy", (d) => toXY(d[THETA], radialScale(d[RADIUS]))[1])
-  .attr("r", (d) => markerRadius(d[RADIUS]) + (d[GUST] ? 2 : 0))
+  .attr("r", 8.5)
   .attr("fill", (d) => color(d[PERIOD]))
-  .attr("fill-opacity", (d) => (d[GUST] ? 0.95 : 0.7))
+  .attr("fill-opacity", 0.75)
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", (d) => (d[GUST] ? 1.5 : 1));
+  .attr("stroke-width", 1)
+  .append("title")
+  .text(
+    (d) =>
+      `${d[PERIOD]}: ${d3.format(".1f")(d[RADIUS])} m/s from ${d3.format(".0f")(d[THETA])}°`,
+  );
 
 // --- Title + subtitle ----------------------------------------------------
 svg

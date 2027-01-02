@@ -700,7 +700,7 @@ class TestCiHoldsNoProductionCredential:
     @pytest.mark.parametrize(
         ("url", "reason"),
         [
-            ("", "neither TEST_DATABASE_URL nor DATABASE_URL is set"),
+            ("", "TEST_DATABASE_URL is not set"),
             ("postgresql://postgres@127.0.0.1:1/test", "Database for the E2E tests unreachable"),
             ("postgresql://postgres@127.0.0.1:1/test?no_such_option=1", "Database setup for the E2E tests failed"),
         ],
@@ -711,8 +711,8 @@ class TestCiHoldsNoProductionCredential:
     ) -> None:
         """With every e2e test skipped, pytest exits 0, and the required check would pass without having run one. So
         the exit code of a real run of one e2e test is what counts here."""
-        # Both URLs are set, if only to nothing: the fixture would fill an absent one from this checkout's .env.
-        env = {**os.environ, "TEST_DATABASE_URL": url, "DATABASE_URL": "", "ANYPLOT_REQUIRE_POSTGRES": ""}
+        # The URL is set, if only to nothing: the fixture would fill an absent one from this checkout's .env.
+        env = {**os.environ, "TEST_DATABASE_URL": url, "ANYPLOT_REQUIRE_POSTGRES": ""}
         if in_ci:
             env["ANYPLOT_REQUIRE_POSTGRES"] = self._e2e()["env"]["ANYPLOT_REQUIRE_POSTGRES"]
         test = "tests/e2e/test_api_postgres.py::TestLibrariesEndpoints::test_get_libraries"
