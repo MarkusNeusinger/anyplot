@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -42,6 +42,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"  # INK at 15 %
 
 # Imprint palette (hybrid-v3 canonical order)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -50,7 +51,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_background=element_rect(fill=PAGE_BG, size=0),
-    panel_grid_major_y=element_line(color=INK_MUTED, size=0.2),
+    panel_grid_major_y=element_line(color=GRID, size=0.3),
     panel_grid_major_x=element_blank(),
     panel_grid_minor=element_blank(),
     panel_border=element_blank(),
@@ -66,7 +67,8 @@ anyplot_theme = theme(
 )
 
 # Constants
-MODEL_START = 45  # the hyperbolic CP model is only valid from about 45 s
+MODEL_START = 45  # the dashed model line is drawn from about 45 s
+FIT_SHARE = (0.486, 0.72)  # log-duration window of the fit: about 2 to 20 min, where the model holds
 REF_DURATIONS = [5, 60, 300, 1200]  # sprint, 1 min, 5 min, 20 min (FTP proxy)
 REF_LABELS = ["5 s", "1 min", "5 min", "20 min"]
 X_BREAKS = [1, 5, 30, 60, 300, 1200, 3600]  # log-axis ticks with human-readable durations
@@ -80,25 +82,24 @@ POWER = "Mean-Maximal Power (W)"  # role: power_w
 MODEL_POWER = "CP model power (W)"  # role: model_power_w
 SERIES = "Series"  # role: extra
 LABEL = "Label"  # role: extra
+LABEL_X = "Label x"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("mmp.csv")
-# Synthetic well-trained cyclist: CP = 280 W, W' = 18 500 J
+# Synthetic well-trained cyclist: CP about 280 W
 np.random.seed(42)
-cp_true = 280
-w_prime_true = 18500
 
 # Realistic MMP anchor points spanning 1 s -> 5 h
-anchor_dur = np.array([1, 5, 15, 30, 60, 120, 300, 600, 1200, 3600, 7200, 18000])
-anchor_pwr = np.array([1100, 920, 750, 640, 545, 450, 385, 342, 316, 291, 284, 279])
+anchor_dur = np.array([1, 5, 15, 30, 60, 120, 180, 300, 600, 1200, 3600, 7200, 18000])
+anchor_pwr = np.array([1100, 920, 750, 640, 545, 434, 383, 342, 311, 295, 280, 275, 270])
 
 # PCHIP interpolation -> smooth, monotone empirical curve
 interp = PchipInterpolator(np.log10(anchor_dur), anchor_pwr)
 durations_s = np.logspace(0, np.log10(anchor_dur.max()), 50)
 empirical_power = interp(np.log10(durations_s))
 
-# Measurement noise (higher at short sprints, fades at long durations)
-noise = np.random.normal(0, 6 * np.exp(-durations_s / 500) + 1.5)
-empirical_power = np.maximum(empirical_power + noise, cp_true + 0.5)
+# Measurement noise on the sprint efforts only (up to 1 min); the aerobic range stays smooth
+noise = np.random.normal(0, 6 * np.exp(-durations_s / 500) + 1.5) * (durations_s <= 60)
+empirical_power = empirical_power + noise
 
 # Enforce monotonically non-increasing (core MMP invariant)
 empirical_power = np.minimum.accumulate(empirical_power)
@@ -109,7 +110,11 @@ df = pd.DataFrame({DURATION: durations_s, POWER: empirical_power})
 # The model line is the model column where it is valid; the asymptote is its long-duration level
 # CP model fitted to the measured points where it is valid: P = CP + W'/t
 model_start = min(MODEL_START, df[DURATION].median())
-valid = df[df[DURATION] >= model_start].dropna()
+span = df[DURATION].max() / df[DURATION].min()
+fit_lo, fit_hi = (df[DURATION].min() * span**share for share in FIT_SHARE)
+valid = df[df[DURATION].between(fit_lo, fit_hi)].dropna()
+if len(valid) < 3:  # too few rows in the window: fit the upper half instead
+    valid = df[df[DURATION] >= df[DURATION].median()].dropna()
 (cp, w_prime), _ = curve_fit(lambda t, c, w: c + w / t, valid[DURATION], valid[POWER], p0=[valid[POWER].min(), 1e4])
 df[MODEL_POWER] = np.where(df[DURATION] >= model_start, cp + w_prime / df[DURATION], np.nan)
 
@@ -121,6 +126,7 @@ df_lines = pd.concat([df_empirical, df_model_line], ignore_index=True)
 
 # Reference duration labels sit above the data; the CP label beside the asymptote
 df_ref = pd.DataFrame({DURATION: REF_DURATIONS, POWER: df[POWER].max() * 1.06, LABEL: REF_LABELS})
+df_ref[LABEL_X] = df_ref[DURATION] * 1.06  # labels stand just right of their markers
 df_cp_lbl = pd.DataFrame({DURATION: [df[DURATION].max() / 2], POWER: [cp * 1.09], LABEL: [f"CP ≈ {cp:.0f} W"]})
 
 title = "curve-power-duration · python · letsplot · anyplot.ai"
@@ -145,10 +151,10 @@ plot = (
     + geom_point(data=df_empirical, size=2.5, alpha=0.85, show_legend=False)
     # Reference duration labels near top
     + geom_text(
-        mapping=aes(x=DURATION, y=POWER, label=LABEL),
+        mapping=aes(x=LABEL_X, y=POWER, label=LABEL),
         data=df_ref,
         color=INK_SOFT,
-        size=3.8,
+        size=5.5,
         vjust=0,
         hjust="left",
         inherit_aes=False,
@@ -158,7 +164,7 @@ plot = (
         mapping=aes(x=DURATION, y=POWER, label=LABEL),
         data=df_cp_lbl,
         color=INK_MUTED,
-        size=3.8,
+        size=5.5,
         vjust=0,
         hjust=0.5,
         inherit_aes=False,
