@@ -1,7 +1,7 @@
 """ anyplot.ai
 pyramid-basic: Basic Pyramid Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 84/100 | Updated: 2026-12-31
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -27,7 +27,7 @@ MALE = "Male"  # role: value_left
 UNIT = "Population (millions)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("population.csv")
-# US 2023 population by age group (millions); prime working-age cohorts 30-49 lead both sexes
+# Population by age group (millions), example values; prime working-age cohorts 30-49 lead both sexes
 df = pd.DataFrame(
     {
         AGE_GROUP: ["0-9", "10-19", "20-29", "30-39", "40-49", "50-59", "60-69", "70-79", "80+"],
@@ -43,7 +43,9 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_SOFT,
-    colors=tuple(IMPRINT_PALETTE),
+    # Series 0 is the untitled zero series that only keeps Male (series 1) on the left and Female (series 2)
+    # on the right; its page-colored swatch stays invisible in both themes
+    colors=(PAGE_BG, IMPRINT_PALETTE[1], IMPRINT_PALETTE[0]),
     title_font_size=66,
     label_font_size=56,
     major_label_font_size=56,
@@ -67,7 +69,7 @@ chart = pygal.Pyramid(
     show_legend=True,
     value_formatter=lambda v: f"{abs(v):g}",
     legend_at_bottom=True,
-    legend_at_bottom_columns=2,
+    legend_at_bottom_columns=3,
     legend_box_size=36,
     margin_top=70,
     margin_bottom=40,
@@ -76,9 +78,11 @@ chart = pygal.Pyramid(
 
 chart.x_labels = df[AGE_GROUP].tolist()
 
-# First series goes RIGHT (female), second goes LEFT (male)
-chart.add(FEMALE, df[FEMALE].tolist())
+# Even series indexes go right, odd ones left: the zero series takes the right slot at index 0,
+# so Male (index 1) sits left and is the first legend entry, Female (index 2) sits right and is the second
+chart.add("", [0] * len(df))
 chart.add(MALE, df[MALE].tolist())
+chart.add(FEMALE, df[FEMALE].tolist())
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
