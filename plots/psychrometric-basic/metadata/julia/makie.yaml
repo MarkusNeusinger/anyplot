@@ -2,58 +2,53 @@ library: makie
 language: julia
 specification_id: psychrometric-basic
 created: '2026-06-16T23:22:09Z'
-updated: '2026-12-09T00:51:34Z'
+updated: '2027-01-02T06:19:14Z'
 generated_by: claude-sonnet
-workflow_run: 48197793402
+workflow_run: 53257723218
 issue: 4583
-language_version: 1.13.4
+language_version: 1.13.6
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Complete psychrometric chart computed from the Magnus/ASHRAE relations at 101.325
-    kPa: thick #009E73 saturation curve as the upper boundary, 10-100 % RH curves,
-    dashed wet-bulb, dotted enthalpy and dash-dot specific-volume families, each cut
-    at the saturation curve via one shared inside() mask'
-  - Each property family is told apart by Imprint hue and line style together, with
-    thinner translucent secondary families so the saturation curve and the process
-    path lead the hierarchy; wet-bulb opacity is raised for the dark page (WB_ALPHA)
-    so the family holds in both themes
+  - 'Complete psychrometric chart computed at 101.325 kPa from the Magnus/ASHRAE relations:
+    thick #009E73 saturation curve as the upper boundary, 10-100 % RH curves, dashed
+    wet-bulb, dotted enthalpy and dash-dot specific-volume families, each cut at the
+    saturation curve by one shared inside() mask'
+  - Every property family reads clearly in both themes, told apart by Imprint hue
+    and line style together, still thinner than the 3.4 px saturation curve
   - 'Direct value labels for every family: RH percentages on one W = 16 g/kg reading
-    line, enthalpy values in the empty area just above the saturation curve, wet-bulb
-    values at the dry ends (the 25 label anchored inside the right edge), specific-volume
-    values on their segments'
+    line, enthalpy values in the empty area above the saturation curve, wet-bulb values
+    at the dry ends, specific-volume values beside their segments'
   - Cooling-and-dehumidification path drawn with arrows2d! from state 1 (30 °C, 50
-    % RH) to state 2 (14 °C, 90 % RH) at their computed coordinates; the lavender
-    comfort-zone polygon follows the 30 % and 60 % RH curves between 20 and 26 °C
+    % RH) to state 2 (14 °C, 90 % RH) at computed coordinates; the lavender comfort
+    zone follows the 30 % and 60 % RH curves between 20 and 26 °C
   - Legend placed with axislegend(position = :lt) in the empty region above the saturation
-    curve, so it hides no data; humidity-ratio axis on the right via yaxisposition
-    = :right, as on engineering charts
-  - Psychrometric relations written once as short helpers (p_ws, ratio) and each family
-    computed once and reused for both lines and labels
+    curve; humidity-ratio axis on the right via yaxisposition = :right, as on engineering
+    charts
   weaknesses:
-  - 'VQ-03 (light): the specific-volume family (#2ABCCD at alpha 0.45, 1 px dash-dot)
-    nearly vanishes on #FAF8F1, and its legend sample is barely visible, so the family
-    is hard to find in the light render → raise the light-theme alpha to about 0.8
-    (+0.35) or the line width to about 1.5 px. Likely cause: color = (VOL_CYAN, 0.45)
-    for both themes on a hue that has only 2.15:1 contrast on the light page.'
-  - 'Suggestion: labeling more of the enthalpy and wet-bulb values (now 5 of 13 and
-    3 of 8) would let a reader read off a state point without counting lines.'
+  - 'VQ-02 (both): the specific-volume label 0.86 is still crossed by an RH curve
+    running through its digits and touched by an enthalpy line, next to the comfort-zone
+    edge → place it in a clear gap beside the 0.86 line (for example a lower point
+    on its segment), still attached to it. Likely cause: text!(ax, dry_bulb[m], Wv[m];
+    offset = (7, 5)) at the segment midpoint.'
+  - 'Suggestion: the RH percentage labels (12 px) are smaller than the other family
+    labels (15 px); matching them would even out the label hierarchy.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: bold dark title "psychrometric-basic · julia · makie · anyplot.ai" centered; x-axis "Dry-Bulb Temperature (°C)", y-axis "Humidity Ratio (g water / kg dry air)" on the right; soft-ink ticks -10..50 and 0..30, all readable; subtle grid; left/top spines removed. Framed legend upper left in the empty area above the saturation curve.
-      Data: thick #009E73 saturation curve as the upper boundary, thinner green RH curves labeled 20/40/60/80/100 %; dotted ochre enthalpy lines labeled 20-100 above the saturation curve; dashed blue wet-bulb lines labeled 5, 15 and 25; dash-dot cyan specific-volume lines labeled 0.8/0.86/0.92 (lines very faint); lavender comfort-zone polygon (20-26 °C, 30-60 % RH) labeled "Comfort zone"; rose process line with arrowhead from "① return air" (30 °C, ~13.3 g/kg) to "② supply air" (14 °C, ~9 g/kg). First series #009E73.
+      Chrome: bold dark title "psychrometric-basic · julia · makie · anyplot.ai" centred; x-axis "Dry-Bulb Temperature (°C)", y-axis "Humidity Ratio (g water / kg dry air)" on the right; soft-ink ticks -10..50 and 0..30; subtle grid; left and top spines removed; framed legend upper left in the empty area above the saturation curve. All text readable.
+      Data: thick #009E73 saturation curve as the upper boundary with thinner green RH curves labelled 20/40/60/80/100 %; dotted ochre enthalpy lines (labels 20-100 above the saturation curve), dashed blue wet-bulb lines (labels 5, 15, 25) and dash-dot cyan specific-volume lines (labels 0.8/0.86/0.92); lavender comfort-zone polygon (20-26 °C, 30-60 % RH); rose process line with arrowhead from "① return air" (30 °C, ~13.3 g/kg) to "② supply air" (14 °C, ~9 g/kg). The volume labels and the wet-bulb labels 5 and 15 now sit beside their lines; 0.86 is still crossed by an RH curve. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis labels, ticks and legend text in light ink, all readable; legend on elevated #242420 surface; no dark-on-dark text.
-      Data: identical hues to the light render; the wet-bulb dashed family is now drawn at higher opacity and reads clearly; wet-bulb labels in #4467A3 are dim but legible (about 3:1). Cyan volume lines read better here than on light.
+      Chrome: title, axis labels, ticks and legend text in light ink, legend on the elevated #242420 surface; no dark-on-dark text.
+      Data: identical hues to the light render; all property families clearly visible; wet-bulb labels in #4467A3 dim but legible. Same label placement as in light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,49 +60,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 20, labels 15, ticks 12, annotations
-          11-13); all text readable in both themes
+        comment: Font sizes set (title 20, axis labels 15, ticks 12, family labels
+          15, RH labels 12); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
+        score: 5
+        max: 6
+        passed: false
+        comment: Family labels now sit beside their own lines; the 0.86 label is still
+          crossed by an RH curve and an enthalpy line (defect line)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the empty area above the saturation
-          curve and hides no data
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Saturation curve and process path prominent; wet-bulb family holds
-          in dark; specific-volume family nearly vanishes in light (defect line)
+        comment: Property families 2 px at full opacity, saturation 3.4 px, process
+          3.4 px with 13 px state markers; legend samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Families separated by hue and line style; no red-green signal
+        comment: Families separated by Imprint hue and line style together (solid,
+          dash, dot, dash-dot); no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas well used; all labels inside the axis; title proportion fine
+        comment: Chart fills the 3200x1800 canvas; title proportion fine; no canvas-gate
+          file; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes descriptive with units
+        comment: 'Dry-Bulb Temperature (°C) and Humidity Ratio (g water / kg dry air):
+          descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint hues per family, #FAF8F1/#1A1A17 backgrounds,
-          data colors identical across themes'
+        comment: 'First series #009E73 (RH/saturation), Imprint hues per family, #FAF8F1
+          / #1A1A17 backgrounds, data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -115,22 +113,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised: deliberate per-family encoding (hue + line style + alpha
-          + width) and an engineering-chart right-hand humidity axis'
+        comment: 'Raised: right-hand humidity-ratio axis as on engineering charts,
+          one hue plus one line style per property family'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 'Raised: enthalpy labels in the empty triangle above saturation,
-          RH labels on one reading line, legend in the empty area'
+        comment: 'Raised: enthalpy values in the empty area above the saturation curve,
+          RH labels on one W = 16 g/kg reading line, legend in the empty upper-left
+          region'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Raised: process path as focal layer (thickest line, numbered states,
-          arrowhead) over thinned secondary families'
+        comment: 'Raised: the process path is the focal layer (thickest line, numbered
+          states, arrowhead) over the property web'
     spec_compliance:
       score: 15
       max: 15
@@ -140,29 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct psychrometric chart; comfort zone, process path and labels
-          all asked for by the Notes; no unasked layers
+        comment: Correct psychrometric chart; comfort zone, process path and direct
+          labels are all asked for by the Notes; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Saturation prominent, RH 10-100 %, wet-bulb, enthalpy, specific
-          volume, direct labels, process arrow, comfort zone: Notes and C1-C5 met'
+        comment: 'Saturation prominent, RH 10-100 %, wet-bulb lines meeting saturation
+          at their own temperature, enthalpy, specific volume, direct labels, process
+          arrow, comfort zone between the 30 % and 60 % RH curves: Notes and C1-C5
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dry-bulb on x, humidity ratio on y; marks at computed values; axes
-          -10..50 °C, 0..30 g/kg
+        comment: Dry-bulb on x, humidity ratio on y; every line at its computed values;
+          axes -10..50 °C and 0..30 g/kg
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries readable family names
-          with units
+        comment: Title in the mandated format; legend entries are readable family
+          names with units
     data_quality:
       score: 15
       max: 15
@@ -172,21 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All aspects of the chart type shown
+        comment: 'All aspects shown: five property families, process path, comfort
+          zone'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real HVAC context: 30 °C/50 % return air cooled to 14 °C/90 % supply
-          air; neutral'
+        comment: 'Real HVAC context: 30 °C / 50 % return air cooled to 14 °C / 90
+          % supply air; neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: saturation W at 30 °C ≈ 27.2 g/kg (render ≈ 27); 0.86 m³/kg
-          line at 25 °C ≈ 11.3 g/kg; enthalpy 60 meets saturation near 21 °C'
+        comment: 'Checked: saturation W at 30 °C = 27.1 g/kg from the Magnus relation
+          (render ≈ 27.2); supply state 14 °C / 90 % RH ≈ 9.0 g/kg (render ≈ 9); wet-bulb
+          15 line meets saturation at 15 °C'
     code_quality:
       score: 10
       max: 10
@@ -209,20 +212,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, DataFrames all used
+        comment: CairoMakie, Colors and DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
         comment: Each formula written once; families computed once and reused for
-          labels
+          lines and labels
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png; current API (size, arrows2d!)
+        comment: Saves plot-$(THEME).png; current API (size, arrows2d!, px_per_unit)
     library_mastery:
       score: 6
       max: 10
@@ -238,12 +241,12 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: 'Raised: yaxisposition = :right and arrows2d! tip control'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T00:48:10Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-088727901d
+  rendered_at: '2027-01-02T06:15:35Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -253,9 +256,7 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
   - publication-ready
-  - minimal-chrome
