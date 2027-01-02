@@ -12,38 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-torna
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 85
 review:
   strengths:
   - 'Correct tornado diagram: x/x2 bars anchored at the $250M base, sorted by |high-low|
     with Discount Rate on top'
-  - 'Semantic Imprint assignment: brand green #009E73 for the high (upside) scenario,
-    matte red #AE3030 for the low (downside) one, identical in both themes'
-  - autosize type='fit' with padding=10 makes the chart fill the 3200x1800 canvas
-    without any post-save padding
+  - Framed scenario legend under the axis with swatches matching the bars in both
+    themes
   - Scenario-colored bold dollar labels just outside each bar end and a base-case
     label lifted clear of the top bar
-  - Escaped column constants with explicit type= and a data-derived x domain keep
-    the chart adaptable to other tables
+  - autosize type='fit' with padding=10 makes the chart fill the 3200x1800 canvas
   - Hover and click selection_point combined via alt.condition plus tooltips give
     real interactivity in the HTML output
   weaknesses:
-  - 'Suggestion: the edge tick labels 160/170 and 330/340 sit close together because
-    the outer labels are flushed inward; ticks every $20M (axis tickCount or values)
-    would read calmer.'
-  - 'Suggestion: a thin top-row emphasis (e.g. bolder parameter name for the dominant
-    driver) could strengthen the focal point.'
+  - 'DQ-03 (both): Discount Rate, Operating Costs, CapEx Estimate, Tax Rate, Working
+    Capital and Inflation Rate put their low-scenario result below the $250M base
+    (e.g. Discount Rate low $195M, high $320M), yet a lower rate or cost raises NPV
+    (spec C3) → swap their low and high results so the low segment lies above the
+    base. Likely cause: the LOW list holds every value below 250 and the HIGH list
+    every value above.'
+  - 'Suggestion: the edge tick labels 160/170 and 330/340 sit close together; ticks
+    every $20M would read calmer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct, not pure white.
-      Chrome: bold dark title 'bar-tornado-sensitivity · python · altair · anyplot.ai' at the top-left edge, muted grey subtitle; parameter names and ticks (160-340 every 10) in INK_SOFT, bold axis title 'Net Present Value ($M)' in INK. All readable.
-      Data: 8 horizontal bars from the dashed $250M base line, low scenario #AE3030 left, high scenario #009E73 right, sorted Discount Rate (195-320) on top down to Inflation Rate (238-265). Bold value labels in the scenario color sit outside each bar end. 'Base: $250M' in bold INK above the top bar, clear of it. Framed legend under the axis title: 'Low scenario' red, 'High scenario' green.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold dark title 'bar-tornado-sensitivity · python · altair · anyplot.ai' top-left, muted grey subtitle; parameter names and ticks 160-340 every 10 in INK_SOFT, bold axis title 'Net Present Value ($M)'. All readable.
+      Data: 8 horizontal bars from the dashed $250M base line, every low scenario #AE3030 on the left and every high scenario #009E73 on the right, sorted Discount Rate (195-320) down to Inflation Rate (238-265). Bold value labels in the scenario color outside each bar end; 'Base: $250M' above the top bar. Framed legend under the axis title: 'Low scenario' red, 'High scenario' green.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct, not pure black.
-      Chrome: title, subtitle, parameter names, ticks and axis title in light ink; base label light; legend box on #242420 with light border. No dark-on-dark text.
-      Data: same #AE3030 / #009E73 as the light render; dashed base line light and visible across all bars; value labels in scenario colors remain readable on the dark page.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, subtitle, parameter names, ticks and axis title in light ink; legend box on #242420 with light border; no dark-on-dark text.
+      Data: same #AE3030 / #009E73 as the light render; dashed base line light and visible across all bars; value labels readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,23 +56,22 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 18, subtitle 12, ticks 12, axis title
-          14, value labels 12 bold, legend 12); every text readable in both themes,
-          x and y tick labels balanced
+          14, value labels 12 bold); every text readable in both themes, x and y tick
+          labels balanced
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'Value labels clear of bar ends, ''Base: $250M'' sits above the top
-          bar clear of it; edge tick labels 160/170 and 330/340 sit close but do not
-          touch'
+        comment: 'Value labels clear of bar ends and the base line; ''Base: $250M''
+          sits above the top bar; edge ticks 160/170 and 330/340 close but not touching'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 8 bars at height 26 with comfortable gaps, dashed base line visible
-          across all bars, legend swatches match the bar fills in both themes
+          across all bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,24 +84,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; title near the top-left
-          edge, axes reaching toward both sides, legend directly under the x-axis
-          title
+        comment: autosize fit fills the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Net Present Value ($M)'' descriptive with unit; category axis
-          untitled, parameter names serve as labels'
+        comment: '''Net Present Value ($M)'' descriptive with unit; parameter names
+          serve as category labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'High scenario #009E73 (Imprint 1), low scenario #AE3030 (Imprint
-          5) as the semantic loss anchor; backgrounds #FAF8F1 / #1A1A17; data colors
-          identical across themes, chrome theme-correct'
+        comment: 'Low #AE3030 (Imprint 5), high #009E73 (Imprint 1), identical across
+          themes; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -112,25 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: bold value labels colored by their scenario, muted
-          explanatory subtitle under the title, bold base-case label in INK, rounded
-          bar corners'
+        comment: 'Beyond baseline: bold value labels in their scenario color, muted
+          explanatory subtitle, bold base-case label in INK, rounded bar corners'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Grid removed entirely, view stroke off, labels placed just outside
-          bar ends with fixed dx, base label lifted above the top bar; edge ticks
-          slightly crowded
+        comment: Grid removed entirely and view stroke off, labels placed at a fixed
+          dx outside bar ends, base label lifted above the top bar
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Semantic red-downside / green-upside assignment and the subtitle
-          telling the reader to read width as influence guide the eye to Discount
-          Rate
+        comment: Subtitle tells the reader to read width as influence and the directly
+          labelled base value anchors the comparison
     spec_compliance:
       score: 15
       max: 15
@@ -140,31 +133,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal tornado diagram, bars from base to low and high results
+        comment: Horizontal tornado diagram, bars from the base to the low and high
+          results
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Base reference line, sorted by |high-low| widest on top, two scenario
-          colors with legend, parameter names on y, values at bar ends clear of bars/line/names
-          (C1-C4 all met)
+        comment: Base line, sort widest on top, two scenario colors with legend, parameter
+          names on y, values at bar ends clear (C1, C2, C4, C5); C3 is a data relation,
+          scored under DQ-03
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = NPV, y = parameter; bars anchored at base via x2; round ticks
-          every $10M across 160-340 (non-zero start permitted by the spec)
+        comment: x = NPV, y = parameter; bars anchored at the base via x2; round ticks
+          every $10M across 160-340 (non-zero start permitted)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'bar-tornado-sensitivity · python · altair · anyplot.ai'; legend
-          'Low scenario' / 'High scenario'; base line directly labelled
+        comment: Title correct; framed legend 'Low scenario' / 'High scenario' under
+          the axis; base line directly labelled
     data_quality:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: DQ-01
@@ -180,14 +174,15 @@ review:
         max: 5
         passed: true
         comment: NPV sensitivity of a capital project with standard financial assumptions;
-          neutral
+          neutral, invented
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 1
         max: 4
-        passed: true
-        comment: 'Checked: every low < $250M base < every high (lines 51-53), sort
-          order matches spans 125,110,95,80,70,55,40,27; no Check values in the spec'
+        passed: false
+        comment: 'Six of eight parameters have the wrong relation to NPV: a low discount
+          rate, cost, CapEx, tax rate, working capital or inflation yields a lower
+          NPV (defect line); sort matches the spans'
     code_quality:
       score: 10
       max: 10
@@ -216,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Melt to long form plus one bar layer; axis domain derived from the
-          data; real Vega-Lite selections, no fake UI
+        comment: Melt to long form plus one bar layer, data-derived x domain, real
+          Vega-Lite selections; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -235,8 +230,7 @@ review:
         max: 5
         passed: true
         comment: x/x2 bars from the base, df.melt to tidy form, layered + composition,
-          transform_filter per label layer, escaped fields with explicit type=, sort
-          list on Y
+          transform_filter per label layer, sort list on Y
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -246,8 +240,16 @@ review:
           stroke, plus tooltips, in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
   rendered_at: '2026-11-30T18:31:00Z'
+  last_kept:
+    pr: 26842
+    code: regression
+    note: '#26842 was kept because the review found it worse than the live version
+      here: The scenario legend (''Low scenario'' / ''High scenario'') is gone, so
+      the two colors, now on both sides of the base line, have no key (area under
+      the x-axis title, both renders: the framed legend of the. Keep these as the
+      live version has them.'
 impl_tags:
   dependencies: []
   techniques:
