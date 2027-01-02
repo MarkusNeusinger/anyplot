@@ -1,7 +1,7 @@
 """ anyplot.ai
 tree-phylogenetic: Phylogenetic Tree Diagram
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-02
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -164,7 +164,7 @@ scale_bar_y = df[POS].min() - 0.4
 p.line([0, SCALE_BAR], [scale_bar_y, scale_bar_y], line_width=6, line_color=INK_SOFT)
 p.add_layout(
     Label(
-        x=0.0, y=scale_bar_y - 0.25, text=f"{SCALE_BAR} substitutions/site", text_font_size="26pt", text_color=INK_SOFT
+        x=0.0, y=scale_bar_y - 0.25, text=f"{SCALE_BAR} substitutions/site", text_font_size="32pt", text_color=INK_SOFT
     )
 )
 
@@ -175,7 +175,7 @@ for _, row in internals[internals[CLADE] != ""].iterrows():
             x=row[DIST] - 0.0425,
             y=row[POS] + 0.22,
             text=row[CLADE],
-            text_font_size="30pt",
+            text_font_size="32pt",
             text_font_style="italic",
             text_color=INK_SOFT,
             text_baseline="middle",
@@ -188,7 +188,8 @@ legend = Legend(
     location="bottom_right",
     glyph_width=60,
     glyph_height=60,
-    label_text_font_size="28pt",
+    label_text_font_size="34pt",
+    label_standoff=16,
     label_text_color=INK_SOFT,
     spacing=10,
     padding=15,
