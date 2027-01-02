@@ -1,7 +1,7 @@
 """ anyplot.ai
 streamline-basic: Basic Streamline Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Quality: 76/100 | Updated: 2026-11-21
 """
 
 import os
