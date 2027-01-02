@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: errorbar-asymmetric
 created: '2026-09-05T01:28:37Z'
-updated: '2026-12-06T18:58:27Z'
+updated: '2027-01-02T01:20:37Z'
 generated_by: claude-sonnet
-workflow_run: 47687831139
+workflow_run: 53227974911
 issue: 2781
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,52 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - Asymmetric bars drawn natively with geom_errorbar(aes(ymin = median - lower, ymax
-    = median + upper)) on the median, so each arm takes its own error value and every
-    point sits at its data value
-  - Horizontal dot-and-interval layout (coord_flip) with stations sorted ascending
-    by median turns the chart into a readable ranking, and long city names sit horizontally
-    without rotation
-  - 'Grid density chosen for this chart: only vertical major gridlines on the value
-    axis, category-axis grid and ticks removed, so the intervals carry the ink'
+    = median + upper)), so each arm takes its own error value and every marker sits
+    at its median
+  - Horizontal dot-and-interval layout with stations sorted by median reads as a ranking,
+    and the city names sit horizontally without rotation
+  - 'Grid chosen for this chart: only value-axis major lines, category grid and ticks
+    removed, value axis anchored at 0 with round 500 mm breaks'
   - Subtitle states what the bounds mean (10th-90th percentile range), satisfying
-    the spec's explanation requirement without a redundant single-series legend
-  - Real, neutral scenario (annual rainfall of 12 world cities) whose right skew motivates
-    the asymmetric intervals, with comma-formatted ticks via scales::label_comma()
-  - 'Theme tokens threaded through every chrome element; both renders are theme-correct
+    the spec without a redundant single-series legend
+  - Real, neutral scenario with published station percentiles whose right skew motivates
+    the asymmetric intervals
+  - 'Theme tokens threaded through every chrome element; both renders theme-correct
     with #009E73 identical in light and dark'
   weaknesses:
-  - 'VQ-03, SC-02 (both): Cairo''s 10th-90th percentile interval (about 20 mm wide
-    on a 0-3,200 mm axis) is hidden entirely under its 3.6-size marker, so neither
-    arm nor either cap is visible for that station, against the spec''s ''visible
-    caps at both ends of every error bar'' → every interval''s arms and caps visible
-    beside its marker. Likely cause: the linear scale_y_continuous() puts a 30 mm
-    station on the same scale as 2,200 mm stations; a log value axis (scale_y_log10(labels
-    = label_comma()), which the Notes name for this case) would give Cairo''s interval
-    visible length.'
-  - 'Suggestion: Sydney''s typical rainfall of 850 mm reads low against the commonly
-    cited ~1,200 mm annual average; a figure closer to the climatology would make
-    the ranking more credible.'
-  - 'Suggestion: the three vapply(station_quantiles, `[[`, ...) calls could be read
-    once into a matrix (do.call(rbind, station_quantiles)) to shorten the Data block.'
+  - 'Suggestion: draw the horizontal bars with ggplot2 4''s native geom_errorbar(aes(y
+    = station, xmin = lo, xmax = hi), orientation = "y") instead of coord_flip(),
+    as the library prompt''s 4.0 notes describe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1, not pure white.
-      Chrome: Bold near-black title "errorbar-asymmetric · r · ggplot2 · anyplot.ai" (~53% of width) with a soft-gray subtitle "Median annual rainfall with 10th–90th percentile range". Station names on the left (Manaus at top to Cairo at bottom, sorted by median), x-axis title "Annual rainfall (mm)" and comma-formatted ticks 0 / 1,000 / 2,000 / 3,000 all in dark ink, fully legible. Only faint vertical gridlines; an INK_SOFT bottom axis line; no ticks.
-      Data: 12 brand-green #009E73 dots on horizontal error bars with short vertical caps; the upper arm is visibly longer than the lower arm on every station. Phoenix's short interval still shows both caps; Cairo's interval (~20 mm) is completely hidden behind its marker, no arm or cap visible.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold near-black title "errorbar-asymmetric · r · ggplot2 · anyplot.ai" (~53 % of width) over a soft-gray subtitle "Median annual rainfall with 10th–90th percentile range"; station names Manaus (top) to Phoenix (bottom) on the left; x-axis title "Annual rainfall (mm)" and comma ticks 0, 500, 1,000 ... 2,500; faint vertical gridlines only, an INK_SOFT bottom axis line, no ticks. All text readable.
+      Data: 12 #009E73 dots on horizontal error bars with vertical caps at both ends; upper arms longer on most stations, Honolulu strongly right-skewed, Phoenix short but with both caps and arms visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17, not pure black.
-      Chrome: Title in light ink, subtitle, station names and tick labels in light soft gray, axis title light; no dark-on-dark text anywhere. Gridlines faint light lines; axis line light gray.
-      Data: Same #009E73 markers and bars as the light render, identical layout and values; Cairo's bar equally hidden under its marker.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis title in light ink, subtitle, station names and ticks in light soft gray; gridlines faint; no dark-on-dark text.
+      Data: same #009E73 markers and bars as the light render, identical layout and values.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,46 +54,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 12, subtitle 9, axis titles 10, ticks
-          8); readable in both themes; title ~53% of width
+        comment: Sizes set explicitly (title 12, subtitle 9, axis title 10, ticks
+          8 pt, the library prompt's values); every text readable in both themes;
+          title about 53 % of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions in either render
+        comment: No text collisions; station labels, ticks and intervals all clear
+          in both renders
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers and bars prominent for 12 points, but Cairo's interval is
-          invisible under its marker (defect line)
+        comment: 12 sparse points with 2.6-size markers and 1.0 linewidth bars; every
+          interval, Phoenix's short one included, shows both arms and both caps beside
+          its marker
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series, strong contrast on both backgrounds
+        comment: Single green series with strong contrast on both surfaces; no color-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the canvas; balanced margins; nothing cut off
+        comment: Drawing fills the landscape canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Annual rainfall (mm)'' with units; station names self-explanatory'
+        comment: '''Annual rainfall (mm)'' with unit; station names self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Only series #009E73 in both renders; #FAF8F1/#1A1A17 backgrounds;
-          chrome theme-correct'
+        comment: 'Only series in #009E73, identical in both renders; #FAF8F1 / #1A1A17
+          backgrounds with theme-correct chrome'
     design_excellence:
       score: 10
       max: 20
@@ -115,23 +109,24 @@ review:
         max: 8
         passed: true
         comment: 'Style-guide baseline: Imprint green, theme tokens, explicit sizes,
-          bold title with soft subtitle; nothing decided beyond it'
+          bold title over a soft subtitle; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Grid density chosen for this chart: category-axis grid and ticks
-          removed, only value-axis major gridlines kept'
+        comment: 'Grid density chosen for this chart: category-axis grid and all ticks
+          removed, only value-axis major lines kept, value axis anchored flush at
+          0 via expansion(mult = c(0, 0.02))'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Stations sorted by median so the chart reads as a ranking from wettest
-          to driest, a hierarchy the spec does not prescribe
+        comment: Stations sorted by median so the chart reads as a wettest-to-driest
+          ranking, a hierarchy the spec does not prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,28 +134,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Asymmetric error-bar plot with independent lower/upper arms
+        comment: Asymmetric error-bar plot with independent lower and upper arms around
+          each median
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Caps and percentile explanation present, but Cairo's caps and arms
-          are invisible (C2; defect line)
+        comment: Caps at both ends of every bar (C2), marker distinct from bar, subtitle
+          names the 10th-90th percentile range (C3); C1 met; single series so C4 does
+          not apply
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Station vs rainfall correctly mapped, axis spans every bar, points
-          at their medians, readable comma ticks
+        comment: Station vs rainfall correct; value axis from 0 spans every upper
+          bound (max 2,800 mm); medians at their values; round 500 mm ticks with comma
+          labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; single series needs no legend, subtitle explains
-          the bounds
+        comment: Mandated title exact; single series needs no legend, the subtitle
+          explains the bounds
     data_quality:
       score: 15
       max: 15
@@ -170,22 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Asymmetric intervals on every station, widths from very narrow to
-          very wide
+        comment: Asymmetric intervals on all 12 stations, from nearly symmetric (Tokyo)
+          to strongly right-skewed (Honolulu)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real, neutral scenario: annual rainfall of named world cities'
+        comment: 'Real, neutral scenario: real stations with published 10th/50th/90th
+          percentile annual rainfall (NOAA GHCN), real names with real numbers'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Manaus ~2,200 mm, Cairo ~30 mm, Phoenix ~200 mm medians
-          read off the axis match the generator and are plausible climatology; right
-          skew consistent with lognormal'
+        comment: 'Checked in code and render: Manaus 1950/2310/2760, Mumbai 1560/2270/2800,
+          Honolulu 280/420/800, Phoenix 110/180/270 mm, as the change request lists;
+          Phoenix median reads ~180 and Manaus ~2,310 off the axis; plausible climatology'
     code_quality:
       score: 10
       max: 10
@@ -196,31 +195,33 @@ review:
         max: 3
         passed: true
         comment: Imports, tokens, column constants, Data, Plot, Save top to bottom;
-          only a lambda passed to lapply
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42)
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr (mutate), scales (label_comma, alpha), ragg all used
+        comment: ggplot2, dplyr (mutate), scales (pretty_breaks, label_comma), ragg
+          all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; quantile() computes the percentiles
+        comment: Appropriate complexity; errors derived by plain subtraction
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png with ragg::agg_png; no deprecated calls
+        comment: ggsave to plot-{THEME}.png with ragg::agg_png at 8x4.5 in, 400 dpi;
+          current API
     library_mastery:
       score: 4
       max: 10
@@ -230,28 +231,24 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct geom_errorbar + geom_point with .data[[...]] pronouns; coord_flip
-          rather than ggplot2 4's native orientation='y' errorbar
+        comment: Correct geom_errorbar + geom_point with .data[[...]] pronouns, but
+          coord_flip instead of ggplot2 4's native orientation = 'y' errorbar the
+          library prompt names
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic usage; nothing beyond the library prompt's mandated patterns
+        comment: Generic usage; nothing beyond the library prompt's patterns
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T18:55:16Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
+  rendered_at: '2027-01-02T01:16:59Z'
 impl_tags:
   dependencies: []
   techniques:
-  - coord-flip
-  patterns:
-  - data-generation
-  - column-constants
-  dataprep:
-  - quantiles
-  - sorting
+  - layer-composition
+  patterns: []
+  dataprep: []
   styling:
-  - minimal-chrome
-  - theme-tokens
+  - grid-styling
