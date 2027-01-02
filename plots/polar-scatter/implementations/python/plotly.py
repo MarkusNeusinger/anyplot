@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-scatter: Polar Scatter Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-20
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -56,6 +56,14 @@ df = pd.DataFrame(
 )
 
 # Plot
+SIZE = 600
+MARGIN_L, MARGIN_R, MARGIN_T, MARGIN_B = 70, 80, 60, 70
+RADIAL_ANGLE = 22.5
+plot_w, plot_h = SIZE - MARGIN_L - MARGIN_R, SIZE - MARGIN_T - MARGIN_B
+radius_px = min(plot_w, plot_h) / 2
+rim_x = (plot_w / 2 + radius_px * np.cos(np.radians(RADIAL_ANGLE))) / plot_w
+rim_y = (plot_h / 2 + radius_px * np.sin(np.radians(RADIAL_ANGLE))) / plot_h
+
 fig = go.Figure()
 for i, (period, rows) in enumerate(df.groupby(PERIOD, sort=False)):
     fig.add_trace(
@@ -70,8 +78,8 @@ for i, (period, rows) in enumerate(df.groupby(PERIOD, sort=False)):
 
 fig.update_layout(
     autosize=False,
-    width=600,
-    height=600,
+    width=SIZE,
+    height=SIZE,
     title={
         "text": "Wind Observations · polar-scatter · python · plotly · anyplot.ai",
         "font": {"size": 15, "color": INK},
@@ -94,12 +102,11 @@ fig.update_layout(
             "linecolor": INK_SOFT,
         },
         "radialaxis": {
-            "title": {"text": SPEED, "font": {"size": 12, "color": INK}},
             "tickfont": {"size": 10, "color": INK_SOFT},
             "gridcolor": GRID,
             "linecolor": INK_SOFT,
             "range": [0, df[SPEED].max() * 1.1],
-            "angle": 22.5,
+            "angle": RADIAL_ANGLE,
         },
     },
     legend={
@@ -114,8 +121,25 @@ fig.update_layout(
         "xanchor": "center",
         "yanchor": "top",
     },
-    margin={"l": 60, "r": 60, "t": 60, "b": 70},
+    margin={"l": MARGIN_L, "r": MARGIN_R, "t": MARGIN_T, "b": MARGIN_B},
+    annotations=[
+        {
+            # Radial axis title, set just outside the rim at the end of the radial axis
+            # so it never runs across the tick labels
+            "text": SPEED.replace(" (", "<br>("),
+            "xref": "paper",
+            "yref": "paper",
+            "x": rim_x,
+            "y": rim_y,
+            "xanchor": "left",
+            "yanchor": "middle",
+            "xshift": 10,
+            "showarrow": False,
+            "align": "left",
+            "font": {"size": 12, "color": INK},
+        }
+    ],
 )
 
-fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
+fig.write_image(f"plot-{THEME}.png", width=SIZE, height=SIZE, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
