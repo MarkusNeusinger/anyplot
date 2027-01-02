@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -15,6 +15,7 @@ if _this_dir in sys.path:
 
 import numpy as np
 import pandas as pd
+from mizani.transforms import trans_new
 from plotnine import (
     aes,
     annotate,
@@ -22,15 +23,14 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
+    geom_line,
     geom_point,
-    geom_smooth,
-    geom_text,
     ggplot,
     guide_legend,
     guides,
     labs,
     scale_color_manual,
-    scale_x_reverse,
+    scale_x_continuous,
     scale_y_log10,
     theme,
     theme_minimal,
@@ -115,60 +115,55 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-# The most populous region is the main sequence; the others are labelled above their own stars
+# The most populous region is the main sequence; the others are labelled beside their own stars
 main_region = df[REGION].value_counts().idxmax()
 main_seq = df[df[REGION] == main_region]
 named = df[df[STAR_NAME].notna()]
 
-# Main-sequence fit in log-log space places its label a fixed distance below the band
+# Main-sequence fit in log-log space, drawn from its coolest to its hottest star
 fit_rows = main_seq[[TEMPERATURE, LUMINOSITY]].dropna()
 slope, intercept = np.polyfit(np.log10(fit_rows[TEMPERATURE]), np.log10(fit_rows[LUMINOSITY]), 1)
-label_x = main_seq[TEMPERATURE].median()
-label_y = 10 ** (slope * np.log10(label_x) + intercept - 1.6)
-region_labels = [(main_region, label_x, label_y)]
-# The straight fit geom_smooth draws (log L against T) is keyed by a label beside its hot end
-lin_slope, lin_intercept = np.polyfit(fit_rows[TEMPERATURE], np.log10(fit_rows[LUMINOSITY]), 1)
-fit_x = fit_rows[TEMPERATURE].quantile(0.85)
-fit_y = 10 ** (lin_slope * fit_x + lin_intercept - 1.5)
-fit_label = "Linear fit, main sequence"
+fit_temp = np.geomspace(fit_rows[TEMPERATURE].min(), fit_rows[TEMPERATURE].max(), 50)
+fit = pd.DataFrame({TEMPERATURE: fit_temp, LUMINOSITY: 10 ** (slope * np.log10(fit_temp) + intercept)})
+fit_label = "Log-log fit, main sequence"
+
+# Log temperature axis, hot on the left; breaks stay readable whatever range a table covers
+TEMPERATURE_BREAKS = [30000, 10000, 5000, 3000]
+hot_left_log = trans_new("hot_left_log", lambda x: -np.log10(x), lambda x: 10.0 ** (-np.asarray(x)))
+
+
+# Labels stand beside their own stars, in the empty space off the band
+def band_at(temp):
+    return 10 ** (slope * np.log10(temp) + intercept)
+
+
+label_rows = [(row[STAR_NAME], row[TEMPERATURE], row[LUMINOSITY] * 0.2, INK) for _, row in named.iterrows()]
+# Above the band where the giants do not reach, and below it toward the hot end
+main_x = fit_rows[TEMPERATURE].quantile(0.28) * 1.3
+label_rows.append((main_region, main_x, band_at(main_x) * 40, INK_MUTED))
+fit_right = fit_rows[TEMPERATURE].quantile(0.45)
+label_rows.append((fit_label, fit_right * 1.9, band_at(fit_right) * 0.2, INK_SOFT))
 for region, stars in df[df[REGION] != main_region].groupby(REGION, sort=False):
     above_band = stars[LUMINOSITY].median() > main_seq[LUMINOSITY].median()
-    region_labels.append((region, stars[TEMPERATURE].median(), stars[LUMINOSITY].max() * (2.2 if above_band else 3)))
+    label_rows.append(
+        (region, stars[TEMPERATURE].median(), stars[LUMINOSITY].max() * (2.2 if above_band else 3), INK_MUTED)
+    )
 
 plot = (
     ggplot(df, aes(x=TEMPERATURE, y=LUMINOSITY, color=SPECTRAL_TYPE))
     + geom_point(size=2.5, alpha=0.65, stroke=0.3)
-    + geom_smooth(
-        data=main_seq,
-        mapping=aes(x=TEMPERATURE, y=LUMINOSITY),
-        method="lm",
-        color=INK_SOFT,
-        fill=INK_SOFT,
-        alpha=0.12,
-        size=0.7,
-        inherit_aes=False,
-    )
+    + geom_line(data=fit, mapping=aes(x=TEMPERATURE, y=LUMINOSITY), color=INK_SOFT, size=0.7, inherit_aes=False)
     + geom_point(
         data=named,
         mapping=aes(x=TEMPERATURE, y=LUMINOSITY),
         color=INK,
         fill="#FFD700",
-        size=6,
+        size=3.6,
         shape="D",
-        stroke=1.2,
+        stroke=1.0,
         inherit_aes=False,
     )
-    + geom_text(
-        data=named,
-        mapping=aes(x=TEMPERATURE, y=LUMINOSITY, label=STAR_NAME),
-        color=INK,
-        size=9,
-        nudge_x=df[TEMPERATURE].max() * 0.08,
-        nudge_y=0.5,
-        inherit_aes=False,
-        fontweight="bold",
-    )
-    + scale_x_reverse()
+    + scale_x_continuous(trans=hot_left_log, breaks=TEMPERATURE_BREAKS, labels=lambda b: [f"{v:,.0f}" for v in b])
     + scale_y_log10()
     + scale_color_manual(values=SPECTRAL_COLORS, limits=list(SPECTRAL_COLORS), name=SPECTRAL_TYPE)
     + labs(title="scatter-hr-diagram · python · plotnine · anyplot.ai")
@@ -193,11 +188,8 @@ plot = (
         plot_margin=0.04,
     )
 )
-plot += annotate("text", x=fit_x, y=fit_y, label=fit_label, color=INK_SOFT, size=8, fontstyle="italic")
-for region, x, y in region_labels:
-    plot += annotate(
-        "text", x=x, y=y, label=region, color=INK_MUTED, size=9, fontstyle="italic", fontweight="bold", alpha=0.9
-    )
+for text, x, y, ink in label_rows:
+    plot += annotate("text", x=x, y=y, label=text, color=ink, size=9, fontstyle="italic", fontweight="bold", alpha=0.95)
 
 # Save
 plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)
