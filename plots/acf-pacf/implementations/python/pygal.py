@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-11-08
@@ -34,29 +34,28 @@ SIGNIFICANT = IMPRINT_PALETTE[0]  # stems outside the 95% bounds
 INSIGNIFICANT = INK_MUTED  # stems inside the bounds (muted anchor)
 
 # Constants
-MAX_LAGS = 36  # three seasonal cycles of monthly data
+MAX_LAGS = 36  # a day and a half of hourly readings
 LAG_STEP = 6  # x tick spacing in lags
 
 # Columns: set these to your table's column names
-MONTH = "Month"  # role: timestamp
-PASSENGERS = "Passengers (thousands)"  # role: value
+HOUR = "Hour"  # role: timestamp
+ANOMALY = "Temperature anomaly (°C)"  # role: value
 
-# Data: synthetic monthly airline-style passenger counts with trend and seasonality;
-# replace this block with your own table, for example df = pd.read_csv("passengers.csv")
+# Data: synthetic hourly temperature anomalies from a weather station, a damped-oscillation AR(2)
+# process; replace this block with your own table, for example df = pd.read_csv("anomalies.csv")
 np.random.seed(42)
-n_obs = 200
-t = np.arange(n_obs)
-df = pd.DataFrame(
-    {
-        MONTH: pd.date_range("2008-01-01", periods=n_obs, freq="MS"),
-        PASSENGERS: 100 + 0.05 * t + 10 * np.sin(2 * np.pi * t / 12) + np.random.normal(0, 2, n_obs),
-    }
-)
+n_obs = 360
+burn_in = 100
+shocks = np.random.normal(0, 0.6, n_obs + burn_in)
+anomaly = np.zeros(n_obs + burn_in)
+for i in range(2, n_obs + burn_in):
+    anomaly[i] = 1.2 * anomaly[i - 1] - 0.5 * anomaly[i - 2] + shocks[i]
+df = pd.DataFrame({HOUR: pd.date_range("2024-06-01", periods=n_obs, freq="h"), ANOMALY: anomaly[burn_in:]})
 
 # Plot: one XY chart holds both panels, so they share one lag axis; the ACF panel is the PACF
 # panel's coordinates shifted up by its offset, and each panel gets its own tick labels with
 # the panel name at its zero line as that panel's y-axis label
-series = df.sort_values(MONTH)[PASSENGERS].dropna().to_numpy(dtype=float)
+series = df.sort_values(HOUR)[ANOMALY].dropna().to_numpy(dtype=float)
 n_lags = min(MAX_LAGS, len(series) // 2 - 1)  # pacf needs fewer lags than half the series
 acf_values = acf(series, nlags=n_lags, fft=True)
 pacf_values = pacf(series, nlags=n_lags, method="ywm")
@@ -126,7 +125,7 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title="acf-pacf · python · pygal · anyplot.ai",
-    x_title=f"Lag (months)   ·   dashed lines: 95% confidence bounds ±{conf_bound:.3f}",
+    x_title=f"Lag (hours)   ·   dashed lines: 95% confidence bounds ±{conf_bound:.3f}",
     show_legend=False,
     show_x_guides=False,
     show_y_guides=True,
