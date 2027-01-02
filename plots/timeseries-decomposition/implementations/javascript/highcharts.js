@@ -160,6 +160,8 @@ Highcharts.chart("container", {
   legend: { enabled: false },
   tooltip: {
     shared: true,
+    valueDecimals: 1,
+    valueSuffix: " index pts",
     xDateFormat: "%b %Y",
     backgroundColor: t.elevatedBg,
     style: { color: t.ink },
