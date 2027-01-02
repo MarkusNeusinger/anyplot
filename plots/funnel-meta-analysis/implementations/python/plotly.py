@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-11-30
@@ -29,7 +29,7 @@ RED = "#AE3030"  # position 5 — semantic anchor for outliers (outside 95% CI)
 FUNNEL_FILL_95 = "rgba(68,103,163,0.10)" if THEME == "light" else "rgba(68,103,163,0.16)"
 FUNNEL_LINE_95 = "rgba(68,103,163,0.45)" if THEME == "light" else "rgba(68,103,163,0.65)"
 FUNNEL_FILL_99 = "rgba(68,103,163,0.05)" if THEME == "light" else "rgba(68,103,163,0.08)"
-FUNNEL_LINE_99 = "rgba(68,103,163,0.18)" if THEME == "light" else "rgba(68,103,163,0.30)"
+FUNNEL_LINE_99 = FUNNEL_LINE_95  # dotted, as strong as the 95% limits
 
 # Column constants
 STUDY = "Study"  # role: study
@@ -120,7 +120,7 @@ fig.add_trace(
         y=np.concatenate([se_range, se_range[::-1]]),
         fill="toself",
         fillcolor=FUNNEL_FILL_99,
-        line={"color": FUNNEL_LINE_99, "width": 1, "dash": "dot"},
+        line={"color": FUNNEL_LINE_99, "width": 1.5, "dash": "dot"},
         showlegend=True,
         name="99% CI region",
         hoverinfo="skip",
@@ -256,7 +256,7 @@ fig.update_layout(
         "linewidth": 1,
         "showline": True,
         "zeroline": False,
-        "range": [log_or.min() - 0.35, max(log_or.max(), NULL_EFFECT) + 0.55],
+        "range": [min(lower_99.min(), log_or.min()) - 0.08, max(upper_99.max(), log_or.max(), NULL_EFFECT) + 0.07],
     },
     yaxis={
         "title": {"text": STD_ERROR, "font": {"size": 12, "color": INK}, "standoff": 10},
@@ -274,9 +274,9 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
         "font": {"size": 10, "color": INK_SOFT},
-        "x": 0.99,
+        "x": 0.01,
         "y": 0.98,
-        "xanchor": "right",
+        "xanchor": "left",
         "yanchor": "top",
     },
     hovermode="closest",
@@ -285,33 +285,39 @@ fig.update_layout(
 
 # Direction annotations
 fig.add_annotation(
-    x=0.04,
+    x=0,
     xref="paper",
-    y=se_max * 0.96,
+    y=0,
+    yref="paper",
+    yshift=-26,
     text="← Favors Treatment",
     showarrow=False,
     font={"size": 11, "color": INK_MUTED},
     xanchor="left",
+    yanchor="top",
 )
 fig.add_annotation(
-    x=0.96,
+    x=1,
     xref="paper",
-    y=se_max * 0.96,
+    y=0,
+    yref="paper",
+    yshift=-26,
     text="Favors Control →",
     showarrow=False,
     font={"size": 11, "color": INK_MUTED},
     xanchor="right",
+    yanchor="top",
 )
 
-# Pooled and null labels near top of chart (where SE ≈ 0)
+# Pooled label beside the lower end of its line; null label near the top (SE ≈ 0)
 fig.add_annotation(
-    x=pooled_effect + 0.03,
-    y=se_max * 0.015,
+    x=pooled_effect - 0.03,
+    y=se_max * 0.97,
     text=f"Pooled ({pooled_effect:.2f})",
     showarrow=False,
     font={"size": 10, "color": BLUE},
-    xanchor="left",
-    yanchor="top",
+    xanchor="right",
+    yanchor="bottom",
 )
 fig.add_annotation(
     x=NULL_EFFECT - 0.03,
@@ -324,26 +330,23 @@ fig.add_annotation(
 )
 
 # CI boundary labels — solid background for readability against funnel fill
-ci_label_se = se_max * 0.58
+ci_label_se_95 = se_max * 0.85
+ci_label_se_99 = se_max * 0.70
 fig.add_annotation(
-    x=pooled_effect + Z_95 * ci_label_se + 0.03,
-    y=ci_label_se,
+    x=pooled_effect - Z_95 * ci_label_se_95 - 0.03,
+    y=ci_label_se_95,
     text="95% CI",
     showarrow=False,
     font={"size": 10, "color": INK_SOFT},
-    bgcolor=PAGE_BG,
-    bordercolor="rgba(0,0,0,0)",
-    xanchor="left",
+    xanchor="right",
 )
 fig.add_annotation(
-    x=pooled_effect + Z_99 * ci_label_se + 0.03,
-    y=ci_label_se,
+    x=pooled_effect - Z_99 * ci_label_se_99 - 0.03,
+    y=ci_label_se_99,
     text="99% CI",
     showarrow=False,
     font={"size": 10, "color": INK_MUTED},
-    bgcolor=PAGE_BG,
-    bordercolor="rgba(0,0,0,0)",
-    xanchor="left",
+    xanchor="right",
 )
 
 # Subtitle
