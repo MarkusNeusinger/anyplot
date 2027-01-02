@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gain-curve: Cumulative Gains Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -96,7 +96,7 @@ ax.set_xlim(0, 100)
 ax.set_ylim(0, 105)
 sns.despine(ax=ax)
 ax.yaxis.grid(True, alpha=0.1, linewidth=0.8, color=INK)
-ax.legend(fontsize=8, loc="upper left", framealpha=0.95)
+ax.legend(fontsize=8, loc="lower right", framealpha=0.95)
 
 fig.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
