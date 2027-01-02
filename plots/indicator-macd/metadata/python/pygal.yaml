@@ -2,105 +2,103 @@ library: pygal
 language: python
 specification_id: indicator-macd
 created: '2026-01-07T16:29:07Z'
-updated: '2026-11-22T00:57:57Z'
+updated: '2027-01-02T09:28:58Z'
 generated_by: claude-sonnet
-workflow_run: 44968725876
+workflow_run: 53277655395
 issue: 3181
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-macd/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-macd/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-macd/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-macd/python/pygal/plot-dark.html
-quality_score: 78
+quality_score: 83
 review:
   strengths:
-  - 'Imprint palette applied semantically: green #009E73 for positive and red #AE3030
-    for negative histogram, blue and ochre for the two lines, identical in both themes'
-  - Theme tokens threaded through pygal Style (background, plot_background, foreground)
-    so chrome flips correctly
-  - MACD computed from a price series with pandas ewm(12/26/9), warm-up periods dropped,
-    parameters named in the legend
-  - Font sizes follow the pygal canvas guidance; landscape 3200x1800 canvas
-  - pygal HTML export keeps native hover tooltips for the detail view
+  - 'Histogram drawn as one closed bar per trading day from zero to its value, green
+    #009E73 above and red #AE3030 below, changing sign exactly at the line crossings'
+  - MACD and signal lines at about 7 px in Imprint blue and ochre stay readable over
+    the opaque bars in both themes
+  - Theme tokens threaded through the pygal Style (background, plot background, foreground,
+    guide strokes), so chrome, grid and zero line flip correctly
+  - MACD computed from a price series with pandas ewm(12/26/9), warm-up dropped, parameters
+    named in the legend entries
+  - Every bar and line point carries an invisible hover dot with the full date and
+    a two-decimal value, so the HTML answers hover without changing the PNG
   weaknesses:
-  - 'VQ-03 (both): the MACD and signal lines render about 2-3 px wide on the 3200
-    px canvas, thin against the filled histogram, and the blue #4467A3 MACD line reads
-    faint on the dark page → primary lines clearly heavier (about 6-8 px). Likely
-    cause: the per-series stroke_style width=8 is not reaching the rendered paths;
-    set Style stroke_width or check the series config.'
-  - 'SC-02 (both): the histogram is drawn as two filled line areas, a continuous silhouette,
-    instead of bars from zero per period as C2 asks → one bar per period from zero
-    to the histogram value. Likely cause: hist series added to pygal.Line with fill=True
-    instead of a bar layer.'
-  - 'VQ-01 (both): the ''0'' y tick is drawn at the major-label size 44, visibly smaller
-    than the other y ticks at 56 → same size as the other ticks. Likely cause: major_label_font_size=44
-    applies to the zero tick.'
+  - 'Suggestion: the two near-identical top-corner dicts in bar_points could be built
+    once per bar to shorten the helper.'
   - 'Suggestion: drop the ''Zero'' legend entry; the dashed baseline needs no legend
     key.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'indicator-macd · python · pygal · anyplot.ai' at top, y title 'MACD value', x title 'Date', 45-degree rotated date ticks (Feb 20 ... May 10), dotted y grid, legend at bottom (Histogram (+), Histogram (−), MACD (12,26), Signal (9), Zero); all dark text, readable. The '0' tick is slightly smaller than the others.
-      Data: positive histogram as green #009E73 filled area, negative as red #AE3030 filled area, MACD line blue #4467A3, signal line ochre #BD8233, thin grey zero line; lines thin.
+      Chrome: title 'indicator-macd · python · pygal · anyplot.ai' at top; y title 'MACD value', x title 'Date'; 45-degree date ticks Feb 20 ... May 10; y ticks -3..1 all at one size, the 0 included; dotted muted y grid; legend at bottom in three columns (Histogram (+), Histogram (−), MACD (12,26), Signal (9), Zero). All dark text, readable.
+      Data: 100 separate bars, green #009E73 above zero and red #AE3030 below, one per period with hairline gaps; MACD line blue #4467A3 and signal line ochre #BD8233 about 7 px wide, drawn over the bars; dashed muted grey zero line across the full width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: same elements in light ink, all readable, no dark-on-dark; zero line dashed light grey.
-      Data: identical hues to the light render; fills look deeper against the dark page; the thin blue MACD line reads faint on the dark background.
+      Chrome: same elements in light ink (#F0EFE8 / #A8A79F); title, axis titles, ticks and legend clearly readable; no dark-on-dark text; dashed zero line in light grey.
+      Data: bar and line colours identical to the light render (opacity 1); the blue MACD line at 7 px stays visible on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 66, axis titles and ticks 56, legend 44, readable in both themes;
-          the '0' y tick uses the smaller major-label size (defect line)
+        passed: true
+        comment: All sizes set explicitly (title 66, axis titles and all y/x ticks
+          56, the 0 tick included, legend 44); dark text on light, light text on dark,
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; Mar 31 tick sits clear of the Date axis title
+        comment: No text collisions; rotated Mar 31 tick clears the Date axis title;
+          lines cross the bars but stay readable
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: MACD and signal lines render thin (about 2-3 px on 3200 px); the
-          blue MACD line has low contrast on the dark page (defect line)
+        passed: true
+        comment: MACD and signal lines at about 7 px read clearly over the opaque
+          bars in both themes; 100 bars each one period wide with a hairline gap;
+          legend swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue vs ochre lines and green vs red histogram are CVD-distinguishable;
-          sign also carried by position above/below zero
+        comment: Blue vs ochre lines and green vs red bars are CVD-distinguishable;
+          the sign is also carried by position above or below zero
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, legend at bottom, no overflow
+        comment: 3200x1800 canvas, the plot spans the width, legend close under the
+          axis, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date'' and ''MACD value'' are reader text'
+        comment: '''Date'' and ''MACD value'' are reader text; MACD is in the price''s
+          own units, no further unit applies'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 positive, #AE3030 negative, #4467A3 MACD, #BD8233
-          signal; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Imprint #009E73 positive bars, #AE3030 negative bars, #4467A3 MACD,
+          #BD8233 signal, muted zero line; opacity 1 keeps the hues identical in both
+          themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -110,22 +108,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens and Imprint colours, nothing
-          beyond'
+        comment: 'Style-guide baseline: theme tokens, Imprint colours, explicit font
+          sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Default pygal dotted grid and spacing; nothing beyond the baseline
+        comment: Y grid only, x guides off, dashed muted zero line; the baseline and
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed; no hierarchy chosen beyond what the Notes prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,28 +132,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: MACD oscillator chart with lines, histogram and zero line
+        comment: 'MACD oscillator chart: two lines, a per-period histogram and a zero
+          line'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Lines, zero line and parameters (legend 'MACD (12,26)', 'Signal (9)')
-          present; the histogram is drawn as filled areas, not bars (C2, defect line)
+        passed: true
+        comment: 'All Notes and good-version bullets met: green/red bars from zero
+          per period (C2), distinct MACD and signal lines (C1), zero reference line
+          visible in both themes (C3), parameters in the legend ''MACD (12,26)'' /
+          ''Signal (9)'' (C4); no price panel drawn, which the Notes allow'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 100 periods after the warm-up shown at computed values; sign
-          changes at the crossings
+        comment: All 100 post-warm-up periods at their computed values; bars change
+          sign where the lines cross; y axis fitted to -3.7..1.8
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'indicator-macd · python · pygal · anyplot.ai'; legend entries
-          match the series
+          name every series including the zero line
     data_quality:
       score: 15
       max: 15
@@ -164,22 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Positive and negative histogram stretches, several crossovers, wide
-          swings
+        comment: Positive and negative histogram stretches, several crossovers, a
+          wide early swing and shallow crossings
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily stock closing prices over a 150-day window, a plausible neutral
-          scenario
+        comment: MACD of a daily closing-price series over a trading window, a real
+          and neutral scenario with no real names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: MACD computed with ewm(12/26/9) from a price around 100; values within
-          ±4 are sensible; checked the EMA spans in code
+        comment: 'Checked: ewm spans 12/26/9 (lines 41-42), histogram = MACD - signal
+          (line 44), 50 warm-up periods dropped; values within about ±4 for a price
+          near 100 are plausible; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +192,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script with constants, a marked Data block and the Plot block
+        comment: Imports, constants, Data, Plot, Save top to bottom; bar_points and
+          line_points are layout helpers that compute point lists and hide none of
+          the drawing calls
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,15 +212,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: pandas ewm and clip; no hand-rolled algorithm
+        comment: pandas ewm for the averages; the _fill override is the library prompt's
+          documented form for closed shapes; no written-out algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
+          3 API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -223,27 +230,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Line chart with custom Style; default
+        comment: pygal XY with chart.add series and Style; correct, but the bars are
+          polygons in an XY chart rather than a pygal bar type
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the mandated pygal Style and HTML export
+        comment: Per-datum value dicts with 'label' (full date) and 'formatter' (two
+          decimals) give every bar and line point a written tooltip in the HTML, beyond
+          the mandated Style and export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-22T00:54:27Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T09:24:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - html-export
   - hover-tooltips
+  - html-export
+  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - time-series
   - cumulative-sum
-  - rolling-window
   styling: []
