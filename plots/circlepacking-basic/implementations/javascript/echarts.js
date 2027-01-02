@@ -1,7 +1,7 @@
 // anyplot.ai
 // circlepacking-basic: Circle Packing Chart
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2027-01-02
+// Quality: 88/100 | Updated: 2027-01-02
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -202,7 +202,7 @@ const pxPerUnit = gridPx / (2 * domain);
 const DIVISION_FONT_MAX = 22;
 const DIVISION_FONT_MIN = 16;
 const LEAF_FONT_MAX = 17;
-const LEAF_FONT_MIN = 10;
+const LEAF_FONT_MIN = 13;
 const LINE_HEIGHT = 1.2;
 const LABEL_GAP_PX = 22;
 
