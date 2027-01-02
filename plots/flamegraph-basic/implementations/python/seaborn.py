@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -209,13 +209,9 @@ for stack_path, (x_pos, width) in positions.items():
     pct = fraction * 100
     label = f"{func_name} ({pct:.0f}%)" if fraction > 0.07 else func_name
 
-    # 8 pt where the whole label fits its bar; otherwise the smaller size that keeps the words.
-    if len(label) * 0.0109 <= fraction:
-        fs = 8
-    else:
-        fs = 7 if fraction > 0.09 else 6
-    share_per_char = {8: 0.0109, 7: 0.0095, 6: 0.008}[fs]
-    max_chars = max(3, int(fraction / share_per_char))
+    # Every label is 8 pt; one that does not fit its bar is truncated instead of shrunk.
+    fs = 8
+    max_chars = max(3, int(fraction / 0.0109))
     if len(label) > max_chars:
         label = label[: max(3, max_chars - 1)] + "…"
 
