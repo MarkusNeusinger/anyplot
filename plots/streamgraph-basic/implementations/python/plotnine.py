@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 streamgraph-basic: Basic Stream Graph
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Created: 2026-12-03
@@ -93,7 +93,6 @@ anyplot_theme = theme(
     text=element_text(size=7),
     axis_title=element_text(size=10, color=INK),
     axis_text=element_text(size=8, color=INK_SOFT),
-    axis_title_y=element_blank(),
     axis_text_y=element_blank(),
     plot_title=element_text(size=12, color=INK),
     legend_text=element_text(size=8, color=INK_SOFT),
@@ -112,8 +111,8 @@ plot = (
     ggplot(df_plot, aes(x="month", ymin="ymin", ymax="ymax", fill="genre"))
     + geom_ribbon(alpha=0.9)
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=groups)
-    + scale_x_continuous(breaks=tick_idx.tolist(), labels=tick_labels)
-    + labs(x=MONTH, y="", title=title, fill=GENRE)
+    + scale_x_continuous(breaks=tick_idx.tolist(), labels=tick_labels, expand=(0.01, 0))
+    + labs(x=MONTH, y=f"{HOURS} (layer thickness)", title=title, fill=GENRE)
     + theme_minimal()
     + anyplot_theme
 )
