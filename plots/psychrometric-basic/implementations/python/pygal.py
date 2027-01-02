@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -6,17 +6,13 @@ Quality: 86/100 | Updated: 2026-12-01
 
 import math
 import os
+import re
 
 import cairosvg
 import numpy as np
 import pygal
 from pygal.style import Style
 
-
-# pygal stores its layout (margin_box + coordinate view) in transient state that
-# is discarded after render(); keeping it lets us place direct labels at exact
-# data coordinates instead of estimating the plot box.
-os.environ["PYGAL_KEEP_STATE"] = "1"
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -44,7 +40,7 @@ sv_values = [0.80, 0.84, 0.88, 0.92, 0.96]  # m³/kg
 comfort_t = (20, 26)  # °C
 comfort_rh = (0.30, 0.60)
 state_a_input = (35.0, 0.60)  # dry-bulb °C, relative humidity — cooling & dehumidification start
-state_b_input = (24.0, 0.50)  # end state
+state_b_input = (13.0, 0.95)  # end state: leaving the cooling coil, close to saturation
 
 # Plot: saturation vapour pressure grid (ASHRAE 2017), vectorised once
 t_grid = np.linspace(-15, 55, 1400)
@@ -124,7 +120,7 @@ comfort_pts = [(round(float(t), 2), round(float(w), 3)) for t, w in zip(ct, w_lo
 comfort_pts += [(round(float(t), 2), round(float(w), 3)) for t, w in zip(ct[::-1], w_high[::-1], strict=True)]
 comfort_pts.append(comfort_pts[0])
 
-# HVAC process path — cooling & dehumidification (35 °C/60% RH → 24 °C/50% RH)
+# HVAC process path — cooling & dehumidification (35 °C/60% RH → 13 °C/95% RH)
 pa = state_a_input[1] * float(np.interp(state_a_input[0], t_grid, pws_grid))
 pb = state_b_input[1] * float(np.interp(state_b_input[0], t_grid, pws_grid))
 state_a = (state_a_input[0], round(0.62198 * pa / (P_ATM - pa) * 1000, 3))
@@ -244,12 +240,28 @@ svg = chart.render(is_unicode=True)
 # path (serie-0, the lone `line reactive` class without `nofill`).
 svg = svg.replace('class="line reactive"', 'class="line reactive" style="fill-opacity:0.16"', 1)
 
-# Direct labels — exact data→pixel mapping from pygal's own (linear) view transform
-ox, oy = chart.margin_box.left, chart.margin_box.top
-px_per_t = chart.view.x(1.0) - chart.view.x(0.0)
-px_per_w = chart.view.y(1.0) - chart.view.y(0.0)
-x_at_0 = ox + chart.view.x(0.0)
-y_at_0 = oy + chart.view.y(0.0)
+# The comfort zone is the only filled series; pygal strokes its closing segments down to the
+# temperature axis too, so cut those two vertical edges out of the path and keep the four edges.
+svg = re.sub(
+    r'(<g class="series serie-0 color-0"><path d=")M[\d.]+ [\d.]+ L([\d.]+ [\d.]+ [^"]*?) [\d.]+ [\d.]+(" class="line reactive")',
+    r"\1M\2\3",
+    svg,
+    count=1,
+)
+
+# Direct labels — read the plot area from the rendered SVG: the "plot" group's translate, its
+# background's size, and the y positions of the 0 and 30 guides (pygal leaves a small margin there)
+ox, oy, plot_w, _plot_h = (
+    float(v)
+    for v in re.search(
+        r'translate\(([\d.]+), ([\d.]+)\)" class="plot"><rect x="0" y="0" width="([\d.]+)" height="([\d.]+)"', svg
+    ).groups()
+)
+y_zero, y_top = (float(v) for v in re.findall(r'M0\.0+ ([\d.]+) h[\d.]+" class="[^"]*" /><text[^>]*>(?:0|30)<', svg))
+px_per_t = plot_w / 60  # x axis spans -10..50 °C over the full plot width
+px_per_w = (y_top - y_zero) / 30  # negative: SVG y grows downward
+x_at_0 = ox + 10 * px_per_t
+y_at_0 = oy + y_zero
 
 # Pixel coords for each property line, reused for placement and slope
 wb_px = {tw: [(x_at_0 + t * px_per_t, y_at_0 + w * px_per_w) for t, w in pts] for tw, pts in wb_lines.items()}
@@ -292,7 +304,20 @@ labels.append((x_at_0 + 23 * px_per_t, y_at_0 + cz_w * px_per_w, "Comfort Zone",
 ax, ay = x_at_0 + state_a[0] * px_per_t, y_at_0 + state_a[1] * px_per_w
 labels.append((ax + 24, ay - 16, "A · 35°C, 60% RH", RED, 40, "start", 0))
 bx, by = x_at_0 + state_b[0] * px_per_t, y_at_0 + state_b[1] * px_per_w
-labels.append((bx - 24, by - 18, "B · 24°C, 50% RH", RED, 40, "end", 0))
+labels.append((bx - 34, by + 6, "B · 13°C, 95% RH", RED, 40, "end", 0))
+
+# Process direction: arrowhead polygon at B, and the process name beside the line
+dx, dy = bx - ax, by - ay
+norm = math.hypot(dx, dy)
+ux, uy = dx / norm, dy / norm
+back, half = 90, 32
+arrow = (
+    f'<polygon points="{bx:.1f},{by:.1f} {bx - back * ux - half * uy:.1f},{by - back * uy + half * ux:.1f} '
+    f'{bx - back * ux + half * uy:.1f},{by - back * uy - half * ux:.1f}" fill="{RED}" />'
+)
+mx, my = ax + 0.33 * dx, ay + 0.33 * dy
+proc_ang = math.degrees(math.atan2(-dy, -dx))  # reads left to right
+labels.append((mx + 48 * uy, my - 48 * ux, "Cooling and dehumidification", RED, 40, "middle", proc_ang))
 
 # A thin page-background halo (paint-order stroke) keeps labels legible over lines
 label_svg = []
@@ -305,7 +330,9 @@ for sx, sy, text, fill, size, anchor, ang in labels:
         f'text-anchor="{anchor}"{transform}>{text}</text>'
     )
 
-svg = svg.replace("</svg>", "\n".join(label_svg) + "\n</svg>")
+# Labels go before the title group so the hover boxes of the state points stay above them
+extra = '<g pointer-events="none">' + arrow + "\n".join(label_svg) + "</g>"
+svg = svg.replace('<g class="titles"', extra + '<g class="titles"', 1)
 
 # Save — theme-suffixed PNG (gallery) + interactive HTML (pygal is interactive)
 with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
