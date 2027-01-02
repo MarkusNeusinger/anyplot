@@ -108,7 +108,7 @@ new Chart(canvas, {
       legend: {
         position: 'bottom',
         // A click on an entry must not hide a slice: the printed shares and the total always match the drawn arcs
-        onClick: () => {},
+        onClick: null,
         labels: {
           color: t.ink,
           font: { size: 16 },
