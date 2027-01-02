@@ -20,6 +20,10 @@
   empty picture, and a short new title could come out larger than the
   catalogue's. The length now counts as at least that of the catalogue text, in
   all four languages; this changes the form of 1,002 files.
+- **A table's column may be called `location` or `action` in the chat's
+  JavaScript plots.** The code check refused a row object whose key comes from
+  such a column's name, also for `href`, `src`, `ping`, `onset`, or `once`,
+  although the same key written out passed. It now judges both alike.
 
 ### Security
 

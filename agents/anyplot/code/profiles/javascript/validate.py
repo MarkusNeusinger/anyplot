@@ -93,14 +93,17 @@ SECURITY rules (rule ids in parentheses):
   A key that the reader can't read is refused: from a string builder whose text literals
   don't decide (`String.fromCharCode(n)`, `atob(...)`, `n.toString(36)`), from a value that
   is none of `VALUE_TYPES` (`[k]`), or with more than `MAX_SPELLINGS` texts. So is a file
-  whose names are made from each other more than `MAX_LOOPS` times. A written key, and an
-  object literal's computed key, which `Object.assign` or a spread can write onto an
-  element, also must not be able to spell `dangerouslySetInnerHTML`, a name of
-  `WRITE_CHECKED` (`href`, `src`, `srcdoc`, `action`, `location`, `cookie`, `innerHTML`,
-  ...) or, by its written `on` start, an inline handler (`el["hr" + "ef"] = url`,
-  `{ ["dangerously" + "SetInnerHTML"]: x }`). A key that only the run knows is called on an
-  array or an object that the file makes, and on nothing else (`_Scan.may_call`). Names,
-  literals, numbers and lookups (`d[QUARTER]`, `arr[Math.floor(i)]`) stay.
+  whose names are made from each other more than `MAX_LOOPS` times. No key may be able to
+  spell `dangerouslySetInnerHTML` (`{ ["dangerously" + "SetInnerHTML"]: x }`), and a
+  written key neither a name of `WRITE_CHECKED` (`href`, `src`, `srcdoc`, `action`,
+  `location`, `cookie`, `innerHTML`, ...) nor, by its written `on` start, an inline handler
+  (`el["hr" + "ef"] = url`). An object literal's computed key is often a column of the
+  data (`{ [PLACE]: d[PLACE] }` with `const PLACE = "location"`). Where literals decide all
+  its texts, it is judged like the same key written plainly (`check_written_source`), and
+  in any other case, such as a name declared with `let`, like a written key. A key that
+  only the run knows is called on an array or an object that the file makes, and on nothing
+  else (`_Scan.may_call`). Names, literals, numbers and lookups (`d[QUARTER]`,
+  `arr[Math.floor(i)]`) stay.
 * **`this`** (`banned-name`): outside a function that binds its own (`this` at the top
   level, or in an arrow function there) it is the window and is refused, and so is
   `this.<name>` for a name of `DENIED_NAMES`. Inside a plain function a classic script
@@ -1805,15 +1808,17 @@ class _Scan:
     def check_computed_key(self, index: Node, node: Node) -> None:
         """No spelling of a key that code computes is a member of `DENIED_MEMBERS` or could be one of
         `DENIED_MEMBER_STRINGS` or React's `dangerouslySetInnerHTML`, and one that the scan can't read is refused. A
-        written key (`el[k] = v`) and an object literal's computed key (`{ [k]: v }`, which `Object.assign` or a spread
-        can write onto an element) must not be able to spell a name of `WRITE_CHECKED` or an inline handler either. A
-        key that is called has a rule of its own (`may_call`)."""
+        written key (`el[k] = v`) must not be able to spell a name of `WRITE_CHECKED` or an inline handler either, and
+        so must an object literal's (`{ [k]: v }`) unless literals decide all its texts: then it is the name of a field,
+        such as a column's, and `check_written_source` judges it like a key written plainly. A key that is called has a
+        rule of its own (`may_call`)."""
         spellings = self.spellings(index)
         kinds = [self.key_kind(spelling) for spelling in spellings]
+        writes = not self.texts_of(index) if node.type == "pair" else self.writer(node) is not None
         if any(kind.member for kind in kinds):
             message = "a key built from strings could name a member that leads to code; name the key"
             self.add("banned-name", message, node)
-        elif any(kind.write for kind in kinds) and (node.type == "pair" or self.writer(node) is not None):
+        elif writes and any(kind.write for kind in kinds):
             message = "a write by a key built from strings could set a URL, markup or a handler; name the member"
             self.add("banned-statement", message, node)
         elif self.is_callee(node) and not self.may_call(node):

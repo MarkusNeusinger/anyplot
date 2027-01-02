@@ -338,9 +338,15 @@ def test_the_head_alone_passes() -> None:
         'const p = { ["dangerously" + "SetInnerHTML"]: { __html: name } };',
         'const p = { [`dangerously${"Set"}InnerHTML`]: { __html: name } };',
         'const p = { [["dangerously", "SetInnerHTML"].join("")]: { __html: name } };',
-        'const p = { ["on" + "error"]: name };',
-        'const p = { ["inner" + "HTML"]: name };',
-        'const p = { ["sr" + "c"]: name };',
+        'const p = { ["on" + "error"]: name };\nObject.assign(el, p);',
+        'const p = { ["inner" + "HTML"]: name };\nObject.assign(el, p);',
+        'const p = { ["sr" + "c"]: name };\nObject.assign(el, p);',
+        # a key that literals don't decide in every case, in any object
+        'const p = { [name ? "src" : x.k]: name };',
+        'const p = { ["sr" + x.k]: name };',
+        'const p = { ["on" + name]: name };',
+        'let k2 = "src";\nconst p = { [k2]: name };',
+        'const p = (k2 = "src") => ({ [k2]: name });',
         'el["inner" + "HTML"] = name;',
         'el["on" + name] = name;',
         'const k = "href";\nel[k] = name;',
@@ -584,6 +590,58 @@ def test_a_name_used_as_a_key_is_judged_by_each_of_its_values_at_each_use() -> N
         ("banned-statement", first + 4),
     ]
     assert security(body.replace('"hr" + "ef"', '"b"')) == []
+
+
+COLUMNS = ("location", "action", "href", "ping", "src", "onset", "one", "only", "once", "online")
+"""Names that a table's column may have and that are also an element's: an address, or the start of a handler's name."""
+
+
+def spelled(name: str) -> list[tuple[str, str]]:
+    """The ways to write a key that literals decide: the line before the object, and the key."""
+    return [
+        (f'const K = "{name}";', "[K]"),
+        (f'const K = "{name[:2]}" + "{name[2:]}";', "[K]"),
+        ("", f'["{name}"]'),
+        ("", f'[`{name[:1]}${{"{name[1:]}"}}`]'),
+        ("", f'[["{name[:2]}", "{name[2:]}"].join("")]'),
+    ]
+
+
+@pytest.mark.parametrize("name", COLUMNS)
+def test_a_column_of_any_name_is_a_key_of_an_object(name: str) -> None:
+    """A row keeps its columns, whatever they are called, and only a write by such a key is refused."""
+    for line, key in [("", name), *spelled(name)]:
+        for row in (f"({{ {key}: Number(d.v) }})", f"({{ ...d, {key}: Number(d.v) }})"):
+            assert security(f"{line}\nconst rows = [x].map((d) => {row});") == [], (key, row)
+    assert security(f'const K = "{name}";\nconst rows = [x].map((d) => ({{ [K]: Number(d[K]) }}));') == []
+    assert rules(security(f'const K = "{name}";\nx[K] = 1;')) == {"banned-statement"}
+
+
+@pytest.mark.parametrize("name", [*COLUMNS, "formAction", "innerHTML", "onerror"])
+@pytest.mark.parametrize(
+    ("library", "write"),
+    [
+        ("chartjs", "Object.assign(el, { KEY: name });"),
+        ("chartjs", "const p = { KEY: name };\nObject.assign(el, p);"),
+        ("chartjs", "Object.assign(el, { ...{ KEY: name } });"),
+        ("chartjs", "const p = { KEY: name };\nObject.assign(el, { ...p });"),
+        ("chartjs", "const p = {};\nObject.assign(p, { KEY: name });\nObject.assign(el, p);"),
+        ("chartjs", "Object.assign(el.style, { KEY: name });"),
+        ("d3", "d3.select(el).each(function () { Object.assign(this, { KEY: name }); });"),
+        ("d3", "d3.select(el).attr({ KEY: name });"),
+        ("highcharts", "const c = Highcharts.chart(el, {});\nc.title.attr({ KEY: name });"),
+        ("highcharts", "const c = Highcharts.chart(el, {});\nconst p = { KEY: name };\nc.title.attr(p);"),
+    ],
+)
+def test_a_decided_key_is_refused_like_the_plain_one_where_an_element_takes_it(
+    library: str, write: str, name: str
+) -> None:
+    """The same findings, so that the two ways to write a key can't drift apart."""
+    plain = security("\n" + write.replace("KEY", name), library)
+
+    assert plain
+    for line, key in spelled(name):
+        assert security(f"{line}\n{write.replace('KEY', key)}", library) == plain, key
 
 
 @pytest.mark.parametrize(
