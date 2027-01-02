@@ -2,44 +2,46 @@ library: muix
 language: javascript
 specification_id: scatter-color-mapped
 created: '2026-09-05T14:07:04Z'
-updated: '2026-12-12T21:54:39Z'
+updated: '2027-01-02T08:11:36Z'
 generated_by: claude-sonnet
-workflow_run: 49030516145
+workflow_run: 53269882991
 issue: 2004
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
   - 'Native MUI X continuous color pipeline: a zAxis with a continuous colorMap drives
     the marker fill and the ContinuousColorLegend slot draws the bar from the same
     axis'
-  - 'Color bar now readable at round values: 16, 18, 20 and 22 °C labels are positioned
-    on the measured gradient, so any mid-range color can be read off'
+  - 'Color bar readable at round values: 14–24 °C labels every 2 °C are positioned
+    on the measured gradient, so any color can be read off'
   - 'Theme-correct imprint_seq marks ramp (t.seqMarks): green to dark violet on light,
-    olive to pale lavender on dark, so the warm-core eddy stands out in both themes'
-  - 'Plausible, neutral scenario: 160 ocean buoys in a North Atlantic survey box with
-    a warm-core eddy near 30°W 36°N, fixed-seed LCG'
+    olive to pale lavender on dark'
+  - 'Opaque markers with a thin page-colored edge: overlapping pairs stay apart and
+    every point shows exactly the bar''s color'
+  - 'Plausible, neutral scenario: 160 ocean buoys in a North Atlantic survey box whose
+    water warms toward the south, fixed-seed LCG'
   - 'Reader-oriented axes: degree-suffixed tick labels and descriptive axis titles
     with units; chrome themed through tokens, readable in both renders'
   weaknesses:
-  - 'Suggestion: the markers are drawn at ~0.88 opacity although the 160 points hardly
-    overlap; dropping MARKER_ALPHA_HEX would keep the low end at full contrast.'
+  - 'Suggestion: the x axis reads negative longitudes under ''Longitude (°E)''; labelling
+    the ticks as 40°W … 20°W would read more naturally.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
       Chrome: bold dark title "scatter-color-mapped · javascript · muix · anyplot.ai" centred at top; axis titles "Longitude (°E)" and "Latitude (°N)" in dark ink; degree-suffixed ticks -40° to -20° and 24° to 50° in soft ink; subtle grid both ways; all readable.
-      Data: 160 round markers at ~0.88 opacity on the imprint_seq marks ramp, brand green (coolest, ~15.4 °C) through deep blue to dark violet (warmest, ~23.3 °C); the dark core sits near 30°W 36°N. Vertical color bar on the right with round tick labels 16°C, 18°C, 20°C, 22°C beside it and the rotated title "Sea-surface temperature (°C)".
+      Data: 160 opaque round markers with a thin page-colored edge on the imprint_seq marks ramp, brand green in the cold north (~13 °C at 50°N) through teal and deep blue to dark violet in the warm south (~24 °C at 25°N). Vertical color bar on the right with round tick labels 14–24 °C every 2 °C and the rotated title "Sea-surface temperature (°C)". Touching pairs (e.g. near 36.6°W 27°N) stay separate through the edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, color-bar tick labels and title in light ink; grid subtle but visible; no dark-on-dark text.
-      Data: same positions; the continuous ramp uses the dark marks stops, olive (coolest) through brand green to pale lavender (warmest), so the eddy core is brightest; olive low end still visible on the page; the color bar shows the same ramp with the same 16–22 °C labels.
+      Data: same positions; the continuous ramp uses the dark marks stops, olive (coldest, north) through brand green and teal to pale lavender (warmest, south); olive low end still visible on the page; the color bar shows the same ramp with the same 14–24 °C labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,26 +54,27 @@ review:
         max: 8
         passed: true
         comment: Title 22 px bold, axis titles 18 px in ink, ticks 14 px and color-bar
-          round 16–22 °C tick labels at 15 px in soft ink; all readable in both themes
+          labels 15 px in soft ink; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the few touching markers stay distinguishable
+        comment: No text collisions; touching markers stay distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 160 markers at markerSize 9, clearly visible; both ramp ends (green/dark
-          violet on light, olive/pale lavender on dark) read against their pages
+        comment: 160 markers at markerSize 9, clearly visible; both ramp ends read
+          against their pages in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies monotonically in lightness; no red-green signal
+        comment: Sequential marks ramp varies monotonically in lightness; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -90,10 +93,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks stops (t.seqMarks via the library prompt''s rampAt)
-          in each theme; correct #FAF8F1 / #1A1A17 pages'
+        comment: 'imprint_seq marks stops (t.seqMarks via rampAt) in each theme; correct
+          #FAF8F1 / #1A1A17 pages'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -108,16 +111,15 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Degree-suffixed tick formatters on both axes and a vertically centred
-          color bar at 65 % height go slightly beyond the baseline
+        comment: Degree-suffixed tick formatters on both axes and round color-bar
+          ticks positioned on the measured gradient go slightly beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: 'The warm-core eddy chosen as the data story is the focal point:
-          highest temperatures are the darkest violet on light and the brightest lavender
-          on dark'
+        comment: The south-to-north cooling is the data itself; no hierarchy or focal
+          point chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -133,17 +135,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Perceptually ordered Imprint ramp, color bar labelled with variable
-          and unit covering every value, moderate markers, mild transparency matching
-          the bar (C1–C4)
+        comment: 'C1–C4 met: one continuous marks ramp, color bar labelled with variable
+          and unit covering every value, moderate opaque markers with a thin page-colored
+          edge that keeps overlapping pairs apart, marker colors match the bar'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Marks sit at their exact (x, y); color domain is the data min/max;
-          color bar carries round ticks 16, 18, 20, 22 °C positioned on the gradient's
-          own scale, so a value can be read off any color
+          color bar carries round ticks positioned on the gradient's own scale
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full color range used; spatial eddy pattern plus noise shows the
-          third variable clearly
+        comment: Full color range used; spatial pattern plus noise shows the third
+          variable clearly
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,8 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 15–23 °C SST across 25–50°N, 20–40°W is plausible; 160 points within
-          50–500. No Check values in the spec
+        comment: 24 °C at 25°N falling to about 13 °C at 50°N, computed in the data
+          block; plausible North Atlantic SST; 160 points within 50–500; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -205,7 +207,7 @@ review:
         max: 2
         passed: true
         comment: Appropriate complexity, no fake UI; the measured tick overlay fills
-          a gap MUI's continuous legend leaves (no intermediate ticks)
+          a gap the continuous legend leaves
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,7 +222,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Color mapping through a zAxis continuous colorMap and zAxisId instead
           of per-point colors; the legend slot reads the same axis
       - id: LM-02
@@ -232,8 +234,8 @@ review:
           is MUI X-specific
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T21:51:42Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-7de92615e3
+  rendered_at: '2027-01-02T08:08:09Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,5 +245,4 @@ impl_tags:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
-  - publication-ready
+  - edge-highlighting
