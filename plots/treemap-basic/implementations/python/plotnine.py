@@ -146,7 +146,7 @@ luminance_of = {
 }
 ink_of = {dept: "#1A1A17" if luminance_of[fill] > 0.25 else "#FFFFFF" for dept, fill in fill_of.items()}
 cells["ink"] = cells[DEPARTMENT].map(ink_of)
-cells["label"] = cells[COST_CENTER].astype(str) + "\n$" + cells[BUDGET].map("{:,.0f}".format) + "K"
+cells["label"] = cells[COST_CENTER].astype(str) + "\n$" + cells[BUDGET].map(lambda v: f"{v:,.0f}") + "K"
 labeled = cells[cells[BUDGET] >= MIN_LABEL_SHARE * cells[BUDGET].sum()]
 
 title = "treemap-basic · python · plotnine · anyplot.ai"
