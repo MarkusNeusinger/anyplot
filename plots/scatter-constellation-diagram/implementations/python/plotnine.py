@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -105,7 +105,6 @@ sample = np.random.default_rng(42).choice(len(df), size=N_ERROR_VECTORS, replace
 
 title = "scatter-constellation-diagram · python · plotnine · anyplot.ai"
 ticks = sorted({*ideal_levels, 0})
-label_x = reach * 0.933
 color_map = {RECEIVED_LABEL: RECEIVED_COLOR, IDEAL_LABEL: IDEAL_COLOR}
 
 plot = (
@@ -137,32 +136,12 @@ plot = (
         size=0.9,
     )
     # Ideal constellation points (X markers)
-    + geom_point(data=ideal_plot, mapping=aes(color=SERIES), shape="X", stroke=1.5, alpha=1.0, size=6.0)
+    + geom_point(data=ideal_plot, mapping=aes(color=SERIES), shape="X", stroke=1.5, alpha=1.0, size=3.0)
     + scale_color_manual(values=color_map)
-    + guides(color=guide_legend(override_aes={"shape": ["o", "X"], "size": [3.5, 6.0], "alpha": [0.7, 1.0]}))
+    + guides(color=guide_legend(override_aes={"shape": ["o", "X"], "size": [3.5, 3.0], "alpha": [0.7, 1.0]}))
     # Tick positions at constellation coordinate values
     + scale_x_continuous(breaks=ticks, minor_breaks=[])
     + scale_y_continuous(breaks=ticks, minor_breaks=[])
-    # EVM and SNR annotations
-    + annotate(
-        "text",
-        x=label_x,
-        y=-reach * 0.822,
-        label=f"EVM = {evm:.1f}%",
-        size=4.5,
-        ha="right",
-        color=INK,
-        fontweight="bold",
-    )
-    + annotate(
-        "text",
-        x=label_x,
-        y=-reach * 0.922,
-        label=f"SNR = {SNR_DB} dB  ·  {len(df)} symbols",
-        size=3.8,
-        ha="right",
-        color=INK_SOFT,
-    )
     + coord_fixed(ratio=1, xlim=(-reach, reach), ylim=(-reach, reach))
     + labs(x=I_COL, y=Q_COL, title=title)
     + theme_minimal()
@@ -184,5 +163,11 @@ plot = (
     )
 )
 
+# Notes sit in the free space under the legend, right of the panel, at the legend's text size
+fig = plot.draw()
+note_x = 0.895
+fig.text(note_x, 0.40, f"EVM = {evm:.1f}%", fontsize=8, fontweight="bold", color=INK, ha="center", va="top")
+fig.text(note_x, 0.365, f"SNR = {SNR_DB} dB,\n{len(df):,} symbols", fontsize=8, color=INK_SOFT, ha="center", va="top")
+
 # Save
-plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in", verbose=False)
+fig.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
