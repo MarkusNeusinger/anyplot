@@ -2,6 +2,7 @@
 // psychrometric-basic: Psychrometric Chart for HVAC
 // Library: muix 9.18.1 | JavaScript 22.23.5
 // Quality: 88/100 | Updated: 2026-12-12
+import { useState } from "react";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -27,6 +28,14 @@ const SUBTITLE_H = 26;
 const KEY_H = 40;
 const MARGIN = { top: 30, right: 72, bottom: 8, left: 16 };
 const LABEL_GAP = 18; // minimum px between stacked edge labels
+const HOVER_RADIUS = 60; // px; the hover box names the nearest line within this distance
+const HOVER_NAME = {
+  rh: (l) => (l === SATURATION_RH ? SATURATION_KEY : `Relative humidity ${l} %`),
+  wb: (l) => `Wet-bulb temperature ${l} °C`,
+  h: (l) => `Enthalpy ${l} kJ/kg`,
+  v: (l) => `Specific volume ${l} m³/kg`,
+};
+const NoTooltip = () => null; // the default axis box lists all 25 lines; the overlay answers instead
 
 // Data: replace these parameters with your own pressure, chart range, property levels and process
 const PRESSURE_KPA = 101.325; // standard sea-level pressure
@@ -134,7 +143,30 @@ function Overlays() {
   const xScale = useXScale();
   const yScale = useYScale();
   const { left, top, width, height } = useDrawingArea();
+  const [hover, setHover] = useState(null);
   const [p1, p2] = states.map((s) => ({ x: xScale(s.x), y: yScale(s.y) }));
+
+  // Nearest drawn sample (in pixels) over every line; negative or off-chart values are never offered
+  const onMove = (e) => {
+    const svg = e.currentTarget.ownerSVGElement;
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    const m = svg.getScreenCTM().inverse();
+    const { x: px, y: py } = pt.matrixTransform(m);
+    let best = null;
+    for (const line of lines) {
+      line.w.forEach((w, i) => {
+        if (w === null || w < 0 || w > HUMIDITY_MAX) return;
+        const d = Math.hypot(xScale(temps[i]) - px, yScale(w) - py);
+        if (d <= HOVER_RADIUS && (best === null || d < best.d)) best = { d, line, i, w };
+      });
+    }
+    setHover(best && { px, py, text: `${HOVER_NAME[best.line.family](best.line.level)}: ${temps[best.i].toFixed(1)} °C, ${best.w.toFixed(1)} g/kg` });
+  };
+  const boxW = hover ? hover.text.length * 7.6 + 20 : 0;
+  const boxX = hover ? (hover.px + 14 + boxW > left + width ? hover.px - 14 - boxW : hover.px + 14) : 0;
+  const boxY = hover ? Math.max(top + 4, hover.py - 34) : 0;
   const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
   const halo = { stroke: t.pageBg, strokeWidth: 4, paintOrder: "stroke", strokeLinejoin: "round" };
   const comfortMid = comfortUpper[Math.floor(comfortT.length / 2)];
@@ -191,6 +223,16 @@ function Overlays() {
       <text x={p1.x + 14} y={p1.y + 5} fill={PROCESS_COLOR} fontSize={15} fontWeight={700} textAnchor="start" {...halo}>
         {PROCESS.name}
       </text>
+
+      <rect x={left} y={top} width={width} height={height} fill="transparent" onMouseMove={onMove} onMouseLeave={() => setHover(null)} />
+      {hover && (
+        <g pointerEvents="none">
+          <rect x={boxX} y={boxY} width={boxW} height={28} rx={4} fill={t.pageBg} stroke={t.inkSoft} strokeWidth={1} />
+          <text x={boxX + 10} y={boxY + 19} fill={t.ink} fontSize={13}>
+            {hover.text}
+          </text>
+        </g>
+      )}
     </g>
   );
 }
@@ -227,6 +269,7 @@ export default function Chart() {
         skipAnimation
         hideLegend
         disableAxisListener
+        slots={{ tooltip: NoTooltip }}
         grid={{ horizontal: true, vertical: true }}
         series={lines.map((line) => ({
           id: line.id,
