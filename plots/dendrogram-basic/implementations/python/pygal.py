@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 84/100 | Updated: 2026-12-19
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -24,7 +24,6 @@ from scipy.cluster.hierarchy import dendrogram, fcluster, linkage
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint categorical palette — first series is always #009E73
@@ -39,20 +38,27 @@ ITEM = "Sample"  # role: labels
 FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
-np.random.seed(42)
-species_specs = {
-    "Setosa": ([5.0, 3.4, 1.5, 0.3], [0.35, 0.35, 0.25, 0.12]),
-    "Versicolor": ([5.9, 2.8, 4.3, 1.3], [0.5, 0.35, 0.5, 0.25]),
-    "Virginica": ([6.6, 3.0, 5.5, 2.0], [0.55, 0.35, 0.55, 0.3]),
-}
-rows = []
-index = []
-for species, (means, spreads) in species_specs.items():
-    for i in range(5):
-        index.append(f"{species}-{i + 1}")
-        rows.append(np.array(means) + np.random.randn(4) * np.array(spreads))
-df = pd.DataFrame(rows, columns=FEATURES)
-df.insert(0, ITEM, index)
+# Rows 6-10, 56-60 and 106-110 of the published Iris dataset (Fisher, 1936), in cm
+df = pd.DataFrame(
+    [
+        ["Setosa-1", 5.4, 3.9, 1.7, 0.4],
+        ["Setosa-2", 4.6, 3.4, 1.4, 0.3],
+        ["Setosa-3", 5.0, 3.4, 1.5, 0.2],
+        ["Setosa-4", 4.4, 2.9, 1.4, 0.2],
+        ["Setosa-5", 4.9, 3.1, 1.5, 0.1],
+        ["Versicolor-1", 5.7, 2.8, 4.5, 1.3],
+        ["Versicolor-2", 6.3, 3.3, 4.7, 1.6],
+        ["Versicolor-3", 4.9, 2.4, 3.3, 1.0],
+        ["Versicolor-4", 6.6, 2.9, 4.6, 1.3],
+        ["Versicolor-5", 5.2, 2.7, 3.9, 1.4],
+        ["Virginica-1", 7.6, 3.0, 6.6, 2.1],
+        ["Virginica-2", 4.9, 2.5, 4.5, 1.7],
+        ["Virginica-3", 7.3, 2.9, 6.3, 1.8],
+        ["Virginica-4", 6.7, 2.5, 5.8, 1.8],
+        ["Virginica-5", 7.2, 3.6, 6.1, 2.5],
+    ],
+    columns=[ITEM, *FEATURES],
+)
 
 # Plot: reads only df and the constants above
 # Items with a missing measurement are left out before the linkage; all features share one unit (cm), so no standardizing
@@ -145,7 +151,6 @@ chart = pygal.XY(
     tooltip_border_radius=10,
     print_values=False,
     spacing=35,
-    js=[],
 )
 
 # Custom x-axis labels at leaf positions
@@ -167,8 +172,9 @@ for color, stroke_w, dist, points in u_shapes:
     named_colors.add(color)
     chart.add(
         series_name,
-        [{"value": p, "label": f"d={dist:.2f}"} for p in points],
-        show_dots=False,
+        [{"value": p, "label": f"merge at {dist:.2f}", "node": {"r": 9, "opacity": 0}} for p in points],
+        formatter=lambda p: f"{DISTANCE} {p[1]:.2f}",
+        show_dots=True,
         stroke_style={"width": stroke_w, "linecap": "round", "linejoin": "round"},
         allow_interruptions=False,
     )
