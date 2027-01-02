@@ -1,7 +1,7 @@
 // anyplot.ai
 // chessboard-basic: Chess Board Grid Visualization
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-02
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -22,16 +22,23 @@ for (const file of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
 const files = [...new Set(data.map((d) => d[FILE]))];
 const ranks = [...new Set(data.map((d) => d[RANK]))];
 
-// Only the dark squares are drawn as points; the light squares are the page
-// background showing through. Standard coloring puts light squares on h1 and
-// a8, so a square is dark when its file index + rank index is even.
-const darkSquares = data
-  .map((d) => ({
-    x: files.indexOf(d[FILE]),
-    y: ranks.indexOf(d[RANK]),
-    name: d[FILE] + d[RANK],
-  }))
-  .filter((p) => (p.x + p.y) % 2 === 0);
+// Both square colors are drawn as points, so the board keeps its orientation on
+// either page. Standard coloring puts light squares on h1 and a8, so a square
+// is dark when its file index + rank index is even.
+const DARK = t.palette[3]; // semantic exception (default-style-guide.md): wood -> ochre
+const LIGHT = "#EFD9B4"; // cream, lighter than the ochre in both themes
+const squares = data.map((d) => {
+  const x = files.indexOf(d[FILE]);
+  const y = ranks.indexOf(d[RANK]);
+  return { x, y, name: d[FILE] + d[RANK], color: (x + y) % 2 === 0 ? DARK : LIGHT };
+});
+
+// Fixed margins make the plot area an exact square whose side is a whole
+// multiple of the cell count, so each square marker is a whole-pixel cell.
+const MOUNT = window.ANYPLOT_SIZE.width;
+const MARGIN = 100;
+const SIDE = MOUNT - 2 * MARGIN - ((MOUNT - 2 * MARGIN) % files.length);
+const CELL = SIDE / files.length;
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -40,20 +47,12 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    events: {
-      load: function () {
-        // Square markers are sized in pixels, so the tile size is known only
-        // once the plot area is laid out. A category axis reserves 0.5 units
-        // of padding on each side, so each cell spans plotSize / (n + 1)
-        // pixels; size the marker to that so squares tile edge to edge.
-        const cell =
-          Math.min(this.plotSizeX / (files.length + 1), this.plotSizeY / (ranks.length + 1));
-        this.series[0].points.forEach((point) => {
-          point.update({ marker: { radius: cell / 2 } }, false);
-        });
-        this.redraw();
-      },
-    },
+    marginTop: MARGIN,
+    marginLeft: MARGIN,
+    marginRight: MOUNT - MARGIN - SIDE,
+    marginBottom: window.ANYPLOT_SIZE.height - MARGIN - SIDE,
+    plotBorderWidth: 2,
+    plotBorderColor: t.inkSoft,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -62,19 +61,41 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    categories: files,
+    min: -0.5,
+    max: files.length - 0.5,
+    tickPositions: files.map((_, i) => i),
+    minPadding: 0,
+    maxPadding: 0,
+    startOnTick: false,
+    endOnTick: false,
     lineWidth: 0,
     tickLength: 0,
     gridLineWidth: 0,
-    labels: { style: { color: t.inkSoft, fontSize: "18px" } },
+    labels: {
+      formatter: function () {
+        return files[this.value];
+      },
+      style: { color: t.inkSoft, fontSize: "18px" },
+    },
   },
   yAxis: {
-    categories: ranks,
+    min: -0.5,
+    max: ranks.length - 0.5,
+    tickPositions: ranks.map((_, i) => i),
+    minPadding: 0,
+    maxPadding: 0,
+    startOnTick: false,
+    endOnTick: false,
     lineWidth: 0,
     tickLength: 0,
     gridLineWidth: 0,
     title: { text: null },
-    labels: { style: { color: t.inkSoft, fontSize: "18px" } },
+    labels: {
+      formatter: function () {
+        return ranks[this.value];
+      },
+      style: { color: t.inkSoft, fontSize: "18px" },
+    },
   },
   legend: { enabled: false },
   tooltip: {
@@ -89,11 +110,10 @@ Highcharts.chart("container", {
   },
   series: [
     {
-      name: "Dark squares",
-      data: darkSquares,
-      // Semantic exception (default-style-guide.md): wood -> ochre.
-      color: t.palette[3],
-      marker: { symbol: "square", radius: 40, lineWidth: 0 },
+      name: "Squares",
+      data: squares,
+      color: DARK,
+      marker: { symbol: "square", radius: CELL / 2, lineWidth: 0 },
     },
   ],
 });
