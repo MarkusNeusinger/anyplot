@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -77,7 +77,12 @@ cpk = min((usl - mean_val) / (3 * sigma), (mean_val - lsl) / (3 * sigma))
 peak_density = stats.norm.pdf(mean_val, mean_val, sigma)
 
 # Tallest mark (bar or curve) sets the y range, leaving headroom for one row of line labels
-bar_density, _ = np.histogram(df[MEASUREMENT].dropna(), bins=25, density=True)
+values = df[MEASUREMENT].dropna()
+bin_lo = min(values.min(), lsl)
+bin_hi = max(values.max(), usl)
+binwidth = (bin_hi - bin_lo) / 25
+bin_edges = np.linspace(bin_lo, bin_hi, 26)
+bar_density, _ = np.histogram(values, bins=bin_edges, density=True)
 y_top = max(peak_density, bar_density.max()) * 1.3
 row_y = y_top * 0.93
 label_size = 9
@@ -101,7 +106,9 @@ plot = (
     # Spec zone shading (ymax far above the visible range so the panel clips the top edge)
     + annotate("rect", xmin=lsl, xmax=usl, ymin=0.0, ymax=peak_density * 3.0, fill=BRAND, alpha=0.07)
     # Histogram bars (density scale)
-    + geom_histogram(aes(y=after_stat("density")), bins=25, fill=BRAND, color=PAGE_BG, alpha=0.8)
+    + geom_histogram(
+        aes(y=after_stat("density")), binwidth=binwidth, boundary=bin_lo, fill=BRAND, color=PAGE_BG, alpha=0.8
+    )
     # Fitted normal distribution curve
     + stat_function(fun=stats.norm.pdf, args=(mean_val, sigma), color=INK, size=1.0, n=300)
     # Specification limit lines
