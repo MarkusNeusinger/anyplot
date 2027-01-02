@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -85,30 +85,34 @@ CLOSE_X = 0.05  # x distance (share of the span) below which neighbouring number
 LABEL_GAP = 0.055  # share of a panel's y span between a point and its index number (about 8 px)
 
 
-def add_labels(plot, x_col, y_col, sides):
-    """Index numbers beside their points: side +1 puts each above its point, -1 below.
-
-    Numbers whose points sit close together in x lean apart so they never touch.
-    """
+def label_frame(x_col, y_col, sides):
+    """Index-number positions: side +1 puts each above its point, -1 below; close neighbours lean apart."""
+    x = labeled[x_col].to_numpy()
+    close = (np.abs(x[:, None] - x[None, :]) < CLOSE_X * (df[x_col].max() - df[x_col].min())) & ~np.eye(
+        len(x), dtype=bool
+    )
+    near_mean = (close * x[None, :]).sum(axis=1) / np.maximum(close.sum(axis=1), 1)
+    lean = np.where(close.any(axis=1), np.where(x >= near_mean, 1, -1), 0)
     gap = LABEL_GAP * (df[y_col].max() - df[y_col].min())
-    x_span = df[x_col].max() - df[x_col].min()
-    xs = labeled[x_col].to_numpy()
-    for k, (idx, side) in enumerate(zip(labeled.index, sides)):
-        others = np.delete(xs, k)
-        near = others[np.abs(others - xs[k]) < CLOSE_X * x_span]
-        lean = 0 if len(near) == 0 else (1 if xs[k] >= near.mean() else -1)
-        plot = plot + geom_text(
-            data=labeled.loc[[idx]],
-            mapping=aes(label="label"),
-            color=INK,
-            size=5,
-            fontface="bold",
-            hjust={0: "center", 1: "left", -1: "right"}[lean],
-            vjust="bottom" if side == 1 else "top",
-            nudge_x=lean * 0.008 * x_span,
-            nudge_y=side * gap,
-        )
-    return plot
+    return pd.DataFrame(
+        {
+            x_col: x + lean * 0.008 * (df[x_col].max() - df[x_col].min()),
+            y_col: labeled[y_col].to_numpy() + sides * gap,
+            "label": labeled["label"].to_numpy(),
+            "hj": (1 - lean) / 2,
+            "vj": (1 - sides) / 2,
+        }
+    )
+
+
+def index_labels(x_col, y_col, sides):
+    return geom_text(
+        data=label_frame(x_col, y_col, sides),
+        mapping=aes(label="label", hjust="hj", vjust="vj"),
+        color=INK,
+        size=5,
+        fontface="bold",
+    )
 
 
 y_room = scale_y_continuous(expand=[0.14, 0])
@@ -124,7 +128,7 @@ p1 = (
     + labs(title="Residuals vs Fitted")
     + anyplot_theme
 )
-p1 = add_labels(p1, FITTED, RESIDUALS, np.ones(N_LABELED, dtype=int))
+p1 = p1 + index_labels(FITTED, RESIDUALS, np.ones(N_LABELED, dtype=int))
 
 # Panel 2: normal Q-Q with the line through the quartiles
 q_data = np.percentile(df[STD_RESIDUALS], [25, 75])
@@ -141,7 +145,7 @@ p2 = (
     + labs(title="Normal Q-Q")
     + anyplot_theme
 )
-p2 = add_labels(p2, THEORETICAL, STD_RESIDUALS, -np.ones(N_LABELED, dtype=int))
+p2 = p2 + index_labels(THEORETICAL, STD_RESIDUALS, -np.ones(N_LABELED, dtype=int))
 
 # Panel 3: scale-location
 smooth_3 = lowess(df[SQRT_ABS], df[FITTED], frac=0.4)
@@ -153,7 +157,7 @@ p3 = (
     + labs(title="Scale-Location")
     + anyplot_theme
 )
-p3 = add_labels(p3, FITTED, SQRT_ABS, np.ones(N_LABELED, dtype=int))
+p3 = p3 + index_labels(FITTED, SQRT_ABS, np.ones(N_LABELED, dtype=int))
 
 # Panel 4: residuals vs leverage with Cook's distance contours, mirrored around zero
 h = np.linspace(df[LEVERAGE].min() * 0.5, df[LEVERAGE].max() * 1.1, 400)
@@ -191,7 +195,7 @@ if len(contour_tags):  # no contour falls inside the residual range otherwise
         )
     )
 p4 = p4 + point_layer + scale_y_continuous(expand=[0.1, 0]) + labs(title="Residuals vs Leverage") + anyplot_theme
-p4 = add_labels(p4, LEVERAGE, STD_RESIDUALS, np.where(labeled[STD_RESIDUALS] > 0, -1, 1))  # toward the zero line
+p4 = p4 + index_labels(LEVERAGE, STD_RESIDUALS, np.where(labeled[STD_RESIDUALS] > 0, -1, 1))  # toward the zero line
 
 title = "diagnostic-regression-panel · python · letsplot · anyplot.ai"
 plot = (
