@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-17
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 from bokeh.io import output_file, save
-from bokeh.models import Arrow, Band, ColumnDataSource, Label, Title, VeeHead
+from bokeh.models import Arrow, Band, ColumnDataSource, HoverTool, Label, Title, VeeHead
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -20,7 +20,6 @@ from selenium.webdriver.chrome.options import Options
 # Theme-adaptive chrome (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -83,7 +82,9 @@ for rh_pct in range(10, 101, 10):
     mask = (w >= 0) & (w <= 30)
     t_plot, w_plot = t_db[mask], w[mask]
     is_sat = rh_pct == 100
-    source = ColumnDataSource(data={"t": t_plot, "w": w_plot})
+    source = ColumnDataSource(
+        data={"t": t_plot, "w": w_plot, "family": [f"{rh_pct} % relative humidity"] * len(t_plot)}
+    )
     p.line(
         "t",
         "w",
@@ -104,8 +105,8 @@ for rh_pct in range(10, 101, 10):
             text_font_size="26pt" if is_sat else "22pt",
             text_color=RH_COLOR,
             text_font_style="bold" if is_sat else "normal",
-            x_offset=8,
-            y_offset=-2,
+            x_offset=8 if not is_sat else 28,
+            y_offset=-2 if not is_sat else -26,
         )
     )
 
@@ -118,7 +119,7 @@ for twb in [5, 10, 15, 20, 25, 30]:
     t_plot, w_plot = t_range[mask], w[mask]
     if t_plot.size < 2:
         continue
-    source = ColumnDataSource(data={"t": t_plot, "w": w_plot})
+    source = ColumnDataSource(data={"t": t_plot, "w": w_plot, "family": [f"{twb} °C wet-bulb"] * len(t_plot)})
     p.line("t", "w", source=source, line_color=WB_COLOR, line_width=2.2, line_alpha=0.7, line_dash="dashed")
     # Label on the empty side of the saturation curve, right-aligned to the line's start
     p.add_layout(
@@ -136,55 +137,55 @@ for twb in [5, 10, 15, 20, 25, 30]:
 
 # --- Enthalpy lines (oblique, kJ/kg dry air) ---
 for h in [20, 40, 60, 80]:
-    t_range = np.linspace(-10, 45, 200)
+    t_range = t_db
     w = (h - 1.006 * t_range) / (2501.0 + 1.86 * t_range) * 1000.0
-    mask = (w >= 0) & (w <= 30)
+    mask = (w >= 0) & (w <= 30) & (w <= w_sat)
     t_plot, w_plot = t_range[mask], w[mask]
     if t_plot.size < 2:
         continue
-    source = ColumnDataSource(data={"t": t_plot, "w": w_plot})
+    source = ColumnDataSource(data={"t": t_plot, "w": w_plot, "family": [f"{h} kJ/kg enthalpy"] * len(t_plot)})
     p.line("t", "w", source=source, line_color=ENTH_COLOR, line_width=3.2, line_alpha=0.9, line_dash="dotted")
-    # Label at the lower-right end, kept inside the frame: lines that reach the x axis
-    # are labelled to the right of that end, lines that reach the right edge get the
-    # label right-aligned below the line.
-    at_axis = t_plot[-1] < t_db[-1] - 0.5
+    # Label at the line's end on the saturation curve, on the empty side above it,
+    # stacked over the wet-bulb label that starts at nearly the same point
     p.add_layout(
         Label(
-            x=t_plot[-1],
-            y=w_plot[-1],
+            x=t_plot[0],
+            y=w_plot[0],
             text=f"{h} kJ/kg",
             text_font_size="25pt",
             text_color=ENTH_COLOR,
-            text_align="left" if at_axis else "right",
-            text_baseline="bottom" if at_axis else "top",
-            x_offset=10 if at_axis else -8,
-            y_offset=4 if at_axis else -8,
+            text_align="right",
+            text_baseline="bottom",
+            x_offset=-6,
+            y_offset=78,
         )
     )
 
 # --- Specific-volume lines (m³/kg dry air) ---
 for v in [0.80, 0.84, 0.88, 0.92]:
-    t_range = np.linspace(-10, 45, 200)
+    t_range = t_db
     w = (v * 101.325 / (0.287055 * (t_range + 273.15)) - 1.0) / 1.6078 * 1000.0
-    mask = (w >= 0) & (w <= 30)
+    mask = (w >= 0) & (w <= 30) & (w <= w_sat)
     t_plot, w_plot = t_range[mask], w[mask]
     if t_plot.size < 2:
         continue
-    source = ColumnDataSource(data={"t": t_plot, "w": w_plot})
+    source = ColumnDataSource(
+        data={"t": t_plot, "w": w_plot, "family": [f"{v:.2f} m³/kg specific volume"] * len(t_plot)}
+    )
     p.line("t", "w", source=source, line_color=SV_COLOR, line_width=3.2, line_alpha=0.9, line_dash="dashdot")
-    # Label at the high-humidity (top) end, inside the frame and left of the line's start
-    idx = int(np.argmax(w_plot))
+    # Label at the high-humidity end (the saturation curve or the top of the frame),
+    # left of the line's start on the empty side
     p.add_layout(
         Label(
-            x=t_plot[idx],
-            y=w_plot[idx],
+            x=t_plot[0],
+            y=w_plot[0],
             text=f"{v:.2f} m³/kg",
             text_font_size="25pt",
             text_color=SV_COLOR,
-            text_align="right",
+            text_align="left" if v < 0.82 else "right",
             text_baseline="top",
-            x_offset=-8,
-            y_offset=-6,
+            x_offset=36 if v < 0.82 else -8,
+            y_offset=-4 if v < 0.82 else -6,
         )
     )
 
@@ -211,7 +212,7 @@ p.add_layout(
 p.add_layout(
     Label(
         x=23,
-        y=(w_lo[20] + w_hi[20]) / 2,
+        y=w_hi[20] - 1.6,
         text="Comfort Zone",
         text_font_size="22pt",
         text_color=COMFORT_COLOR,
@@ -250,12 +251,14 @@ p.add_layout(
     Label(
         x=state1_t,
         y=state1_w,
-        text=f"Outdoor Air ({state1_t}°C, {int(state1_rh * 100)}% RH)",
-        text_font_size="19pt",
+        text=f"Outdoor Air\n({state1_t}°C, {int(state1_rh * 100)}% RH)",
+        text_font_size="26pt",
         text_color=PROCESS_COLOR,
         text_font_style="bold",
-        x_offset=14,
-        y_offset=8,
+        text_align="left",
+        text_baseline="top",
+        x_offset=22,
+        y_offset=-8,
     )
 )
 p.add_layout(
@@ -263,29 +266,35 @@ p.add_layout(
         x=state2_t,
         y=state2_w,
         text=f"Supply Air ({state2_t}°C, {int(state2_rh * 100)}% RH)",
-        text_font_size="19pt",
+        text_font_size="26pt",
         text_color=PROCESS_COLOR,
         text_font_style="bold",
-        text_align="right",
-        text_baseline="middle",
-        x_offset=-28,
-        y_offset=0,
-        background_fill_color=PAGE_BG,
-        background_fill_alpha=0.85,
+        text_align="left",
+        text_baseline="top",
+        x_offset=24,
+        y_offset=-40,
     )
 )
 p.add_layout(
     Label(
         x=(state1_t + state2_t) / 2,
         y=(state1_w + state2_w) / 2,
-        text=f"Cooling & dehumidification  Δh = {delta_h:.1f} kJ/kg",
-        text_font_size="18pt",
+        text=f"Cooling & dehumidification\nΔh = {delta_h:.1f} kJ/kg",
+        text_font_size="26pt",
         text_color=PROCESS_COLOR,
         text_font_style="italic",
-        x_offset=-90,
-        y_offset=22,
-        background_fill_color=ELEVATED_BG,
-        background_fill_alpha=1.0,
+        text_align="left",
+        text_baseline="top",
+        x_offset=40,
+        y_offset=-30,
+    )
+)
+
+p.add_tools(
+    HoverTool(
+        tooltips=[("Line", "@family"), ("Dry-bulb", "@t{0.0} °C"), ("Humidity ratio", "@w{0.0} g/kg")],
+        line_policy="nearest",
+        point_policy="snap_to_data",
     )
 )
 
