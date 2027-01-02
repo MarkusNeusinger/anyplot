@@ -1,7 +1,7 @@
 # anyplot.ai
 # streamline-basic: Basic Streamline Plot
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 84/100 | Updated: 2027-01-02
 
 using CairoMakie
 using DataFrames
@@ -102,6 +102,8 @@ ax = Axis(
     xgridvisible      = false,
     ygridvisible      = false,
     aspect            = DataAspect(),
+    xticks            = -60:20:60,
+    yticks            = -60:20:60,
 )
 
 streamlines = streamplot!(
@@ -109,7 +111,9 @@ streamlines = streamplot!(
     minimum(x_axis) .. maximum(x_axis), minimum(y_axis) .. maximum(y_axis);
     color = p -> norm(p),
     colormap = IMPRINT_SEQ_MARKS,
-    gridsize = (32, 32),
+    gridsize = (16, 16),
+    stepsize = 0.2,
+    maxsteps = 1000,
     arrow_size = 14,
     linewidth = 2.5,
 )
