@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-30
@@ -130,16 +130,16 @@ sns.scatterplot(
 # Seaborn rugplot for the marginal effect size distribution
 sns.rugplot(data=df, x=EFFECT_SIZE, height=0.04, color=INK_SOFT, alpha=0.65, ax=ax)
 
-# Label the two least precise studies; the rightmost one is labelled to its left to stay on the canvas
+# Label the two least precise studies just above their own points, ending at each point's right edge
 outliers = df.nlargest(2, STD_ERROR)
-rightmost = outliers[EFFECT_SIZE].max()
 for _, row in outliers.iterrows():
-    x_offset = -75 if row[EFFECT_SIZE] == rightmost else 10
     ax.annotate(
         row[STUDY],
         xy=(row[EFFECT_SIZE], row[STD_ERROR]),
-        xytext=(x_offset, -3),
+        xytext=(6, 9),
         textcoords="offset points",
+        ha="right",
+        va="bottom",
         fontsize=8,
         fontstyle="italic",
         color=INK_MUTED,
@@ -189,7 +189,7 @@ ax.legend(handles=legend_elements, fontsize=8, frameon=False, loc="upper left")
 # Size encoding note and summary-effect label at the funnel apex
 ax.text(
     0.98,
-    0.03,
+    0.065,
     "Circle size ∝ study weight",
     transform=ax.transAxes,
     ha="right",
