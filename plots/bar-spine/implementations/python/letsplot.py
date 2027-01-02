@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-05
@@ -14,13 +14,13 @@ from lets_plot import (
     element_line,
     element_rect,
     element_text,
-    geom_hline,
     geom_rect,
     geom_text,
     ggplot,
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_color_identity,
     scale_fill_manual,
     scale_x_continuous,
@@ -39,7 +39,6 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-ANYPLOT_AMBER = "#DDCC77"
 BORDER_COLOR = "rgba(128, 128, 128, 0.35)"  # theme-neutral separator, stays visible on both surfaces
 
 anyplot_theme = theme(
@@ -101,6 +100,7 @@ segments = pd.concat(
             YMIN: (y_top[status] - shares[status]).loc[tiers].to_numpy(),
             YMAX: y_top[status].loc[tiers].to_numpy(),
             SHARE: shares[status].loc[tiers].to_numpy(),
+            CUSTOMERS: table[status].loc[tiers].to_numpy(),
         }
     )
     for status in statuses
@@ -111,26 +111,24 @@ segments[LABEL] = [f"{v:.0%}" for v in segments[SHARE]]
 segments[LABEL_COLOR] = [LABEL_ON_FIRST if v == statuses[0] else LABEL_ON_OTHER for v in segments[STATUS]]
 labeled = segments[segments[SHARE] >= MIN_LABEL_SHARE]
 
-# The last status is stacked on top; its lowest share across tiers is the benchmark every other tier is read against
-top_status = statuses[-1]
-best_share = shares[top_status].min()
-best_tier = shares[top_status].idxmin()
-benchmark_y = 1.0 - best_share
-benchmark_label = pd.DataFrame(
-    {
-        XMIN: [segments[XMIN].min() + 0.01],
-        Y_MID: [benchmark_y + 0.035],
-        LABEL: [f"{best_tier}-level {top_status.lower()} share ({best_share:.0%})"],
-    }
-)
 tier_mids = ((edges + x_start) / 2).loc[tiers]
+
+# Hover text for every segment: tier, status, number of customers and share
+segment_tooltips = (
+    layer_tooltips()
+    .title(f"@{{{TIER}}}")
+    .line(f"{STATUS}|@{{{STATUS}}}")
+    .line(f"{CUSTOMERS}|@{{{CUSTOMERS}}}")
+    .line(f"Share of tier|@{{{LABEL}}}")
+)
 
 plot = (
     ggplot(segments)
-    + geom_rect(aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=STATUS), color=BORDER_COLOR, size=1.2)
-    + geom_hline(yintercept=benchmark_y, linetype="dashed", color=ANYPLOT_AMBER, size=1)
-    + geom_text(
-        data=benchmark_label, mapping=aes(x=XMIN, y=Y_MID, label=LABEL), color=INK, size=4, hjust=0, fontface="bold"
+    + geom_rect(
+        aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=STATUS),
+        color=BORDER_COLOR,
+        size=1.2,
+        tooltips=segment_tooltips,
     )
     + geom_text(data=labeled, mapping=aes(x=X_MID, y=Y_MID, label=LABEL, color=LABEL_COLOR), size=5)
     + scale_color_identity()
