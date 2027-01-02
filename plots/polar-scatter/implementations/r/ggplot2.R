@@ -66,32 +66,37 @@ anyplot_theme <- theme_minimal(base_size = 8) +
     plot.subtitle     = element_text(color = INK_SOFT, size = 9),
     legend.background = element_rect(fill = ELEVATED_BG, color = NA),
     legend.text       = element_text(color = INK_SOFT, size = 8),
-    legend.title      = element_text(color = INK, size = 10)
+    legend.title      = element_text(color = INK, size = 10),
+    legend.position   = "bottom",
+    legend.direction  = "horizontal"
   )
 
 
-radius_max <- max(df[[SPEED]], na.rm = TRUE) * 1.15
+# Outermost ring: the next multiple of 5 m/s above the fastest observation
+radius_max <- ceiling(max(df[[SPEED]], na.rm = TRUE) / 5) * 5
 
 p <- ggplot(df, aes(x = .data[[DIRECTION]], y = .data[[SPEED]], fill = .data[[PERIOD]])) +
   geom_point(shape = 21, size = 3.0, stroke = 0.4, color = PAGE_BG, alpha = 0.75) +
   scale_x_continuous(
     limits = c(0, 360),
-    breaks = c(0, 90, 180, 270),
-    labels = c("0° N", "90° E", "180° S", "270° W"),
+    breaks = seq(0, 315, by = 45),
+    labels = c("0° N", "45° NE", "90° E", "135° SE", "180° S", "225° SW", "270° W", "315° NW"),
     expand = c(0, 0)
   ) +
   scale_y_continuous(
     limits = c(0, radius_max),
-    expand = expansion(mult = c(0, 0.05))
+    breaks = seq(0, radius_max, by = 5),
+    expand = c(0, 0)
   ) +
   scale_fill_manual(values = IMPRINT_PALETTE) +
-  coord_polar(theta = "x", start = 0, direction = 1) +
+  coord_radial(theta = "x", start = 0, end = 2 * pi, expand = FALSE, r.axis.inside = FALSE) +
   labs(
     title = "Wind Observations · polar-scatter · r · ggplot2 · anyplot.ai",
     subtitle = "Each time of day carries a distinct prevailing wind direction and speed band",
     y = SPEED,
     fill = PERIOD
   ) +
+  guides(fill = guide_legend(nrow = 1, title.position = "left")) +
   anyplot_theme
 
 # --- Save -----------------------------------------------------------------
