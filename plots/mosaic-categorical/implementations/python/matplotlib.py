@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 mosaic-categorical: Mosaic Plot for Categorical Association Analysis
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: pending | Updated: 2027-01-02
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
