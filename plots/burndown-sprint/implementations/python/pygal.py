@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-02
@@ -68,6 +68,7 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     stroke_width=4,
+    stroke_opacity="1",
 )
 
 weekend_names = " / ".join(df.loc[weekend_idx, DAY])
