@@ -133,9 +133,10 @@ SECURITY rules (rule ids in parentheses):
   only with a data URL the code drew (`canvas.toDataURL()` or a `const` declared with one:
   the catalogue's raster heatmaps), and the attribute `href` also with a text written in
   place that begins with `#`, a reference inside the same picture (`own_reference`: a text
-  along a path). `location`, `action`, `cookie`, `srcdoc` and `formAction` are never
-  written, nor is a member of a `location` (a data field of that name is only read). A
-  setter's attribute name is checked for every text it can be (`flag ? "x" : "href"`), a
+  along a path). `location`, `action`, `cookie`, `srcdoc`, `formAction`, `ping` and the
+  attribute `xml:base` are never written, nor is a member of a `location` (a data field of
+  that name is only read). A setter's attribute name is checked for every text it can be
+  (`flag ? "x" : "href"`) and without its namespace prefix (`_plain_attribute`), a
   name that is not decided in every case is refused (no catalogue file has one), and an
   inline handler attribute (`setAttribute("onerror", ...)`, any case) is refused, because
   the attribute compiles its text. The same names are checked on an object that writes
@@ -594,17 +595,22 @@ THIS_BINDING_METHODS = frozenset(
 D3's `call` run a plain function with `this` undefined, which a classic script reads as the window."""
 URL_MEMBERS = frozenset({"src", "href"})
 """Members a write may set only to a data URL the code drew (`canvas.toDataURL()`): an image's source, a link's target."""
-NAVIGATION_MEMBERS = frozenset({"location", "action", "cookie", "srcdoc", "formAction"})
-"""Members never written: a navigation, a form's target, a cookie, a frame's document."""
+NAVIGATION_MEMBERS = frozenset({"location", "action", "cookie", "srcdoc", "formAction", "ping"})
+"""Members never written: a navigation, a form's target, a cookie, a frame's document, the addresses a link reports to."""
 URL_ATTRIBUTES = frozenset({"src", "href", "xlink:href"})
-NAVIGATION_ATTRIBUTES = frozenset({"action", "formaction", "srcdoc"})
+XML_BASE = "xml:base"
+NAVIGATION_ATTRIBUTES = frozenset({"action", "formaction", "srcdoc", "ping", XML_BASE})
+"""Attributes never set: those of `NAVIGATION_MEMBERS`, and the address that the links below an element start from."""
 MARKUP_MEMBERS = frozenset({"innerHTML", "outerHTML"})
 """Members a direct write may set (line-parametric's Chart.js legend) but a key that hides its name may not
 (`Object.assign(el, { innerHTML })`, `el["inner" + "HTML"] = s`), since the hiding is the evasion."""
 REACT_MARKUP = "dangerouslySetInnerHTML"
-WRITE_CHECKED = URL_MEMBERS | NAVIGATION_MEMBERS | URL_ATTRIBUTES | NAVIGATION_ATTRIBUTES | MARKUP_MEMBERS
+WRITE_CHECKED = (
+    URL_MEMBERS | NAVIGATION_MEMBERS | URL_ATTRIBUTES | (NAVIGATION_ATTRIBUTES - {XML_BASE}) | MARKUP_MEMBERS
+)
 """The names a write must not reach through a key that hides them: an object handed to `Object.assign` or to an
-attribute setter, a key built from strings (Copilot review of #12473, second round)."""
+attribute setter, a key built from strings (Copilot review of #12473, second round). `xml:base` is no member, and has a
+meaning only where a setter gives its namespace, so a table's column may end in `base`."""
 HANDLER = re.compile(r"on[a-z]+", re.I)
 """An inline event handler's name (`onerror`), whose attribute compiles its string as code; a property of that name
 takes only a function. The catalogue's chart options carry such keys (`onZero` 34, `onClick` 16 times), so they are
@@ -948,6 +954,15 @@ def _has_letter(spelling: Spelling) -> bool:
     return any(part is not None and _LETTER.search(part) for part in spelling.parts)
 
 
+def _plain_attribute(name: str, *, namespaced: bool) -> str:
+    """An attribute's name as `_Scan.check_written_name` knows it: the namespace says what the name means and its prefix
+    is free, so `a:href` is `href`, and `base` with a namespace is `xml:base`."""
+    prefix, _, local = name.strip().rpartition(":")
+    if local.lower() == "base" and (prefix or namespaced):
+        return XML_BASE
+    return name if prefix.lower() == "xlink" else local
+
+
 def _is_denied_tag(tag: Spelling) -> bool:
     """Whether a text is a tag of `DENIED_TAGS`, in any case and with any namespace prefix."""
     name = "".join("\0" if part is None else part for part in tag.parts).rsplit(":", 1)[-1].strip().lower()
@@ -1199,7 +1214,7 @@ class _Scan:
             if name in NAVIGATION_MEMBERS or value is None or not self.drawn_url(value):
                 message = f"'.{name}' is written only with a data URL the code drew (canvas.toDataURL())"
                 if name in NAVIGATION_MEMBERS:
-                    message = f"'.{name}' is never written: it navigates, submits or sets a cookie"
+                    message = f"'.{name}' is never written: it navigates, sends a request or sets a cookie"
                 self.add("banned-statement", message, node)
         if owner == WINDOW:
             if name == DATA_GLOBAL:
@@ -1688,7 +1703,8 @@ class _Scan:
             # A name code computes could be any of them; no catalogue file computes one (Copilot review of #12473).
             self.add("banned-call", f"{method} takes the name it writes as a literal", node)
             return
-        for name in sorted(set(names)):  # every name a ternary may pick, not only the first
+        plain = {_plain_attribute(name, namespaced=method == "setAttributeNS") for name in names}
+        for name in sorted(plain):  # every name a ternary may pick, not only the first
             self.check_written_name(name, arguments[position + 1], node, attribute=method != PROPERTY_SETTER)
 
     def check_written_name(self, name: str, value: Node | None, node: Node, *, attribute: bool) -> None:
@@ -1704,9 +1720,8 @@ class _Scan:
             or key in NAVIGATION_MEMBERS
             or (attribute and folded in {"location", "cookie"})
         ):
-            self.add(
-                "banned-call", f"'{key}' is never set: it navigates, submits, sets a cookie or holds a document", node
-            )
+            message = f"'{key}' is never set: it navigates, sends a request, sets a cookie or holds a document"
+            self.add("banned-call", message, node)
         elif folded in URL_ATTRIBUTES or key in URL_MEMBERS:
             reference = attribute and folded == "href"
             if value is None or not (self.drawn_url(value) or (reference and self.own_reference(value))):

@@ -255,6 +255,17 @@ def test_the_head_alone_passes() -> None:
         'el.setAttributeNS(null, "href", name);',
         'd3.select(el).append("a").attr("href", name);',
         'd3.select(el).append("image").attr("xlink:href", name);',
+        # attributes that only name an address, and names under a namespace prefix of any spelling
+        'el.setAttribute("ping", name);',
+        'd3.select(el).append("a").attr("Ping", name);',
+        'd3.select(el).append("a").property("ping", name);',
+        "el.ping = name;",
+        "Object.assign(el, { ping: name });",
+        'el["pi" + "ng"] = name;',
+        'd3.select(el).attr("xml:base", name);',
+        'el.setAttributeNS(x.id, "xml:base", name);',
+        'el.setAttributeNS(x.id, "base", name);',
+        'el.setAttributeNS(x.id, "a:href", name);',
         # a reference inside the picture begins with a `#` that stands in the text, and is an attribute
         'd3.select(el).append("a").attr("href", "#" + name);',
         'd3.select(el).append("a").attr("href", `${name}#a`);',
@@ -474,6 +485,10 @@ def test_a_banned_import_carries_a_closed_label() -> None:
         ("d3", 'd3.select(el).append("use").attr("href", "#mark");'),
         ("chartjs", 'el.setAttribute("href", "#mark");'),
         ("chartjs", 'el.setAttributeNS(null, "href", "#mark");'),
+        ("d3", 'd3.select(el).append("text").attr("xml:space", "preserve");'),
+        ("d3", 'd3.select(el).attr("base", 1).attr("data-ping", name);'),
+        ("chartjs", "const row = { ping: 12, base: 3 };\nconst v = row.ping + row.base;"),
+        ("chartjs", "const row = {};\nrow[`${name}base`] = 1;"),
         # words that are tags only where a tag is made
         ("d3", 'const s = "link";\nconst b2 = "base";\nconst o = "object";\nd3.selectAll(".link");'),
         ("chartjs", "const loc = { location: 'Berlin' };\nconst where = loc.location;"),
