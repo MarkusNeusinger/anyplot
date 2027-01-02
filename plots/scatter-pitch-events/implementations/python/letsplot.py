@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
