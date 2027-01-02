@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 90/100 | Updated: 2026-12-01
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -26,6 +26,13 @@ PITCH_GRASS = "#2B6E40"  # bright green playing surface (real-world field, not t
 PITCH_SURROUND = "#17391F"  # dark green out-of-bounds surround
 PITCH_LINE = "rgba(255,255,255,0.90)"
 LINE_W = 2.5
+GOAL_HALF = 3.66  # half of the 7.32 m goal mouth
+# Canvas geometry (px at scale 1): the plot area is as tall as the pitch plus a 1.5 m border
+FIG_W, FIG_H = 800, 450
+MARGIN = {"l": 30, "r": 30, "t": 40, "b": 44}
+PX_PER_M = (FIG_H - MARGIN["t"] - MARGIN["b"]) / (PITCH_WIDTH + 3)
+X_MAX = -1.5 + (FIG_W - MARGIN["l"] - MARGIN["r"]) / PX_PER_M  # right edge: pitch plus a strip for the note
+ARROWHEAD = 9  # arrowhead marker size, px
 # Event type -> (Imprint position, filled symbol, open symbol, marker size, outcome names (good, bad), arrow width)
 EVENT_STYLE = {
     "Pass": (0, "circle", "circle-open", 11, ("successful", "unsuccessful"), 1.4),
@@ -59,8 +66,13 @@ pass_success = np.random.choice([True, False], n_passes, p=[0.78, 0.22])
 shot_x = np.random.uniform(72, 98, n_shots)
 shot_y = np.random.normal(34, 12, n_shots).clip(14, 54)
 shot_end_x = np.full(n_shots, 105.0)
-shot_end_y = np.random.normal(34, 4, n_shots).clip(27, 41)
+shot_spread = (np.random.normal(34, 4, n_shots) - 34).clip(-7, 7)
 shot_success = np.random.choice([True, False], n_shots, p=[0.33, 0.67])
+# On-target shots end between the posts; off-target shots end at least 2 m outside a post
+shot_side = np.where(shot_spread < 0, -1, 1)
+shot_end_y = np.where(
+    shot_success, 34 + shot_spread * 0.5, 34 + shot_side * (GOAL_HALF + 2.2 + np.abs(shot_spread) * 0.5)
+)
 
 # Tackles: midfield and defensive zones
 tackle_x = np.random.beta(1.5, 2, n_tackles) * 80 + 10
@@ -111,8 +123,8 @@ for x_goal_line, sign in [(0, 1), (L, -1)]:
         type="rect",
         x0=x_goal_line,
         x1=x_goal_line - sign * 2,
-        y0=W / 2 - 3.66,
-        y1=W / 2 + 3.66,
+        y0=W / 2 - GOAL_HALF,
+        y1=W / 2 + GOAL_HALF,
         line={"color": PITCH_LINE, "width": 2},
         fillcolor="rgba(255,255,255,0.25)",
         layer="below",
@@ -146,31 +158,37 @@ fig.add_trace(
 
 # --- Direction arrows: tail at the event, arrowhead at its end position ---
 # The tail starts at the marker's rim so the marker stays readable beneath it.
-for event, (_, _, _, size, _, arrow_w) in EVENT_STYLE.items():
+# Each arrow is a line plus an arrow marker at its end, in the legend group of its markers,
+# so a legend click hides markers and arrows together.
+for event, (palette_pos, _, _, size, (good_name, bad_name), arrow_w) in EVENT_STYLE.items():
     if not arrow_w:
         continue
-    base = IMPRINT_PALETTE[EVENT_STYLE[event][0]]
-    rgb = ",".join(str(int(base[i : i + 2], 16)) for i in (1, 3, 5))
-    for outcome, alpha in [(GOOD, 0.95), (BAD, 0.9)]:
+    for outcome, label in [(GOOD, good_name), (BAD, bad_name)]:
         rows = df[(df[EVENT_TYPE] == event) & (df[OUTCOME] == outcome)].dropna(subset=[END_X, END_Y])
-        for sx, sy, ex, ey in zip(rows[X], rows[Y], rows[END_X], rows[END_Y], strict=True):
-            fig.add_annotation(
-                x=ex,
-                y=ey,
-                ax=sx,
-                ay=sy,
-                xref="x",
-                yref="y",
-                axref="x",
-                ayref="y",
-                text="",
-                showarrow=True,
-                arrowhead=2,
-                arrowsize=1.1,
-                arrowwidth=arrow_w,
-                arrowcolor=f"rgba({rgb},{alpha})",
-                startstandoff=size / 2 + 1,
+        sx, sy, ex, ey = (rows[c].to_numpy() for c in (X, Y, END_X, END_Y))
+        length = np.hypot(ex - sx, ey - sy)
+        t = np.minimum((size / 2 + 1) / PX_PER_M / np.maximum(length, 1e-9), 0.5)
+        gap = np.full(len(rows), np.nan)
+        fig.add_trace(
+            go.Scatter(
+                x=np.column_stack([sx + (ex - sx) * t, ex, gap]).ravel(),
+                y=np.column_stack([sy + (ey - sy) * t, ey, gap]).ravel(),
+                mode="lines+markers",
+                line={"color": IMPRINT_PALETTE[palette_pos], "width": arrow_w},
+                marker={
+                    "symbol": "arrow",
+                    "angleref": "previous",
+                    "size": np.tile([0, ARROWHEAD, 0], len(rows)),
+                    "color": IMPRINT_PALETTE[palette_pos],
+                    "opacity": 1,
+                    "line": {"width": 0},
+                    "standoff": ARROWHEAD / 2,
+                },
+                legendgroup=f"{event} ({label})",
+                showlegend=False,
+                hoverinfo="skip",
             )
+        )
 
 # --- Event markers: filled = successful, open = unsuccessful ---
 for event, (palette_pos, filled, hollow, size, (good_name, bad_name), _) in EVENT_STYLE.items():
@@ -191,23 +209,21 @@ for event, (palette_pos, filled, hollow, size, (good_name, bad_name), _) in EVEN
                     "line": {"width": 1.5 if is_filled else 3, "color": "white" if is_filled else color},
                 },
                 name=f"{event} ({label})",
+                legendgroup=f"{event} ({label})",
                 hovertemplate=f"<b>{event} ({label})</b><br>x: %{{x:.0f}}m, y: %{{y:.0f}}m<extra></extra>",
             )
         )
 
-# Tactical annotation: the shot-dense zone, placed from the shots themselves
+# Tactical note in the dark strip right of the pitch, level with the shots' mean height
 shots = df[df[EVENT_TYPE] == HIGHLIGHT_EVENT]
 fig.add_annotation(
-    x=shots[X].mean(),
-    y=shots[Y].max() + 3,
+    x=L + 5,
+    y=shots[Y].mean(),
+    xanchor="left",
+    yanchor="middle",
     text="<b>Danger Zone</b><br>Shots cluster in<br>the final third",
-    showarrow=True,
-    arrowhead=2,
-    arrowsize=1,
-    arrowwidth=1.5,
-    arrowcolor="rgba(255,255,255,0.75)",
-    ax=0,
-    ay=-36,
+    showarrow=False,
+    align="left",
     font={"size": 13, "color": "white", "family": "Arial, sans-serif"},
     bgcolor="rgba(27,27,23,0.82)",
     bordercolor="rgba(255,255,255,0.45)",
@@ -218,6 +234,8 @@ fig.add_annotation(
 # Style
 fig.update_layout(
     autosize=False,
+    width=FIG_W,
+    height=FIG_H,
     title={
         "text": "scatter-pitch-events · python · plotly · anyplot.ai",
         "font": {"size": 16, "color": INK, "family": "Arial Black, Arial, sans-serif"},
@@ -226,7 +244,7 @@ fig.update_layout(
         "y": 0.975,
     },
     xaxis={
-        "range": [-1.5, L + 1.5],
+        "range": [-1.5, X_MAX],
         "showgrid": False,
         "zeroline": False,
         "showticklabels": False,
@@ -245,7 +263,7 @@ fig.update_layout(
     },
     plot_bgcolor=PITCH_SURROUND,
     paper_bgcolor=PAGE_BG,
-    margin={"l": 30, "r": 30, "t": 40, "b": 44},
+    margin=MARGIN,
     legend={
         "font": {"size": 11, "color": INK, "family": "Arial, sans-serif"},
         "bgcolor": "rgba(0,0,0,0)",
@@ -257,11 +275,13 @@ fig.update_layout(
         "xanchor": "center",
         "yanchor": "top",
         "itemsizing": "constant",
+        "entrywidth": 135,
+        "entrywidthmode": "pixels",
         "tracegroupgap": 3,
     },
     hoverlabel={"bgcolor": "white", "font_size": 14},
 )
 
 # Save: theme-suffixed filenames, 3200x1800 landscape
-fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
+fig.write_image(f"plot-{THEME}.png", width=FIG_W, height=FIG_H, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
