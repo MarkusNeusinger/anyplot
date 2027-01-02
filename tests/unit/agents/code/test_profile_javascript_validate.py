@@ -686,6 +686,49 @@ def test_a_jsx_tag_is_a_component_or_a_harmless_text(names: str) -> None:
     assert security(f"const name = BarChart.length;\n{names}\nconst e = <Tag />;", "muix") == []
 
 
+@pytest.mark.parametrize(
+    "value",
+    [
+        'const Tag = [v, "b"].join("");',
+        "const Tag = v.toString(36);",
+        "const Tag = [v];",
+        "let Tag;\n" + "".join(f'Tag = "b{chr(97 + n // 26)}{chr(97 + n % 26)}";\n' for n in range(40)),
+    ],
+)
+@pytest.mark.parametrize(
+    ("library", "use"),
+    [
+        ("d3", "v.append(Tag);"),
+        ("d3", 'v.insert(Tag, "g");'),
+        ("muix", "return <Tag />;"),
+        ("muix", "return v.createElement(Tag);"),
+    ],
+)
+def test_a_tag_that_the_scan_cannot_read_is_refused(library: str, use: str, value: str) -> None:
+    (finding,) = security(f"function draw(v) {{\n{value}\n{use}\n}}", library)
+    assert "write the tag as a literal" in finding.message
+
+
+@pytest.mark.parametrize(
+    ("library", "body"),
+    [
+        ("d3", "const put = (v, tag2) => v.append(tag2);"),
+        ("d3", "const put = (v, tags) => v.insert(tags[name], tags.before);"),
+        ("d3", "const make = () => el;\nx.append(make).append(() => el).insert(function () { return el; });"),
+        ("muix", "const Use = ({ Mark }) => <Mark />;"),
+        (
+            "muix",
+            "const marks = { a: () => <g /> };\nconst Use = ({ kind }) => { const Mark = marks[kind]; return <Mark />; };",
+        ),
+        ("muix", "const Use = (v) => { const Mark = v ? () => <g /> : class {}; return v.createElement(Mark); };"),
+        ("chartjs", 'el.append([name, tag].join(", "));'),
+    ],
+)
+def test_a_tag_that_only_the_run_knows_or_a_function_passes(library: str, body: str) -> None:
+    """Without D3, `append` and `insert` are the page's own, and a text stays a text there."""
+    assert security(body, library) == []
+
+
 @pytest.mark.parametrize("setter", ["attr", "attrTween", "property"])
 def test_a_setters_name_is_decided_in_every_case(setter: str) -> None:
     for names, key in (("", 'x ? "id" : name'), ('let k2 = "id";\nk2 = "r";', "k2"), ("", "x[0]")):

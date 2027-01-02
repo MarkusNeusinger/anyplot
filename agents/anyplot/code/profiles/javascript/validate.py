@@ -118,8 +118,9 @@ SECURITY rules (rule ids in parentheses):
   created with a tag of `DENIED_TAGS` (`script`, `iframe`, `object`, `embed`, `link`,
   `base`, `form`, ...) by `document.createElement`, `createElementNS`, `d3.create`, any
   receiver's `append`, `insert` or `createElement` (D3, React), React's `jsx` runtime, or
-  written as a JSX element, by any text that the tag can be; `document.createElement` with
-  a tag that only the run knows; the high-risk
+  written as a JSX element, by any text that the tag can be; a tag that the reader can't
+  read, like such a key; `document.createElement` with a tag that only the run knows; the
+  high-risk
   tags of `DENIED_TAG_STRINGS` (`script`, `iframe`, `embed`, ...) as a string literal
   anywhere; `dangerouslySetInnerHTML` as a JSX attribute or an object's key (a spread
   `<div {...p} />` carries it); `.write()` and `.writeln()` on any receiver; and the
@@ -547,6 +548,7 @@ TAG_METHODS = frozenset({"append", "insert", "createElement", "createElementNS"}
 `createElement` (Highcharts' renderer has one too, with SVG tags)."""
 JSX_RUNTIME = frozenset({"jsx", "jsxs", "jsxDEV"})
 """`react/jsx-runtime`'s element makers, which take the tag first like `createElement`."""
+UNREAD_TAG = 'write the tag as a literal, as in "g"; a string builder, a list or very many texts could make any element'
 TIMERS = frozenset({"setTimeout", "setInterval"})
 PAGE_FUNCTIONS = frozenset(
     {
@@ -776,6 +778,8 @@ class Spelling(NamedTuple):
     """Its written pieces in order, None for a piece that only the run knows. Neighbours of a kind are one piece."""
     built: bool = False
     """Whether a string builder, or more code than the scan follows, makes a piece that only the run knows."""
+    function: bool = False
+    """Whether it is a function or a class, which makes an element itself where a tag is asked for."""
 
     @property
     def text(self) -> str | None:
@@ -937,6 +941,11 @@ def _is_denied_tag(tag: Spelling) -> bool:
     return tag.text is not None and tag.text.rsplit(":", 1)[-1].strip().lower() in DENIED_TAGS
 
 
+def _is_unread_tag(tag: Spelling) -> bool:
+    """Whether the scan can't read a tag's text, and it is a text."""
+    return tag.built and not tag.function
+
+
 def _distinct(spellings: list[Spelling]) -> list[Spelling]:
     """Each text once, and more than `MAX_SPELLINGS` as one that the scan can't read."""
     unique = list(dict.fromkeys(spellings))
@@ -951,7 +960,7 @@ def joined(pieces: Iterable[Sequence[Spelling]]) -> list[Spelling]:
         if len(found) * len(piece) > MAX_SPELLINGS:
             return [UNREADABLE]
         found = [_followed(start, end) for start in found for end in piece]
-        for parts, _ in found:
+        for parts, *_ in found:
             if len(parts) > MAX_SPELLINGS or sum(len(part) for part in parts if part is not None) > MAX_STRING_CHARS:
                 return [UNREADABLE]
     return found
@@ -1315,6 +1324,8 @@ class _Scan:
                 self.add("banned-call", "an element that runs code, loads a resource or submits is not allowed", node)
             elif name in TAG_CREATORS and any(tag.text is None for tag in tags):
                 self.add("banned-call", f"{name} takes the tag as a literal", node)
+            elif any(map(_is_unread_tag, tags)) and (self.library == "d3" or method not in ("append", "insert")):
+                self.add("banned-call", UNREAD_TAG, node)  # without D3 these two are the page's, which write a text
         if method in WRITE_METHODS and name != method:
             self.add("banned-call", f".{method}() writes markup that runs; build the elements instead", node)
         if method in ATTRIBUTE_SETTERS and arguments and name != method:  # a member's setter, not a function `attr`
@@ -1533,6 +1544,8 @@ class _Scan:
             node = js_unwrap(sides[0])
         if terms:
             return joined(self.spellings(term) for term in (node, *reversed(terms)))
+        if node.type in FUNCTION_LITERALS or node.type == "class":
+            return [UNREADABLE._replace(function=True)]
         return [OPAQUE if node.type in VALUE_TYPES else UNREADABLE]
 
     def sides(self, node: Node, *fields: str) -> list[Node]:
@@ -1930,8 +1943,11 @@ class _Scan:
             return
         text = self.source.text(name)
         own = name.type == "jsx_namespace_name" or "a" <= text[:1] <= "z"
-        if any(map(_is_denied_tag, [_written(text)] if own else self.spellings(name))):
+        tags = [_written(text)] if own else self.spellings(name)
+        if any(map(_is_denied_tag, tags)):
             self.add("banned-call", "an element that runs code, loads a resource or submits is not allowed", node)
+        elif any(map(_is_unread_tag, tags)):
+            self.add("banned-call", UNREAD_TAG, node)
 
     def check_jsx_attribute(self, node: Node) -> None:
         named = js_named(node)
