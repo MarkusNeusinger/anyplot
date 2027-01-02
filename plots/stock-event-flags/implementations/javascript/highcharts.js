@@ -1,7 +1,7 @@
 // anyplot.ai
 // stock-event-flags: Stock Chart with Event Flags
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2027-01-02
+// Quality: 86/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -26,13 +26,13 @@ function makeLcg(seed) {
 const TRADING_DAYS = 190;
 const rng = makeLcg(20260826);
 const eventAt = {
-  10: ["earnings", "Q4 Earnings Beat"],
+  25: ["earnings", "Q4 Earnings Beat"],
   34: ["news", "AI Chip Unveiled"],
   49: ["dividend", "Ex-Div $0.24"],
-  71: ["earnings", "Q1 Earnings Miss"],
+  87: ["earnings", "Q1 Earnings Miss"],
   96: ["split", "2-for-1 Split"],
   119: ["dividend", "Ex-Div $0.26"],
-  141: ["earnings", "Q2 Earnings Beat"],
+  154: ["earnings", "Q2 Earnings Beat"],
   169: ["news", "Analyst Upgrade"],
 };
 const days = [];
