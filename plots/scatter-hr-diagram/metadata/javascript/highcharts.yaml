@@ -12,53 +12,56 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-h
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/highcharts/plot-dark.html
-quality_score: 82
+quality_score: 78
 review:
   strengths:
   - 'Native Highcharts logarithmic axes with reversed: true give the astrophysical
     convention directly (hot left, cool right, luminosity on log scale)'
-  - 'Dual-channel encoding: per-point color for spectral type, per-series marker symbol
-    for region, explained by a subtitle and keyed by legend-only empty series'
-  - 'Physically grounded synthetic data: main sequence on L ~ T^5.3 calibrated so
-    the Sun lands at 5778 K, 1 L☉'
+  - 'Dual-channel encoding: per-point color for spectral type and per-series marker
+    symbol for region, both keyed in the legend'
   - The Sun stands out with a larger ink-outlined marker and a bold ☉ label in both
     themes
   - Theme tokens threaded through all chrome; categorical colors identical across
     light and dark
   - Tooltips carry star name, class, temperature and luminosity in the HTML output
   weaknesses:
-  - 'SC-02 (both): the four regions are told apart only by marker shape in the bottom
-    legend; none is labeled at its own population (main-sequence band, red-giant clump,
-    supergiant row, white-dwarf group) → one text label at each of the four populations,
-    as the Notes require. Likely cause: regions exist only as series names (region
-    series) without any label on the plot.'
+  - 'SC-02 (both): none of the four regions is labeled at its own population; they
+    are told apart only by marker shape in the bottom legend → one text label beside
+    each population (main sequence, red giants, supergiants, white dwarfs), as the
+    Notes require. Likely cause: regions exist only as series names.'
   - 'VQ-07 (both): spectral types are an ordered hot-to-cool sequence but take unrelated
-    categorical hues out of order — A purple #C475FD, G brand green #009E73 between
-    F ochre #BD8233 and K plum #954477 — so the conventional blue → white → yellow
-    → orange → red progression does not read → colors that step monotonically from
-    the blue end through the ochre/amber family to red. Likely cause: the spectral
-    color map.'
+    categorical hues out of order - A purple #C475FD, G brand green #009E73 between
+    F ochre #BD8233 and K plum #954477 → the conventional blue → white → yellow →
+    orange → red progression the Notes give (pale tone for A, amber for G, ochre for
+    K). Likely cause: the SPECTRAL_COLORS map.'
   - 'DQ-01 (both): no star reaches the O class (≥ 30,000 K); the hottest star sits
-    near 28,000 K, so the hottest spectral type the spec lists is absent → include
-    a few O-type main-sequence stars above 30,000 K. Likely cause: gauss(3.72, 0.28)
-    on log T over 220 draws and the white-dwarf and supergiant temperature draws.'
-  - 'DQ-03 (both): main-sequence temperatures are clamped at 2800 K, piling about
+    near 28,000 K → include a few O-type main-sequence stars above 30,000 K. Likely
+    cause: gauss(3.72, 0.28) on log T clamped at 33,000 K.'
+  - 'DQ-03 (both): main-sequence temperatures are clamped at 2,800 K, piling about
     15 M dwarfs into a vertical column on the right plot edge → keep cool temperatures
-    inside the range by the distribution (resample or narrower spread) instead of
-    clamping. Likely cause: Math.max(2800, ...) on the main-sequence temperature.'
-  - 'Suggestion: the optional secondary x-axis with spectral class letters O–M at
+    inside the range by the distribution (resample) instead of clamping. Likely cause:
+    Math.max(2800, ...) on the main-sequence temperature.'
+  - 'DQ-03 (both): the main sequence misses the Data section''s values - about 14,000
+    L☉ at 35,000 K (expected 100,000, about −0.85 dex), 18 at 10,000 K (expected 40),
+    0.03 at 3,000 K (expected 0.003, +1 dex) → follow the given anchor values. Likely
+    cause: the single power law (T/5778)^5.3.'
+  - 'DQ-03 (both): white dwarfs form a flat cloud around 0.002 L☉ at every temperature
+    instead of the sloping band near 0.02 at 20,000 K and 0.0015 at 10,000 K → derive
+    their luminosity from temperature along that slope. Likely cause: Math.pow(10,
+    gauss(-2.7, 0.4)) independent of temperature.'
+  - 'Suggestion: the optional secondary x-axis with spectral class letters O-M at
     their temperature ranges would let readers read the class boundaries off the axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1.
-      Chrome: Title 'scatter-hr-diagram · javascript · highcharts · anyplot.ai' bold dark at top, subtitle 'Synthetic stellar population · marker color = spectral type, shape = region'. X axis 'Surface Temperature (K)', logarithmic and reversed, 32k to ~2.8k; y axis 'Luminosity (L☉, log scale)' 0.0001 to 1M. Subtle grid on both axes. Bottom legend: Main sequence (circle), Red giants (diamond), Supergiants (triangle), White dwarfs (square), Sun (reference), then B, A, F, G, K, M swatches. All readable.
-      Data: ~300 stars; diagonal main sequence from blue B stars upper left through purple A, ochre F, green G, plum K to red M at lower right, with a column of M dwarfs piled on the right plot edge at 2800 K. Red-giant diamonds (mostly K) at 4-5k K / 10-300 L☉, supergiant triangles across the top at 1e4-1e5 L☉, white-dwarf squares (mostly blue) at 1e-3 L☉ on the hot side. Sun as a large ink-outlined green circle labeled '☉ Sun' at 5778 K, 1 L☉. No O-class star; no region text labels on the plot.
+      Chrome: Bold dark title 'scatter-hr-diagram · javascript · highcharts · anyplot.ai', subtitle 'Synthetic stellar population · marker color = spectral type, shape = region'. X axis 'Surface Temperature (K)', logarithmic and reversed, 32k to ~2.8k; y axis 'Luminosity (L☉, log scale)' 0.0001 to 1M. Subtle grid. Bottom legend: Main sequence (circle), Red giants (diamond), Supergiants (triangle), White dwarfs (square), Sun (reference), then B, A, F, G, K, M swatches. All readable.
+      Data: ~300 stars; diagonal main sequence from blue B stars (~1,500 L☉ at 25k K) through purple A, ochre F, green G, plum K to red M, with a column of M dwarfs piled on the right plot edge at 2,800 K. Red-giant diamonds (mostly plum K) at 10-300 L☉, supergiant triangles at 1e4-1e5 L☉, white-dwarf squares (mostly blue) near 1e-3 L☉. Sun as a large ink-outlined green circle labeled '☉ Sun' at 5778 K, 1 L☉. No O-class star; no region labels on the plot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
-      Chrome: Title, subtitle, axis titles, tick labels and legend text flip to light ink, all readable; grid subtle; no dark-on-dark text. The Sun outline and label flip to light ink.
-      Data: Marker colors identical to the light render (blue, purple, ochre, green, plum, red); brand green visible.
+      Chrome: Title, subtitle, axis titles, tick labels and legend text in light ink, all readable; grid subtle; no dark-on-dark text. The Sun outline and label flip to light ink.
+      Data: Marker colors identical to the light render; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -89,7 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Region redundantly encoded by shape; colors separable
+        comment: Neighbouring class colors clearly separable; region redundantly encoded
+          by shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -107,11 +111,10 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Imprint members only, identical across themes, backgrounds correct;
-          ordered spectral types use unrelated categorical hues out of order (defect
-          line)
+        comment: Ordered spectral types take unrelated categorical hues out of order
+          (defect line)
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -120,23 +123,21 @@ review:
         max: 8
         passed: false
         comment: Subtitle that states the two encodings and a bold ☉ Sun label with
-          ink outline set a clear type hierarchy beyond the baseline
+          ink outline set a type hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: 'Style-guide baseline met: subtle grid on both axes, axes fitted
-          to the data; nothing beyond'
+        comment: 'Style-guide baseline met: subtle grid, axes fitted; nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: The subtitle key and the emphasised Sun give the reader an entry
-          point beyond what the Notes prescribe
+        comment: Sun marked as the Notes prescribe; no hierarchy chosen beyond them
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -147,26 +148,27 @@ review:
         comment: HR-diagram scatter, reversed log temperature axis, log luminosity
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: 'Reversed x, log y, Sun marked; C3 missed: the four regions are not
-          labeled at their populations (defect line)'
+        comment: 'Reversed x, log y, Sun marked; C3 missed: none of the four regions
+          is labeled at its population (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every star at its temperature and luminosity, no displacement
+        comment: Every star at its data values, no displacement; axes fitted to the
+          data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend lists the four region shapes, the Sun
-          and only the spectral classes drawn
+        comment: Title format correct; legend keys the four region shapes, the Sun
+          and the spectral classes
     data_quality:
-      score: 13
+      score: 11
       max: 15
       items:
       - id: DQ-01
@@ -184,12 +186,13 @@ review:
         comment: Neutral astrophysics scenario with the real Sun as reference
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 1
         max: 4
         passed: false
-        comment: 'Checked: Sun at 5778 K / 1 L☉ on the L~T^5.3 relation; giants 10-1000
-          L☉, supergiants ~1e4-1e5, white dwarfs ~1e-3. Clamping at 2800 K piles M
-          dwarfs on the plot edge (defect line)'
+        comment: 'Checked: Sun at 5778 K / 1 L☉. Main sequence ~14,000 L☉ at 35,000
+          K (expected ~100,000), ~18 at 10,000 K (40), ~0.03 at 3,000 K (0.003); M
+          dwarfs clamped into a column at 2,800 K; white dwarfs flat near 0.002 (defect
+          lines)'
     code_quality:
       score: 10
       max: 10
@@ -234,19 +237,27 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Native logarithmic reversed xAxis, per-series marker symbols, per-point
-          color and dataLabels
+        comment: Native logarithmic reversed xAxis, per-series marker symbols per
+          region, per-point color
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Legend-only empty series to build a second key, point-level dataLabels
-          for the Sun
+        comment: Legend-only empty series build a second color key beside the shape
+          key; point-level dataLabels for the Sun
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-664d4020b6
   rendered_at: '2026-12-15T02:17:51Z'
+  last_kept:
+    pr: 26515
+    code: regression
+    note: '#26515 was kept because the review found it worse than the live version
+      here: White dwarfs lost their identification: the predecessor''s legend keyed
+      the white-dwarf square, the new legend keys only spectral classes and the ''White
+      dwarfs'' label falls below the y-axis range and i. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
