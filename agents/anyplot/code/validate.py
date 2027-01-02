@@ -296,7 +296,9 @@ Decisions this module takes where the design leaves room:
   or a plain text, and a layer takes `**` only from a literal dict. The layer calls keep their
   names like the expression calls (`_check_layer_names`), nothing is imported from the modules
   inside plotnine's packages but the themes', and an expression string calls no layer, mapping or
-  facet, whose own strings the walk would not read. The render guard is the second wall: it lets
+  facet, whose own strings the walk would not read. The functions and methods that evaluate what
+  they are handed, which a build calls on its own, are banned by name (`LIBRARY_BANS`; a test
+  walks the package for them). The render guard is the second wall: it lets
   plotnine compile only the strings the plot file holds as literals of an expression call
   (`harness.EXPRESSION_COMPILERS`), and what they reach stays under the guard
   (`harness.CODE_BUILDERS`).
@@ -316,6 +318,16 @@ Decisions this module takes where the design leaves room:
   that way), whose `css`, `js` and `defs` keys are checked the same way. A string that
   contains `googlefont:` is a `url-literal`. Findings are `banned-keyword` for a value and
   `banned-attribute` for an attribute.
+* **pygal's drawing.** While a chart is drawn, `.svg` and `.nodes` hold the elements of the
+  page, and an element takes any other one, so neither is a value. A file draws with
+  `chart.svg.node(parent, "rect", x=0, ...)` in a function that it assigns to `chart._plot`:
+  the parent is a group of the chart (`chart.nodes["plot"]`), another such call, or a name bound
+  only to those; the tag is a literal out of `PYGAL_TAGS`; the attributes are geometry and paint
+  (`PYGAL_ATTRIBUTES`), a name with a hyphen as `attrib={"stroke-width": 2}`, because pygal
+  writes the keyword `stroke_width=` with its underscore. Such an element gets its `.text`, which
+  pygal escapes, and is used for nothing else (`_check_pygal_drawing`). The attributes that a
+  value gives its mark (`{"value": 3, "node": {...}}`) have the same names
+  (`_check_pygal_marks`).
 * **lets-plot.** `LetsPlot` is used only as `LetsPlot.setup_html()` without arguments
   (every one of the 325 catalogue files; `set` points the HTML's script at any URL and
   `setup_show_ext` starts a browser), and `.props`, which hands out a layer's spec dict
@@ -525,7 +537,7 @@ from collections import defaultdict
 from collections.abc import Callable, Container, Iterable
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Literal, TypeVar, cast
+from typing import Literal, TypeGuard, TypeVar, cast
 
 from core.constants import SUPPORTED_LIBRARIES
 from core.palette import IMPRINT
@@ -1621,8 +1633,15 @@ LIBRARY_BANS: dict[str, frozenset[str]] = {
     # libcairo opens natively, its parser and fetchers; cairocffi as `.cairo`, its `ffi`, `dlopen` and
     # `find_library` (which runs ldconfig and gcc), the pycairo shim and the file readers and writers of its
     # surfaces. `cut` is pandas' binning function with the other libraries, the rest are plausible names there.
+    # `svg` and `nodes` are the same live tree while a chart draws itself, `Svg` its class, and `decorate` and `alter`
+    # the helpers that are handed its elements; `_check_pygal_drawing` admits the one shape that draws.
     "pygal": frozenset(
         {
+            "svg",
+            "nodes",
+            "Svg",
+            "decorate",
+            "alter",
             "render_in_browser",
             "render_pyquery",
             "render_table",
@@ -1854,8 +1873,17 @@ LIBRARY_BANS: dict[str, frozenset[str]] = {
     ),
     # plotnine evaluates the strings of these attributes when it draws, and they hold what a plot, a layer or a
     # statistic was given, so a write to one would bring in a string the walk never read (module docstring,
-    # "Expression strings"). `smoothers` fits a formula it is handed in a dict.
-    "plotnine": frozenset({"mapping", "facet", "aes_params", "DEFAULT_AES", "DEFAULT_PARAMS", "smoothers"}),
+    # "Expression strings"). `smoothers` fits a formula it is handed in a dict. The names after it are the functions and
+    # methods that evaluate what they are handed, a step of the build each, with the namespace they do it in; a test
+    # walks the package for more.
+    "plotnine": frozenset(
+        {
+            *("mapping", "facet", "aes_params", "DEFAULT_AES", "DEFAULT_PARAMS", "smoothers"),
+            *("use_defaults", "use_defaults_after_scale", "compute_aesthetics", "map_statistic"),
+            *("combine_vars", "eval_facet_vars", "evaluate", "evaluation", "predictdf", "quant_pred"),
+            *("Environment", "to_patsy_env", "with_outer_namespace"),
+        }
+    ),
 }
 """Names banned as attributes and `from` imports in one library's profile only, like `UNSAFE_HELPERS` there."""
 LIBRARY_KEYWORD_BANS: dict[str, frozenset[str]] = {
@@ -1961,6 +1989,13 @@ _BAN_HINTS = {
         ("mapping", "facet"),
         " → write the aesthetics in aes() and the facets in the facet call; a column of that name must be subscripted",
     ),
+    **dict.fromkeys(
+        ("use_defaults", "use_defaults_after_scale", "compute_aesthetics", "map_statistic"),
+        " → write the expression in aes(); the plot computes it when it draws",
+    ),
+    "evaluate": " → call a scipy density itself: kde(x)",
+    "svg": ' → draw with chart.svg.node(chart.nodes["plot"], "rect", x=0, y=0, width=10, height=10)',
+    "nodes": ' → read one group by its name, as in chart.nodes["plot"], and draw into it with chart.svg.node(...)',
 }
 """What to write instead of a banned attribute, where the model would not know it."""
 FUNCTION_MODULES = frozenset(
@@ -2008,6 +2043,30 @@ _OLD_STATISTIC = re.compile(r"\bstat\(|\.\.\w+\.\.")
 evaluates what is left, which is another text than the one the walk reads."""
 PYGAL_CONFIG_KEYS = frozenset({"css", "js", "defs"})
 """pygal's chart options that read files or embed markup (module docstring, "pygal's config")."""
+PYGAL_TAGS = frozenset(
+    {"g", "rect", "path", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "title"}
+)
+"""The elements `chart.svg.node(...)` may draw: shapes, groups and texts, none of which runs or loads anything."""
+PYGAL_ATTRIBUTES = frozenset(
+    {
+        *("x", "y", "dx", "dy", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "points"),
+        *("transform", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray"),
+        *("opacity", "fill-opacity", "stroke-opacity", "font-size", "font-family", "font-weight", "text-anchor"),
+        *("dominant-baseline", "class"),
+    }
+)
+"""The attributes such an element may get, in SVG's spelling: geometry and paint. pygal writes a keyword as it stands
+but for a `_` at its end (`class_`), so a name with a hyphen is a key of `attrib={...}`."""
+_DRAWN_ATTRIBUTES = "use geometry (x, width, d, points, transform), fill, stroke, opacity, the font or class_"
+PYGAL_MARK_ATTRIBUTES: dict[str, frozenset[str]] = {
+    "node": PYGAL_ATTRIBUTES | {"style"},
+    "xlink": frozenset({"href", "target"}),
+}
+"""The entries of a value's dict (`{"value": 3, "node": {"r": 8}}`) that pygal writes as attributes of its mark → the
+attributes they may set."""
+PYGAL_PRIVATE_SETTINGS = frozenset({"_series_margin", "_serie_margin", "_self_close", "_fill", "_plot"})
+"""The private names of a chart that a file may assign: three settings, and the two methods it may replace, `_fill`,
+which gets points, and `_plot`, which gets nothing. pygal hands others the elements it draws; a test walks it."""
 PYGAL_PACKAGE_CSS = frozenset({"file://style.css", "file://graph.css", "file://base.css"})
 """pygal's own stylesheets (`Config.css` defaults and `base.css`), which a `css=` list repeats before its `inline:`
 rules (14 catalogue files); pygal reads them from its package's `css` directory."""
@@ -2973,6 +3032,8 @@ class _Scan:
         self._check_statements()
         if library == "pygal":
             self._check_pygal_config()  # before the strings: it marks pygal's own stylesheets for the URL rule
+            self._check_pygal_drawing()
+            self._check_pygal_marks()
         if library == "letsplot":
             self._check_letsplot_object()
         if library == "bokeh":
@@ -3184,6 +3245,9 @@ class _Scan:
             if position and part.startswith("_"):
                 self.ban_import(path, f"reaches the private module '{part}'", node)
                 return True
+            if position and self.library == "pygal" and part in self.library_bans:
+                self.ban_import(path, f"reaches the banned name '{part}'", node)
+                return True
         inside = _module_allowed(path, {"plotnine"}) and path.count(".") > 1
         if inside and self.library in EXPRESSION_LIBRARIES and not _module_allowed(path, {"plotnine.themes"}):
             # The modules inside its packages also hold the functions that evaluate what a layer was given. Those of
@@ -3334,7 +3398,11 @@ class _Scan:
             elif (
                 attribute.attr in BANNED_ATTRIBUTES
                 or attribute.attr in _ANY_RECEIVER_ESCAPES
-                or (attribute.attr in self.library_bans and not self._is_mapping_module(attribute))
+                or (
+                    attribute.attr in self.library_bans
+                    and not self._is_mapping_module(attribute)
+                    and not self._is_drawing(attribute)
+                )
                 or _is_unsafe_helper(attribute.attr)
             ):
                 hint = _BAN_HINTS.get(attribute.attr, "")
@@ -3425,16 +3493,20 @@ class _Scan:
 
     @cached_property
     def unpacked_keys(self) -> dict[ast.expr, ast.expr | None]:
-        """The expressions the file's `**value` arguments may pass as keyword names → the value a dict literal gives
-        each, None for a key stored another way: the keys of a dict literal and of the dicts it unpacks, the key of a
-        dict comprehension, and for a name the same of every dict bound to it (`name = {...}`, `name: T = {...}`,
-        `name |= {...}`), every key a store subscripts it with (`name[key] = ...`), the first argument of its
-        `.setdefault(...)` and the dicts its `.update(...)` takes. A `**` entry the walk cannot read (`{**f()}`) and an
-        `.update` argument other than a dict or a name stand for themselves, so the caller refuses them. Any other value
-        gives nothing: a parameter's keywords are checked where its caller passes them. A key is judged alike in every
-        call, so the calls share one walk, which reads each name once."""
+        """The expressions the file's `**value` arguments may pass as keyword names (`_dict_entries`). A key is judged
+        alike in every call, so the calls share one walk, which reads each name once."""
+        return self._dict_entries(keyword.value for keyword in self.of(ast.keyword) if keyword.arg is None)
+
+    def _dict_entries(self, values: Iterable[ast.expr]) -> dict[ast.expr, ast.expr | None]:
+        """The keys the dicts at `values` may have → the value a dict literal gives each, None for a key stored another
+        way: the keys of a dict literal and of the dicts it unpacks, the key of a dict comprehension, and for a name the
+        same of every dict bound to it (`name = {...}`, `name: T = {...}`, `name |= {...}`), every key a store
+        subscripts it with (`name[key] = ...`), the first argument of its `.setdefault(...)` and the dicts its
+        `.update(...)` takes. A `**` entry the walk cannot read (`{**f()}`) and an `.update` argument other than a dict
+        or a name stand for themselves, so the caller refuses them. Any other value gives nothing: a parameter's
+        keywords are checked where its caller passes them."""
         found: dict[ast.expr, ast.expr | None] = {}
-        pending: list[ast.expr] = [keyword.value for keyword in self.of(ast.keyword) if keyword.arg is None]
+        pending = list(values)
         read: set[str] = set()
         while pending:
             item = pending.pop()
@@ -4143,7 +4215,8 @@ class _Scan:
                     continue
                 self.layer_names.add(alias.name)
                 if alias.asname not in (None, alias.name):
-                    self.add("banned-call", f"'{alias.name}' may only be imported under its own name", alias)
+                    hint = f" → from plotnine import {alias.name}"
+                    self.add("banned-call", f"'{alias.name}' may only be imported under its own name{hint}", alias)
         attributes = [attribute for attribute in self.of(ast.Attribute) if _LAYER_CALL.fullmatch(attribute.attr)]
         own = {a for a in attributes if self.resolve(a) is not None and self._is_own_alias(a, a.attr)}
         self.layer_names.update(attribute.attr for attribute in own)  # `geom_line = p9.geom_line`
@@ -4159,7 +4232,8 @@ class _Scan:
             if self._is_class_read(node) or self._is_annotation(node) or (column and self._is_column_read(node)):
                 continue
             spelled = node.id if isinstance(node, ast.Name) else node.attr
-            hint = "; a column of that name must be subscripted" if column else ""
+            hint = f" → write {spelled}(...) where the plot takes it"
+            hint += "; a column of that name must be subscripted" if column else ""
             self.add("banned-call", f"'{spelled}' may only be called directly, under its own name{hint}", node)
 
     def _check_expression_names(self) -> None:
@@ -4196,9 +4270,10 @@ class _Scan:
         walk read them: it goes into the plot where it is written, or under a name that is only read there."""
         for call, name in self.mapping_calls.items():
             if not self._is_placed(call) and not self._is_kept_for(call, self._is_placed):
+                place = "ggplot(df, aes(...)) or geom_point(aes(...))" if name == "aes" else f"plot + {name}(...)"
                 message = (
                     f"{name}(...) goes straight into ggplot(), a layer or a sum of them, or under a name that is only "
-                    "read there; nothing else may take or change it"
+                    f"read there; nothing else may take or change it → write {place}, with every string in the call"
                 )
                 self.add("banned-call", message, call)
 
@@ -4208,9 +4283,17 @@ class _Scan:
         names = {call: getattr(call.func, "attr", getattr(call.func, "id", "")) for call in self.of(ast.Call)}
         return {call: name for call, name in names.items() if name in MAPPING_CALLS}
 
+    def _branch_parent(self, node: ast.AST) -> tuple[ast.AST, ast.AST | None]:
+        """What takes the value of `node`, past the conditionals it is a branch of (`node if day else other`), with the
+        expression that stands there."""
+        parent = self.parents.get(node)
+        while isinstance(parent, ast.IfExp) and parent.test is not node:
+            node, parent = parent, self.parents.get(parent)
+        return node, parent
+
     def _kept_name(self, value: ast.expr) -> str | None:
-        """The `name` of a `name = value` statement."""
-        parent = self.parents.get(value)
+        """The `name` of a `name = value` statement, `value` a branch of a conditional there or not."""
+        _, parent = self._branch_parent(value)
         target = None if parent is None else _single_name_target(parent)
         return None if target is None else target.id
 
@@ -4224,15 +4307,13 @@ class _Scan:
     def _is_placed(self, node: ast.expr) -> bool:
         """Whether a mapping or a facet at `node` goes into a plot and nowhere else: an argument of plotnine's own
         `_LAYER_CALL`, what `+` or `+=` adds, either branch of a conditional there, or a statement that drops it."""
-        parent = self.parents.get(node)
-        while isinstance(parent, ast.IfExp) and parent.test is not node:
-            node, parent = parent, self.parents.get(parent)
+        value, parent = self._branch_parent(node)
         if isinstance(parent, ast.keyword) and parent.arg is not None:
             parent = self.parents.get(parent)
         if isinstance(parent, ast.Call):
-            return parent.func is not node and self._is_layer_call(parent)
+            return parent.func is not value and self._is_layer_call(parent)
         if isinstance(parent, ast.AugAssign):
-            return parent.value is node and isinstance(parent.op, ast.Add)
+            return parent.value is value and isinstance(parent.op, ast.Add)
         return isinstance(parent, ast.Expr) or (isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Add))
 
     def _is_layer_call(self, call: ast.Call) -> bool:
@@ -4269,7 +4350,10 @@ class _Scan:
                 elif keyword.arg is None and self._is_literal_options(keyword.value):
                     groups.extend(self._literal_options("group", keyword.value))
                 elif keyword.arg is None:
-                    message = f"{name} takes ** only from a dict literal, or a name bound once to one and only unpacked"
+                    message = (
+                        f"{name} takes ** only from a dict literal, or a name bound once to one and only unpacked "
+                        f"→ write the options as keywords: {name}(size=1)"
+                    )
                     self.add("banned-keyword", message, keyword)
             for group in groups:
                 text = group.value if isinstance(group, ast.Constant) else None
@@ -4637,6 +4721,154 @@ class _Scan:
     def _is_unpacked(self, name: ast.Name) -> bool:
         parent = self.parents.get(name)
         return isinstance(parent, ast.keyword) and parent.arg is None
+
+    def _is_drawing_call(self, node: ast.AST | None) -> TypeGuard[ast.Call]:
+        """`chart.svg.node(...)`, which adds an element to the SVG the chart is drawing."""
+        match node:
+            case ast.Call(func=ast.Attribute(attr="node", value=ast.Attribute(attr="svg", value=ast.Name() as chart))):
+                return self.resolve(chart) is None
+        return False
+
+    def _is_element(self, node: ast.AST | None) -> bool:
+        """An element of that SVG: a group pygal made (`chart.nodes["plot"]`), or what a drawing call returns."""
+        match node:
+            case ast.Subscript(
+                value=ast.Attribute(attr="nodes", value=ast.Name() as chart),
+                slice=ast.Constant(value=str()),
+                ctx=ast.Load(),
+            ):
+                return self.resolve(chart) is None
+        return self._is_drawing_call(node)
+
+    def _is_drawing(self, attribute: ast.Attribute) -> bool:
+        """Whether `.svg` or `.nodes` stands in the one shape that draws (`_check_pygal_drawing`)."""
+        parent = self.parents.get(attribute)
+        if attribute.attr == "svg":
+            return parent is not None and self._is_drawing_call(self.parents.get(parent))
+        return attribute.attr == "nodes" and self._is_element(parent)
+
+    @cached_property
+    def elements(self) -> list[ast.expr]:
+        return [node for node in (*self.of(ast.Call), *self.of(ast.Subscript)) if self._is_element(node)]
+
+    @cached_property
+    def element_names(self) -> dict[str, list[ast.AST]]:
+        """The names that a plain `name = ...` binds to an element → the places that bind them to anything else."""
+        targets = {element: _single_name_target(self.parents[element]) for element in self.elements}
+        places = {target for target in targets.values() if target is not None}
+        names = sorted({place.id for place in places})
+        return {name: [place for place in self._binding_nodes(name) if place not in places] for name in names}
+
+    def _is_drawn_into(self, element: ast.expr) -> bool:
+        """Whether an element is used where the walk can follow it: as the parent of a drawing call, or for its
+        `.text = ...`."""
+        parent = self.parents.get(element)
+        if self._is_drawing_call(parent):
+            return bool(parent.args) and parent.args[0] is element
+        return isinstance(parent, ast.Attribute) and parent.attr == "text" and isinstance(parent.ctx, ast.Store)
+
+    def _check_pygal_drawing(self) -> None:
+        """A chart draws itself through a live SVG tree, and whatever holds an element of it can put any other one into
+        the saved page. So a file draws in one shape, `chart.svg.node(parent, "rect", x=0, ...)`, with a tag and
+        attributes that the walk reads (`PYGAL_TAGS`, `PYGAL_ATTRIBUTES`). An element is the parent of another such
+        call, gets its `.text`, or keeps a name that is used for nothing else. The methods of a chart that are handed
+        elements, and the one that returns the page, are never replaced (`PYGAL_PRIVATE_SETTINGS`)."""
+        for element in self.elements:
+            if self._is_drawing_call(element):
+                self._check_drawing_call(element)
+            parent = self.parents[element]
+            kept = isinstance(parent, ast.Expr) or _single_name_target(parent) is not None
+            if not kept and not self._is_drawn_into(element):
+                message = (
+                    "an element of the chart may not be handed on → keep it under a name: "
+                    'group = chart.svg.node(chart.nodes["plot"], "g")'
+                )
+                self.add("banned-call", message, element)
+        for name, others in self.element_names.items():
+            for place in others:
+                message = f"'{name}' holds an element of the chart → give anything else a name of its own"
+                self.add("banned-call", message, place)
+            for load in self.loads.get(name, []):
+                if not self._is_drawn_into(load):
+                    message = (
+                        f"'{name}' is an element of the chart → draw into it with chart.svg.node({name}, ...) or set "
+                        f"{name}.text, and give its attributes in the call that makes it"
+                    )
+                    self.add("banned-attribute", message, load)
+        for attribute in self.of(ast.Attribute):
+            private = attribute.attr.startswith("_") and attribute.attr not in PYGAL_PRIVATE_SETTINGS
+            if not isinstance(attribute.ctx, ast.Load) and (private or attribute.attr == "render"):
+                message = (
+                    f"'.{attribute.attr}' is pygal's own and not assigned → draw in a function: chart._plot = draw"
+                )
+                self.add("banned-attribute", message, attribute)
+
+    def _check_drawing_call(self, call: ast.Call) -> None:
+        """The parent, the tag and the attributes of one `chart.svg.node(...)`."""
+        if len(call.args) != 2 or any(isinstance(argument, ast.Starred) for argument in call.args):
+            message = (
+                "chart.svg.node takes the parent and the tag by position, the attributes as keywords "
+                '→ chart.svg.node(chart.nodes["plot"], "rect", x=0, y=0, width=10, height=10)'
+            )
+            self.add("banned-call", message, call)
+            return
+        parent, tag = call.args
+        named = isinstance(parent, ast.Name) and self.element_names.get(parent.id) == []
+        if not named and not self._is_element(parent):
+            message = (
+                "chart.svg.node draws into a group of the chart or an element it made "
+                '→ chart.nodes["plot"], or a name bound only to such an element'
+            )
+            self.add("banned-call", message, parent)
+        if not (isinstance(tag, ast.Constant) and tag.value in PYGAL_TAGS):
+            message = f"chart.svg.node takes its tag as a literal → one of {', '.join(sorted(PYGAL_TAGS))}"
+            self.add("banned-call", message, tag)
+        for keyword in call.keywords:
+            if keyword.arg is None or keyword.arg == "attrib":
+                if not isinstance(keyword.value, ast.Dict):
+                    message = 'attrib= takes a dict literal → attrib={"stroke-width": 2}'
+                    self.add("banned-keyword", message, keyword)
+                    continue
+                self._check_attribute_keys([keyword.value], PYGAL_ATTRIBUTES)
+            elif keyword.arg != "class_" and (keyword.arg not in PYGAL_ATTRIBUTES or keyword.arg == "class"):
+                spelled = keyword.arg.replace("_", "-")
+                if spelled in PYGAL_ATTRIBUTES:
+                    message = f"pygal writes '{keyword.arg}=' with its underscore → attrib={{\"{spelled}\": ...}}"
+                else:
+                    message = f"'{keyword.arg}=' is not allowed here → {_DRAWN_ATTRIBUTES}"
+                self.add("banned-keyword", message, keyword)
+
+    def _check_attribute_keys(self, dicts: list[ast.expr], allowed: frozenset[str]) -> None:
+        """Dicts that pygal writes as the attributes of an element: every key is a literal out of `allowed`."""
+        for key in self._dict_entries(dicts):
+            if not (isinstance(key, ast.Constant) and key.value in allowed):
+                message = f"an attribute of an element is a literal name → {_DRAWN_ATTRIBUTES}"
+                self.add("banned-keyword", message, key)
+
+    def _check_pygal_marks(self) -> None:
+        """The dicts of a value that pygal writes as attributes of its mark (`PYGAL_MARK_ATTRIBUTES`), where they are
+        dict literals, in place or under a name. A table's column may have the same name, so nothing else counts."""
+        entries: list[tuple[ast.expr | None, ast.expr | None]] = []
+        for literal in self.of(ast.Dict):
+            entries.extend(zip(literal.keys, literal.values, strict=True))
+        for subscript in self.of(ast.Subscript):
+            if isinstance(subscript.ctx, ast.Store):
+                entries.append((subscript.slice, getattr(self.parents.get(subscript), "value", None)))
+        for keyword in self.of(ast.keyword):
+            if keyword.arg in PYGAL_MARK_ATTRIBUTES:
+                entries.append((ast.Constant(keyword.arg), keyword.value))
+        dicts: dict[str, list[ast.expr]] = {name: [] for name in PYGAL_MARK_ATTRIBUTES}
+        for key, value in entries:
+            name = key.value if isinstance(key, ast.Constant) else None
+            pending = [value] if isinstance(name, str) and name in dicts else []
+            while pending:
+                item = pending.pop()
+                if isinstance(item, ast.IfExp):
+                    pending += [item.body, item.orelse]
+                elif isinstance(item, ast.Dict) or (isinstance(item, ast.Name) and self._dict_parts(item.id)[1]):
+                    dicts[cast(str, name)].append(item)
+        for name, found in dicts.items():
+            self._check_attribute_keys(found, PYGAL_MARK_ATTRIBUTES[name])
 
     def _check_bokeh_tooltips(self) -> None:
         """bokeh's `tooltips`, which BokehJS parses as HTML, a string template and each pair's value alike (module

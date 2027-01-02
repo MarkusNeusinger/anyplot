@@ -2,6 +2,7 @@
 
 import pytest
 
+from agents.anyplot.code.profiles.javascript.validate import validate_security
 from agents.anyplot.code.treesitter import (
     Source,
     js_bindings,
@@ -49,6 +50,65 @@ def test_every_catalogue_javascript_file_parses_without_error_or_missing_nodes(p
 
     assert syntax_problems(tree) == []
     assert not any(node.is_error or node.is_missing for node in walk(tree.root_node))
+
+
+@pytest.mark.parametrize(
+    ("code", "line", "what"),
+    [
+        pytest.param("const a = 1;\n<!-- note\n", 2, "<!-- or -->", id="a comment of a classic script"),
+        pytest.param("const a = 1 <!-- note\n", 1, "<!-- or -->", id="where an expression may go on"),
+        pytest.param("const a = `${1 <!--b}`;\n", 1, "<!-- or -->", id="in a template's expression"),
+        pytest.param("--> note\n", 1, "<!-- or -->", id="--> at the start"),
+        pytest.param("let a = 1;\na\n  --> note\n", 3, "<!-- or -->", id="--> at the start of a line"),
+        pytest.param("let a = 1;\nf(a\n--> b)\n", 3, "<!-- or -->", id="--> in a call over two lines"),
+        pytest.param("let a = 1;\nf(a /* b\n*/ --> c)\n", 3, "<!-- or -->", id="--> behind a comment over two lines"),
+        pytest.param("let a = 1;\nf(a\u2028--> b)\n", 2, "<!-- or -->", id="--> behind another line end"),
+        pytest.param("#! note\rconst a = 1;\n", 1, "a #! line", id="a hashbang line with another line end"),
+        pytest.param("#! note\u2028const a = 1;\n", 1, "a #! line", id="a hashbang line with a Unicode line end"),
+        pytest.param("const a = 1;\n//# sourceMappingURL=a\n", 2, "a source map comment", id="a source map comment"),
+        pytest.param("const a = `//@ sourceMappingURL=`;\n", 1, "a source map comment", id="its text in a string"),
+        pytest.param("\n\n/*#\tsourceMappingURL=a */\n", 3, "a source map comment", id="its other form"),
+    ],
+)
+@pytest.mark.parametrize("dialect", ["javascript", "tsx"])
+def test_javascript_an_engine_reads_differently_is_a_syntax_problem(
+    dialect: str, code: str, line: int, what: str
+) -> None:
+    """The rules judge the grammar's reading, so a text with a second reading is refused."""
+    problem = syntax_problems(parse(code, dialect))[0]
+    assert problem.line == line
+    if problem.ambiguous is not None:  # else the grammar does not read it at all
+        assert problem.message().startswith(f"{what}") and f" at line {line} → " in problem.message()
+    assert dialect == "tsx" or problem.ambiguous is not None
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        pytest.param('const a = "<!-- -->", b = `<!--\n-->`, c = /<!--/;\n', id="text"),
+        pytest.param("/* <!--\n--> */\n// <!-- -->\n", id="comments"),
+        pytest.param("let n = 3;\nwhile (n --> 0) f(n);\n", id="--> inside a line"),
+        pytest.param("let n = 3;\nf(n /* a */ --> 0);\n", id="--> behind a comment in its line"),
+        pytest.param("const a = 1 < !--b, c = 8 <<!--b;\n", id="other operators"),
+        pytest.param('const a = "#! b", c = "sourceMappingURL=d"; // # sourceMappingURL=e\n', id="near texts"),
+        pytest.param("\ufeffconst a = 1;\n// b\rf(a);\n// c\u2028f(a);\n", id="a byte order mark and line ends"),
+        pytest.param("#!/usr/bin/env node\nconst a = 1;\n", id="a hashbang line"),
+        pytest.param("#!/usr/bin/env node\r\nconst a = 1;\r\n", id="a hashbang line of a CRLF file"),
+    ],
+)
+@pytest.mark.parametrize("dialect", ["javascript", "tsx"])
+def test_javascript_with_one_reading_has_no_syntax_problem(dialect: str, code: str) -> None:
+    assert syntax_problems(parse(code, dialect)) == []
+
+
+def test_operators_of_the_other_languages_stay_operators() -> None:
+    assert syntax_problems(parse("b <- 1\na <- 2 <!--b\n", "r")) == []
+
+
+def test_the_validator_reports_the_second_reading() -> None:
+    findings = validate_security("const a = 1 <!-- note\n", library="d3")
+    assert [(finding.rule, finding.line) for finding in findings] == [("syntax", 1)]
+    assert "→ write // for a comment" in findings[0].message
 
 
 @pytest.mark.parametrize(

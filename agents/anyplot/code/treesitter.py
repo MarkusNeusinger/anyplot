@@ -21,8 +21,9 @@ The module has three layers, and only the last one knows a grammar's node names:
   `code[span.start:span.end]` is the region. Non-ASCII text (the catalogue's `·`, `—`
   and `°`) never shifts a span.
 * **Syntax and walking.** `syntax_problems` lists the ERROR and MISSING nodes, which is
-  how tree-sitter reports code it could not read; it never raises, so a profile turns
-  them into a `syntax` finding. `walk` is an iterative pre-order walk (no recursion, so a
+  how tree-sitter reports code it could not read, and in JavaScript the places an engine
+  could read differently; it never raises, so a profile turns them into a `syntax`
+  finding. `walk` is an iterative pre-order walk (no recursion, so a
   deeply nested adversarial file cannot exhaust the stack), and `statements` and
   `comments` split a program's top level.
 * **R.** R's string literals decoded to their value (escapes and raw strings
@@ -63,8 +64,10 @@ line 271; `point[0]` is safe). A test refuses the attribute form in this package
 
 import bisect
 import functools
+import itertools
 import math
 import os
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from importlib.metadata import version
@@ -247,25 +250,75 @@ class Source:
 
 @dataclass(frozen=True, slots=True)
 class SyntaxProblem:
-    """Code tree-sitter could not read: an ERROR node, or a MISSING token it inserted to recover (`missing`)."""
+    """Code tree-sitter could not read: an ERROR node, or a MISSING token it inserted to recover (`missing`). Or
+    JavaScript that it reads and the engine reads differently (`ambiguous`, what stands there and what to write)."""
 
     line: int
     missing: str | None = None
+    ambiguous: tuple[str, str] | None = None
 
     def message(self) -> str:
         """`unexpected code at line 12` or `missing ")" at line 12`, for findings and readiness reasons."""
+        if self.ambiguous is not None:
+            what, advice = self.ambiguous
+            return f"{what} at line {self.line} → {advice}"
         if self.missing is not None:
             return f'missing "{self.missing}" at line {self.line}'
         return f"unexpected code at line {self.line}"
 
 
-def syntax_problems(tree: Tree, limit: int = MAX_SYNTAX_PROBLEMS) -> list[SyntaxProblem]:
-    """The ERROR and MISSING nodes of `tree` in source order, at most `limit`; empty for code that reads cleanly.
+_JS_SOURCE_MAP = re.compile(rb"/[/*][#@][ \t]*sourceMappingURL=")
+_JS_AMBIGUOUS = re.compile(rb"<!--|-->|#!|" + _JS_SOURCE_MAP.pattern)
+_JS_LINE_END = re.compile("[\n\r\u2028\u2029]")
+_JS_TEXT = COMMENTS | {"string_fragment", "regex_pattern", "jsx_text"}
 
-    Only subtrees that report an error are entered, so clean code costs one check.
+
+def _js_ambiguities(tree: Tree) -> Iterator[SyntaxProblem]:
+    """The places in JavaScript that the engine may read differently than the grammar.
+
+    A classic script takes `<!--` anywhere, and `-->` at the start of a line, for the start of a line comment; the
+    grammar reads operators where an expression may go on. A hashbang line ends at any of JavaScript's line ends, in
+    the grammar only at `\\n`. And the browser harness blanks source map comments by their text before it bundles a
+    file, in a string too. Behind such a place the two can disagree about what is a string or a comment, so code could
+    run that no rule saw. Up to the first one they agree, so a place the grammar calls text or comment is one.
     """
+    root = tree.root_node
+    data = root.text or b""
+    if _JS_AMBIGUOUS.search(data) is None:
+        return
+    for match in _JS_SOURCE_MAP.finditer(data):
+        line = first_line(root) + data.count(b"\n", 0, match.start())
+        yield SyntaxProblem(line, ambiguous=("a source map comment", "remove it"))
+    end = 0  # of the last token that is no comment
+    for node in walk(root):
+        if node.child_count:
+            continue
+        start = node.start_byte - root.start_byte
+        if node.type == "hash_bang_line":
+            line_text = data[start : node.end_byte - root.start_byte].decode("utf-8")
+            if _JS_LINE_END.search(line_text.removesuffix("\r")):
+                yield SyntaxProblem(first_line(node), ambiguous=("a #! line", "remove it"))
+        opens = data.startswith(b"<!--", start)
+        if not opens and data.startswith(b"-->", start):
+            opens = not end or _JS_LINE_END.search(data[end:start].decode("utf-8")) is not None
+        if node.type == "html_comment" or (opens and node.type not in _JS_TEXT):
+            advice = "write // for a comment, and a space between the operators of an expression"
+            yield SyntaxProblem(first_line(node), ambiguous=("<!-- or --> outside a string", advice))
+        if node.type not in COMMENTS:
+            end = node.end_byte - root.start_byte
+
+
+def syntax_problems(tree: Tree, limit: int = MAX_SYNTAX_PROBLEMS) -> list[SyntaxProblem]:
+    """The ERROR and MISSING nodes of `tree` in source order, at most `limit`, or the places where JavaScript can be
+    read in two ways (`_js_ambiguities`); empty for code that reads cleanly.
+
+    Only subtrees that report an error are entered, so clean code costs one check, and one search in JavaScript.
+    """
+    if not tree.root_node.has_error:
+        javascript = tree.language in (language("javascript"), language("tsx"))
+        return list(itertools.islice(_js_ambiguities(tree), limit)) if javascript else []
     problems: list[SyntaxProblem] = []
-    stack = [tree.root_node] if tree.root_node.has_error else []
+    stack = [tree.root_node]
     while stack and len(problems) < limit:
         node = stack.pop()
         if node.is_missing:
