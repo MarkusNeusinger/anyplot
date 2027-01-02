@@ -1,7 +1,7 @@
 """ anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-01
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -35,11 +35,14 @@ WEEKEND = "Weekend"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("sprint.csv")
 # 2-week sprint: 40 points over 10 working days, a +8 point scope addition on Wed*
+remaining = [40, 36, 30, 32, 27, 22, 22, 22, 16, 10, 5, 2, 0]
+steps = len(remaining) - 1
 df = pd.DataFrame(
     {
         DAY: ["Start", "Mon", "Tue", "Wed*", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"],
-        REMAINING: [40, 36, 30, 32, 27, 22, 22, 22, 16, 10, 5, 2, 0],
-        IDEAL: [40, 36, 32, 28, 24, 20, 20, 20, 16, 12, 8, 4, 0],
+        REMAINING: remaining,
+        # one straight line from the committed scope at the start to zero on the last day
+        IDEAL: [remaining[0] * (1 - i / steps) for i in range(steps + 1)],
         SCOPE_CHANGE: [0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         WEEKEND: [False, False, False, False, False, False, True, True, False, False, False, False, False],
     }
@@ -65,6 +68,7 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     stroke_width=4,
+    stroke_opacity="1",
 )
 
 weekend_names = " / ".join(df.loc[weekend_idx, DAY])
@@ -85,8 +89,14 @@ chart = pygal.Line(
 )
 
 chart.x_labels = df[DAY].tolist()
-chart.add("Actual", df[REMAINING].tolist(), stroke_style={"width": 5})
-chart.add("Ideal", df[IDEAL].tolist(), stroke_style={"width": 3, "dasharray": "8, 6"})
+actual_points = [
+    {"value": float(row[REMAINING]), "label": f"{row[DAY]}: {row[REMAINING]:g} pts remaining"}
+    for _, row in df.iterrows()
+]
+chart.add("Actual", actual_points, stroke_style={"width": 5})
+chart.add(
+    "Ideal", df[IDEAL].tolist(), stroke_style={"width": 3, "dasharray": "8, 6"}, formatter=lambda v: f"{v:.1f} pts"
+)
 
 # Render to SVG, then add the weekend band and the scope-change marker on top of pygal's drawing
 svg_str = chart.render().decode("utf-8")
@@ -114,10 +124,23 @@ for i in scope_idx:
         f'stroke="{SCOPE_COLOR}" stroke-width="4" stroke-dasharray="14,7" opacity="0.85"/>'
     )
     overlays.append(
-        f'<text x="{sx + 14}" y="54" fill="{SCOPE_COLOR}" '
-        f'font-family="sans-serif" font-size="38" font-weight="600" opacity="0.9">'
+        f'<text x="{sx + 14}" y="54" fill="{INK}" '
+        f'font-family="sans-serif" font-size="38" font-weight="600">'
         f"{scope_label}</text>"
     )
+
+# Reading aid: free area above the ideal line at the right, free area below it at the left
+y_top = df[[REMAINING, IDEAL]].to_numpy().max() * 1.05
+behind_y = int(plot_height * (1 - df[IDEAL].iloc[0] * 0.7 / y_top))
+ahead_y = int(plot_height * (1 - df[IDEAL].iloc[0] * 0.2 / y_top))
+overlays.append(
+    f'<text x="{cx_vals[-1] - step // 8}" y="{behind_y}" text-anchor="end" fill="{INK}" '
+    f'font-family="sans-serif" font-size="42">behind schedule</text>'
+)
+overlays.append(
+    f'<text x="{cx_vals[0] + step // 4}" y="{ahead_y}" fill="{INK}" '
+    f'font-family="sans-serif" font-size="42">ahead of schedule</text>'
+)
 
 # Insert inside the plot group, immediately before the first data series
 pos = svg_str.find('<g class="series ')
