@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-01
@@ -66,40 +66,54 @@ grid_layout = [
 RHYTHM_LEAD = LEAD_II  # the full-width strip along the bottom repeats Lead II
 
 # Data: replace this block with your own table, for example df = pd.read_csv("ecg.csv")
-np.random.seed(42)
 sampling_rate = 1000
 total_seconds = 11.2  # the rhythm strip at 25 mm/s (1 s = 1 x unit); each 2.5 s column uses the first part
 t = np.linspace(0, total_seconds, int(sampling_rate * total_seconds), endpoint=False)
-cycle_duration = 0.8
+cycle_duration = 0.8  # 75 bpm
 
-# Lead parameters: (p_amp, q_amp, r_amp, s_amp, t_amp)
+# Wave centres (s after the cycle start) for PR 0.18 s (P onset 0.10 -> QRS onset 0.28),
+# QRS 0.10 s (0.28 -> 0.38) and QT 0.36 s (QRS onset -> T end at 0.64)
+P_AT, Q_AT, R_AT, S_AT, T_AT = 0.14, 0.298, 0.330, 0.362, 0.505
+P_SD, Q_SD, R_SD, S_SD, T_SD = 0.02, 0.008, 0.012, 0.008, 0.045
+
+# Lead parameters: (p_amp, q_amp, r_amp, s_amp, t_amp). Only I and II are free among the
+# limb leads; the other four follow from them at every sample. V1 and V2 start with an r (no q).
 lead_params = {
     LEAD_I: (0.15, -0.08, 0.9, -0.15, 0.25),
     LEAD_II: (0.20, -0.10, 1.2, -0.20, 0.35),
-    LEAD_III: (0.10, -0.05, 0.6, -0.10, 0.20),
-    LEAD_AVR: (-0.15, 0.05, -0.9, 0.10, -0.25),
-    LEAD_AVL: (0.08, -0.06, 0.5, -0.08, 0.12),
-    LEAD_AVF: (0.15, -0.08, 0.8, -0.15, 0.28),
-    LEAD_V[0]: (0.10, -0.15, 0.3, -0.80, 0.15),
-    LEAD_V[1]: (0.12, -0.20, 0.6, -1.00, 0.30),
+    LEAD_V[0]: (0.10, 0.0, 0.3, -0.80, 0.15),
+    LEAD_V[1]: (0.12, 0.0, 0.4, -1.00, 0.30),
     LEAD_V[2]: (0.15, -0.15, 1.0, -0.60, 0.35),
     LEAD_V[3]: (0.18, -0.10, 1.4, -0.30, 0.40),
     LEAD_V[4]: (0.18, -0.08, 1.2, -0.20, 0.35),
     LEAD_V[5]: (0.15, -0.06, 0.9, -0.15, 0.30),
 }
 
-table = {TIME: t}
+signals = {}
 for name, (p_a, q_a, r_a, s_a, t_a) in lead_params.items():
     signal = np.zeros_like(t)
     for cycle_start in np.arange(0, total_seconds, cycle_duration):
         tc = t - cycle_start
         mask = (tc >= 0) & (tc < cycle_duration)
-        signal[mask] += p_a * np.exp(-((tc[mask] - 0.16) ** 2) / (2 * 0.025**2))
-        signal[mask] += q_a * np.exp(-((tc[mask] - 0.28) ** 2) / (2 * 0.008**2))
-        signal[mask] += r_a * np.exp(-((tc[mask] - 0.30) ** 2) / (2 * 0.012**2))
-        signal[mask] += s_a * np.exp(-((tc[mask] - 0.33) ** 2) / (2 * 0.008**2))
-        signal[mask] += t_a * np.exp(-((tc[mask] - 0.48) ** 2) / (2 * 0.035**2))
-    table[name] = signal + np.random.normal(0, 0.012, len(t))
+        signal[mask] += p_a * np.exp(-((tc[mask] - P_AT) ** 2) / (2 * P_SD**2))
+        signal[mask] += q_a * np.exp(-((tc[mask] - Q_AT) ** 2) / (2 * Q_SD**2))
+        signal[mask] += r_a * np.exp(-((tc[mask] - R_AT) ** 2) / (2 * R_SD**2))
+        signal[mask] += s_a * np.exp(-((tc[mask] - S_AT) ** 2) / (2 * S_SD**2))
+        signal[mask] += t_a * np.exp(-((tc[mask] - T_AT) ** 2) / (2 * T_SD**2))
+    signals[name] = signal
+
+# Einthoven / augmented limb relations
+lead_i, lead_ii = signals[LEAD_I], signals[LEAD_II]
+table = {
+    TIME: t,
+    LEAD_I: lead_i,
+    LEAD_II: lead_ii,
+    LEAD_III: lead_ii - lead_i,
+    LEAD_AVR: -(lead_i + lead_ii) / 2,
+    LEAD_AVL: lead_i - lead_ii / 2,
+    LEAD_AVF: lead_ii - lead_i / 2,
+    **{col: signals[col] for col in LEAD_V},
+}
 df = pd.DataFrame(table)
 
 # Plot
@@ -148,6 +162,10 @@ ecg_style = Style(
     major_label_font_size=0,
     legend_font_size=0,
     value_font_size=0,
+    opacity="1",
+    opacity_hover="1",
+    stroke_opacity="1",
+    stroke_opacity_hover="1",
     stroke_width=2.5,
     font_family="monospace",
 )
@@ -273,7 +291,14 @@ labels_svg += (
     "25 mm/s · 10 mm/mV · 1 mV cal</text>\n"
 )
 
-svg = svg.replace("</svg>", labels_svg + "</svg>")
+# pygal's `.reactive` rule sets the width on each path and beats the series width,
+# so pulses, traces and the rhythm strip get an own rule on the path.
+first_trace = len(grid_colors)
+trace_rules = "".join(
+    f".serie-{i} .reactive{{stroke-width:5px !important;stroke-opacity:1 !important}}"
+    for i in range(first_trace, len(all_colors))
+)
+svg = svg.replace("</svg>", f"<style>{trace_rules}</style>\n" + labels_svg + "</svg>")
 
 # Save — theme-suffixed PNG (gallery) + HTML (interactive detail view)
 with open(f"plot-{THEME}.html", "w") as f:
