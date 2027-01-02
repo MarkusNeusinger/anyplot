@@ -13,7 +13,7 @@ const ENERGY_COLUMNS = ["Energy Consumption (quadrillion BTU)"]; // role: y
 const ENERGY = ENERGY_COLUMNS[0];
 
 // Data: replace this block with your own records, one object per row
-// US energy consumption by sector, 2015-2024 (quadrillion BTU, illustrative)
+// Energy consumption by sector of an invented country, 2015-2024 (quadrillion BTU)
 const sectorValues = {
   Industrial: [31.8, 32.1, 32.6, 33.4, 33.0, 30.9, 32.5, 33.7, 34.1, 34.5],
   Transportation: [27.1, 27.5, 27.9, 28.3, 28.2, 24.6, 26.4, 27.1, 27.4, 27.6],
@@ -40,7 +40,8 @@ const totals = years.map((y) => sectors.reduce((acc, s) => acc + (valueOf(s, y) 
 const dipYearIndex = totals.indexOf(Math.min(...totals));
 
 // Last point of the thinnest band carries a direct callout label so it stays
-// identifiable despite its small share of the stack.
+// identifiable despite its small share of the stack. The chart's load event
+// centers it on the layer's own height (see chart.events below).
 const thinnest = sectors[sectors.length - 1];
 const thinnestData = years.map((y, i) =>
   i === years.length - 1
@@ -50,8 +51,9 @@ const thinnestData = years.map((y, i) =>
           enabled: true,
           format: thinnest,
           align: "left",
-          x: 10,
-          y: -6,
+          verticalAlign: "middle",
+          x: 8,
+          y: 0,
           style: { color: t.inkSoft, fontSize: "12px", fontWeight: "normal", textOutline: "none" },
         },
       }
@@ -67,6 +69,15 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
+    events: {
+      // An area point's label sits on the layer's top edge; shift it down by
+      // half the layer's pixel thickness so it stands at the layer's middle.
+      load: function () {
+        const last = this.series[0].points[years.length - 1];
+        const half = (this.yAxis[0].toPixels(0) - this.yAxis[0].toPixels(last.y)) / 2;
+        if (last.dataLabel) last.dataLabel.attr({ y: last.dataLabel.y + half });
+      },
+    },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -119,7 +130,13 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { enabled: false },
+  tooltip: {
+    shared: true,
+    backgroundColor: t.pageBg,
+    borderColor: t.grid,
+    style: { color: t.ink, fontSize: "14px" },
+    valueSuffix: " quadrillion BTU",
+  },
   plotOptions: {
     series: { animation: false, marker: { enabled: false } },
     area: {
