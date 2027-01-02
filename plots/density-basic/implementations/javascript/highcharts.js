@@ -1,7 +1,7 @@
 // anyplot.ai
 // density-basic: Basic Density Plot
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: pending | Updated: 2027-01-01
+// Quality: 84/100 | Updated: 2027-01-02
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
