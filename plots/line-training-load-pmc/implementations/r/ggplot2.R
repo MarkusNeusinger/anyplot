@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-training-load-pmc: Training Load Performance Management Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 87/100 | Updated: 2027-01-02
+#' Quality: 88/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(ragg)
@@ -52,8 +52,8 @@ for (i in seq_len(n_days)) {
     # Recovery week — lower load, more rest days
     tss_raw[i] <- if (runif(1) < 0.45) 0 else runif(1, 15, 65)
   } else if (week > 22) {
-    # Taper — reduced volume before target event
-    tss_raw[i] <- if (runif(1) < 0.35) 0 else runif(1, 20, 55)
+    # Taper — volume near 60-70 % of the build load, a few more rest days
+    tss_raw[i] <- if (runif(1) < 0.2) 0 else runif(1, 55, 100)
   } else {
     # Build / intensity block — progressive overload
     max_load    <- min(50 + week * 5, 155)

@@ -1,7 +1,7 @@
 """ anyplot.ai
 dashboard-metrics-tiles: Real-Time Dashboard Tiles
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -73,6 +73,8 @@ CHANGE_Y = "Change y"  # role: extra
 FLOOR = "Floor"  # role: extra
 TOP = "Top"  # role: extra
 BOTTOM = "Bottom"  # role: extra
+NORM = "Scaled history"  # role: extra
+HOVER = "Hover text"  # role: extra
 
 # Data: replace this block with your own table, one row per metric and step
 np.random.seed(42)
@@ -84,10 +86,16 @@ metrics = [
     ("Error Rate", 0.8, "%", -22.0, "good", True),
     ("Throughput", 847, "req/s", 3.7, "good", False),
 ]
+HISTORY_STEPS = 20
 rows = []
 for name, value, unit, change, status, lower_is_better in metrics:
-    walk = np.cumsum(np.random.randn(20) * (value * 0.08)) + value * 0.85
-    walk = walk - walk[-1] + value
+    # the history runs from the value the printed change compares with to the current value,
+    # with small ups and downs of its own that leave both ends in place
+    start = value / (1 + change / 100)
+    drift = np.cumsum(np.random.randn(HISTORY_STEPS))
+    wiggle = drift - np.linspace(0, 1, HISTORY_STEPS) * drift[-1]
+    wiggle = wiggle / max(np.abs(wiggle).max(), 1e-12) * abs(value - start) * 0.3
+    walk = np.linspace(start, value, HISTORY_STEPS) + wiggle
     for step, level in enumerate(walk):
         rows.append((name, value, unit, change, status, lower_is_better, step, level))
 df = pd.DataFrame(rows, columns=[METRIC, CURRENT, UNIT, CHANGE, STATUS, LOWER_BETTER, STEP, HISTORY])
@@ -96,12 +104,19 @@ df = pd.DataFrame(rows, columns=[METRIC, CURRENT, UNIT, CHANGE, STATUS, LOWER_BE
 tiles = df.groupby(METRIC, sort=False).agg(
     {CURRENT: "first", UNIT: "first", CHANGE: "first", STATUS: "first", LOWER_BETTER: "first"}
 )
-low = df.groupby(METRIC, sort=False)[HISTORY].min()
-high = df.groupby(METRIC, sort=False)[HISTORY].max()
-span = high - low
+low = df.groupby(METRIC, sort=False)[HISTORY].transform("min")
+span = df.groupby(METRIC, sort=False)[HISTORY].transform("max") - low
+# every sparkline is scaled to its own range (0 to 1), so value, line and change sit at the same height in every tile
+df[NORM] = ((df[HISTORY] - low) / span.where(span > 0, 1)).where(span > 0, 0.5)
+
+# hover text: a clean number with its unit, decimals by magnitude
+size = df[CURRENT].abs().clip(lower=1e-12)
+decimals = np.select([size >= 1000, size >= 1], [0, 1], default=1 - np.floor(np.log10(size)))
+decimals = np.nan_to_num(decimals, nan=1).astype(int)
+df[HOVER] = [f"{v:,.{d}f}{u}" for v, d, u in zip(df[HISTORY], decimals, df[UNIT], strict=True)]
 
 labels = tiles.reset_index()
-labels[STEP] = df[STEP].median()
+labels[STEP] = df.groupby(METRIC, sort=False)[STEP].median().to_numpy()
 labels[VALUE_TEXT] = [
     (f"{v:,.0f}" if v >= 1000 else f"{v:g}") + unit for v, unit in zip(labels[CURRENT], labels[UNIT], strict=True)
 ]
@@ -111,33 +126,33 @@ labels[EFFECT] = [
     FAVORABLE if (c < 0) == lower else UNFAVORABLE
     for c, lower in zip(labels[CHANGE], labels[LOWER_BETTER], strict=True)
 ]
-labels[VALUE_Y] = (high + span * 0.55).to_numpy()
-labels[CHANGE_Y] = (low - span * 1.0).to_numpy()
-labels[TOP] = (high + span * 0.95).to_numpy()
-labels[BOTTOM] = (low - span * 1.4).to_numpy()
+labels[VALUE_Y] = 1.55
+labels[CHANGE_Y] = -1.0
+labels[TOP] = 1.95
+labels[BOTTOM] = -1.4
 
 # Warning tiles carry a badge in the strip, a second cue beyond color
 badge = {m: WARNING_BADGE + m if s in BADGE_STATES else m for m, s in zip(tiles.index, tiles[STATUS], strict=True)}
 df[TILE] = df[METRIC].map(badge)
 labels[TILE] = labels[METRIC].map(badge)
-df[FLOOR] = df[METRIC].map(low - span * 0.55)
-last_points = df[df[STEP] == df[STEP].max()]
+df[FLOOR] = -0.55
+last_points = df.loc[df.groupby(METRIC, sort=False)[STEP].idxmax()]
 
 plot = (
-    ggplot(df, aes(STEP, HISTORY))
-    + geom_ribbon(aes(ymin=FLOOR, ymax=HISTORY, fill=STATUS), alpha=0.25, size=0, show_legend=False, tooltips="none")
+    ggplot(df, aes(STEP, NORM))
+    + geom_ribbon(aes(ymin=FLOOR, ymax=NORM, fill=STATUS), alpha=0.25, size=0, show_legend=False, tooltips="none")
     + geom_line(
         aes(color=STATUS),
         size=2,
         show_legend=False,
-        tooltips=layer_tooltips().line(f"@{{{METRIC}}}").line(f"value|@{{{HISTORY}}}{{.1f}}"),
+        tooltips=layer_tooltips().line(f"@{{{METRIC}}}").line(f"value|@{{{HOVER}}}"),
     )
     + geom_point(
         data=last_points,
         mapping=aes(color=STATUS),
         size=5,
         show_legend=False,
-        tooltips=layer_tooltips().line(f"@{{{METRIC}}}").line(f"current|@{{{HISTORY}}}{{.1f}}"),
+        tooltips=layer_tooltips().line(f"@{{{METRIC}}}").line(f"current|@{{{HOVER}}}"),
     )
     + geom_text(data=labels, mapping=aes(x=STEP, y=VALUE_Y, label=VALUE_TEXT), size=20, fontface="bold", color=INK)
     + geom_text(
@@ -153,7 +168,7 @@ plot = (
     + scale_color_manual(values=STATE_COLORS)
     + scale_x_continuous(expand=[0.05, 0.05])
     + scale_y_continuous(expand=[0.03, 0.03])
-    + facet_wrap(TILE, ncol=3, scales="free_y")
+    + facet_wrap(TILE, ncol=3, scales="free_x")
     + labs(title="dashboard-metrics-tiles · python · letsplot · anyplot.ai")
     + theme(
         plot_title=element_text(size=16, face="bold", color=INK, hjust=0.5),
