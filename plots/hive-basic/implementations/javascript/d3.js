@@ -61,18 +61,25 @@ const data = (() => {
 })();
 
 // Plot: nodes, degrees and axes are all derived from the edge records
+// Edges within one group are no curves and no degrees; they are only counted.
+const edges = data.filter((d) => d[SOURCE_GROUP] !== d[TARGET_GROUP]);
+const withinGroup = data.length - edges.length;
 const nodeGroup = new Map();
 const degree = new Map();
 for (const d of data) {
   nodeGroup.set(d[SOURCE], d[SOURCE_GROUP]);
   nodeGroup.set(d[TARGET], d[TARGET_GROUP]);
-  degree.set(d[SOURCE], (degree.get(d[SOURCE]) || 0) + 1);
-  degree.set(d[TARGET], (degree.get(d[TARGET]) || 0) + 1);
+  degree.set(d[SOURCE], 0);
+  degree.set(d[TARGET], 0);
+}
+for (const d of edges) {
+  degree.set(d[SOURCE], degree.get(d[SOURCE]) + 1);
+  degree.set(d[TARGET], degree.get(d[TARGET]) + 1);
 }
 const nodes = [...nodeGroup].map(([id, group]) => ({ id, group }));
 
 // Axes ordered by how often their nodes are depended on (foundation layer first)
-const incoming = d3.rollup(data, (v) => v.length, (d) => d[TARGET_GROUP]);
+const incoming = d3.rollup(edges, (v) => v.length, (d) => d[TARGET_GROUP]);
 const groups = [...new Set(nodes.map((n) => n.group))].sort(
   (a, b) => (incoming.get(b) || 0) - (incoming.get(a) || 0) || d3.ascending(a, b)
 );
@@ -85,7 +92,9 @@ const cy = height * 0.63;
 const innerR = width * 0.046;
 const outerR = width * 0.483;
 
-const axisAngle = (i) => -Math.PI / 2 + i * ((2 * Math.PI) / groups.length);
+// Two groups keep the three-axis spacing of 120 degrees.
+const axisStep = (2 * Math.PI) / Math.max(3, groups.length);
+const axisAngle = (i) => -Math.PI / 2 + i * axisStep;
 const axisColor = d3.scaleOrdinal().domain(groups).range(t.palette);
 const radiusScale = d3.scaleSqrt().domain(d3.extent(degree.values())).range([6, 13]);
 
@@ -116,7 +125,7 @@ svg
   .append("g")
   .attr("fill", "none")
   .selectAll("path")
-  .data(data)
+  .data(edges)
   .join("path")
   .attr("d", (d) => {
     const s = nodePos.get(d[SOURCE]);
@@ -128,8 +137,10 @@ svg
     return `M${s.x},${s.y} Q${cx + (ux / len) * controlR},${cy + (uy / len) * controlR} ${e.x},${e.y}`;
   })
   .attr("stroke", (d) => nodePos.get(d[SOURCE]).color)
-  .attr("stroke-width", 1.1)
-  .attr("stroke-opacity", 0.22);
+  .attr("stroke-width", 1.6)
+  .attr("stroke-opacity", 0.65)
+  .append("title")
+  .text((d) => `${d[SOURCE]} (${d[SOURCE_GROUP]}) → ${d[TARGET]} (${d[TARGET_GROUP]})`);
 
 // Axes and their labels
 const axisLayer = svg.append("g");
@@ -164,7 +175,9 @@ svg
   .attr("r", (n) => radiusScale(degree.get(n.id)))
   .attr("fill", (n) => nodePos.get(n.id).color)
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.5);
+  .attr("stroke-width", 1.5)
+  .append("title")
+  .text((n) => `${n.id} (${n.group}): degree ${degree.get(n.id)}`);
 
 // Title and caption
 svg
@@ -182,4 +195,14 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Software module dependency network — distance from center and node radius encode degree");
+  .text("Software module dependency network — distance from center: rank by degree, highest outermost; node size: degree");
+
+if (withinGroup > 0) {
+  svg
+    .append("text")
+    .attr("x", width / 2).attr("y", 112)
+    .attr("text-anchor", "middle")
+    .attr("fill", t.inkSoft)
+    .style("font-size", "16px")
+    .text(`${withinGroup} edges within one group are not drawn`);
+}
