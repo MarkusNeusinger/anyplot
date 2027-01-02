@@ -1,7 +1,7 @@
 """ anyplot.ai
 elbow-curve: Elbow Curve for K-Means Clustering
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-20
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -35,15 +35,7 @@ CLUSTERS = "Number of clusters (k)"  # role: k_values
 INERTIA = "Inertia (within-cluster sum of squares)"  # role: inertia
 
 # Data: replace this block with your own table, for example df = pd.read_csv("inertia.csv")
-np.random.seed(42)
-inertia_values = [5000.0]
-for k in range(2, 11):
-    if k <= 4:
-        # Sharp decrease before the elbow
-        inertia_values.append(5000 * (0.35 ** (k - 1)) + np.random.uniform(50, 100))
-    else:
-        # Gradual decrease after the elbow (diminishing returns)
-        inertia_values.append(inertia_values[-1] * 0.85 + np.random.uniform(20, 50))
+inertia_values = [5000.0, 1800.0, 720.0, 310.0, 275.0, 245.0, 225.0, 210.0, 200.0, 190.0]
 df = pd.DataFrame({CLUSTERS: np.arange(1, 11), INERTIA: inertia_values})
 
 # Plot: reads only df and the constants above
@@ -70,7 +62,7 @@ p = figure(
 )
 
 p.line(x=CLUSTERS, y=INERTIA, source=source, line_width=6, line_color=IMPRINT_PALETTE[0], line_alpha=0.85)
-p.scatter(
+points = p.scatter(
     x=CLUSTERS,
     y=INERTIA,
     source=source,
@@ -92,6 +84,8 @@ p.scatter(
     line_width=4,
     legend_label=f"Elbow point (k={elbow_k})",
 )
+
+p.add_tools(HoverTool(renderers=[points], tooltips=[("k", f"@{{{CLUSTERS}}}"), ("Inertia", f"@{{{INERTIA}}}{{0,0}}")]))
 
 # Style
 p.title.text_font_size = "50pt"
@@ -160,6 +154,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{html_file}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(str(Path(f"plot-{THEME}.png").resolve()))
