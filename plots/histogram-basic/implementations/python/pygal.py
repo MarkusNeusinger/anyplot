@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-basic: Basic Histogram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-30
@@ -88,7 +88,7 @@ chart = pygal.Histogram(
     margin_right=60,
     margin_top=80,
 )
-chart.add(COUNT, hist_data)
+chart.add(COUNT, hist_data, formatter=lambda p: f"{p[1]:.1f} to {p[2]:.1f} minutes: {p[0]} commuters")
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
