@@ -236,6 +236,7 @@ export default function Chart() {
         margin={MARGIN}
         skipAnimation
         hideLegend
+        slotProps={{ tooltip: { trigger: "item" } }}
         series={series as never}
         xAxis={[{ scaleType: "linear", min: 0, max: totalSamples, position: "none" }]}
         yAxis={[
