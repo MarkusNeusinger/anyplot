@@ -1,7 +1,7 @@
 """anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: pending | Updated: 2026-11-30
 """
 
 import os
