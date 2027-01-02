@@ -1,7 +1,7 @@
 // anyplot.ai
 // cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: pending | Updated: 2027-01-02
+// Quality: 89/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
