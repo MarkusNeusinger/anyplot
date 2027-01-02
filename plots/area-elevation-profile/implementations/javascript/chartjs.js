@@ -20,7 +20,7 @@ const data = (() => {
     [0, 940], [6, 1120], [14, 1620], [20, 2100], [27, 1820], [33, 2450], [40, 2200],
     [47, 1700], [56, 2300], [63, 1880], [70, 1280], [76, 1050], [80, 880],
   ];
-  const landmarkAt = { 20: "First Pass", 33: "Summit Peak", 47: "Mountain Hut", 56: "Second Pass" };
+  const landmarkAt = { 20: "Steinjoch", 33: "Hochwart", 47: "Adlerhütte", 56: "Windscharte" };
   const hermite = (x) => {
     const n = ctrl.length;
     if (x <= ctrl[0][0]) return ctrl[0][1];
@@ -34,8 +34,10 @@ const data = (() => {
     const [d3, e3] = ctrl[Math.min(n - 1, i + 2)];
     const s = (x - d1) / (d2 - d1);
     const dt = d2 - d1;
-    const m1 = (e2 - e0) / (d2 - d0);
-    const m2 = (e3 - e1) / (d3 - d1);
+    // Slopes at the knots; a knot that is a local summit or trough gets slope 0, so the curve peaks exactly at its sample
+    const knotSlope = (ea, eb, ec, da, dc) => ((eb - ea) * (ec - eb) <= 0 ? 0 : (ec - ea) / (dc - da));
+    const m1 = knotSlope(e0, e1, e2, d0, d2);
+    const m2 = knotSlope(e1, e2, e3, d1, d3);
     return (2 * s ** 3 - 3 * s ** 2 + 1) * e1 + (s ** 3 - 2 * s ** 2 + s) * dt * m1
       + (-2 * s ** 3 + 3 * s ** 2) * e2 + (s ** 3 - s ** 2) * dt * m2;
   };
@@ -45,8 +47,8 @@ const data = (() => {
   return distances.map((d) => ({
     [DISTANCE]: d,
     [ELEVATION]: Math.round(hermite(d)),
-    [START_NAME]: "Trailhead",
-    [END_NAME]: "Trail End",
+    [START_NAME]: "Lärchenau",
+    [END_NAME]: "Moosbach",
     [LANDMARK]: landmarkAt[d] ?? null,
   }));
 })();
@@ -88,6 +90,12 @@ const landmarkPlugin = {
     const ySc = scales.y;
     c.save();
 
+    // Profile as pixel points (each segment sampled finely) so label boxes can avoid the line
+    const pts = rows.map((d) => [xSc.getPixelForValue(d[DISTANCE]), ySc.getPixelForValue(d[ELEVATION])]);
+    const linePx = pts.flatMap(([x0, y0], i) => (i === pts.length - 1 ? [[x0, y0]]
+      : Array.from({ length: 6 }, (_, k) => [x0 + (pts[i + 1][0] - x0) * k / 6, y0 + (pts[i + 1][1] - y0) * k / 6])));
+    const placed = [];
+
     landmarks.forEach(lm => {
       const xPx = xSc.getPixelForValue(lm.d);
       const yPx = ySc.getPixelForValue(lm.e);
@@ -124,13 +132,23 @@ const landmarkPlugin = {
       const boxW = Math.max(nameW, elevW) + pad * 2;
       const boxH = lineH * 2 + pad;
 
-      // Place label above dot; flip below if too close to chart top
-      const flipBelow = (yPx - gap - boxH) < chartArea.top + 5;
-      const boxTop = flipBelow ? yPx + gap : yPx - gap - boxH;
-
-      // Clamp box horizontally to stay within chart area (handles edge landmarks)
-      let boxLeft = xPx - boxW / 2;
-      boxLeft = Math.max(chartArea.left, Math.min(chartArea.right - boxW, boxLeft));
+      // Try positions above, then below the dot, shifted sideways as needed; take the first box
+      // that stays inside the plot, touches no stretch of the profile and no earlier label box
+      const fits = (l, tp) => l >= chartArea.left && l + boxW <= chartArea.right
+        && tp >= chartArea.top + 2 && tp + boxH <= chartArea.bottom - 2
+        && !linePx.some(([px, py]) => px > l - 4 && px < l + boxW + 4 && py > tp - 4 && py < tp + boxH + 4)
+        && !placed.some((b) => l < b.l + b.w + 4 && l + boxW + 4 > b.l && tp < b.t + b.h + 4 && tp + boxH + 4 > b.t);
+      const shifts = [0, -1, 1, -1.6, 1.6, -2.2, 2.2].map((k) => k * (boxW / 2 + 10));
+      const tops = [yPx - gap - boxH, yPx + gap, yPx - gap - boxH - 30, yPx + gap + 30, yPx - gap - boxH - 70, yPx + gap + 70];
+      let boxLeft = Math.max(chartArea.left, Math.min(chartArea.right - boxW, xPx - boxW / 2));
+      let boxTop = tops[0];
+      search: for (const tp of tops) {
+        for (const s of shifts) {
+          const l = Math.max(chartArea.left, Math.min(chartArea.right - boxW, xPx - boxW / 2 + s));
+          if (fits(l, tp)) { boxLeft = l; boxTop = tp; break search; }
+        }
+      }
+      placed.push({ l: boxLeft, t: boxTop, w: boxW, h: boxH });
       const boxCenterX = boxLeft + boxW / 2;
 
       // Background box for readability
@@ -175,14 +193,27 @@ new Chart(canvas, {
         return grad;
       },
       pointRadius: 0,
-      tension: 0.3,
+      tension: 0,
     }],
   },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "index", axis: "x", intersect: false },
     plugins: {
+      tooltip: {
+        backgroundColor: t.elevatedBg,
+        titleColor: t.ink,
+        bodyColor: t.inkSoft,
+        borderColor: t.inkSoft,
+        borderWidth: 1,
+        displayColors: false,
+        callbacks: {
+          title: (items) => "Distance: " + items[0].parsed.x.toFixed(1) + " km",
+          label: (item) => "Elevation: " + item.parsed.y + " m",
+        },
+      },
       title: {
         display: true,
         text: "area-elevation-profile · javascript · chartjs · anyplot.ai",
