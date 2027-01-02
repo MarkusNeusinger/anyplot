@@ -60,7 +60,6 @@ const datasetsRaw = categories.map((label, i) => ({
 
 const maxSpeed = Math.max(...data.map((d) => d[RADIUS]).filter((v) => v != null));
 const ringMax = Math.ceil(maxSpeed / 5) * 5;
-const axisMax = ringMax * 1.22;
 const ringFractions = [0.25, 0.5, 0.75, 1];
 
 // Compass polar -> cartesian: 0 deg (N) is up, angle grows clockwise.
@@ -74,7 +73,7 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Chrome layout constants (CSS px, symmetric so the plot area stays square) ---
-const PAD_X = 120;
+const PAD_X = 40;
 const title = "polar-scatter · javascript · chartjs · anyplot.ai";
 const subtitle = "Prevailing wind direction rotates clockwise through the day";
 
@@ -164,7 +163,7 @@ const polarChrome = {
       { deg: 270, text: "W" },
     ];
     cardinals.forEach(({ deg, text }) => {
-      const p = toPixel(deg, axisMax * 0.94);
+      const p = toPixel(deg, ringMax * 1.05);
       ctx.fillText(text, p.x, p.y);
     });
 
@@ -173,7 +172,7 @@ const polarChrome = {
 };
 
 // --- Chart -------------------------------------------------------------------
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: datasetsRaw.map((d) => ({
@@ -198,12 +197,32 @@ new Chart(canvas, {
         position: "bottom",
         labels: { color: t.inkSoft, font: { size: 16 }, usePointStyle: true, pointStyle: "circle", boxWidth: 12, boxHeight: 12, padding: 24 },
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          label(item) {
+            const { x, y } = item.raw;
+            const speed = Math.hypot(x, y);
+            const dir = ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360;
+            return `${item.dataset.label}: ${dir.toFixed(0)}°, ${speed.toFixed(1)} m/s`;
+          },
+        },
+      },
     },
     scales: {
-      x: { type: "linear", min: -axisMax, max: axisMax, display: false },
-      y: { type: "linear", min: -axisMax, max: axisMax, display: false },
+      x: { type: "linear", min: -ringMax, max: ringMax, display: false },
+      y: { type: "linear", min: -ringMax, max: ringMax, display: false },
     },
   },
   plugins: [polarChrome],
 });
+
+// The chart area is not square (title, subtitle and legend take height), so give
+// both hidden axes the same pixels per m/s once the layout exists; rings stay round
+// and the 45 degree spokes stand at 45 degrees.
+const area = chart.chartArea;
+const pxPerUnit = Math.min(area.width, area.height) / (2 * ringMax * 1.1);
+chart.options.scales.x.min = -area.width / 2 / pxPerUnit;
+chart.options.scales.x.max = area.width / 2 / pxPerUnit;
+chart.options.scales.y.min = -area.height / 2 / pxPerUnit;
+chart.options.scales.y.max = area.height / 2 / pxPerUnit;
+chart.update();
