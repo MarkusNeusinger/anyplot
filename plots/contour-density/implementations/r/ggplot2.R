@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' contour-density: Density Contour Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 87/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(ragg)
@@ -29,7 +29,8 @@ WAITING_TIME      <- "Waiting Time to Next Eruption (min)"  # role: y
 set.seed(42)
 # Old Faithful geyser: eruption duration vs. waiting time until the next
 # eruption. The bivariate distribution is famously bimodal, which makes it a
-# clean showcase for density contours (short/frequent vs. long/rare bursts).
+# clean showcase for density contours (a short wait follows a short eruption,
+# a long wait a long one).
 df <- tibble::tibble(
   !!ERUPTION_DURATION := faithful$eruptions,
   !!WAITING_TIME      := faithful$waiting
@@ -38,12 +39,17 @@ df <- tibble::tibble(
 # Plot
 # stat_density_2d evaluates its KDE grid exactly over the trained scale range,
 # so a point at the min/max of that range leaves no room for its contour to
-# close. Padding the scale limits by 8% of the data range keeps the clusters
-# in frame; outer bands may run to the edge.
+# close. Padding the scale limits by 25% of the data range lets the outermost
+# bands close as round shapes; coord_cartesian then shows a window about 8%
+# beyond the data, so the clusters keep their size in the frame.
 x_rng <- range(df[[ERUPTION_DURATION]])
 y_rng <- range(df[[WAITING_TIME]])
-x_pad <- diff(x_rng) * 0.08
-y_pad <- diff(y_rng) * 0.08
+x_pad <- diff(x_rng) * 0.25
+y_pad <- diff(y_rng) * 0.25
+x_view <- c(x_rng[1] - diff(x_rng) * 0.08, x_rng[2] + diff(x_rng) * 0.08)
+y_view <- c(y_rng[1] - diff(y_rng) * 0.08, y_rng[2] + diff(y_rng) * 0.08)
+x_view <- x_view + c(-1, 1) * diff(x_view) * 0.02
+y_view <- y_view + c(-1, 1) * diff(y_view) * 0.02
 
 p <- ggplot(df, aes(x = .data[[ERUPTION_DURATION]], y = .data[[WAITING_TIME]])) +
   stat_density_2d(
@@ -56,11 +62,12 @@ p <- ggplot(df, aes(x = .data[[ERUPTION_DURATION]], y = .data[[WAITING_TIME]])) 
   ) +
   geom_point(color = INK, size = 1.0, alpha = 0.25) +
   scale_fill_gradientn(colours = SEQ_FIELDS$colours, values = SEQ_FIELDS$values, name = "Density") +
-  scale_x_continuous(limits = c(x_rng[1] - x_pad, x_rng[2] + x_pad), expand = expansion(mult = 0.02)) +
-  scale_y_continuous(limits = c(y_rng[1] - y_pad, y_rng[2] + y_pad), expand = expansion(mult = 0.02)) +
+  scale_x_continuous(limits = c(x_rng[1] - x_pad, x_rng[2] + x_pad), expand = expansion(mult = 0)) +
+  scale_y_continuous(limits = c(y_rng[1] - y_pad, y_rng[2] + y_pad), expand = expansion(mult = 0)) +
+  coord_cartesian(xlim = x_view, ylim = y_view, expand = FALSE) +
   labs(
     title    = "Old Faithful Eruptions · contour-density · r · ggplot2 · anyplot.ai",
-    subtitle = "Two distinct eruption modes: short/frequent and long/rare bursts",
+    subtitle = "Two eruption modes: a short wait follows a short eruption, a long wait a long one",
     x        = ERUPTION_DURATION,
     y        = WAITING_TIME
   ) +

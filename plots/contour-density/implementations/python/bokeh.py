@@ -1,17 +1,18 @@
 """ anyplot.ai
 contour-density: Density Contour Plot
-Library: bokeh 3.10.1 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-09
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, PrintfTickFormatter
+from bokeh.models import ColumnDataSource, HoverTool, PrintfTickFormatter
 from bokeh.plotting import figure
 from scipy import stats
 from selenium import webdriver
@@ -21,22 +22,27 @@ from selenium.webdriver.chrome.options import Options
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential ramp (imprint_seq): brand green (low density) → blue (high density)
-SEQ_LOW, SEQ_HIGH = "#009E73", "#4467A3"
-ANYPLOT_SEQ256 = [
-    "#{:02X}{:02X}{:02X}".format(
-        *(
-            round(int(SEQ_LOW[k : k + 2], 16) * (1 - t / 255) + int(SEQ_HIGH[k : k + 2], 16) * t / 255)
-            for k in (1, 3, 5)
-        )
+# Imprint sequential ramp (imprint_seq), marks stops: contour lines sit on the page, not fill it
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
     )
-    for t in range(256)
-]
+
 
 # Constants
 N_LEVELS = 8  # number of density contour levels
@@ -69,7 +75,7 @@ density = kde(np.vstack([xx.ravel(), yy.ravel()])).reshape(xx.shape)
 density /= density.max()  # relative density: the peak is 1
 
 levels = np.linspace(0, 1, N_LEVELS + 2)[1:-1]
-level_colors = [ANYPLOT_SEQ256[round(i * 255 / (N_LEVELS - 1))] for i in range(N_LEVELS)]
+level_colors = [ramp_color(SEQ_MARKS, i / (N_LEVELS - 1)) for i in range(N_LEVELS)]
 
 p = figure(
     width=3200,
@@ -88,17 +94,20 @@ p = figure(
 
 # Scatter overlay: small faint points behind the contours, for context only
 source = ColumnDataSource(points)
-p.scatter(x=HEIGHT, y=WEIGHT, source=source, size=9, color=INK_MUTED, alpha=0.35, line_color=None)
+dots = p.scatter(x=HEIGHT, y=WEIGHT, source=source, size=9, color=INK_MUTED, alpha=0.35, line_color=None)
+p.add_tools(
+    HoverTool(renderers=[dots], tooltips=[(HEIGHT, f"@{{{HEIGHT}}}{{0.0}}"), (WEIGHT, f"@{{{WEIGHT}}}{{0.0}}")])
+)
 
 # Density contours (native bokeh contour renderer), inner rings = higher density
 contours = p.contour(xx, yy, density, levels, line_color=level_colors, line_width=4.5, line_alpha=0.95)
 
 color_bar = contours.construct_color_bar(
     title="Relative density (peak = 1)",
-    title_text_font_size="30pt",
+    title_text_font_size="34pt",
     title_text_color=INK,
     title_standoff=24,
-    major_label_text_font_size="30pt",
+    major_label_text_font_size="34pt",
     formatter=PrintfTickFormatter(format="%.2f"),
     major_label_text_color=INK_SOFT,
     major_tick_line_color=None,
@@ -157,6 +166,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
