@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-02
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -157,7 +157,8 @@ plot_main = (
         tooltips=day_tooltip,
     )
     + scale_fill_manual(
-        values={label_pos: COLOR_TSB_POS, label_neg: COLOR_TSB_NEG}, guide=guide_legend(override_aes={"alpha": 0.45})
+        values={label_pos: COLOR_TSB_POS, label_neg: COLOR_TSB_NEG},
+        guide=guide_legend(override_aes={"alpha": 0.26, "size": 0}),
     )
     + scale_x_datetime(format="%b")
     + scale_y_continuous(limits=[df[TSB].min() * 1.15, df[[CTL, ATL]].max().max() * 1.3])
@@ -187,7 +188,7 @@ plot_tss = (
     )
     + scale_fill_manual(values={TSS: INK_MUTED})
     + scale_x_datetime(format="%b")
-    + scale_y_continuous(limits=[0, df[TSS].max() * 1.4])
+    + scale_y_continuous(limits=[0, df[TSS].max() * 1.4], breaks=list(range(0, int(df[TSS].max() * 1.4) + 1, 50)))
     + labs(x=f"Month ({df[DATE].dt.year.iloc[0]})", y=TSS)
     + base_theme
     + theme(
