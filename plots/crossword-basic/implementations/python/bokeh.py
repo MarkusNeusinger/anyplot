@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 crossword-basic: Crossword Puzzle Grid
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-02
@@ -30,7 +30,6 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 CELL_BG = "#FFFDF6" if THEME == "light" else "#FFFFFF"
 
 # Data — 15x15 crossword grid with 180-degree rotational symmetry
-np.random.seed(42)
 grid_size = 15
 grid = np.zeros((grid_size, grid_size), dtype=int)
 
@@ -103,11 +102,10 @@ p = figure(
     x_range=(-0.6, grid_size - 0.4),
     y_range=(-0.6, grid_size - 0.4),
     toolbar_location=None,
-    match_aspect=True,
     min_border_bottom=100,
-    min_border_left=80,
+    min_border_left=105,
     min_border_top=110,
-    min_border_right=80,
+    min_border_right=105,
 )
 
 p.xaxis.visible = False
