@@ -1,7 +1,7 @@
 // anyplot.ai
 // streamgraph-basic: Basic Stream Graph
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -41,10 +41,18 @@ chart.setOption({
     left: "center",
     top: 30,
     textStyle: { color: t.ink, fontSize: 22 },
+    subtext: `Layer thickness: ${HOURS}`,
+    subtextStyle: { color: t.ink, fontSize: 16 },
+    itemGap: 10,
+  },
+  tooltip: {
+    trigger: "item",
+    confine: true,
+    formatter: (p) => `${p.value[2]}<br/>${HOURS}: ${p.value[1]}`,
   },
   legend: {
     data: genres,
-    top: 90,
+    top: 115,
     textStyle: { color: t.ink, fontSize: 16 },
     itemWidth: 22,
     itemHeight: 14,
