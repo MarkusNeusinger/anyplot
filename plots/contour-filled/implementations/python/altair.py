@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-filled: Filled Contour Plot
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-02
@@ -28,7 +28,7 @@ IMPRINT_SEQ_FIELDS = (
 
 # Constants
 LEVEL_STEP = 0.2  # band height; levels sit at round multiples of it
-N_FINE = 480  # resolution the bands are resolved at, so band boundaries read as smooth curves
+N_FINE = 640  # resolution the bands are resolved at, so band boundaries read as smooth curves
 
 # Columns: set these to your table's column names
 X = "X coordinate"  # role: x
