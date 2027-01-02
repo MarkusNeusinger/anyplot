@@ -1,7 +1,7 @@
 // anyplot.ai
 // ternary-density: Ternary Density Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -211,6 +211,17 @@ GRID_TICKS.forEach((k) => {
   ].forEach(([p1, p2]) => gridLine.push(p1, p2, null));
 });
 
+// Band just outside the outline: a page-colored line on the triangle scaled about its centroid, so
+// the square cells that reach past the edges are covered while the inside stays untouched.
+const BAND_PX = 14;
+const BAND_SHIFT = (BAND_PX / 2 + 0.5) / PLOT_W; // center of the band, in unit-triangle lengths
+const BAND_SCALE = 1 + BAND_SHIFT / (H_UNIT / 3); // the inradius of the unit triangle is H_UNIT / 3
+const CENTROID = [0.5, H_UNIT / 3];
+const bandLine = [baryToXY(1, 0, 0), baryToXY(0, 1, 0), baryToXY(0, 0, 1), baryToXY(1, 0, 0)].map(([x, y]) => [
+  CENTROID[0] + (x - CENTROID[0]) * BAND_SCALE,
+  CENTROID[1] + (y - CENTROID[1]) * BAND_SCALE,
+]);
+
 // Color bar: a column of the same square markers, low density at the bottom.
 const BAR_COLS = 7;
 const BAR_X0 = 0.905;
@@ -224,7 +235,6 @@ for (let j = 0; j < BAR_ROWS; j++) {
 }
 const BAR_X1 = BAR_X0 + BAR_COLS * dx;
 const BAR_Y1 = BAR_Y0 + BAR_ROWS * dx;
-const BAR_PX = BAR_COLS * CELL_PX;
 
 // Text on the triangle (vertex names, edge ticks, color bar captions) as data labels of one point series.
 const tickStyle = { color: t.inkSoft, fontSize: '13px', fontWeight: '400', textOutline: 'none' };
@@ -297,7 +307,9 @@ Highcharts.chart('container', {
   },
   series: [
     { type: 'scatter', name: 'Density', data: cellData, zIndex: 1, clip: true, marker: squareMarker(CELL_PX) },
-    lineSeries('grid', 'Ternary grid', gridLine, t.grid, 1, 1, 2),
+    lineSeries('edge-band', 'Page-colored band outside the triangle', bandLine, t.pageBg, BAND_PX, 1, 1.5),
+    lineSeries('grid-halo', 'Ternary grid halo', gridLine, t.pageBg, 3.5, 0.5, 2),
+    lineSeries('grid', 'Ternary grid', gridLine, t.inkSoft, 1, 1, 2.2),
     lineSeries('contour-halo', 'Contour halo', contourLines.flat(), t.pageBg, 4, 0.55, 3),
     lineSeries('contours', 'Density contours', contourLines.flat(), t.ink, 1.5, 1, 4),
     lineSeries(

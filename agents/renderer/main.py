@@ -108,6 +108,8 @@ from fastapi import Path as PathParam
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
+from core.service_logs import keep_content_out_of_logs
+
 from .auth import CallerRefused, check_caller
 from .executor import Executor, ExecutorConfig, SandboxExecutor, Unavailable, mem_available_mb, runs_volume_ok
 from .settings import RendererSettings, get_settings
@@ -129,6 +131,7 @@ from .wire import (
 )
 
 
+keep_content_out_of_logs(own=("agents", "uvicorn"))
 logger = logging.getLogger("agents.renderer")
 VERSION_FILE = Path(__file__).with_name("VERSION")
 """Written by the image build from `pyproject.toml`, because the image does not install the project."""
@@ -569,7 +572,11 @@ async def _invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
 
 @app.exception_handler(Exception)
 async def _unexpected(_: Request, exc: Exception) -> JSONResponse:
-    """The last resort outside `/render` (which answers its own errors): the class is logged, never the message."""
+    """The last resort outside `/render` (which answers its own errors): the class is logged, never the message.
+
+    Starlette raises the exception again after this answer, so uvicorn logs it with its traceback as well;
+    `core.service_logs` keeps the message out of that one.
+    """
     logger.error(json.dumps({"event": "renderer_error", "error": type(exc).__name__}))
     return _internal()
 
@@ -666,10 +673,10 @@ async def _serve(job: Job, renderer: Renderer, request: Request) -> Response:
         if "damage" in content and content["damage"] is None:
             # Left out while empty: an agents service from before the field forbids unknown keys (deploy order).
             del content["damage"]
+        return JSONResponse(content=content, headers=_NO_STORE)
     except Exception as exc:  # the class only: a message can carry the job's code, data or output
         logger.error(json.dumps({"event": "render_error", "job_id": job.job_id, "error": type(exc).__name__}))
         return _internal()
-    return JSONResponse(content=content, headers=_NO_STORE)
 
 
 @app.post("/render/{job_id}/cancel", dependencies=caller_checked)

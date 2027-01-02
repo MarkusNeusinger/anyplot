@@ -87,7 +87,8 @@ is why the lines stay pseudonymous rather than anonymous, and it holds for every
 later.
 
 For the public lane (since 2026-11-02) the API's request log no longer holds the session id: the page sends it
-in the `X-Anyplot-Session` header, and anyplot-api's log lines leave it out. The agents service's request log
+in the `X-Anyplot-Session` header, and anyplot-api's log lines leave it out, its HTTP client's included
+(`api/main.py` turns off httpx's line per request, which names the URL). The agents service's request log
 still holds it in its URLs, next to anyplot-api's address rather than the client's. The join by time stays
 possible there for the same 30 days.
 
@@ -97,6 +98,12 @@ The attribution lines (one per plugin hook, for debugging) carry the HMAC user i
 the security review; for a public caller that id is `pub_` and 16 hex digits of the browser tab's random id,
 salted with the same per-process salt under its own domain, so it cannot be recomputed once the process ends. The telemetry lines never do: they come from a different logger, and the sink filter
 takes only `log_type="agent_telemetry"`, so no attribution line reaches the telemetry bucket.
+
+An attribution line holds no content either. Its `tool` is one of the root's tools or `other`, because the model
+writes the name; `args` is a salted hash of the arguments, which compares two calls of one process and confirms no
+guess at them, and `no_args` says whether there were any. What a library or a failure would write beside these
+lines goes through `core/service_logs.py`: on Cloud Run, the traceback of a failed request or task names classes,
+codes, and code lines without the exceptions' messages, and the message of a library's logger is withheld.
 
 ### Outcome beacon
 

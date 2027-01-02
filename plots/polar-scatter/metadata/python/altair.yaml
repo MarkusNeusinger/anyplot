@@ -2,23 +2,25 @@ library: altair
 language: python
 specification_id: polar-scatter
 created: '2025-12-26T16:15:41Z'
-updated: '2026-12-03T17:39:41Z'
+updated: '2027-01-02T09:09:24Z'
 generated_by: claude-sonnet
-workflow_run: 47163313090
+workflow_run: 53275730560
 issue: 2023
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-scatter/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Compass bearing mapped correctly (0° at north, clockwise via x=r·sin θ, y=r·cos
     θ), with compass names paired with degrees
   - Ring count derived from the data so the 25 m/s rim lies past the 20 m/s maximum
     and every marker sits inside it
+  - Ring labels 5–25 sit on the empty 247.5° ray, each just outside its ring, clear
+    of every marker
   - autosize fit with a centred free-standing legend fills the square canvas without
     the resize-and-pad fallback
   - Translucent markers with a page-colored outline keep the dense NW/SE clusters
@@ -27,18 +29,13 @@ review:
     with identical Imprint colors
   - Typed, escaped tooltips and .interactive() pan/zoom in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the ''5'' ring label on the 67.5° ray is partly covered by an Afternoon
-    marker at about 6 m/s, NE of the centre → the ring labels readable clear of the
-    markers. Likely cause: radius_text drawn before points in alt.layer(...) at the
-    fixed 67.5° label_bearing; draw the labels after the points or pick a label bearing
-    in a sparse sector.'
   - 'Suggestion: LEGEND_WIDTH=245 and VIEW_H=460 are measured constants; a longer
     category name would push the legend off centre.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: bold dark title 'polar-scatter · python · altair · anyplot.ai' centred at top, INK_SOFT subtitle naming radius and the clockwise-from-north bearing; bold compass labels N (0°) … NW (315°) around the disc; ring labels 5/10/15/20/25 along the 67.5° ray; five rings and eight spokes in soft grey, lighter than the markers; legend 'Time of day' in an elevated framed box centred under the disc. All text readable; the '5' ring label is partly covered by a purple marker.
-      Data: 120 translucent circles with thin page-colored outlines — Morning #009E73 clustered NW with strong outliers up to ~20 m/s well inside the 25 m/s rim, Afternoon #C475FD clustered SE with one outlier near S, Evening #4467A3 near the centre.
+      Chrome: bold dark title 'polar-scatter · python · altair · anyplot.ai' centred at top, INK_SOFT subtitle naming radius and the clockwise-from-north bearing; bold compass labels N (0°) … NW (315°) around the disc, each with a visible gap to the rim (W (270°) now clear of the outer circle); ring labels 5/10/15/20/25 on the empty 247.5° ray between SW and W, each just outside its ring; five rings and eight spokes in soft grey, lighter than the markers; legend 'Time of day' in an elevated framed box centred under the disc. All text readable, no text touches a marker.
+      Data: 120 translucent circles with thin page-colored outlines — Morning #009E73 clustered NW with strong outliers up to ~20 m/s inside the 25 m/s rim, Afternoon #C475FD clustered SE with one outlier near S, Evening #4467A3 near the centre.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -48,7 +45,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,17 +57,17 @@ review:
           12 px, legend 13/14 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The '5' ring label is partly covered by an Afternoon marker near
-          5 m/s on the 67.5° ray (defect line)
+        passed: true
+        comment: Ring labels 5–25 on the empty 247.5° ray clear of every marker; compass
+          names have a visible gap to the rim and spoke ends
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 markers at size 110, alpha 0.75 with a page-colored outline;
+        comment: 120 markers at size 110, opacity 0.75 with a page-colored outline;
           rings and spokes at 0.35 opacity, visible and lighter than the markers in
           both themes
       - id: VQ-04
@@ -84,8 +81,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 via autosize fit; disc well sized, legend centred
-          under the disc
+        comment: Square 2400x2400 via autosize fit; disc fills the view, legend centred
+          under the disc, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -115,9 +112,9 @@ review:
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Ring labels placed on the 67.5° ray between spokes; nice ring step
-          computed from the data
+        passed: false
+        comment: Ring labels placed in a sparse sector just outside each ring, compass
+          names set off the rim with a gap; nice ring step computed from the data
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,14 +131,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar scatter on a layered Cartesian projection; no unasked layers
+        comment: Polar scatter drawn on a layered Cartesian projection; no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Radial rings, 45° compass ticks in degrees, centred legend, translucency
-          and outline; rim at 25 m/s past the 20 m/s maximum (C2 met)
+          and outline; rim at 25 m/s past the 20 m/s maximum (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -179,7 +177,8 @@ review:
         max: 4
         passed: true
         comment: 1–20 m/s speeds and 0–360° bearings are sensible for surface wind;
-          no Check values in the Notes
+          checked the 25 m/s rim against the 20 m/s clip maximum; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -223,8 +222,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Layered alt.Chart objects on shared scales with configure_* chrome:
-          the default idiomatic level'
+        comment: 'Layered alt.Chart objects on shared scales with detail/order encodings
+          for the ring paths and configure_* chrome: the default idiomatic level'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,8 +233,8 @@ review:
           as the library prompt shows; nothing beyond
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-03T17:36:14Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T09:06:15Z'
 impl_tags:
   dependencies:
   - pillow
@@ -252,4 +251,3 @@ impl_tags:
   - minimal-chrome
   - alpha-blending
   - edge-highlighting
-  - grid-styling
