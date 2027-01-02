@@ -2,28 +2,35 @@ library: d3
 language: javascript
 specification_id: ecg-twelve-lead
 created: '2026-06-17T03:32:22Z'
-updated: '2026-12-13T09:16:16Z'
+updated: '2027-01-02T00:57:58Z'
 generated_by: claude-sonnet
-workflow_run: 49091013942
+workflow_run: 53225428488
 issue: 4554
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Standard clinical 3x4 lead layout (I/aVR/V1/V4 · II/aVL/V2/V5 · III/aVF/V3/V6)
-    plus a full-width 10 s Lead II rhythm strip, every strip labeled with its lead
-    name
-  - 'ECG paper drawn at a physical scale: pxPerMm sets 1 mm / 5 mm square ruling,
-    25 mm/s and 10 mm/mV, so the 1 mV pulse spans exactly two bold squares'
-  - 'Lead-specific synthetic morphology from a Gaussian P-Q-R-S-T model: inverted
-    aVR, rS in V1 progressing to a tall R in V5/V6, amplitudes in normal ranges'
-  - d3.scaleLinear maps seconds and millivolts into d3.line accessors, so the traces
-    are drawn in clinical units
+    plus a full-width 10 s Lead II rhythm strip labeled II, every strip labeled with
+    its lead name
+  - 'ECG paper drawn at a physical scale: pxPerMm sets square 1 mm / 5 mm ruling,
+    25 mm/s and 10 mm/mV, so the 1 mV pulse spans exactly two bold squares and the
+    traces can be measured against the grid'
+  - 'Limb leads derived from I and II at every sample (III = II - I, aVR = -(I + II)/2,
+    aVL = I - II/2, aVF = II - I/2), so the limb leads agree: deep inverted aVR, small
+    aVL, moderate III and aVF'
+  - 'Physiological timing computed in the wave model: PR 0.17 s, QRS 0.10 s, QT 0.36
+    s at 75 bpm; R wave grows from V1 (0.28 mV) to V5 (1.45 mV) while the S wave shrinks
+    from V2 to V6'
+  - d3.scaleLinear carries seconds and millivolts into d3.line accessors with .defined(),
+    reused per cell with its own origin
+  - Native SVG <title> tooltips bound through a data join give time and voltage on
+    hover in the HTML view
   - Theme-tuned ruling opacity keeps the red paper visible yet subordinate on both
     backgrounds, with identical green traces
   weaknesses:
@@ -31,9 +38,9 @@ review:
     as clinical printouts do, instead of each replaying 0-2.5 s.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1) under a continuous ECG-paper ruling in Imprint red #AE3030, thin 1 mm lines at low opacity and bolder 5 mm lines, square cells.
-      Chrome: centered dark title 'Normal Sinus Rhythm · ecg-twelve-lead · javascript · d3 · anyplot.ai'; bold dark lead labels I/aVR/V1/V4, II/aVL/V2/V5, III/aVF/V3/V6 and II on the rhythm strip; grey 18px footnote '25 mm/s · 10 mm/mV · 1 mV calibration' bottom right. All text readable.
-      Data: #009E73 traces with P-QRS-T complexes (inverted aVR, deep S in V1-V2, tall R in V4-V5), a 1 mV rectangular calibration pulse at the start of each row, a 10 s Lead II rhythm strip across the bottom.
+      Background: warm off-white (#FAF8F1) under a continuous ECG-paper ruling in Imprint red #AE3030: thin 1 mm lines at low opacity and bolder 5 mm lines, square cells, spanning the whole area below the title.
+      Chrome: centered dark title 'Normal Sinus Rhythm · ecg-twelve-lead · javascript · d3 · anyplot.ai' (~44% of the width); bold dark lead labels I/aVR/V1/V4, II/aVL/V2/V5, III/aVF/V3/V6 at the top-left of each cell and II on the rhythm strip; grey footnote '25 mm/s · 10 mm/mV · 1 mV calibration' at the bottom right. V4 and V5 labels stand clear of their R waves. All text readable.
+      Data: #009E73 traces with three P-QRS-T complexes per cell: deep inverted aVR, tiny aVL, moderate III and aVF, rS in V1 and V2, tall R in V4/V5; a 1 mV rectangular calibration pulse (two bold squares high) at the start of each row; a 10 s Lead II rhythm strip across the bottom.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -51,51 +58,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, bold 22px lead labels and an 18px tertiary footnote,
-          all at or above the d3 reference sizes and readable in both themes
+        comment: 22px title, bold 22px lead labels, 18px footnote; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or traces; the tallest R waves stay within
-          their rows
+        comment: No text collisions; V4 and V5 labels stand clear of their R waves;
+          tallest waves stay in their rows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.9px green traces and 2px calibration pulses stand out from the
-          ruling in both themes
+        comment: 1.9px green traces and 2px pulses stand out from the ruling in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green trace over a low-opacity red ruling; red is chrome,
-          not a data signal
+        comment: Single green trace over low-opacity red ruling; red is chrome, not
+          a data signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; the ECG paper fills the canvas below the title
-          with balanced margins, nothing clipped
+        comment: 3200x1800; the ECG paper fills the canvas below the title, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No numeric axes by design (spec permission); the lead names and the
-          '25 mm/s · 10 mm/mV · 1 mV calibration' footnote carry the units
+        comment: No numeric axes by spec permission (C6); lead names and scale footnote
+          carry the units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Traces in #009E73 in both themes; the ruling in the Imprint red
-          #AE3030 is the ECG-paper color the spec asks for; backgrounds #FAF8F1 /
-          #1A1A17'
+        comment: 'Traces #009E73 in both themes; ruling in Imprint red #AE3030 as
+          ECG paper; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -104,23 +110,21 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: A physical mm scale (pxPerMm) sizes the paper, the trace and the
-          pulse together; a clear three-level type hierarchy (title, bold lead labels,
-          soft footnote)
+        passed: false
+        comment: One physical mm scale sizes paper, trace and pulse together; three-level
+          type hierarchy (title, bold lead labels, soft footnote)
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: A reserved calibration gutter, lead labels tucked into the top-left
-          of each cell, the footnote right-aligned to the paper edge, theme-tuned
-          grid opacities
+        passed: false
+        comment: Reserved calibration gutter, labels tucked into each cell's top-left,
+          footnote right-aligned to the paper edge, theme-tuned ruling opacities
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed in the clinical layout the Notes prescribe; no hierarchy
           chosen beyond the Notes
     spec_compliance:
@@ -138,23 +142,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3x4 layout in the Notes' grouping (C1), 1mm/5mm paper with square
-          cells (C2), 1 mV rectangular pulse per row (C3), P-QRS-T complexes (C4),
-          full-width Lead II rhythm strip labeled II (C5)
+        comment: 3x4 layout in the Notes' grouping (C1), 1mm/5mm square paper (C2),
+          1 mV rectangular pulse per row (C3), P-QRS-T complexes with consistent limb
+          leads and R progression (C4), full-width Lead II strip labeled II (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time at 25 mm/s and voltage at 10 mm/mV through d3.scaleLinear; marks
+        comment: Time at 25 mm/s and voltage at 10 mm/mV via d3.scaleLinear; marks
           at their sampled values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Normal Sinus Rhythm · ecg-twelve-lead · javascript · d3 ·
-          anyplot.ai'; legend N/A, every strip directly labeled
+        comment: Title with descriptive prefix in the mandated format; legend N/A,
+          every strip directly labeled
     data_quality:
       score: 15
       max: 15
@@ -164,8 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All 12 leads with lead-specific morphology: inverted aVR, rS in
-          V1 progressing to tall R in V5/V6, plus a 10 s rhythm strip'
+        comment: All 12 leads with lead-specific morphology, limb leads agreeing,
+          R progression V1->V5, 10 s rhythm strip
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +181,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked coefficients and render: QRS 0.5-1.6 mV, T 0.06-0.45 mV,
-          P 0.05-0.15 mV (small P permitted), ~75 bpm at 0.8 s per beat, 1000 Hz'
+        comment: 'Checked: lead II P 0.15, R 1.25, T 0.33 mV (lines 91); PR ~0.17
+          s, QRS ~0.10 s, QT ~0.36 s at 0.8 s/beat (75 bpm); III/aVR/aVL/aVF R = 0.35/-1.075/0.275/0.80
+          mV follow the Einthoven/Goldberger relations (lines 96-99); 1 mV pulse =
+          10 mm'
     code_quality:
       score: 10
       max: 10
@@ -188,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: geometry, column constants, one Data block,
-          plot; only short helpers above their first use'
+        comment: Geometry, column constants, one Data block, plot top to bottom; drawCal/drawTrace
+          are small repeated per-element steps
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,46 +207,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Uses the d3 global only
+        comment: d3 global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; grid built as two path strings
+        comment: Appropriate complexity; limb leads derived, grid as two path strings
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container sized from ANYPLOT_SIZE; harness writes
-          plot-{theme}.png/.html; static draw'
+        comment: 'Renders into #container sized from ANYPLOT_SIZE; static draw, harness
+          writes PNG/HTML'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: d3.scaleLinear carries clinical units (s, mV) into d3.line accessors
-          with .defined(), reused per cell
+        passed: false
+        comment: d3.scaleLinear in clinical units feeding d3.line with .defined(),
+          reused per cell; selectAll/data/join for hover points
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: true
-        comment: Nothing beyond what the library prompt mandates
+        passed: false
+        comment: Native SVG <title> tooltips bound through a d3 data join (time and
+          voltage on hover)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T09:12:44Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d6564eb890
+  rendered_at: '2027-01-02T00:54:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
@@ -248,3 +257,4 @@ impl_tags:
   styling:
   - minimal-chrome
   - grid-styling
+  - alpha-blending

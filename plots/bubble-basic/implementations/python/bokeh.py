@@ -1,7 +1,7 @@
 """ anyplot.ai
 bubble-basic: Basic Bubble Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 87/100 | Created: 2026-12-04
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Created: 2027-01-02
 """
 
 import os
@@ -29,7 +29,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 BRAND = IMPRINT_PALETTE[0]
 
 # Constants
-SIZE_MIN, SIZE_MAX = 16, 80  # bubble diameter range in px; area grows linearly with the size value
+SIZE_MAX_PX = 84  # diameter in px of the largest bubble; area is proportional to the value, counted from zero
+W, H = 3200, 1800
+BORDER_LEFT, BORDER_RIGHT, BORDER_TOP, BORDER_BOTTOM = 180, 50, 110, 160
+LEGEND_W_PX = 650  # width of the size legend box in px
 
 # Columns: set these to your table's column names
 DENSITY = "Population Density (people/km²)"  # role: x
@@ -46,13 +49,12 @@ green_space = 62 - (density - 500) / 11500 * 28 + np.random.normal(0, 22, n_citi
 df = pd.DataFrame({DENSITY: density, INCOME: income, GREEN_SPACE: np.clip(green_space, 10, 100)})
 
 # Plot: reads only df and the constants above
-green_lo, green_hi = df[GREEN_SPACE].min(), df[GREEN_SPACE].max()
+green_hi = df[GREEN_SPACE].max()
 
 
 def bubble_px(values):
-    """Diameter in px for size values: area is linear in the value, floored at SIZE_MIN."""
-    share = (values - green_lo) / (green_hi - green_lo)
-    return np.sqrt(SIZE_MIN**2 + (SIZE_MAX**2 - SIZE_MIN**2) * share)
+    """Diameter in px for size values: area is proportional to the value, counted from zero."""
+    return SIZE_MAX_PX * np.sqrt(values / green_hi)
 
 
 DIAMETER = "Bubble diameter (px)"
@@ -75,16 +77,16 @@ y_range = y_end - y_start
 
 title = "bubble-basic · python · bokeh · anyplot.ai"
 p = figure(
-    width=3200,
-    height=1800,
+    width=W,
+    height=H,
     title=title,
     x_axis_label=DENSITY,
     y_axis_label=INCOME,
     toolbar_location=None,
-    min_border_bottom=160,
-    min_border_left=180,
-    min_border_top=110,
-    min_border_right=50,
+    min_border_bottom=BORDER_BOTTOM,
+    min_border_left=BORDER_LEFT,
+    min_border_top=BORDER_TOP,
+    min_border_right=BORDER_RIGHT,
 )
 p.x_range = Range1d(start=x_start, end=x_end)
 p.y_range = Range1d(start=y_start, end=y_end)
@@ -153,20 +155,26 @@ p.ygrid.grid_line_alpha = 0.12
 # density-income correlation leaves naturally sparse. Reference bubbles use
 # the same fill, outline and translucency as the data marks so they read as
 # miniatures of the real thing.
-legend_cx = x_end - x_range * 0.20
-legend_top = y_start + y_range * 0.34
-y_step = y_range * 0.07
+dx = x_range / (W - BORDER_LEFT - BORDER_RIGHT)  # data units per px
+dy = y_range / (H - BORDER_TOP - BORDER_BOTTOM)
 
-ref_green = np.array([green_lo, (green_lo + green_hi) / 2, green_hi])
+# Round reference values (largest, about half, about a tenth of the maximum) at one decimal power
+unit = 10 ** np.floor(np.log10(green_hi))
+ref_green = np.round(green_hi * np.array([0.1, 0.55, 1.0]) / unit) * unit
 ref_sizes = bubble_px(ref_green)
-ref_labels = [f"{v:.0f} m²/capita" for v in ref_green]
+ref_labels = [f"{v:g} m²/capita" for v in ref_green]
+
+box_right = x_end - 30 * dx
+box_left = box_right - LEGEND_W_PX * dx
+box_bottom = y_start + 40 * dy
+box_top = box_bottom + 400 * dy
 
 p.add_layout(
     BoxAnnotation(
-        left=legend_cx - x_range * 0.17,
-        right=legend_cx + x_range * 0.17,
-        top=legend_top + y_range * 0.01,
-        bottom=legend_top - y_step * 3.8,
+        left=box_left,
+        right=box_right,
+        top=box_top,
+        bottom=box_bottom,
         fill_color=ELEVATED_BG,
         fill_alpha=0.9,
         line_color=INK_SOFT,
@@ -177,36 +185,24 @@ p.add_layout(
 
 p.add_layout(
     Label(
-        x=legend_cx,
-        y=legend_top - y_range * 0.01,
+        x=(box_left + box_right) / 2,
+        y=box_top - 28 * dy,
         text="Green Space",
         text_font_size="38pt",
         text_font_style="bold",
         text_color=INK,
         text_align="center",
+        text_baseline="top",
     )
 )
 
 for i, (sz, lbl) in enumerate(zip(ref_sizes, ref_labels, strict=True)):
-    ly = legend_top - y_step * (i + 0.85)
+    ly = box_top - (130 + 95 * i) * dy
     p.scatter(
-        x=[legend_cx - x_range * 0.04],
-        y=[ly],
-        size=[sz],
-        fill_color=BRAND,
-        fill_alpha=0.65,
-        line_color=PAGE_BG,
-        line_width=2,
+        x=[box_left + 160 * dx], y=[ly], size=[sz], fill_color=BRAND, fill_alpha=0.65, line_color=PAGE_BG, line_width=2
     )
     p.add_layout(
-        Label(
-            x=legend_cx + x_range * 0.01,
-            y=ly,
-            text=lbl,
-            text_font_size="34pt",
-            text_baseline="middle",
-            text_color=INK_SOFT,
-        )
+        Label(x=box_left + 240 * dx, y=ly, text=lbl, text_font_size="34pt", text_baseline="middle", text_color=INK_SOFT)
     )
 
 # Save HTML
@@ -216,7 +212,6 @@ save(p)
 # Save PNG via headless Chrome — pin the viewport exactly via CDP, since
 # --window-size sets the OUTER window and still reserves a phantom title-bar
 # height even headless, which would shrink the screenshot below H.
-W, H = 3200, 1800
 opts = Options()
 for arg in (
     "--headless=new",

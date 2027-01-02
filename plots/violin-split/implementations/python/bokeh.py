@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-split: Split Violin Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-19
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -13,6 +13,7 @@ import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Legend, LegendItem, Range1d
 from bokeh.plotting import figure
+from scipy.stats import gaussian_kde
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -32,12 +33,15 @@ CONDITION = "Condition Severity"  # role: category
 SCORE = "Recovery Score (0-100)"  # role: value
 ARM = "Treatment Arm"  # role: split_group
 
+# Constants
+SCORE_LO, SCORE_HI = 0, 100  # the scale named by the value axis title
+
 # Data: replace this block with your own table, for example df = pd.read_csv("trial.csv")
 np.random.seed(42)
 rows = []
 for cond, base, gain, spread in [("Mild", 65, 12, 8), ("Moderate", 45, 25, 12), ("Severe", 30, 35, 15)]:
-    placebo = np.clip(np.random.normal(base, spread, 120), 0, 100)
-    treatment = np.clip(np.random.normal(base + gain, spread * 0.85, 120), 0, 100)
+    placebo = np.clip(np.random.normal(base, spread, 120), SCORE_LO, SCORE_HI)
+    treatment = np.clip(np.random.normal(base + gain, spread * 0.85, 120), SCORE_LO, SCORE_HI)
     rows += [(cond, v, "Placebo") for v in placebo]
     rows += [(cond, v, "Active Treatment") for v in treatment]
 df = pd.DataFrame(rows, columns=[CONDITION, SCORE, ARM])
@@ -48,20 +52,8 @@ arms = list(df[ARM].unique())
 VIOLIN_WIDTH = 0.35  # half-width of a violin in category units
 
 
-def gaussian_kde(values, lo, hi, n_points=120):
-    """Gaussian KDE (Scott-style bandwidth) evaluated on a grid from lo to hi."""
-    values = np.asarray(values, dtype=float)
-    values = values[~np.isnan(values)]
-    bandwidth = 1.06 * np.std(values, ddof=1) * len(values) ** (-1 / 5)
-    grid = np.linspace(lo, hi, n_points)
-    z = (grid[:, None] - values[None, :]) / bandwidth
-    density = np.exp(-0.5 * z**2).sum(axis=1) / (len(values) * bandwidth * np.sqrt(2 * np.pi))
-    return grid, density
-
-
-y_min, y_max = df[SCORE].min(), df[SCORE].max()
-pad = (y_max - y_min) * 0.05
-y_lo, y_hi = y_min - 2.2 * pad, y_max + 2.2 * pad
+y_room = (SCORE_HI - SCORE_LO) * 0.04  # a little room above and below the 0-100 scale
+y_lo, y_hi = SCORE_LO - y_room, SCORE_HI + y_room
 
 title = "Clinical Recovery Scores · violin-split · python · bokeh · anyplot.ai"
 title_pt = round(50 * min(1.0, 67 / len(title)))
@@ -87,8 +79,10 @@ stats = {"x": [], "y": [], "group": [], "median": [], "q1": [], "q3": [], "n": [
 for idx, cond in enumerate(conditions):
     i = idx + 0.5  # center of the categorical slot
     for k, arm in enumerate(arms):
-        values = df.loc[(df[CONDITION] == cond) & (df[ARM] == arm), SCORE].to_numpy()
-        grid, density = gaussian_kde(values, max(y_lo, values.min() - pad), min(y_hi, values.max() + pad))
+        values = df.loc[(df[CONDITION] == cond) & (df[ARM] == arm), SCORE].dropna().to_numpy()
+        # each half ends at the smallest and largest score of its own group
+        grid = np.linspace(values.min(), values.max(), 120)
+        density = gaussian_kde(values, bw_method=1.06 * len(values) ** (-1 / 5))(grid)
         half = density / density.max() * VIOLIN_WIDTH
         sign = -1 if k == 0 else 1  # first arm left, second arm right of the shared center line
         xs = np.concatenate([[i], i + sign * half, [i]])
@@ -182,6 +176,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

@@ -1,7 +1,7 @@
 # anyplot.ai
 # mosaic-categorical: Mosaic Plot for Categorical Association Analysis
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 85/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -13,12 +13,6 @@ const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-
-# Imprint palette: all eight positions in canonical order
-const IMPRINT_PALETTE = [
-    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
-    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
-]
 
 # Ordered satisfaction levels take steps of one ramp: matte red (bad pole), the
 # theme's grey midpoint, brand green (good pole), per the style guide's
@@ -84,8 +78,20 @@ for i in 2:n_rows
     x_starts[i] = x_starts[i - 1] + column_widths[i - 1] + GAP
 end
 
+# Tile labels: share within the department, rounded by largest remainder so the
+# labels of one column add up to exactly 100%.
+pct_labels = zeros(Int, n_rows, n_cols)
+for i in 1:n_rows
+    exact = counts[i, :] ./ row_totals[i] .* 100
+    floors = floor.(Int, exact)
+    short = 100 - sum(floors)
+    bump = sortperm(exact .- floors; rev = true)[1:short]
+    floors[bump] .+= 1
+    pct_labels[i, :] = floors
+end
+
 fig = Figure(
-    size            = (1200, 1200),
+    size           = (1200, 1200),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -96,7 +102,7 @@ ax = Axis(
     titlesize          = 26,
     titlecolor         = INK,
     xlabel             = DEPARTMENT,
-    ylabel             = "Share of department",
+    ylabel             = "Share within department (tile labels)",
     xlabelcolor        = INK,
     ylabelcolor        = INK,
     xlabelsize         = 18,
@@ -129,7 +135,7 @@ for i in 1:n_rows
         )
 
         if height > 0.05
-            pct = round(Int, counts[i, j] / total * 100)
+            pct = pct_labels[i, j]
             label_ink = Gray(level_colors[j]).val > 0.45 ? colorant"#1A1A17" : colorant"#FFFFFF"
             text!(
                 ax, x_starts[i] + column_widths[i] / 2, y_start + height / 2;
@@ -143,7 +149,8 @@ for i in 1:n_rows
 end
 
 ax.xticks = (x_starts .+ column_widths ./ 2, departments)
-ax.yticks = (0:0.25:1, ["0%", "25%", "50%", "75%", "100%"])
+ax.yticks = ([0.0], [""])
+ax.yticksvisible = false
 xlims!(ax, -0.02, 1.02)
 ylims!(ax, -0.02, 1.02)
 

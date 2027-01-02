@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: column-stratigraphic
 created: '2026-06-17T01:07:04Z'
-updated: '2026-12-07T07:29:38Z'
+updated: '2027-01-01T23:47:12Z'
 generated_by: claude-sonnet
-workflow_run: 47771053975
+workflow_run: 53217614603
 issue: 4573
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-st
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'FGDC/USGS-style lithology symbols composed from ggplot2 layers: bricks for limestone,
@@ -20,32 +20,22 @@ review:
     clasts for conglomerate, recurring lithologies patterned alike'
   - Depth axis on scale_y_reverse in metres increasing downward, each block spanning
     exactly its top-to-bottom interval
-  - Bold formation names with italic lithology to the right, stage names to the left,
+  - Bold formation names with italic lithology to the right, age names to the left,
     solid layer boundaries and a wavy unconformity at the conglomerate base
   - Pattern ink and chrome flip with the theme while the Imprint fill hexes stay the
     same; both renders fully readable
-  - Plot code reads only the column constants via .data[[...]], and pattern assignment
-    follows the data's lithologies in order
+  - Plot code reads only the column constants via .data[[...]], and each known rock
+    type keeps a fixed pattern, colour and legend slot
   weaknesses:
-  - 'VQ-05 (both): the legend floats ~230 px right of the formation labels and an
-    empty ~200 px band separates the depth tick labels from the age labels, so the
-    drawing uses well under the canvas width → tighten the x range to about c(-0.55,
-    1.75) so the labels and legend sit close to the column. Likely cause: coord_cartesian(xlim
-    = c(-0.85, 2.0)).'
-  - 'DQ-03 (both): Joli Fou Fm (112-150 m) is labelled Sandstone, but the Joli Fou
-    is a marine shale; the sandstone of this interval is the overlying Viking → give
-    layer 5 Shale (or keep Sandstone and Siltstone on Viking, and Shale on Joli Fou).
-    Likely cause: the lithology vector in the data tibble does not follow the swapped
-    formation names.'
-  - 'Suggestion: draw each lithology''s pattern into its legend key, or drop the colour
-    legend since every layer carries its lithology as a direct label.'
-  - 'Suggestion: drop the legend box frame (legend.background color = NA) as the style
-    guide''s decoration checklist proposes.'
+  - 'Suggestion: drop the legend box frame (legend.background color = NA) so the legend
+    sits quieter beside the labelled column.'
+  - 'Suggestion: draw each lithology''s pattern into its legend key, so the legend
+    explains texture as well as tint.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no grid, no x axis.
-      Chrome: bold dark title 'column-stratigraphic · r · ggplot2 · anyplot.ai' (~58% of width); 'Depth (m)' axis title and 0-250 ticks every 25 m in soft ink; framed cream 'Lithology' legend at the far right. All readable.
-      Data: eight stacked layers 0-250 m with Imprint fills at alpha 0.62 (Sandstone #009E73 first, Shale lavender, Limestone blue, Siltstone ochre, Conglomerate red) under dark-ink patterns (stipple, laminae, bricks, broken dashes, open-circle clasts); black wavy unconformity at 176 m with italic tag on the left; stage names left, bold formation + italic lithology right (Viking Fm/Siltstone over Joli Fou Fm/Sandstone). Empty bands between ticks and age labels and between formation labels and legend.
+      Chrome: bold dark title 'column-stratigraphic · r · ggplot2 · anyplot.ai' (~58% of width); 'Depth (m)' axis title and 0-250 ticks every 25 m in soft ink; framed cream 'Lithology' legend at the right. All readable.
+      Data: eight stacked layers 0-250 m with Imprint fills at alpha 0.62 (Sandstone #009E73 first, Shale lavender, Limestone blue, Siltstone ochre, Conglomerate red) under dark-ink patterns (stipple, laminae, bricks, broken dashes, open-circle clasts); black wavy unconformity at 176 m with italic tag on the left; stage names left, bold invented formation names (Bellflower Fm ... Millwheel Fm) with italic lithology right. Column wider and labels closer than before; moderate gap before the legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -55,7 +45,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,51 +54,47 @@ review:
         max: 8
         passed: true
         comment: 'Title 13 pt, axis title 11 pt, ticks 9 pt, legend 9/11 pt, formation
-          labels ~9.4 pt, lithology/age/unconformity ~8-8.5 pt: all at or above reference
-          and readable in both themes'
+          ~9.4 pt, lithology/age/unconformity ~8-8.5 pt: all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; labels sit in clean columns either
+        comment: No text collides with text or data; labels in clean columns either
           side of the column
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stipple, laminae, bricks, dashes and clasts all visible on their
-          tinted fills in both themes; pattern ink flips with the theme; legend swatches
-          match the fills (alpha via override.aes)
+        comment: Stipple, laminae, bricks, dashes and clasts visible on their tinted
+          fills in both themes; legend swatches match fill alpha via override.aes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lithology is double-encoded by pattern and direct label, never by
-          hue alone
+        comment: Lithology double-encoded by pattern and direct label, never hue alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Nothing clipped, but the legend floats ~230 px right of the formation
-          labels and an empty band of ~200 px separates the tick labels from the age
-          labels (defect line)
+        passed: true
+        comment: Column, age labels, formation labels and legend fill the width; a
+          column narrower than the canvas is permitted by the spec; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Depth (m) with unit; horizontal axis is schematic and blank by convention
+        comment: Depth (m) with unit; horizontal axis schematic and blank by convention
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Sandstone #009E73 first, Imprint canonical order; backgrounds #FAF8F1
-          / #1A1A17; same fill hexes in both themes; chrome theme-correct'
+          / #1A1A17; same fill hexes in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -119,23 +105,22 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: bold formation name over italic soft-ink lithology,
-          a two-level label hierarchy decided for this chart; tinted fills under ink
+          a two-level label hierarchy chosen for this chart; tinted fills under ink
           patterns'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: labels aligned in two columns either side, grid
-          and x axis removed; held back by the floating, framed legend and the unused
-          bands'
+        comment: 'Beyond baseline: labels aligned in two columns either side of the
+          column, x axis removed; the framed legend still stands apart'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Chose to mark the sub-Cretaceous unconformity at the conglomerate
-          base with a heavy wave and italic tag, a focal break in the sequence
+        comment: Chose to mark the unconformity at the conglomerate base with a heavy
+          wave and italic tag, a focal break in the sequence
     spec_compliance:
       score: 15
       max: 15
@@ -152,8 +137,8 @@ review:
         max: 4
         passed: true
         comment: 'C1-C5 met: to-scale blocks on a reversed depth axis, 5 distinct
-          patterns recurring alike, formation names right, stage names left, solid
-          boundaries, wavy unconformity'
+          patterns recurring alike, formation names right, age names left, solid boundaries,
+          wavy unconformity'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -166,9 +151,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend 'Lithology' entries match the layers
+        comment: Title format correct; 'Lithology' legend entries match the layers
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -183,16 +168,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real Western Canada Sedimentary Basin formations and stages, neutral
-          science context
+        comment: Invented formation names beside invented thicknesses; plausible synthetic
+          borehole section, neutral science context
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Thicknesses 26-38 m over 250 m read off the axis and stage ages in
-          correct order, Viking now over Joli Fou; but Joli Fou Fm is labelled Sandstone
-          although it is a marine shale (defect line); no Check values in the spec
+        passed: true
+        comment: 'Checked: thicknesses 26-38 m over 250 m read off the axis, ages
+          young to old downward (Campanian > Santonian > Cenomanian > Albian > Albian
+          > Aptian | Toarcian > Olenekian), unconformity at 176 m over a gap; no Check
+          values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -202,14 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level script; the short fit_seq helper above its first use costs
+        comment: Top-level script; short fit_seq helper above its first use costs
           nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) for the clast placement
+        comment: set.seed(42) for clast placement
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -221,7 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; pattern primitives built once per layer
+        comment: No fake UI; pattern primitives built once per layer (ggplot2 has
+          no native fill texture)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -249,8 +236,8 @@ review:
           layers (geom_segment / geom_point with scale_size_identity for clast radii)'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-07T07:25:51Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
+  rendered_at: '2027-01-01T23:44:14Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -262,5 +249,6 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting

@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -55,9 +55,15 @@ times = np.concatenate([failure_times, censored_times])
 flags = np.concatenate([np.zeros(n_failures, dtype=bool), np.ones(n_censored, dtype=bool)])
 order = np.argsort(times)
 times, flags = times[order], flags[order]
-# Median rank (i - 0.3) / (n + 0.4) for failures only; suspensions get no plotting position
-failure_rank = np.cumsum(~flags)
-median_rank = (failure_rank - 0.3) / (n_failures + 0.4)
+# Johnson's adjusted rank over all units (suspensions included), then median rank (rank - 0.3) / (n + 0.4)
+n_units = len(times)
+adjusted_rank = np.zeros(n_units)
+previous_rank = 0.0
+for idx in range(n_units):
+    if not flags[idx]:
+        previous_rank += (n_units + 1 - previous_rank) / (1 + n_units - idx)
+        adjusted_rank[idx] = previous_rank
+median_rank = (adjusted_rank - 0.3) / (n_units + 0.4)
 df = pd.DataFrame({TIME: times, PROB: np.where(flags, np.nan, median_rank), CENSORED: flags})
 
 # Plot
@@ -80,11 +86,13 @@ weibull_tick_vals = [np.log(-np.log(1 - p)) for p in PROB_TICKS]
 # Confidence band (90% bounds for fitted line)
 t_range = np.logspace(np.log10(failure_t.min() * 0.5), np.log10(failure_t.max() * 1.5), 200)
 fit_weibull_y = beta_fit * np.log(t_range) - beta_fit * np.log(eta_fit)
-se_fit = np.sqrt(
-    np.sum((weibull_y_failures - (beta_fit * np.log(failure_t) - beta_fit * np.log(eta_fit))) ** 2) / (n_failures - 2)
-)
-conf_upper = fit_weibull_y + 1.645 * se_fit
-conf_lower = fit_weibull_y - 1.645 * se_fit
+log_failure_t = np.log(failure_t)
+residual_sd = np.sqrt(np.sum((weibull_y_failures - (slope * log_failure_t + intercept)) ** 2) / (n_failures - 2))
+sxx = np.sum((log_failure_t - log_failure_t.mean()) ** 2)
+se_line = residual_sd * np.sqrt(1 / n_failures + (np.log(t_range) - log_failure_t.mean()) ** 2 / sxx)
+t_crit = stats.t.ppf(0.95, n_failures - 2)
+conf_upper = fit_weibull_y + t_crit * se_line
+conf_lower = fit_weibull_y - t_crit * se_line
 
 # Figure
 fig = go.Figure()
@@ -198,7 +206,7 @@ fig.add_annotation(
 b10_life = eta_fit * (-np.log(1 - B10_PROB)) ** (1 / beta_fit)
 weibull_10 = np.log(-np.log(1 - B10_PROB))
 fig.add_annotation(
-    x=b10_life,
+    x=np.log10(b10_life),  # annotation x on a log axis is in log10 units
     y=weibull_10,
     xref="x",
     yref="y",
@@ -294,7 +302,7 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
-    margin={"l": 90, "r": 40, "t": 80, "b": 60},
+    margin={"l": 90, "r": 40, "t": 60, "b": 60},
     hoverlabel={"font": {"size": 10, "family": font_family}, "bgcolor": ELEVATED_BG, "bordercolor": FAILURE_COLOR},
 )
 

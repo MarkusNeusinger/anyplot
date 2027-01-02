@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -111,11 +111,13 @@ for i, (_, row) in enumerate(df.iterrows()):
 
 # Center annotation — average completion across all rings, kept inside the innermost ring
 avg_pct = df["fraction"].mean() * 100
+# Text shrinks with the hole of the innermost ring; the three-ring table keeps full size (28 / 13 px)
+hole_scale = min(1.0, radii[-1] / (OUTER_RADIUS - 2 * RING_PITCH))
 fig.add_annotation(
     x=0,
     y=radii[-1] * 0.27,
     text=f"<b>{avg_pct:.0f}%</b>",
-    font={"size": 28, "color": INK},
+    font={"size": 28 * hole_scale, "color": INK},
     showarrow=False,
     xanchor="center",
 )
@@ -123,7 +125,7 @@ fig.add_annotation(
     x=0,
     y=-radii[-1] * 0.30,
     text="avg. complete",
-    font={"size": 13, "color": INK_MUTED},
+    font={"size": 13 * hole_scale, "color": INK_MUTED},
     showarrow=False,
     xanchor="center",
 )
@@ -140,6 +142,8 @@ fig.update_layout(
         "yanchor": "top",
     },
     autosize=False,
+    width=600,  # fixed square so the interactive page matches the picture
+    height=600,
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     showlegend=True,

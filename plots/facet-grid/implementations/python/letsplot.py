@@ -1,7 +1,7 @@
 """ anyplot.ai
 facet-grid: Faceted Grid Plot
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-21
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -16,13 +16,12 @@ from lets_plot import (
     element_rect,
     element_text,
     facet_grid,
+    geom_line,
     geom_point,
-    geom_smooth,
     ggplot,
     ggsave,
     ggsize,
     labs,
-    scale_color_manual,
     theme,
     theme_minimal,
 )
@@ -51,9 +50,6 @@ anyplot_theme = theme(
     axis_text=element_text(color=INK_SOFT, size=10),
     axis_line=element_line(color=INK_SOFT, size=0.5),
     plot_title=element_text(color=INK, size=16),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-    legend_text=element_text(color=INK_SOFT, size=10),
-    legend_title=element_text(color=INK, size=12),
     strip_text=element_text(color=INK, size=10),
     strip_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
 )
@@ -84,12 +80,20 @@ for cat in categories:
 df = pd.concat(frames, ignore_index=True)
 
 # Plot
+# Fitted curve per panel: units = a + b / price, least squares, drawn from the panel's lowest to highest price
+curve_frames = []
+for (cat, region), panel in df.groupby([CATEGORY, REGION]):
+    panel = panel.dropna(subset=[PRICE, UNITS])
+    coef = np.linalg.lstsq(np.column_stack([np.ones(len(panel)), 1 / panel[PRICE]]), panel[UNITS], rcond=None)[0]
+    grid = np.linspace(panel[PRICE].min(), panel[PRICE].max(), 100)
+    curve_frames.append(pd.DataFrame({CATEGORY: cat, REGION: region, PRICE: grid, UNITS: coef[0] + coef[1] / grid}))
+curves = pd.concat(curve_frames, ignore_index=True)
+
 plot = (
-    ggplot(df, aes(x=PRICE, y=UNITS, color=CATEGORY))
-    + geom_point(size=2.5, alpha=0.7)
-    + geom_smooth(method="lm", se=False, size=1.0)
+    ggplot(df, aes(x=PRICE, y=UNITS))
+    + geom_point(color=IMPRINT_PALETTE[0], size=2.5, alpha=0.7)
+    + geom_line(data=curves, color=IMPRINT_PALETTE[0], size=1.0)
     + facet_grid(x=REGION, y=CATEGORY)
-    + scale_color_manual(values=IMPRINT_PALETTE)
     + labs(title="facet-grid · python · letsplot · anyplot.ai", x="Unit Price ($)", y=UNITS)
     + theme_minimal()
     + anyplot_theme

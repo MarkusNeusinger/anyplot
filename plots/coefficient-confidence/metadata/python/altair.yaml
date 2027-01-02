@@ -2,12 +2,11 @@ library: altair
 language: python
 specification_id: coefficient-confidence
 created: '2026-01-09T23:47:43Z'
-updated: '2026-11-09T01:29:45Z'
-generated_by: claude-opus-5-5
-adopted_from: 6cb2222ee20c4f16cd42dbd823c434fdb267046a (6cb2222ee20c4f16cd42dbd823c434fdb267046a)
-workflow_run: 42545519199
+updated: '2027-01-02T03:29:07Z'
+generated_by: claude-sonnet
+workflow_run: 53241397591
 issue: 3576
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/python/altair/plot-dark.png
@@ -16,33 +15,30 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/coefficie
 quality_score: 87
 review:
   strengths:
-  - Intervals are drawn natively as mark_rule with x/x2 encodings, layered with the
-    point estimates through alt.layer, and both layers share one Y and Color encoding
-  - Significance is computed from whether the interval clears zero and mapped to brand
-    green against the theme-adaptive muted anchor; the legend labels state the rule,
-    so the key explains itself
-  - The dashed full-height zero line in INK is clearly distinct from the faint solid
+  - Intervals drawn natively as mark_rule with x/x2 encodings and layered with the
+    point estimates through alt.layer, both layers sharing one Y and Color encoding
+  - Significance is computed from whether each interval clears zero and mapped to
+    brand green against the theme's muted neutral; the legend labels state the rule
+  - The dashed full-height zero line in INK stands clearly apart from the faint solid
     gridlines in both themes
-  - Rows are sorted by coefficient with the largest on top, and every variable is
-    named in full
-  - Tooltips carry the estimate, both CI bounds and the significance label in the
-    HTML view
-  - The housing-price scenario uses plausible magnitudes, 95% intervals computed as
-    estimate ± 1.96·SE, and coefficients on both sides of zero
+  - Rows sorted by estimate with the largest on top, every predictor named in full
+    with its unit step (per 200 sqft, per decade)
+  - Formatted tooltips carry the estimate, both bounds and the significance label
+    in the HTML view
   weaknesses:
-  - 'Suggestion: a slightly wider inner view (about 620 px instead of 560 px) would
-    use more of the landscape canvas, which now has generous side margins.'
+  - 'Suggestion: the Property Tax Rate (%) label could name its step (per percentage
+    point) like the area and year rows do.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800
-      Chrome: bold dark title; dark-grey row labels (12 predictors) and x ticks from -30 to 60; x title "Coefficient Estimate (Effect on Price, $1000s)"; faint vertical gridlines; dark dashed zero line running the full height; all readable
-      Data: 11 significant coefficients as #009E73 rules with dots; Property Tax Rate (%) in muted #6B6A63 crossing zero; rows sorted by estimate; bottom legend "Significant: interval clears 0" / "Not significant: interval crosses 0"
+      Background: warm off-white #FAF8F1, 3200x1800, chart filling the canvas
+      Chrome: bold dark title centred over the plot; dark-grey row labels for 12 predictors (Living Area (per 200 sqft) on top down to Distance to Downtown (mi)); x ticks −30 to 60; x title "Coefficient Estimate (Effect on Price, $1000s)"; faint vertical gridlines; dark dashed zero line running the full height; all readable
+      Data: 11 significant coefficients as #009E73 square-ended rules with filled dots; Property Tax Rate (%) in muted #6B6A63 crossing zero; Year Built (per decade) at 8.5 with interval 3.6-13.4 between Central Air and Lot Size (acres); every green interval leaves a visible gap to the zero line; bottom legend "Significant: interval clears 0" / "Not significant: interval crosses 0"
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: near-white title, light-grey labels and ticks, subtle light gridlines, light dashed zero line; no dark-on-dark text
-      Data: identical #009E73 for the significant marks; the non-significant mark uses the dark-theme muted anchor #A8A79F; same layout and legend
+      Chrome: near-white title, light-grey row labels and ticks, subtle light gridlines, light dashed zero line; no dark-on-dark text
+      Data: identical #009E73 for the significant marks; the non-significant mark uses the dark muted neutral #A8A79F; same layout and legend
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,49 +50,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 16, labels 11, axis title 12 at 4x scale);
-          everything readable in both themes
+        comment: Explicit sizes (title 16, tick labels 11, axis title 12, legend 11
+          at scale 4); every label reads cleanly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; Year Built's short interval sits partly under
-          its dot, which is expected for narrow intervals
+        comment: No text collisions; the legend sits clear below the axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Twelve sparse rows with prominent dots and 3 px rules; legend circles
-          match the marks in both themes
+        comment: Twelve sparse rows with 3 px interval rules and filled dots; legend
+          circles match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green against the muted grey differs in luminance as well as hue;
-          CVD-safe
+        comment: Brand green against the muted neutral differs in luminance as well
+          as hue; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exactly 3200x1800, nothing clipped, balanced axis and tick sizes
+        comment: Autosize fit with padding 10 fills the 3200x1800 canvas; nothing
+          clipped; balanced tick and axis title sizes
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: The value axis names the effect measure with its unit ($1000s); the
-          y title is omitted because the row labels are self-explanatory
+          y title is omitted because the row labels explain themselves
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Significant marks in #009E73, non-significant in the theme-adaptive
-          muted anchor (#6B6A63 / #A8A79F); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Significant marks #009E73, non-significant in the theme''s muted
+          neutral (#6B6A63 / #A8A79F); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -106,22 +102,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: The self-explaining legend labels and the coherent round-capped rule
-          styling go beyond the baseline
+        comment: Legend labels that state the significance rule themselves and a normal-weight
+          axis title beneath a bold title give a considered hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: The y-axis domain, ticks and grid are removed, leaving only value-axis
-          gridlines; the dashed zero line reads apart from the grid
+        comment: Y-axis domain and ticks removed with extra label padding, only value-axis
+          gridlines kept, and the dashed INK zero line reads clearly apart from the
+          faint grid
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The muted anchor pushes the non-significant coefficient into the
-          background, so the significant effects carry the focus
+        comment: The muted neutral pushes the one non-significant coefficient back
+          so the significant effects carry the focus
     spec_compliance:
       score: 15
       max: 15
@@ -131,27 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal coefficient plot with CI rules
+        comment: Horizontal coefficient plot with interval rules and point estimates
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Zero reference line, ordering by magnitude, significance by color
-          with a legend, horizontal layout and an effect-measure axis label: all present'
+        comment: Zero reference line, ordering by estimate, significance by color
+          with a legend, horizontal layout and an effect-measure axis label; C1-C5
+          checked against the render
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their estimates; intervals from ci_lower to ci_upper; the
-          axis covers all bounds
+        comment: Points at their estimates; butt-capped rules end exactly at ci_lower/ci_upper;
+          the axis covers all bounds
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; the legend entries are readable sentences
+        comment: Mandated title format; legend entries are readable sentences
     data_quality:
       score: 15
       max: 15
@@ -161,22 +159,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both significance classes, coefficients on both sides of zero, and
-          widely varying interval widths
+        comment: Both significance classes, coefficients on both sides of zero, widely
+          varying interval widths
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Housing-price regression with real predictor names; neutral
+        comment: Neutral housing-price regression with plausible predictor names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible $1000s effects; checked the CI computation (±1.96·SE) and
-          that only Property Tax Rate crosses zero (−13.2 to 2.8), which matches the
-          render
+        comment: 'Checked the 95 % intervals (estimate ± 1.96·SE): Year Built (per
+          decade) 8.5 ± 4.9 = 3.6 to 13.4, only Property Tax Rate crosses zero (−13.2
+          to 2.8), Lot Size clears it at 0.66; per-200-sqft and per-decade steps make
+          every estimate plausible'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear script Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,13 +203,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no hand-rolled computation
+        comment: Appropriate complexity; intervals computed in one vectorised line,
+          no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current Altair 6 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
+          6 API
     library_mastery:
       score: 6
       max: 10
@@ -220,20 +221,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: A layered grammar, shared encodings reused across layers, sort from
-          a list, and the configure_* theming
+        comment: Layered grammar via alt.layer with a shared Y and Color encoding
+          reused across layers, x/x2 interval rules, sort from a list and configure_*
+          theming
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Vega-Lite x/x2 interval rules with layered tooltips in the HTML output
+        comment: Vega-Lite formatted multi-field tooltips on both layers in the HTML
+          view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-1bf36bc7d5
-  rendered_at: '2026-11-09T01:27:03Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T03:25:26Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - layer-composition
   - hover-tooltips

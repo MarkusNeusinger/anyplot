@@ -2,66 +2,67 @@ library: d3
 language: javascript
 specification_id: pie-basic
 created: '2026-06-02T23:37:56Z'
-updated: '2026-12-13T12:28:25Z'
+updated: '2027-01-02T07:17:20Z'
 generated_by: claude-sonnet
-workflow_run: 49109003759
+workflow_run: 53264492243
 issue: 678
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pie-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pie-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pie-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pie-basic/javascript/d3/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - 'Every Notes item met: in-slice percentage labels, distinct Imprint colors, right-side
-    legend, largest slice (Netflix 30%) exploded while the rest stay joined.'
-  - 'Imprint palette via d3.scaleOrdinal().range(t.palette) in canonical order, #009E73
-    first; fills identical across themes, chrome flips through t.ink/t.pageBg.'
-  - 'Self-chosen hierarchy: the exploded leader''s label is set at 44px/700 against
-    30px/600, reinforcing the focal slice.'
-  - 'Idiomatic D3: d3.pie().sort(null), d3.arc with a separate labelArc for centroid
-    placement, d3.maxIndex, selection.join for slices, labels and legend.'
+  - 'Every Notes item met: a percentage label on each slice, distinct Imprint colors,
+    a right-side legend, and the largest slice (Cinevoy 30%) exploded while the other
+    four stay joined.'
+  - 'Imprint palette through d3.scaleOrdinal().range(t.palette) in canonical order
+    with #009E73 first; fills identical in both themes, chrome flips through t.ink
+    and t.pageBg, and page-colored 3px separators keep neighboring slices apart in
+    each theme.'
+  - 'Label color follows the fill via d3.lab(...).l: dark ink on the light lavender
+    slice, cream on the darker fills, so every percentage reads clearly in both themes.'
+  - 'Self-chosen hierarchy: the exploded leader''s label at 44px/700 against 30px/600
+    reinforces the focal slice.'
+  - 'Idiomatic d3-shape: d3.pie().sort(null), d3.arc with a separate labelArc for
+    centroids, d3.maxIndex for the explode target, selection.join for slices, labels
+    and legend; SVG <title> on each slice gives service and share on hover in the
+    HTML page.'
+  - The pie now fills the square canvas with balanced margins, and the invented service
+    names (Cinevoy, Flickmoor, Showlark, Telebrook, Nightreel) give a neutral, plausible
+    market-share story.
   weaknesses:
-  - 'VQ-01 (both): the fixed cream #FAF8F1 percentage label on the light lavender
-    Disney+ slice reads at about 2.6:1 contrast → a label color that follows the fill
-    (dark ink on light fills such as lavender, cream on dark fills), at least 4.5:1.
-    Likely cause: .attr("fill", "#FAF8F1") applied to every percentage label.'
-  - 'VQ-05 (both): the pie leaves empty bands of about 13% of the canvas height above
-    and below it → enlarge the radius about 10-15% so the pie fills the vertical space.
-    Likely cause: radius factor 0.82 on the pie area.'
-  - 'DQ-02 (both): real company names (Netflix, Disney+, Amazon Prime, HBO Max, Hulu)
-    carry invented share numbers marked ''illustrative'' → fictional service names
-    or real published shares. Likely cause: the data array''s labels.'
-  - 'Suggestion: a bolder Netflix legend row could echo the exploded slice as the
+  - 'Suggestion: a bolder Cinevoy legend row could echo the exploded slice as the
     entry point.'
+  - 'Suggestion: the legend text at 24px could step up slightly to balance the 30px
+    slice labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400 square.
-      Chrome: title "pie-basic · javascript · d3 · anyplot.ai" centred at top in dark ink, bold; legend at right (Netflix, Disney+, Amazon Prime, HBO Max, Hulu) with rounded swatches and dark ink text — all readable.
-      Data: five slices in Imprint order — Netflix #009E73 30% (exploded toward upper right, label 44px bold), Disney+ lavender 22%, Amazon Prime blue 18%, HBO Max ochre 16%, Hulu matte red 14%; cream percentage labels inside each slice, cream separators. The 22% label on lavender has the weakest contrast but is legible. Empty bands above and below the pie.
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: bold dark-ink title "pie-basic · javascript · d3 · anyplot.ai" centred at top; legend at right (Cinevoy, Flickmoor, Showlark, Telebrook, Nightreel) with rounded swatches and dark ink text. All text readable. No axes or grid.
+      Data: single flat pie filling most of the canvas, five slices in Imprint order — Cinevoy #009E73 30% (exploded toward the upper right, label 44px bold), Flickmoor lavender 22% (label in dark ink), Showlark blue 18%, Telebrook ochre 16%, Nightreel matte red 14% (cream labels); cream page-colored separators between slices.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend text flipped to light ink, clearly readable; no dark-on-dark text.
-      Data: slice fills identical to the light render; separators now near-black; percentage labels cream; brand green reads well.
+      Chrome: title and legend text in light ink, clearly readable; no dark-on-dark text.
+      Data: slice fills identical to the light render; separators flip to near-black; percentage labels keep cream on the dark fills and dark ink on lavender, all readable; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
         comment: All sizes set explicitly (title 34px, slice labels 30/44px bold,
-          legend 24px), above the JS references; title, legend and labels readable
-          in both themes. The fixed cream (#FAF8F1) percentage label on the light
-          lavender Disney+ slice (22%) has weak contrast (about 2.6:1) — defect line.
+          legend 24px); label color follows fill lightness, so the 22% on lavender
+          is dark ink; all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -85,27 +86,26 @@ review:
           give redundant identification.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; pie radius scaled by 0.82 leaves empty bands
-          of about 13% of the height above and below the pie — defect line. Nothing
-          clipped.
+        comment: Square 2400x2400 canvas; pie radius fills the vertical space with
+          balanced margins; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title; no axes on a pie (N/A).
+        comment: Mandated title; a pie has no axes (N/A).
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 't.palette in canonical order, Netflix #009E73 first; fills identical
+        comment: 't.palette in canonical order, first slice #009E73; fills identical
           in both themes; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -114,7 +114,7 @@ review:
         max: 8
         passed: true
         comment: Clean token-driven typography at the style-guide baseline; nothing
-          beyond it beyond the rounded swatches.
+          beyond it besides the rounded swatches.
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -124,12 +124,12 @@ review:
           centred against the pie: refinement beyond the baseline.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: 'Self-chosen typographic hierarchy: the exploded leader''s label
-          at 44px/700 vs 30px/600 for the others reinforces the focal slice beyond
-          what the Notes prescribe.'
+          at 44px/700 vs 30px/600 reinforces the focal slice beyond what the Notes
+          prescribe.'
     spec_compliance:
       score: 15
       max: 15
@@ -139,14 +139,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Flat single pie via d3.pie + d3.arc; no unasked layers.
+        comment: Single flat pie via d3.pie + d3.arc; no unasked layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Percentage label on every slice, distinct colors, legend, largest
-          slice (Netflix) exploded — all Notes and C1-C5 met.
+          slice exploded — all Notes and C1-C5 met.
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,7 +161,7 @@ review:
         passed: true
         comment: Exact title format; legend names all five services.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,22 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Five categories with distinct shares; explosion shows the plot type's
-          emphasis feature.
+        comment: Five categories with distinct shares; the explosion shows the plot
+          type's emphasis feature.
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Streaming-service market share is a plausible, neutral context, but
-          real company names carry invented share numbers ('illustrative') — defect
-          line.
+        comment: 'Streaming-service market share with invented service names and invented
+          shares: plausible and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Shares 14-30% sum to 100; checked labels 30/22/18/16/14% match data/total.
+        comment: 'No Check values in the Notes. Checked labels 30/22/18/16/14% against
+          data/total (sum 100): all match.'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +194,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom Imports/Data/Plot, no functions or classes.
+        comment: Top-to-bottom Data/Plot, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,7 +221,7 @@ review:
         comment: 'Single SVG into #container sized from ANYPLOT_SIZE; harness saves
           plot-{theme}.png/html.'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -233,23 +233,22 @@ review:
           placement, d3.maxIndex, selection.join — idiomatic d3-shape usage.
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Stays within the basic d3-shape toolkit; nothing distinctive beyond
-          what the library prompt mandates.
+        comment: d3.lab from d3-color picks the label ink from each fill's CIE lightness
+          — a d3-specific touch beyond the prompt; the SVG <title> hover is the library
+          prompt's mandate.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T12:25:21Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d6564eb890
+  rendered_at: '2027-01-02T07:14:06Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
-  patterns:
-  - data-generation
-  dataprep:
-  - normalization
+  - hover-tooltips
+  patterns: []
+  dataprep: []
   styling:
   - publication-ready

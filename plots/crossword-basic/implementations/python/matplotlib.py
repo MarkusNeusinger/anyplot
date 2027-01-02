@@ -1,7 +1,7 @@
 """ anyplot.ai
 crossword-basic: Crossword Puzzle Grid
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -15,47 +15,35 @@ from matplotlib.patches import Rectangle
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-CELL_WHITE = "#FFFFFF" if THEME == "light" else "#D0CEC8"
+
+# Monochrome print design: the grid itself looks the same in both themes, only the page and frame flip
+CELL_WHITE = "#FFFFFF"
 CELL_BLACK = "#1A1A17" if THEME == "light" else "#050503"
-NUM_COLOR = "#009E73"  # Okabe-Ito position 1 (brand green) — sole colored element
+CELL_INK = "#1A1A17"  # clue numbers and cell lines on the white cells
 
-# Data: 15x15 crossword grid with 180-degree rotational symmetry
-# 0 = white (entry cell), 1 = black (blocked cell)
-grid_size = 15
-grid = np.zeros((grid_size, grid_size), dtype=int)
-
-black_cells = [
-    (0, 4),
-    (0, 10),
-    (1, 4),
-    (1, 10),
-    (2, 7),
-    (3, 0),
-    (3, 5),
-    (3, 6),
-    (3, 11),
-    (4, 0),
-    (4, 1),
-    (4, 8),
-    (4, 9),
-    (4, 14),
-    (5, 3),
-    (5, 12),
-    (6, 6),
-    (6, 7),
-    (6, 8),
-    (7, 2),
-    (7, 4),
-    (7, 10),
-    (7, 12),
+# Data: 15x15 crossword pattern, "#" = blocked cell, "." = entry cell
+# 180-degree rotationally symmetric, every word at least 3 letters, entry cells form one area
+pattern = [
+    "...##...#......",
+    "...............",
+    "...............",
+    ".....#...#...##",
+    "...#...#...#...",
+    "...#...##......",
+    "#...#...#......",
+    "##...#...#...##",
+    "......#...#...#",
+    "......##...#...",
+    "...#...#...#...",
+    "##...#...#.....",
+    "...............",
+    "...............",
+    "......#...##...",
 ]
+grid = np.array([[ch == "#" for ch in line] for line in pattern], dtype=int)
+grid_size = len(grid)
 
-for r, c in black_cells:
-    grid[r, c] = 1
-    grid[grid_size - 1 - r, grid_size - 1 - c] = 1
-
-# Calculate clue numbers (cells that start an across or down word)
+# Plot: calculate clue numbers (cells that start an across or down word)
 numbers = {}
 clue_num = 1
 
@@ -69,7 +57,7 @@ for row in range(grid_size):
             numbers[(row, col)] = clue_num
             clue_num += 1
 
-# Plot — square format (2400×2400 px) suits the 1:1 crossword grid
+# Square format (2400x2400 px) suits the 1:1 crossword grid
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -81,7 +69,7 @@ for row in range(grid_size):
         y = (grid_size - 1 - row) * cell_size  # flip y so row 0 is at top
 
         face = CELL_BLACK if grid[row, col] == 1 else CELL_WHITE
-        rect = Rectangle((x, y), cell_size, cell_size, facecolor=face, edgecolor=INK_SOFT, linewidth=0.8)
+        rect = Rectangle((x, y), cell_size, cell_size, facecolor=face, edgecolor="#4A4A44", linewidth=0.8)
         ax.add_patch(rect)
 
         if (row, col) in numbers:
@@ -91,7 +79,7 @@ for row in range(grid_size):
                 str(numbers[(row, col)]),
                 fontsize=9,
                 fontweight="bold",
-                color=NUM_COLOR,
+                color=CELL_INK,
                 ha="left",
                 va="top",
             )

@@ -12,33 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-pa
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 81
 review:
   strengths:
+  - Area-proportional radii (sqrt(value / max) * R_MAX) with a written-out force packing
+    that leaves no circle crossing another, in one compact cluster with no axes or
+    grid
   - Label ink chosen per fill by relative luminance (dark on green, lavender and ochre,
     white on blue), identical in both themes and readable on every fill
-  - Area-proportional radii (sqrt(value / max) * R_MAX) and a written-out force packing
-    with no crossing circles
   - 'Exact Imprint palette in canonical order with #009E73 first; theme tokens threaded
     through title, legend text and legend box'
-  - Column-role constants (LABEL, VALUE, SECTOR) and .data pronoun make the data block
-    easy to swap for a user's table
+  - 'The library draws the data: geom_polygon with group and scale_fill_manual, coord_equal
+    and theme_void, with column-role constants and the .data pronoun'
   weaknesses:
+  - 'SC-02 (both): nothing in the picture says what the circle area measures: no subtitle,
+    size key or values on the circles (C1) → a subtitle naming revenue in USD billion,
+    or the values with their unit in the larger circles. Likely cause: labs() sets
+    only the title and geom_text maps only the name.'
   - 'Suggestion: a stronger sector gravity (gs = 0.012 now) would show the optional
     grouping as visibly separated clusters.'
-  - 'Suggestion: the title-size branch for titles over 67 characters never fires for
-    this 42-character title and could be dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas
       Chrome: title 'bubble-packed · r · ggplot2 · anyplot.ai' centered in dark ink; boxed bottom legend 'Sector' (Consumer, Infrastructure, Enterprise, Fintech, Emerging) on the elevated surface; all readable
-      Data: 21 opaque circles packed in one cluster with thin page-colored outlines; first series Consumer is #009E73, then lavender #C475FD, blue #4467A3, ochre #BD8233, red #AE3030; 16 large circles labelled in bold, dark ink on green/lavender/ochre and white on blue; small circles unlabelled
+      Data: 21 opaque circles packed in one cluster with thin page-colored outlines, none crossing; Consumer #009E73 first, then lavender #C475FD, blue #4467A3, ochre #BD8233, red #AE3030; 15 larger circles carry a bold name only (Digital Ads, E-Commerce, Payments, ...), dark ink on green/lavender/ochre and white on blue; the small circles, all Emerging ones included, are unlabelled
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and legend text in light ink, legend box #242420 with soft border; all readable, no dark-on-dark
-      Data: categorical colors identical to the light render; bubble labels use the same per-fill ink as the light render (dark on green/lavender/ochre, white on blue), readable on every fill
+      Chrome: title and legend text in light ink, legend box #242420 with a light border; all readable, no dark-on-dark
+      Data: categorical colors identical to the light render, same layout and labels; label ink follows the fill and stays readable on every fill
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,9 +53,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes (title 12, legend 8/10, labels 2.7 mm bold); label
-          ink chosen per fill by luminance, dark #1A1A17 on green, lavender and ochre,
-          white on blue, identical in both themes and readable on every fill'
+        comment: Explicit sizes (title 12, legend 8/10, labels 7.7 pt bold); per-fill
+          label ink readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,14 +73,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues, legend plus labels; no red-green sole signal
+        comment: Distinct Imprint hues backed by a legend and labels; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas well used by the cluster and the bottom legend;
-          nothing cut off
+        comment: Square canvas well used by the cluster and bottom legend; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,24 +104,24 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: theme_void, theme tokens, bold labels; nothing
-          beyond it'
+        passed: true
+        comment: 'Style-guide baseline: theme_void, theme tokens, bold labels; per-fill
+          ink is what VQ-01 asks; the default'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Page-colored outlines and a boxed bottom legend; baseline refinement
           only
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed; no hierarchy chosen beyond size
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -130,26 +133,26 @@ review:
           grid
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Area-proportional radii, force-simulation packing, labels only in
-          large circles, color by sector with a legend (C1, C2, C3, C5 met); grouping
-          is optional (C4 conditional)
+        passed: false
+        comment: 'Area-proportional radii, packing, color by sector with a legend,
+          labels only in large circles (C2, C3, C5 met); nothing says what the circle
+          area measures: no subtitle, size key or values (C1 missed, defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: radius = sqrt(value / max) * R_MAX gives area proportional to value;
-          packing displacement exempt for a layout-positioned type
+          layout-positioned type, packing positions are not data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'bubble-packed · r · ggplot2 · anyplot.ai' correct; legend
-          'Sector' with reader-friendly entries
+        comment: Title in the mandated format; legend 'Sector' with reader-facing
+          entries matching the fills
     data_quality:
       score: 15
       max: 15
@@ -159,21 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 21 items, wide size range (110 to 720), five sectors, labelled and
-          unlabelled circles
+        comment: 21 items of very different size across five sectors show the plot
+          type fully
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible technology market segments with specific names
+        comment: 'Technology market segments with illustrative revenue figures: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue in USD billion (110 to 720) plausible for global tech segments;
-          the spec has no Check values
+        comment: 110-720 USD billion per segment is a sensible range for the domain;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -183,14 +187,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; pack_circles() and separate_pairs() are layout helpers,
-          which CQ-01 does not deduct
+        comment: Imports, data, plot, save top to bottom; separate_pairs and pack_circles
+          are layout helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42); packing otherwise deterministic
+        comment: set.seed(42) and a deterministic packing
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -202,15 +206,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Circle packing is not provided by any available R package, so writing
-          it out is allowed; overlap resolution factored into one reused helper
+        comment: Written-out circle packing is allowed; no shorter form to name
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png at 2400x2400; current API
-          (linewidth)
+        comment: Saves plot-{THEME}.png via ggsave with ragg at 2400x2400
     library_mastery:
       score: 4
       max: 10
@@ -219,19 +221,27 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Sound grammar (geom_polygon with group, scale_fill_manual, scale_color_identity,
-          coord_equal, theme_void, .data pronoun); the default level
+        passed: true
+        comment: geom_polygon with group, scale_fill_manual, identity scales, coord_equal,
+          theme_void, .data pronoun; the default level
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing distinctive beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
   rendered_at: '2026-12-06T17:34:57Z'
+  last_kept:
+    pr: 26402
+    code: regression
+    note: '#26402 was kept because the review found it worse than the live version
+      here: The mid-sized Payments circle (310) lost its name label under the new
+      rim-clearance rule, while the smaller 5G (260) and Lending (290) keep theirs
+      (ochre Payments circle upper left of centre, both ren. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:

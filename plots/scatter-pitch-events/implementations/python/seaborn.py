@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -77,14 +77,40 @@ for i, etype in enumerate(event_types_arr):
         arrow_dx[i] = np.random.uniform(3, 9)
         arrow_dy[i] = np.random.uniform(-4, 4)
 
+end_x = x_coords + arrow_dx
+end_y = y_coords + arrow_dy
+
+# Successful passes finish inside the pitch, so every arrow is drawn whole
+ok_pass = (event_types_arr == "Pass") & (outcomes == SUCCESS)
+end_x[ok_pass] = np.minimum(end_x[ok_pass], 103.0)
+end_y[ok_pass] = np.clip(end_y[ok_pass], 1.0, 67.0)
+
+# Shots run to the goal line (x = 105); a separate generator leaves the draws above untouched.
+# Successful shots end between the posts, unsuccessful ones at least 2 m outside a post,
+# and about a quarter of the unsuccessful ones are blocked before the line.
+shot_rng = np.random.default_rng(7)
+GOAL_LINE, POST_LOW, POST_HIGH = 105.0, 30.34, 37.66
+unsuccessful_rank = 0
+for i in np.flatnonzero(event_types_arr == "Shot"):
+    end_x[i] = GOAL_LINE
+    if outcomes[i] == SUCCESS:
+        end_y[i] = shot_rng.uniform(POST_LOW + 0.5, POST_HIGH - 0.5)
+        continue
+    wide_low = shot_rng.random() < 0.5
+    end_y[i] = shot_rng.uniform(16.0, POST_LOW - 2.5) if wide_low else shot_rng.uniform(POST_HIGH + 2.5, 52.0)
+    if unsuccessful_rank % 4 == 3:
+        end_x[i] = x_coords[i] + shot_rng.uniform(0.5, 0.85) * (GOAL_LINE - x_coords[i])
+        end_y[i] = y_coords[i] + (end_y[i] - y_coords[i]) * (end_x[i] - x_coords[i]) / (GOAL_LINE - x_coords[i])
+    unsuccessful_rank += 1
+
 df = pd.DataFrame(
     {
         X: x_coords,
         Y: y_coords,
         EVENT_TYPE: pd.Categorical(event_types_arr, categories=event_labels),
         OUTCOME: outcomes,
-        END_X: x_coords + arrow_dx,
-        END_Y: y_coords + arrow_dy,
+        END_X: end_x,
+        END_Y: end_y,
     }
 )
 
@@ -220,6 +246,7 @@ for _, row in df_arr.iterrows():
             "alpha": 0.6 if row[OUTCOME] == SUCCESS else 0.35,
             "mutation_scale": 6,
         },
+        annotation_clip=False,
         zorder=4,
     )
 

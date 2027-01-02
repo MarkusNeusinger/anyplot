@@ -1,7 +1,7 @@
 # anyplot.ai
 # ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 86/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -48,21 +48,20 @@ const LEADS_V  = ["V1", "V2", "V3", "V4", "V5", "V6"]            # role: lead_V
 Random.seed!(42)
 # One P-QRS-T complex as a sum of Gaussians, in mV, centred on the R peak.
 gauss(t, a, mu, sig) = a * exp(-((t - mu)^2) / (2 * sig^2))
+# Timing relative to the R peak: P onset to QRS onset (PR) 0.18 s, QRS 0.10 s,
+# QRS onset to T end (QT) 0.36 s.
 beat(t, p) =
-    gauss(t, p.P, -0.200, 0.025) +
-    gauss(t, p.Q, -0.025, 0.012) +
-    gauss(t, p.R,  0.000, 0.013) +
-    gauss(t, p.S,  0.028, 0.015) +
-    gauss(t, p.T,  0.180, 0.042)
+    gauss(t, p.P, -0.160, 0.025) +
+    gauss(t, p.Q, -0.020, 0.010) +
+    gauss(t, p.R,  0.000, 0.012) +
+    gauss(t, p.S,  0.025, 0.013) +
+    gauss(t, p.T,  0.210, 0.040)
 # Per-lead morphology — normal sinus rhythm with standard polarities and the
-# precordial R/S progression (deep S in V1/V2 → tall R in V4–V6); aVR inverted.
+# precordial R/S progression (deep S in V1/V2 → tall R in V4–V6). Only I and II
+# are free; the other limb leads follow from them at every sample (below).
 lead_params = Dict(
-    "I"   => (P =  0.10, Q = -0.05, R =  0.70, S = -0.12, T =  0.20),
-    "II"  => (P =  0.15, Q = -0.05, R =  1.10, S = -0.15, T =  0.30),
-    "III" => (P =  0.07, Q = -0.04, R =  0.45, S = -0.10, T =  0.14),
-    "aVR" => (P = -0.10, Q =  0.05, R = -0.55, S =  0.10, T = -0.18),
-    "aVL" => (P =  0.06, Q = -0.05, R =  0.40, S = -0.08, T =  0.12),
-    "aVF" => (P =  0.10, Q = -0.04, R =  0.60, S = -0.12, T =  0.18),
+    "I"   => (P =  0.15, Q = -0.05, R =  0.82, S = -0.12, T =  0.20),
+    "II"  => (P =  0.20, Q = -0.05, R =  1.12, S = -0.15, T =  0.30),
     "V1"  => (P =  0.08, Q =  0.00, R =  0.25, S = -0.80, T =  0.12),
     "V2"  => (P =  0.10, Q =  0.00, R =  0.45, S = -1.00, T =  0.28),
     "V3"  => (P =  0.10, Q = -0.05, R =  0.75, S = -0.70, T =  0.32),
@@ -74,8 +73,19 @@ lead_params = Dict(
 sample_t = collect(0:0.001:10.0)
 beat_r = collect(0.35:0.80:10.0)
 ecg(lead) = sum(beat.(sample_t .- r0, Ref(lead_params[lead])) for r0 in beat_r) .+ 0.006 .* randn(length(sample_t))
-lead_names = [LEAD_I, LEAD_II, LEAD_III, LEAD_AVR, LEAD_AVL, LEAD_AVF, LEADS_V...]
-df = DataFrame([TIME => sample_t; [lead => ecg(lead) for lead in lead_names]])
+lead_i  = ecg(LEAD_I)
+lead_ii = ecg(LEAD_II)
+# Einthoven / Goldberger relations between the limb leads, exact at every sample.
+limb = Dict(
+    LEAD_I   => lead_i,
+    LEAD_II  => lead_ii,
+    LEAD_III => lead_ii .- lead_i,
+    LEAD_AVR => -(lead_i .+ lead_ii) ./ 2,
+    LEAD_AVL => lead_i .- lead_ii ./ 2,
+    LEAD_AVF => lead_ii .- lead_i ./ 2,
+)
+limb_names = [LEAD_I, LEAD_II, LEAD_III, LEAD_AVR, LEAD_AVL, LEAD_AVF]
+df = DataFrame([TIME => sample_t; [lead => limb[lead] for lead in limb_names]; [lead => ecg(lead) for lead in LEADS_V]])
 
 # Plot: reads only df and the constants above
 # Standard clinical layout: one row per tuple, left to right.
@@ -117,7 +127,7 @@ vlines!(ax, collect(0:5:x_max);  color = GRID_MAJOR, linewidth = 0.9)
 hlines!(ax, collect(0:5:y_max);  color = GRID_MAJOR, linewidth = 0.9)
 
 # 1 mV calibration pulse (5 mm wide step, 10 mm tall) at the start of a row.
-cal_x = [3.0, 5.0, 5.0, 9.0, 9.0, 11.0]
+cal_x = [2.0, 4.0, 4.0, 9.0, 9.0, 11.0]
 cal_dy = [0.0, 0.0, MM_PER_MV, MM_PER_MV, 0.0, 0.0]
 
 # 12 leads in the standard 3×4 clinical grid, each row with a calibration pulse.

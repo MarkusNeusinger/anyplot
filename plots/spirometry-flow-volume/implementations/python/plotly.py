@@ -1,7 +1,7 @@
 """ anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-01
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from scipy.interpolate import PchipInterpolator
 
 
 # Theme-adaptive chrome
@@ -37,29 +38,31 @@ FLOW_INSP = "Inspiratory flow (L/s)"  # role: flow_inspiratory
 VOLUME_PRED = "Predicted volume (L)"  # role: volume_predicted
 FLOW_PRED_EXP = "Predicted expiratory flow (L/s)"  # role: flow_predicted_expiratory
 FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"  # role: flow_predicted_inspiratory
-FEV1 = "FEV1 (L)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("spirometry.csv")
 # Spirometry flow-volume loop for a patient with mild obstruction
 n_points = 150
-fvc, pef, fev1, pif = 4.2, 8.5, 3.1, -5.5  # measured FVC (L), PEF (L/s), FEV1 (L), peak inspiratory flow (L/s)
-fvc_pred, pef_pred, pif_pred = 4.8, 10.2, -6.5  # predicted normal values
+pif, pif_pred = -5.5, -6.5  # peak inspiratory flow (L/s), measured and predicted
 
-# Expiratory limb: sharp rise to PEF then roughly linear decline, peak pinned to the PEF value
-t = np.linspace(0, 1, n_points)
-flow_exp = (1 - t) ** 0.35 * (1 - np.exp(-30 * t))
-flow_pred_exp = (1 - t) ** 0.3 * (1 - np.exp(-35 * t))
+# Measured expiratory limb: sharp rise to PEF at 0.4 L, then scooped toward the volume axis, zero at 4.2 L
+vol_anchor = [0, 0.15, 0.4, 0.7, 1.0, 1.5, 2.1, 3.0, 3.7, 4.2]
+flow_anchor = [0, 5.5, 8.5, 6.6, 5.0, 3.4, 2.2, 1.0, 0.4, 0]
+volume = np.linspace(0, vol_anchor[-1], n_points)
+flow_exp = PchipInterpolator(vol_anchor, flow_anchor)(volume)
 
-# Inspiratory limb: symmetric U-shape below the zero line (sin(pi t) is symmetric in t)
+# Predicted expiratory limb: rise to 10.2 L/s at 0.5 L, then a straight fall to zero at 4.8 L
+volume_pred = np.linspace(0, 4.8, n_points)
+flow_pred_exp = np.interp(volume_pred, [0, 0.25, 0.5, 4.8], [0, 6.5, 10.2, 0])
+
+# Inspiratory limb: symmetric U-shape below the zero line, over the same volumes
 df = pd.DataFrame(
     {
-        VOLUME: t * fvc,
-        FLOW_EXP: np.maximum(flow_exp, 0) / flow_exp.max() * pef,
-        FLOW_INSP: pif * np.sin(np.pi * t),
-        VOLUME_PRED: t * fvc_pred,
-        FLOW_PRED_EXP: np.maximum(flow_pred_exp, 0) / flow_pred_exp.max() * pef_pred,
-        FLOW_PRED_INSP: pif_pred * np.sin(np.pi * t),
-        FEV1: fev1,
+        VOLUME: volume,
+        FLOW_EXP: flow_exp,
+        FLOW_INSP: pif * np.sin(np.pi * volume / volume.max()),
+        VOLUME_PRED: volume_pred,
+        FLOW_PRED_EXP: flow_pred_exp,
+        FLOW_PRED_INSP: pif_pred * np.sin(np.pi * volume_pred / volume_pred.max()),
     }
 )
 
@@ -67,8 +70,13 @@ df = pd.DataFrame(
 fvc = df[VOLUME].max()
 fvc_pred = df[VOLUME_PRED].max()
 pef = df[FLOW_EXP].max()
-fev1 = df[FEV1].iloc[0]
 pef_volume = df[VOLUME][df[FLOW_EXP].idxmax()]
+
+# FEV1 from the measured limb: each volume step takes its size divided by its mean flow
+limb = df[[VOLUME, FLOW_EXP]].dropna()
+step_time = limb[VOLUME].diff().to_numpy()[1:] / ((limb[FLOW_EXP].to_numpy()[1:] + limb[FLOW_EXP].to_numpy()[:-1]) / 2)
+elapsed = np.concatenate([[0], np.cumsum(step_time)])
+fev1 = np.interp(1.0, elapsed, limb[VOLUME])
 
 # Closed loops: expiratory limb out, inspiratory limb back
 volume_measured = np.concatenate([df[VOLUME], df[VOLUME][::-1]])
@@ -145,8 +153,8 @@ fig.add_annotation(
     arrowhead=0,
     arrowwidth=2,
     arrowcolor=BLUE,
-    ax=180,
-    ay=-40,
+    ax=0,
+    ay=-62,
     font={"size": 13, "color": INK},
     bgcolor=ELEVATED_BG,
     bordercolor=BLUE,
@@ -237,7 +245,7 @@ fig.update_layout(
         "ticklen": 6,
         "tickcolor": INK_SOFT,
         "dtick": 2,
-        "range": [df[FLOW_PRED_INSP].min() * 1.2, df[FLOW_PRED_EXP].max() * 1.25],
+        "range": [df[FLOW_PRED_INSP].min() * 1.2, df[FLOW_PRED_EXP].max() * 1.4],
     },
     legend={
         "font": {"size": 10, "color": INK_SOFT},

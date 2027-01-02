@@ -2,41 +2,41 @@ library: plotnine
 language: python
 specification_id: scatter-text
 created: '2026-01-09T14:27:13Z'
-updated: '2026-12-03T14:42:07Z'
+updated: '2027-01-02T05:37:03Z'
 generated_by: claude-sonnet
-workflow_run: 47128330169
+workflow_run: 53254564430
 issue: 3482
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 75
 review:
   strengths:
   - Labels sit exactly on their data values with no nudge or repel, each word marking
     its own position
-  - guide_legend(override_aes=...) enlarges the text-glyph legend keys so the group
+  - guide_legend(override_aes=...) enlarges the text-glyph legend keys so the topic
     colors are easy to match
   - Theme tokens threaded through every chrome element; both renders readable with
     identical Imprint data colors
-  - Column constants with role comments and a Data block ending in df; legend limits
-    derived from the data's group order
+  - 'Everyday words in invented topics on axes named only as dimensions: a neutral
+    embedding map that claims nothing about real things'
   weaknesses:
-  - 'Suggestion: a slightly lower alpha or a page-colored outline would help where
-    SAS and Scala touch, though their partial overlap is permitted.'
+  - 'Suggestion: a lower alpha (about 0.75) would let the overlapping ''cinnamon''
+    and ''knight'' read through each other, though their partial overlap is permitted.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, canvas 3200x1800.
-      Chrome: centered title "scatter-text · python · plotnine · anyplot.ai" in dark ink; axis titles "Dimension 1 (Paradigm Similarity)" and "Dimension 2 (Abstraction Level)"; dark-grey tick labels; subtle major and minor grid; L-shaped axis frame; unframed "Category" legend on the right on the elevated fill, in data order (General, Systems, Functional, Web, Data) with large colored "a" keys. All readable.
-      Data: 25 bold programming-language names at their (x, y): General #009E73, Systems #C475FD, Functional #4467A3, Web #BD8233, Data #AE3030. SQL sits high on abstraction near (0.2, 1.1). SAS and Scala touch at about (-1.2, -0.5); R and MATLAB sit close but readable.
+      Chrome: centered title "scatter-text · python · plotnine · anyplot.ai" in dark ink; axis titles "Dimension 1" and "Dimension 2"; dark-grey tick labels; subtle major and minor grid; L-shaped axis frame; unframed "Topic" legend on the right on the elevated fill (Beach, Library, Castle, Camping, Bakery) with large colored "a" keys. All readable.
+      Data: 25 bold everyday words at their (x, y): Beach #009E73, Library #C475FD, Castle #4467A3, Camping #BD8233, Bakery #AE3030. "cinnamon" and "knight" overlap near (-1.1, -0.5) but both can be made out; "sunscreen" and "parasol" touch; "flour" and "croissant" sit close but readable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: light title and axis titles, soft light tick and legend text, legend on #242420; grid subtle; no dark-on-dark text.
-      Data: identical hues and positions to the light render; the blue Functional and red Data labels are dimmer but readable.
+      Data: identical hues and positions to the light render; the blue Castle and red Bakery words are dimmer but readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -48,22 +48,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Bold labels at geom_text size 8 read at about the axis-title size;
-          title 12, axis titles 10, ticks and legend 8 pt; all readable in both themes
+        comment: Bold labels at geom_text size 8, title 12, axis titles 10, ticks
+          and legend 8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions with chrome; SAS and Scala touch where their coordinates
-          sit close, which the spec permits (C5)
+        comment: No text collides with chrome; labels of close items partly overlap,
+          which C6 permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 25 labels clearly visible; legend keys enlarged via override_aes
-          and match the label colors in both themes
+        comment: 25 bold labels clearly visible; legend keys enlarged via override_aes
+          and matching the label colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,15 +83,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles taken from the column constants; projection
-          dimensions are unitless
+        comment: Axes named 'Dimension 1' / 'Dimension 2' as the spec asks for an
+          embedding map; legend title 'Topic'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First group General is #009E73, the rest Imprint in canonical order;
-          backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
+        comment: 'First group #009E73, the rest Imprint in canonical order; backgrounds
+          #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -106,14 +106,14 @@ review:
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: 'L-shaped frame, subtle grid and an unframed legend on the elevated
-          fill: the style-guide rules met, nothing beyond'
+        passed: false
+        comment: 'L-shaped frame, subtle grid, unframed legend on the elevated fill:
+          the style-guide rules met, nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed with group colors; no hierarchy chosen beyond the
           Notes
     spec_compliance:
@@ -145,8 +145,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title 'scatter-text · python · plotnine · anyplot.ai'; legend 'Category'
-          in the data's group order
+        comment: Title 'scatter-text · python · plotnine · anyplot.ai'; legend in
+          the data's group order
     data_quality:
       score: 15
       max: 15
@@ -162,16 +162,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Simulated 2D projection of programming-language embeddings, the spec's
-          own example kind; neutral
+        comment: Simulated word-embedding map of everyday words in five topics (Beach,
+          Library, Castle, Camping, Bakery), the spec's own example kind; neutral,
+          no real names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked placements against the axis meanings: SQL now high on abstraction
-          (about 1.1), C and Zig lowest among systems languages, functional languages
-          clustered low-left'
+        comment: No check values; axes are unitless dimensions claiming no property,
+          so no placement claim to check; clusters coherent per topic
     code_quality:
       score: 10
       max: 10
@@ -218,17 +218,17 @@ review:
         passed: true
         comment: 'Grammar-of-graphics idiom: aes on column constants, scale_color_manual
           with limits from the data, guides(color=guide_legend(override_aes=...))
-          to size the legend keys'
+          to size the text-glyph legend keys'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T14:38:06Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
+  rendered_at: '2027-01-02T05:33:59Z'
 impl_tags:
   dependencies: []
   techniques:

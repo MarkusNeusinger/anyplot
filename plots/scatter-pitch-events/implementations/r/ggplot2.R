@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' scatter-pitch-events: Soccer Pitch Event Map
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(ragg)
@@ -75,8 +75,19 @@ end_x <- rep(NA_real_, n_events)
 end_y <- rep(NA_real_, n_events)
 end_x[is_pass] <- pmin(x[is_pass] + rnorm(sum(is_pass), 12, 6), PITCH_L)
 end_y[is_pass] <- pmax(pmin(y[is_pass] + rnorm(sum(is_pass), 0, 8), PITCH_W), 0)
-end_x[is_shot] <- x[is_shot] + (PITCH_L - x[is_shot]) * runif(sum(is_shot), 0.4, 0.9)
-end_y[is_shot] <- y[is_shot] + (GOAL_Y - y[is_shot]) * runif(sum(is_shot), 0.4, 0.9)
+# Shots: successful ones end between the posts on the goal line; unsuccessful ones
+# end on the line at least 2 m outside a post, and every third is stopped before it
+POST_HALF  <- 3.66   # half the 7.32 m goal mouth
+shot_ok    <- outcome[is_shot] == "successful"
+shot_end_x <- rep(PITCH_L, sum(is_shot))
+shot_end_y <- GOAL_Y + runif(sum(is_shot), -POST_HALF + 0.3, POST_HALF - 0.3)
+n_miss     <- sum(!shot_ok)
+miss_side  <- rep(c(-1, 1), length.out = n_miss)
+shot_end_y[!shot_ok] <- GOAL_Y + miss_side * (POST_HALF + runif(n_miss, 2.5, 11))
+blocked <- which(!shot_ok)[seq_len(n_miss) %% 3 == 0]
+shot_end_x[blocked] <- x[is_shot][blocked] + (PITCH_L - x[is_shot][blocked]) * runif(length(blocked), 0.5, 0.85)
+end_x[is_shot] <- shot_end_x
+end_y[is_shot] <- shot_end_y
 
 df <- tibble::tibble(
   !!X_POS   := x,

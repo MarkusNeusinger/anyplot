@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-basic: Basic Violin Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-16
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -129,6 +129,7 @@ violins.forEach((violin, i) => {
   const leftIdx = datasets.length;
   const edge = { borderColor: color, borderWidth: 2, pointRadius: 0, tension: 0 };
   datasets.push({ ...edge, data: violin.left, fill: false });
+  violin.hoverIdx = datasets.length; // the right edge answers the hover for the whole violin
   datasets.push({ ...edge, data: violin.right, backgroundColor: hexToRgba(color, 0.35), fill: leftIdx });
   [0, violin.left.length - 1].forEach((j) => {
     datasets.push({ ...edge, data: [violin.left[j], violin.right[j]], fill: false });
@@ -162,6 +163,28 @@ const axisPad = (Math.max(...scores) - Math.min(...scores)) * 0.04;
 const yAxisMin = Math.floor((Math.min(...scores) - axisPad) / 5) * 5;
 const yAxisMax = Math.ceil((Math.max(...scores) + axisPad) / 5) * 5;
 
+// Hover: the pointer anywhere inside a violin (fill or outline) opens one box for that violin
+const unitMatch = SCORE.match(/\(([^)]+)\)\s*$/);
+const unit = unitMatch ? ` ${unitMatch[1]}` : "";
+
+Chart.Interaction.modes.violin = (chart, e) => {
+  const { chartArea, scales } = chart;
+  if (e.x == null || e.x < chartArea.left || e.x > chartArea.right || e.y < chartArea.top || e.y > chartArea.bottom) {
+    return [];
+  }
+  const px = scales.x.getValueForPixel(e.x);
+  const py = scales.y.getValueForPixel(e.y);
+  const edgeTolerance = 4 / (scales.x.width / (scales.x.max - scales.x.min)); // 4 px in x units
+  const hit = violins.find(
+    (v) => py >= v.yMin && py <= v.yMax && Math.abs(px - v.catX) <= v.widthAt(py) + edgeTolerance,
+  );
+  if (!hit) return [];
+  const meta = chart.getDatasetMeta(hit.hoverIdx);
+  const nearest = Math.round(((py - hit.yMin) / (hit.yMax - hit.yMin)) * (gridSize - 1));
+  return [{ element: meta.data[clamp(nearest, 0, gridSize - 1)], datasetIndex: hit.hoverIdx, index: clamp(nearest, 0, gridSize - 1) }];
+};
+Chart.Tooltip.positioners.pointer = (items, eventPosition) => eventPosition;
+
 new Chart(canvas, {
   type: "line",
   data: { datasets },
@@ -170,7 +193,25 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "violin", intersect: false },
+    elements: { point: { radius: 0, hoverRadius: 0, hitRadius: 0 } },
     plugins: {
+      tooltip: {
+        mode: "violin",
+        intersect: false,
+        position: "pointer",
+        callbacks: {
+          title: (items) => groups[violins.findIndex((v) => v.hoverIdx === items[0].datasetIndex)],
+          label: (ctx) => {
+            const v = violins.find((violin) => violin.hoverIdx === ctx.datasetIndex);
+            return [
+              `Median: ${v.median.toFixed(1)}${unit}`,
+              `Q1: ${v.q1.toFixed(1)}${unit}`,
+              `Q3: ${v.q3.toFixed(1)}${unit}`,
+            ];
+          },
+        },
+      },
       title: {
         display: true,
         text: "violin-basic · javascript · chartjs · anyplot.ai",

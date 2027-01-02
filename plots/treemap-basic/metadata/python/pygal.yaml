@@ -2,84 +2,83 @@ library: pygal
 language: python
 specification_id: treemap-basic
 created: '2025-12-24T09:49:59Z'
-updated: '2026-12-02T16:32:28Z'
+updated: '2027-01-02T04:34:52Z'
 generated_by: claude-sonnet
-workflow_run: 46924241493
+workflow_run: 53248089547
 issue: 766
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
   - 'Idiomatic pygal.Treemap: one series per sector, per-value dicts carrying value,
-    label and color, value_formatter for $B'
-  - Captions follow the theme ink through pygal's css option and stay readable on
-    both renders
+    label and color, and value_formatter for the $B captions'
+  - 'Opaque fills (Style opacity="1") keep every sector color identical in both themes,
+    Technology at the full #009E73'
+  - 5 px borders in the page color split the rectangles into a clean mosaic that reads
+    the same on both backgrounds
+  - Caption ink is chosen per rectangle by WCAG contrast (dark on green, purple and
+    amber, page-light on blue), so every name and value reads clearly in both themes
+  - 'Centered two-line captions: 32 px company name over a 36 px value with a clear
+    gap, all twelve inside their rectangles'
   - In-sector shading by value gives the second hierarchy level the Notes ask for
-  - Visible subtle borders between all rectangles in both themes
-  - Realistic, neutral market-cap data in a tidy DataFrame with role constants
+  - pygal's inline css option and native hover tooltips in the HTML output
   weaknesses:
-  - 'VQ-01 (both): company names in the cells render at 20 px and read small beside
-    the 36 px values and 44 px legend → about 32 px (+12). Likely cause: value_label_font_size=20.'
-  - 'VQ-02 (both): the "JPMorgan Chase" caption runs about 15 px past its cell''s
-    right border into the Visa cell → keep it inside its rectangle (centered anchor
-    or a smaller caption). Likely cause: the caption''s left-aligned anchor at the
-    cell center in a narrow cell.'
-  - 'VQ-07 (both): pygal''s default fill opacity blends each sector fill with the
-    page, so Technology''s #009E73 reads about #50BA98 on the light render and about
-    #127A5E on the dark one → categorical fills identical in both themes (Style opacity="1"
-    while keeping a visible rectangle border). Likely cause: Style without opacity.'
+  - 'CQ-01 (code): line 61 `def luminance` is nested inside the `_contrast` helper
+    in the Plot block → define the luminance formula at the top level (or inline it
+    in `_contrast`). Likely cause: a helper written with an inner function.'
   - 'Suggestion: a heavier border between sector blocks than between companies would
     make the two hierarchy levels read faster.'
+  - 'Suggestion: pygal''s default legend swatches are small beside the 44 px legend
+    text; a larger legend box size would balance them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Market Capitalization by Sector · treemap-basic · python · pygal · anyplot.ai' in dark ink, about 82% of the width, no clipping; four-column bottom legend readable; no axes or grid.
-      Data: translucent fills, paler than the palette (Technology about #50BA98); Technology fills the left ~65%, Energy, Healthcare and Financials rows on the right, smaller companies lightened. Thin darker outlines mark every rectangle. Captions: small 20 px company name over a larger $ value, left-anchored at the cell center, dark ink; 'JPMorgan Chase' runs past its cell's right border into Visa.
-      Legibility verdict: PASS (company names small)
+      Chrome: title 'Market Capitalization by Sector · treemap-basic · python · pygal · anyplot.ai' in dark ink, about 82% of the width, no clipping; four-column bottom legend (Technology, Financials, Healthcare, Energy) readable; no axes or grid.
+      Data: opaque Imprint fills, Technology #009E73 block on the left ~45% (Velqora, Tessandrix, Brimlux), then Energy (amber) top right, Healthcare (blue) middle, Financials (purple) bottom, smaller companies lightened within their sector. 5 px page-colored borders between all rectangles. Captions centered: ~32 px company name over a ~36 px value with a clear gap; dark ink on green, purple and amber, page-light ink on blue. All twelve captions inside their cells, "Larkmoor Bancorp" included.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and legend in light ink, fully readable; no dark-on-dark.
-      Data: same layout, fills blend with the dark page and read darker than in the light render (Technology about #127A5E). Outlines visible. Captions in light ink, readable on all fills; same JPMorgan Chase spill-over.
-      Legibility verdict: PASS (company names small)
+      Data: fills identical to the light render (opaque, theme-independent); borders now in the dark page color and clearly visible between cells. Caption inks identical to the light render and readable on every fill.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Title, legend and $ values readable in both themes with theme-ink
-          captions; company names at value_label_font_size=20 read small beside the
-          36 px values and 44 px legend (defect line)
+        passed: true
+        comment: Title, legend, 32 px names and 36 px values readable in both themes;
+          caption ink chosen per fill by contrast
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'JPMorgan Chase' caption runs past its cell's right border into
-          Visa (defect line); all other captions inside their cells
+        passed: true
+        comment: All twelve captions centered inside their own rectangles; nothing
+          collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Rectangles and legend swatches visible in both themes; captions on
-          all 12 cells fit
+        comment: Rectangles, borders and legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated Imprint hues, no red-green reliance
+        comment: Four well-separated Imprint hues, no red-green reliance; captions
+          at 4.5:1 or more
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -95,36 +94,36 @@ review:
         comment: Descriptive title prefix; values carry the $B unit; no axes needed
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Imprint order correct, #009E73 first, backgrounds theme-correct;
-          pygal''s default fill opacity blends the fills with the page, so the same
-          sector reads lighter on light and darker on dark (defect line)'
+        passed: true
+        comment: 'Imprint order with #009E73 first, opaque fills identical in both
+          themes, backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: Imprint hues, explicit sizes, centered two-line
-          captions; nothing beyond'
+        comment: 'Beyond baseline: contrast-aware caption ink per rectangle, condensed
+          caption font, name/value size hierarchy with a set gap'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Subtle borders and bottom legend as required; no further refinement
+        comment: Page-colored 5 px gutters turn the tiling into a clean mosaic in
+          both themes; centered captions
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with the in-sector shading the Notes offer; no hierarchy
-          chosen beyond it
+        comment: In-sector shading as the Notes offer; no hierarchy chosen beyond
+          it
     spec_compliance:
       score: 15
       max: 15
@@ -134,20 +133,20 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct two-level treemap, no unasked layers
+        comment: Correct two-level treemap, no unasked layers (C5 met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct sector colors, labels, subtle borders and shading intensity;
-          C1-C5 met
+        comment: Distinct sector colors, labels, subtle borders, shading intensity;
+          C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Areas proportional to market cap; each sector one block
+        comment: Areas proportional to market cap; each sector one block; layout-positioned
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,25 +169,25 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral market-cap by sector scenario with plausible figures
+        comment: Invented company names that read like the field's own, neutral market-cap-by-sector
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible market caps in $B (Apple 3400, Shell 220); no Check values
-          in the spec
+        comment: Plausible market caps in $B (220-3400); no Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Imports, constants, Data block, a short _lighten helper, plot, save,
-          top to bottom
+        passed: false
+        comment: Top to bottom, but `luminance` is a def nested inside `_contrast`
+          (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,7 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; contrast check has no library call to replace
+          it; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,29 +222,24 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Idiomatic pygal.Treemap: one series per sector, per-value dicts
-          carrying value, label and color, value_formatter for $B'
+        comment: pygal.Treemap with one series per sector, per-value dicts (value,
+          label, color), value_formatter, print_values/print_labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: pygal's inline css option recolors the captions with theme ink; per-value
-          color dicts
+        comment: pygal's css option with inline rules targeting its text-overlay classes;
+          native hover tooltips in HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
-  rendered_at: '2026-12-02T16:21:17Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T04:31:20Z'
   last_kept:
-    pr: 24549
-    code: regression
-    note: '#24549 was kept because the review found it worse than the live version
-      here: The subtle borders between rectangles (Notes, C3) are gone: each rect
-      is stroked in its own opaque fill color, so companies of one sector meet with
-      no edge and Apple/Microsoft read almost as one block; Light-ink captions on
-      the now-opaque pale Financials fills lost contrast (about 2.2:1, previously
-      darker blended fills) (JPMorgan Chase and Visa captions, dark render). Keep
-      these as the live version has them.'
+    pr: 26628
+    code: no_visible_improvement
+    note: '#26628 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
@@ -252,7 +247,8 @@ impl_tags:
   - hover-tooltips
   patterns:
   - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  dataprep: []
   styling:
   - minimal-chrome
+  - edge-highlighting

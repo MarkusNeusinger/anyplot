@@ -2,57 +2,49 @@ library: letsplot
 language: python
 specification_id: forest-basic
 created: '2025-12-27T19:22:44Z'
-updated: '2026-11-09T10:51:51Z'
-generated_by: claude-opus
-workflow_run: 42599298591
+updated: '2027-01-02T04:35:32Z'
+generated_by: claude-sonnet
+workflow_run: 53247917923
 issue: 2378
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 86
 review:
   strengths:
-  - Studies ordered by effect size, each named at its row, markers at their effects
-    with full CI segments; nothing displaced
-  - Pooled diamond in its own bottom row in the theme-adaptive ink, distinct from
-    the green study markers
-  - Linear axis for log odds ratios with the null line at 0 through all rows, as the
-    Notes ask
-  - scale_size_area keeps marker area proportional to weight with all markers visible
-  - Only the vertical x grid kept, a grid density chosen for a row-labelled forest
-    plot
+  - Ten studies ordered by rate ratio, each named at its row, with a square at its
+    effect and a full CI segment; no mark displaced
+  - Inverse-variance weights, the pooled centre (0.578) and its interval (0.524-0.638)
+    all come from the same log-scale standard errors, so marker areas and the diamond
+    agree with the rows above
+  - scale_x_log10 with plain-ratio ticks 0.2, 0.5, 1 and limits fitted to the outermost
+    bounds (0.17-1.8), so 0.5 and 2 sit equally far from the dashed null line at 1
+  - scale_size_area keeps square area proportional to weight (Halvorden 29.7 % the
+    largest, within its row), with a documented floor for the lightest studies only
+  - Per-layer layer_tooltips name study, ratio, interval and weight in the HTML, tooltips='none'
+    silences the null line and axis_tooltip=element_blank() stops the axis pop-up
+  - Pooled diamond in theme-adaptive ink, clearly apart from the green studies in
+    both themes; only the vertical x grid kept for a row-labelled layout
   weaknesses:
-  - 'DQ-03 (code): the pooled centre is weighted by the typed WEIGHT column (0.305)
-    while its interval comes from inverse-variance weights of the CI-derived SEs (IV
-    centre 0.313, -0.008), and the typed weights sum to 105.8 and disagree with the
-    intervals (Brown 2020 9.5 % vs about 7.8 % by inverse variance) → derive the centre,
-    the interval and the weight column from the same inverse-variance weights. Likely
-    cause: np.average(studies[EFFECT], weights=weights) and the hand-typed WEIGHT
-    list.'
-  - 'DQ-01 (both): all ten intervals span 0.60-0.74, so small and large studies barely
-    differ in precision, unlike the spec''s example data where small studies have
-    clearly wider intervals → intervals that differ several-fold in width, with weights
-    following from them. Likely cause: the hand-typed CI_LOWER / CI_UPPER lists.'
-  - 'DQ-02 (both): the study names Smith, Johnson, Williams, Brown, Davis, Miller,
-    Wilson, Moore, Taylor, Anderson are the ten most common English surnames and read
-    as placeholders → invented, distinct author or place names. Likely cause: the
-    STUDY list.'
-  - 'Suggestion: configure geom_point tooltips with layer_tooltips (study, effect,
-    CI) so the HTML view names the numbers.'
+  - 'Suggestion: the log axis carries no tick between 1 and its right limit 1.8, where
+    three intervals end; a 1.5 tick would let a reader read those upper bounds off.'
+  - 'Suggestion: ''Ostermoor'' may be the name of a real locality in northern Germany;
+    if so, a clearly invented name (like ''Tarnwick'') would keep invented crash numbers
+    off a real place.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold near-black title "forest-basic · python · letsplot · anyplot.ai" top left (~48 % width); study names in INK_SOFT gray; linear x ticks -0.4 to 1; x title "Log Odds Ratio of 6-month Smoking Abstinence (95% CI)"; faint vertical grid only; dashed null line at 0 through all rows. All readable.
-      Data: ten green #009E73 squares sized by weight with green CI segments of nearly equal length (0.60-0.74), sorted from Johnson 2019 (-0.12) on top to Taylor 2022 (0.65); near-black diamond in the "Pooled estimate" row spanning about 0.20-0.41.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: bold near-black title "Crashes at Roundabouts · forest-basic · python · letsplot · anyplot.ai" across about 78 % of the width, fully visible near the top; study names in INK_SOFT gray at each row (Tarnwick 2021 on top down to Pellagrove 2023, then "Pooled estimate"); log x axis with ticks 0.2, 0.5, 1 and the title "Rate ratio of injury crashes (95% CI)"; faint vertical grid at 0.2 and 0.5, x axis line only; dark-gray dashed null line at 1 running through every row including the diamond's. All text readable.
+      Data: ten green #009E73 squares with green CI segments of clearly different widths (Halvorden and Velmarsh narrow with the two largest squares, Brindlemoor and Wexmoor wide with small squares); three intervals cross the null line; near-black diamond in the bottom row spanning about 0.52-0.64, centred near 0.58.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title off-white, labels light gray, grid faint, null line light gray dashed. No dark-on-dark text.
-      Data: identical green markers and segments; diamond in light ink.
+      Chrome: title in off-white, study names and ticks in light gray, axis title light, grid faint, null line light gray dashed. No dark-on-dark text.
+      Data: green squares and segments identical to the light render; the diamond flips to light ink (#F0EFE8) and stays clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,38 +57,39 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes 16/12/10; title, study names, ticks and axis title
-          readable in both themes
+          readable in both themes; title about 78 % of width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or mark collisions; the diamond sits clear of the null line
+        comment: No text or mark collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Square markers area-scaled, all visible, largest within its row
+        comment: Squares area-scaled, the lightest floored at 25 % of the heaviest
+          area and still visible; largest kept within its row
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green hue plus neutral diamond, high contrast, no red-green
-          signal
+        comment: One green hue plus neutral diamond, high contrast, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, title within width, nothing cut off
+        comment: Drawing fills the landscape canvas, x limits fitted to the data,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x title names the measure (log odds ratio), outcome and CI level
+        comment: x title names measure, outcome and CI level
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -105,7 +98,7 @@ review:
         comment: 'Studies #009E73, diamond theme-adaptive ink, #FAF8F1 / #1A1A17 backgrounds,
           identical data colors in both themes'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -120,15 +113,17 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Horizontal grid dropped, only the vertical x grid at the four ratio
-          ticks kept: a grid density chosen for a row-labelled forest plot'
+        comment: 'Horizontal grid dropped, only the vertical grid at the ratio ticks
+          and an x axis line kept: a grid density chosen for a row-labelled forest
+          plot'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed; ordering and diamond separation are what the spec
-          asks for
+        comment: Data chosen so two heavy, narrow studies (Halvorden, Velmarsh) dominate
+          and the studies drift toward the null line as they get lighter, with the
+          pooled diamond clearly left of 1
     spec_compliance:
       score: 15
       max: 15
@@ -144,49 +139,48 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Diamond in bottom row, null line at 0 through all rows, weight-sized
-          markers, ordered by effect, linear axis for log ratios as the Notes allow
+        comment: Diamond in bottom row, null line at 1 through all rows, log axis
+          with plain ratios, weight-area markers, ordered by effect, CI level in the
+          axis title
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; linear axis fitted to the data with a little
-          room
+        comment: Marks at their values; log axis 0.17-1.8 fitted to the bounds
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend N/A (rows labelled directly)
+        comment: Mandated title with descriptive prefix; legend N/A (rows labelled
+          directly)
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Studies on both sides of 0 and CIs crossing it, but all ten intervals
-          span 0.60-0.74, so small and large studies barely differ in precision (defect
-          line)
+        passed: true
+        comment: Widest log interval about 3.9x the narrowest, intervals crossing
+          1, studies on both sides, weights from the intervals
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Nicotine patch trials are plausible, but the study names are the
-          most common English surnames (Smith, Johnson, Williams...), reading as placeholders
-          (defect line)
+        passed: true
+        comment: Invented road-safety studies of roundabouts vs traffic lights with
+          invented place-year names
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: pooled centre from the typed weight column (0.305) while
-          the interval uses inverse variance (IV centre 0.313); typed weights sum
-          to 105.8 and disagree with the intervals (defect line)'
+        passed: true
+        comment: 'Checked: IV weights 2.0-29.7 % sum to 100 (Halvorden largest, narrowest);
+          pooled 0.578 [0.524, 0.638] matches the diamond read off the axis; intervals
+          symmetric on the log scale'
     code_quality:
       score: 10
       max: 10
@@ -214,7 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: The plot block recomputes the SEs so it works on a replaced table;
+          appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,43 +217,36 @@ review:
         passed: true
         comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: scale_size_area for area-proportional weights, geom_polygon diamond,
-          scale_y_continuous breaks/labels for named rows
+        passed: true
+        comment: Per-layer data frames, scale_size_area, scale_x_log10 with breaks/labels/expand,
+          tooltips='none' on the helper vline
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: HTML export with default tooltips only; nothing distinctive
+        comment: 'layer_tooltips with title and named lines per layer and axis_tooltip=element_blank():
+          lets-plot''s own tooltip API'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
-  rendered_at: '2026-11-09T10:48:56Z'
-  last_kept:
-    pr: 24449
-    code: regression
-    note: '#24449 was kept because the review found it worse than the live version
-      here: The x axis is no longer fitted to the data: the log axis extends to about
-      0.09 while the lowest bound is 0.18, leaving the left fifth of the panel empty
-      (left part of the panel, both renders). Keep these as the live version has them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T04:30:27Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - layer-composition
+  - manual-ticks
+  - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep:
-  - groupby-aggregation
+  - inverse-variance-weighting
   styling:
-  - minimal-chrome
-  - grid-styling
+  - publication-ready

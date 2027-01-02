@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-05
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -33,6 +33,7 @@ from plotnine import (
     theme_minimal,
 )
 from scipy.optimize import curve_fit
+from scipy.stats import t as t_dist
 
 
 # Theme tokens (Imprint palette — theme-adaptive chrome)
@@ -81,16 +82,16 @@ np.random.seed(42)
 
 concentrations = np.logspace(-9, -4, 8)
 true_params = {
-    "Erlotinib": {"bottom": 5, "top": 95, "ec50": 1e-7, "hill": 1.2},
-    "Gefitinib": {"bottom": 10, "top": 85, "ec50": 5e-7, "hill": 0.9},
+    "AXR-217": {"bottom": 5, "top": 95, "ec50": 1e-7, "hill": 1.2},
+    "AXR-309": {"bottom": 10, "top": 85, "ec50": 5e-7, "hill": 0.9},
 }
 
 rows = []
 for conc in concentrations:
-    resp_a = logistic_4pl(conc, **true_params["Erlotinib"]) + np.random.normal(0, 3)
-    resp_b = logistic_4pl(conc, **true_params["Gefitinib"]) + np.random.normal(0, 3.5)
-    rows.append({CONCENTRATION: conc, RESPONSE: resp_a, SEM: np.random.uniform(1.5, 4.0), COMPOUND: "Erlotinib"})
-    rows.append({CONCENTRATION: conc, RESPONSE: resp_b, SEM: np.random.uniform(2.0, 4.5), COMPOUND: "Gefitinib"})
+    resp_a = logistic_4pl(conc, **true_params["AXR-217"]) + np.random.normal(0, 3)
+    resp_b = logistic_4pl(conc, **true_params["AXR-309"]) + np.random.normal(0, 3.5)
+    rows.append({CONCENTRATION: conc, RESPONSE: resp_a, SEM: np.random.uniform(1.5, 4.0), COMPOUND: "AXR-217"})
+    rows.append({CONCENTRATION: conc, RESPONSE: resp_b, SEM: np.random.uniform(2.0, 4.5), COMPOUND: "AXR-309"})
 
 df = pd.DataFrame(rows)
 
@@ -136,13 +137,15 @@ for compound, params in fit_params.items():
         popt_dn[i] -= eps
         jacobian[:, i] = (logistic_4pl(conc_smooth, *popt_up) - logistic_4pl(conc_smooth, *popt_dn)) / (2 * eps)
     se = np.sqrt(np.maximum(np.sum(jacobian @ pcov * jacobian, axis=1), 0))
+    n_points = int(df[COMPOUND].eq(compound).sum())
+    t_crit = t_dist.ppf(0.975, n_points - len(popt))  # Student t for the fit's degrees of freedom
     for j, c in enumerate(conc_smooth):
         fit_rows.append(
             {
                 CONCENTRATION: c,
                 FITTED: fitted[j],
-                CI_LOWER: fitted[j] - 1.96 * se[j],
-                CI_UPPER: fitted[j] + 1.96 * se[j],
+                CI_LOWER: fitted[j] - t_crit * se[j],
+                CI_UPPER: fitted[j] + t_crit * se[j],
                 COMPOUND: compound,
             }
         )
@@ -229,6 +232,7 @@ plot = (
         x=CONCENTRATION,
         y=RESPONSE,
         title="curve-dose-response · python · plotnine · anyplot.ai",
+        subtitle="Shaded bands: 95% confidence interval of the fit",
         color=COMPOUND,
         fill=COMPOUND,
     )
@@ -240,6 +244,7 @@ plot = (
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
         plot_title=element_text(size=12, color=INK),
+        plot_subtitle=element_text(size=9, color=INK_SOFT),
         legend_title=element_text(size=9, color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position=(0.82, 0.22),

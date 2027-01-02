@@ -1,7 +1,7 @@
 """ anyplot.ai
 streamgraph-basic: Basic Stream Graph
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-03
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -64,30 +64,45 @@ genres = list(table.columns)
 # A missing month is bridged from its neighbours so the stream stays continuous
 values = table.interpolate(limit_direction="both").to_numpy()
 
-# Centered (silhouette) baseline: every layer's thickness is its value
-cumsum = np.cumsum(values, axis=1)
-baseline = -cumsum[:, -1] / 2
-lowers = baseline[:, None] + cumsum - values
-uppers = baseline[:, None] + cumsum
-
-# Smooth spline interpolation for flowing curves
+# Smooth spline of every layer's thickness, on a fine grid that passes through each month
 x_numeric = np.arange(len(table), dtype=float)
 x_smooth = np.linspace(0, len(table) - 1, 400)
 degree = min(3, len(table) - 1)
+thickness = np.column_stack(
+    [make_interp_spline(x_numeric, values[:, i], k=degree)(x_smooth) for i in range(len(genres))]
+)
+thickness = np.maximum(thickness, 0)
+
+# Silhouette centering: an invisible spacer layer below the stack pushes every slice to the middle
+SPACER = " "
+spacer = (thickness.sum(axis=1).max() - thickness.sum(axis=1)) / 2
+smooth = pd.DataFrame(
+    {
+        "x": np.tile(x_smooth, len(genres) + 1),
+        GENRE: np.repeat([SPACER, *genres], len(x_smooth)),
+        HOURS: np.concatenate([spacer, *thickness.T]),
+    }
+)
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-for i, genre in enumerate(genres):
-    ax.fill_between(
-        x_smooth,
-        make_interp_spline(x_numeric, lowers[:, i], k=degree)(x_smooth),
-        make_interp_spline(x_numeric, uppers[:, i], k=degree)(x_smooth),
-        label=genre,
-        color=IMPRINT_PALETTE[i],
-        edgecolor=PAGE_BG,
-        linewidth=0.5,
-    )
+sns.histplot(
+    data=smooth,
+    x="x",
+    weights=HOURS,
+    hue=GENRE,
+    hue_order=[*genres[::-1], SPACER],
+    palette={SPACER: PAGE_BG, **dict(zip(genres, IMPRINT_PALETTE, strict=False))},
+    multiple="stack",
+    element="poly",
+    bins=len(x_smooth),
+    binrange=(x_smooth[0], x_smooth[-1]),
+    alpha=1,
+    edgecolor=PAGE_BG,
+    linewidth=0.5,
+    ax=ax,
+)
 
 # Style
 tick_positions = list(range(0, len(table), 4)) + [len(table) - 1]
@@ -95,12 +110,17 @@ ax.set_xticks(tick_positions)
 ax.set_xticklabels([table.index[i].strftime("%b '%y") for i in tick_positions], fontsize=8, color=INK_SOFT)
 
 ax.set_xlim(0, len(table) - 1)
+peak_total = thickness.sum(axis=1).max()
+ax.set_ylim(-0.04 * peak_total, 1.04 * peak_total)
 ax.set_yticks([])
-ax.set_ylabel("")
+ax.set_ylabel(f"{HOURS} (layer thickness)", fontsize=10, color=INK, labelpad=6)
 ax.set_xlabel(MONTH, fontsize=10, color=INK)
 ax.set_title("streamgraph-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 
+handles = ax.get_legend().legend_handles
 ax.legend(
+    handles=handles[:-1],
+    labels=genres[::-1],
     loc="center left",
     bbox_to_anchor=(1.01, 0.5),
     fontsize=8,

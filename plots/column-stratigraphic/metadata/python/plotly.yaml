@@ -2,17 +2,17 @@ library: plotly
 language: python
 specification_id: column-stratigraphic
 created: '2026-03-15T22:56:23Z'
-updated: '2026-12-04T13:38:35Z'
+updated: '2027-01-01T23:48:18Z'
 generated_by: claude-sonnet
-workflow_run: 47344582893
+workflow_run: 53217732485
 issue: 4573
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/plotly/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - 'Correct stratigraphic column: 10 go.Bar intervals with base=top stacked to scale
@@ -20,34 +20,31 @@ review:
   - Five distinct native plotly marker.pattern fills (dots, dashes, plus grid, diagonals,
     cross-hatch), identical wherever a lithology recurs and visible in both themes
   - Single-line bold formation / italic lithology labels to the right stay clear of
-    each other even on the 12-15 m layers; period labels on the left clear of the
-    axis
+    each other even on the 12-16 m layers; period labels on the left
   - Imprint palette in canonical order with Sandstone in brand green; data colors
     identical across themes, chrome flips correctly
   - Hovertemplate with formation, lithology, depth interval, thickness and age for
     the HTML view
   weaknesses:
-  - 'DQ-02 (both): the section is stratigraphically inverted: the oldest unit (Dakota
-    Fm, Late Cretaceous) sits at 0 m and ages get younger downward to the Wasatch
-    Fm (Eocene) at 170-195 m, which contradicts superposition on a downward depth
-    axis → order the layers youngest at the top to oldest at the bottom (Wasatch at
-    0 m … Dakota at the base). Likely cause: the DataFrame rows listed oldest first
-    with top depths starting at 0.'
-  - 'Suggestion: mark the period boundaries as wavy unconformity lines, as the Notes
-    allow.'
+  - 'DQ-03 (code): the shading comment reads ''deepening with each younger period
+    (top -> bottom)'', but the section now runs youngest at the top, so the shade
+    deepens with each older period → ''deepening with each older period (top -> bottom)''.
+    Likely cause: the comment above the period-shading loop (line 89) was kept from
+    the inverted section.'
+  - 'Suggestion: mark the Paleocene/Late Cretaceous boundary as a wavy unconformity
+    line, as the Notes allow.'
   - 'Suggestion: plotly has no brick pattern; a limestone fill closer to the brick
-    symbol (for example a custom pattern path) would read more like the FGDC convention
-    than the square grid.'
+    symbol would read more like the FGDC convention than the square grid.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'column-stratigraphic · python · plotly · anyplot.ai' in dark ink; 'Depth (m)' y-axis title and ticks 0-180 (step 20) readable, depth increasing downward; x-axis hidden. Age labels Late Cretaceous, Maastrichtian, Paleocene, Eocene in soft ink on the left, clear of the axis line. Single-line labels 'Formation (bold)  Lithology (italic)' right of each layer, all clear of each other. Legend 'Lithology' outside the plot area at the top right on an elevated off-white panel with pattern swatches.
-      Data: one column of 10 stacked bars 0-195 m: Sandstone #009E73 dots (first series brand green), Shale #C475FD horizontal dashes, Limestone #4467A3 plus grid, Siltstone #BD8233 diagonals, Conglomerate #AE3030 cross-hatch. Solid dark edges at layer boundaries, dotted period boundaries at 100, 148 and 170 m, faint period shading around the column deepening downward.
+      Chrome: centered title 'column-stratigraphic · python · plotly · anyplot.ai' in dark ink; 'Depth (m)' y-axis title and ticks 0-180 (step 20), depth increasing downward; x-axis hidden. Age labels Eocene, Paleocene, Late Cretaceous in soft ink on the left. Single-line labels 'Formation (bold)  Lithology (italic)' to the right of each layer (Kettledrum Cgl ... Doorstep Fm), all clear of each other. Legend 'Lithology' outside the plot area at the top right on an elevated off-white panel with pattern swatches.
+      Data: one column of 10 stacked bars 0-195 m: Conglomerate #AE3030 cross-hatch at the top, Siltstone #BD8233 diagonals, then Shale #C475FD horizontal dashes, Sandstone #009E73 dots (first legend series brand green), Limestone #4467A3 plus grid, recurring lithologies patterned alike. Solid dark edges at layer boundaries, dotted period boundaries at 15 and 30 m, faint period shading around the column deepening downward.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis title and ticks in light ink; age labels light grey, formation labels near-white; legend on #242420 panel with light text and border. No dark-on-dark text.
+      Chrome: title, axis title and ticks in light ink; age labels light grey, formation labels near-white; legend on a #242420 panel with light text and border. No dark-on-dark text.
       Data: fill colors and patterns identical to the light render; brand green clearly visible; period shading reads as faint grey bands; dotted boundaries light grey.
       Legibility verdict: PASS
   criteria_checklist:
@@ -67,8 +64,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Single-line formation labels sit clear of each other on the thin
-          layers; age labels clear of the axis line
+        comment: Single-line formation labels clear of each other even on the 12-16
+          m layers; age labels clear of the axis line
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -80,7 +77,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Patterns encode lithology redundantly with color
+        comment: Patterns encode lithology redundantly with color; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -99,10 +97,9 @@ review:
         max: 2
         passed: true
         comment: 'Imprint positions 1-5 in canonical order (Sandstone brand green
-          first, Conglomerate #AE3030 as fifth series); theme-correct backgrounds;
-          data colors identical'
+          first); backgrounds #FAF8F1/#1A1A17; data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -110,23 +107,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Bold formation / italic lithology hierarchy in one line and period
-          shading deepening downward, beyond the baseline
+        comment: Bold formation / italic lithology hierarchy in one label line and
+          period shading, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: Period shading confined to a band around the column, dotted period
-          boundaries layered above the bars, legend set outside the plot area beside
-          the labels
+          boundaries above the bars, legend set outside beside the labels
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Period grouping through progressive shading and boundaries gives
-          the section a readable time hierarchy
+        comment: Progressive period shading and boundaries give the section a readable
+          time hierarchy the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -143,14 +139,14 @@ review:
         max: 4
         passed: true
         comment: 5 patterns, formation names right, ages left, depth scale in m, solid
-          layer boundaries (C1-C5 met)
+          layer boundaries
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each bar spans exactly top to bottom; axis 0-195 m with readable
-          ticks
+        comment: Each bar spans exactly top to bottom via base; axis 0-195 m with
+          readable 20 m ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -158,7 +154,7 @@ review:
         passed: true
         comment: Mandated title; legend 'Lithology' with matching pattern swatches
     data_quality:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -166,22 +162,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 layers of unequal thickness, 5 lithologies recurring, 4 periods
+        comment: 10 layers of unequal thickness, 5 lithologies recurring, 3 periods,
+          youngest at the top and every deeper layer as old or older (C4 met)
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: 'Real Western Interior formation names, but the section is stratigraphically
-          inverted: oldest (Dakota, Late Cretaceous) at the top and youngest (Wasatch,
-          Eocene) at the bottom of a downward depth axis (defect line)'
+        passed: true
+        comment: 'Invented formation names beside invented thicknesses: a comprehensible
+          synthetic sedimentary section'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 0-195 m section, layer thicknesses 12-25 m plausible; no Check values
-          in the spec
+        passed: false
+        comment: 0-195 m section with 12-25 m layers plausible; Eocene over Paleocene
+          over Late Cretaceous is correct superposition (no Check values in the spec).
+          The shading comment says the shade deepens with each younger period top
+          to bottom, but deeper periods are older (defect line)
     code_quality:
       score: 10
       max: 10
@@ -225,8 +223,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: go.Bar with base for depth intervals, barmode overlay, legend proxy
-          traces, hovertemplate
+        comment: go.Bar with base for depth intervals, barmode overlay, bargap 0,
+          hovertemplate per layer
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -236,21 +234,26 @@ review:
           the lithology symbols in plotly itself
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T13:35:08Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-01T23:44:17Z'
+  last_kept:
+    pr: 26297
+    code: no_visible_improvement
+    note: '#26297 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
+  - layer-composition
   - hover-tooltips
   - html-export
-  - custom-legend
-  - patterns
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  dataprep: []
   styling:
-  - publication-ready
+  - edge-highlighting
   - alpha-blending

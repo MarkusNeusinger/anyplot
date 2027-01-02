@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-grouped-swarm: Grouped Violin Plot with Swarm Overlay
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -69,7 +69,7 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 
 # Translucent violins so the swarm points stay visible
 sns.violinplot(
-    data=df, x=TEST_TYPE, y=SCORE, hue=EXPERIENCE, palette=palette, alpha=0.5, inner=None, ax=ax, linewidth=1
+    data=df, x=TEST_TYPE, y=SCORE, hue=EXPERIENCE, palette=palette, alpha=0.5, inner=None, cut=0, ax=ax, linewidth=1
 )
 
 # Swarm overlay dodged onto each violin, in the hue of its group
@@ -82,6 +82,8 @@ ax.set_xlabel(TEST_TYPE, fontsize=10, color=INK)
 ax.set_ylabel(SCORE, fontsize=10, color=INK)
 ax.set_title("violin-grouped-swarm · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
+# Value axis stops just past the highest observed score, so no tick lies beyond it
+ax.set_ylim(top=df[SCORE].max() * 1.03)
 
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)

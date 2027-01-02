@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-19
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -34,21 +34,25 @@ LABELS = "Iris Sample"  # role: labels
 FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
-np.random.seed(42)
-species = [
-    ("Setosa", [5.0, 3.4, 1.5, 0.3], [0.3, 0.3, 0.2, 0.1]),
-    ("Versicolor", [5.9, 2.8, 4.3, 1.3], [0.4, 0.3, 0.4, 0.2]),
-    ("Virginica", [6.6, 3.0, 5.5, 2.0], [0.5, 0.3, 0.5, 0.3]),
+# Rows 1-5, 51-55 and 101-105 of the published Iris dataset (Fisher, 1936)
+iris_rows = [
+    ("Setosa-1", 5.1, 3.5, 1.4, 0.2),
+    ("Setosa-2", 4.9, 3.0, 1.4, 0.2),
+    ("Setosa-3", 4.7, 3.2, 1.3, 0.2),
+    ("Setosa-4", 4.6, 3.1, 1.5, 0.2),
+    ("Setosa-5", 5.0, 3.6, 1.4, 0.2),
+    ("Versicolor-1", 7.0, 3.2, 4.7, 1.4),
+    ("Versicolor-2", 6.4, 3.2, 4.5, 1.5),
+    ("Versicolor-3", 6.9, 3.1, 4.9, 1.5),
+    ("Versicolor-4", 5.5, 2.3, 4.0, 1.3),
+    ("Versicolor-5", 6.5, 2.8, 4.6, 1.5),
+    ("Virginica-1", 6.3, 3.3, 6.0, 2.5),
+    ("Virginica-2", 5.8, 2.7, 5.1, 1.9),
+    ("Virginica-3", 7.1, 3.0, 5.9, 2.1),
+    ("Virginica-4", 6.3, 2.9, 5.6, 1.8),
+    ("Virginica-5", 6.5, 3.0, 5.8, 2.2),
 ]
-samples_per_species = 5
-labels = []
-rows = []
-for name, means, spreads in species:
-    for i in range(samples_per_species):
-        labels.append(f"{name}-{i + 1}")
-        rows.append([m + np.random.randn() * sd for m, sd in zip(means, spreads, strict=True)])
-df = pd.DataFrame(rows, columns=FEATURES)
-df.insert(0, LABELS, labels)
+df = pd.DataFrame(iris_rows, columns=[LABELS, *FEATURES])
 
 # Plot
 # Items with a missing measurement are left out; the features share one unit (cm), so no standardizing

@@ -1,10 +1,12 @@
 // anyplot.ai
 // parallel-basic: Basic Parallel Coordinates Plot
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 import { LineChart } from "@mui/x-charts/LineChart";
-import { useXScale, useDrawingArea } from "@mui/x-charts/hooks";
+import { useXScale, useDrawingArea, useChartRootRef } from "@mui/x-charts/hooks";
+import { ChartsTooltipContainer, useAxesTooltip } from "@mui/x-charts/ChartsTooltip";
+import { useEffect, useState } from "react";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -79,6 +81,7 @@ interface DimensionConfig {
   max: number;
   ticks: number[];
   decimals: number;
+  valueDecimals: number;
 }
 
 const dimensions: DimensionConfig[] = DIMENSIONS.map((col) => {
@@ -105,6 +108,7 @@ const dimensions: DimensionConfig[] = DIMENSIONS.map((col) => {
     max,
     ticks,
     decimals,
+    valueDecimals: Math.max(...vals.map((v) => (String(v).split(".")[1] ?? "").length)),
   };
 });
 
@@ -113,8 +117,13 @@ const series = data.map((row, i) => ({
   type: "line" as const,
   curve: "linear" as const,
   showMark: false,
+  label: String(row[ARCH]),
   color: archColorMap[String(row[ARCH])],
   data: dimensions.map((dim) => (Number(row[dim.col]) - dim.min) / (dim.max - dim.min)),
+  valueFormatter: (_: number | null, ctx: { dataIndex: number }) => {
+    const dim = dimensions[ctx.dataIndex];
+    return `${dim.col}: ${Number(row[dim.col]).toFixed(dim.valueDecimals)}`;
+  },
 }));
 
 function AxesLayer() {
@@ -154,6 +163,59 @@ function AxesLayer() {
         );
       })}
     </g>
+  );
+}
+
+// Hover box: names the line nearest to the pointer and its real value on the axis under it
+function NearestLineTooltip() {
+  const tooltip = useAxesTooltip();
+  const rootRef = useChartRootRef();
+  const { top, height } = useDrawingArea();
+  const [pointerY, setPointerY] = useState(0);
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const box = rootRef.current?.getBoundingClientRect();
+      if (box) setPointerY(e.clientY - box.top);
+    };
+    window.addEventListener("pointermove", onMove);
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [rootRef]);
+
+  const items = tooltip?.[0]?.seriesItems ?? [];
+  let nearest = null;
+  let nearestGap = Infinity;
+  for (const item of items) {
+    const gap = Math.abs(top + height * (1 - Number(item.value)) - pointerY);
+    if (gap < nearestGap) {
+      nearest = item;
+      nearestGap = gap;
+    }
+  }
+  if (!nearest) return null;
+  return (
+    <div
+      style={{
+        background: t.elevatedBg,
+        color: t.ink,
+        border: `1px solid ${t.grid}`,
+        borderRadius: 6,
+        padding: "6px 10px",
+        fontFamily: FONT,
+        fontSize: 14,
+      }}
+    >
+      <span style={{ color: nearest.color, fontWeight: 700 }}>{nearest.formattedLabel}</span>
+      {", "}
+      {nearest.formattedValue}
+    </div>
+  );
+}
+
+function ParallelTooltip() {
+  return (
+    <ChartsTooltipContainer trigger="axis">
+      <NearestLineTooltip />
+    </ChartsTooltipContainer>
   );
 }
 
@@ -220,6 +282,7 @@ export default function Chart() {
         ]}
         yAxis={[{ position: "none", min: 0, max: 1 }]}
         grid={{ vertical: false, horizontal: false }}
+        slots={{ tooltip: ParallelTooltip }}
         sx={{
           "& .MuiLineChart-line": { strokeWidth: 1.8, strokeOpacity: 0.75 },
         }}

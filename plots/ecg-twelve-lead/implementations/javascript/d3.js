@@ -1,7 +1,7 @@
 // anyplot.ai
 // ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-02
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -78,19 +78,25 @@ const leadColumn = {
 const data = (() => {
   const beatSec = 0.8;
   const waves = [
-    { key: "P", mu: 0.13, sig: 0.02 },
-    { key: "Q", mu: 0.205, sig: 0.008 },
-    { key: "R", mu: 0.235, sig: 0.01 },
-    { key: "S", mu: 0.265, sig: 0.011 },
-    { key: "T", mu: 0.42, sig: 0.046 },
+    // PR 0.17 s (P onset 0.10 -> QRS onset 0.27), QRS 0.10 s, QT 0.36 s, first R at 0.32 s
+    { key: "P", mu: 0.15, sig: 0.02 },
+    { key: "Q", mu: 0.29, sig: 0.008 },
+    { key: "R", mu: 0.32, sig: 0.01 },
+    { key: "S", mu: 0.35, sig: 0.011 },
+    { key: "T", mu: 0.515, sig: 0.046 },
   ];
+  // Leads I and II are free; the other limb leads follow from them at every sample
+  // (III = II - I, aVR = -(I + II)/2, aVL = I - II/2, aVF = II - I/2), wave by wave.
+  const lead1 = { P: 0.1, Q: -0.06, R: 0.9, S: -0.12, T: 0.22 };
+  const lead2 = { P: 0.15, Q: -0.05, R: 1.25, S: -0.15, T: 0.33 };
+  const limb = (f) => Object.fromEntries(waves.map((w) => [w.key, f(lead1[w.key], lead2[w.key])]));
   const coef = {
-    I: { P: 0.1, Q: -0.06, R: 0.9, S: -0.12, T: 0.22 },
-    II: { P: 0.15, Q: -0.05, R: 1.25, S: -0.15, T: 0.33 },
-    III: { P: 0.07, Q: -0.03, R: 0.62, S: -0.18, T: 0.13 },
-    aVR: { P: -0.11, Q: 0, R: -0.85, S: 0, T: -0.24 },
-    aVL: { P: 0.06, Q: -0.04, R: 0.52, S: -0.1, T: 0.12 },
-    aVF: { P: 0.12, Q: -0.04, R: 0.92, S: -0.14, T: 0.2 },
+    I: lead1,
+    II: lead2,
+    III: limb((a, b) => b - a),
+    aVR: limb((a, b) => -(a + b) / 2),
+    aVL: limb((a, b) => a - b / 2),
+    aVF: limb((a, b) => b - a / 2),
     V1: { P: 0.05, Q: 0, R: 0.28, S: -0.95, T: -0.06 },
     V2: { P: 0.06, Q: 0, R: 0.55, S: -1.15, T: 0.3 },
     V3: { P: 0.07, Q: 0, R: 0.85, S: -0.75, T: 0.42 },
@@ -191,7 +197,7 @@ const drawCal = (yb) =>
     .attr("stroke-width", 2)
     .attr("fill", "none")
     .attr("stroke-linejoin", "round");
-const drawTrace = (rows, column, x0, yb) =>
+const drawTrace = (rows, column, x0, yb) => {
   svg
     .append("path")
     .attr("d", traceLine(column, x0, yb)(rows))
@@ -200,6 +206,19 @@ const drawTrace = (rows, column, x0, yb) =>
     .attr("fill", "none")
     .attr("stroke-linejoin", "round")
     .attr("stroke-linecap", "round");
+  // Transparent hover points every 20 ms carry the tooltip (time and voltage).
+  svg
+    .append("g")
+    .selectAll("circle")
+    .data(rows.filter((_, i) => i % 20 === 0))
+    .join("circle")
+    .attr("cx", (d) => x0 + xScale(d[TIME] - data[0][TIME]))
+    .attr("cy", (d) => yb - vScale(d[column]))
+    .attr("r", 6)
+    .attr("fill", "transparent")
+    .append("title")
+    .text((d) => `${column.replace(" (mV)", "")}: ${d3.format(".2f")(d[column])} mV at ${d3.format(".2f")(d[TIME])} s`);
+};
 
 // 12 lead cells
 layout.forEach((row, r) => {

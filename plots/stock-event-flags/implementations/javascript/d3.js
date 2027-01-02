@@ -1,7 +1,7 @@
 // anyplot.ai
 // stock-event-flags: Stock Chart with Event Flags
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 const inkMuted = t.theme === "light" ? "#6B6A63" : "#A8A79F";
@@ -27,26 +27,33 @@ function rand() {
 // Data: replace this block with your own records, one row per trading day;
 // the event columns are null on days without an event
 const TRADING_DAYS = 180;
-const startDate = Date.UTC(2025, 0, 2);
 const EVENTS = {
-  12: ["earnings", "Q4 Earnings Beat"],
-  30: ["dividend", "Dividend $0.24"],
-  43: ["news", "Product Launch"],
-  62: ["earnings", "Q1 Earnings Miss"],
-  78: ["split", "3-for-1 Split"],
-  96: ["dividend", "Dividend $0.26"],
-  113: ["news", "Analyst Upgrade"],
-  128: ["earnings", "Q2 Earnings Beat"],
-  150: ["news", "Regulatory Filing"],
-  166: ["dividend", "Dividend $0.28"],
+  "2025-01-28": ["earnings", "Q4 Earnings Beat"],
+  "2025-02-13": ["dividend", "Dividend $0.24"],
+  "2025-03-04": ["news", "Product Launch"],
+  "2025-04-07": ["split", "3-for-1 Split"],
+  "2025-04-24": ["earnings", "Q1 Earnings Miss"],
+  "2025-05-16": ["dividend", "Dividend $0.26"],
+  "2025-06-10": ["news", "Analyst Upgrade"],
+  "2025-07-01": ["news", "Regulatory Filing"],
+  "2025-07-24": ["earnings", "Q2 Earnings Beat"],
+  "2025-08-22": ["dividend", "Dividend $0.28"],
 };
+// Monday-to-Friday dates only, starting on Thursday 2 January 2025
+const days = [];
+for (let t0 = Date.UTC(2025, 0, 2); days.length < TRADING_DAYS; t0 += 86400000) {
+  const weekday = new Date(t0).getUTCDay();
+  if (weekday !== 0 && weekday !== 6) days.push(new Date(t0).toISOString().slice(0, 10));
+}
+const launchAt = days.indexOf("2025-03-04");
+const upgradeAt = days.indexOf("2025-06-10");
 let price = 142;
-const data = Array.from({ length: TRADING_DAYS }, (_, i) => {
-  const day = new Date(startDate + Math.floor((i / 5) * 7) * 86400000).toISOString().slice(0, 10);
+const data = days.map((day, i) => {
   const shock = (rand() - 0.5) * 4.2;
-  const bump = i > 40 && i < 46 ? 6 : i > 110 && i < 116 ? -5 : 0;
+  // the price rise around the product launch and the dip at the analyst upgrade stay at their flags
+  const bump = i > launchAt - 3 && i < launchAt + 3 ? 6 : i > upgradeAt - 3 && i < upgradeAt + 3 ? -5 : 0;
   price = Math.max(60, price + 0.06 + shock + bump * 0.2);
-  const [type, label] = EVENTS[i] ?? [null, null];
+  const [type, label] = EVENTS[day] ?? [null, null];
   return {
     [DATE]: day,
     [CLOSE]: price,

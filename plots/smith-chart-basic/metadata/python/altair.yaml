@@ -2,52 +2,51 @@ library: altair
 language: python
 specification_id: smith-chart-basic
 created: '2026-01-15T21:53:37Z'
-updated: '2026-11-22T17:32:24Z'
+updated: '2027-01-02T00:01:05Z'
 generated_by: claude-sonnet
-workflow_run: 45049308082
+workflow_run: 53219119912
 issue: 3792
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - 'Grid is mathematically exact: resistance circles (r+e^{jθ})/(r+1) and reactance
-    arcs swept from r=0 to r→∞, all converging on the right-hand point inside a true-circle
+    arcs swept from r=0 to r→∞ all converge on the right-hand point inside a true-circle
     boundary'
+  - Locus comes from a real circuit (20 Ω, 2.5 nH, 1 pF in series with 0.2 pF across
+    the feed), so it is smooth, crosses the real axis at the series resonance near
+    3.2 GHz and turns clockwise with rising frequency
+  - All four frequency labels sit directly beside their own points, clear of the curve,
+    the boundary and the VSWR labels, in both themes
   - Resistance values 0–5 sit exactly where each circle crosses the real axis
   - Theme tokens threaded through every text and line layer; both renders read cleanly
-  - Native Altair tooltips (frequency, resistance, reactance) and .interactive() zoom/pan
-    in the HTML output
+  - Native Altair tooltips (frequency, resistance, reactance with escaped field names)
+    and .interactive() zoom/pan in the HTML output
   - alt.layer composition with detail and order encodings draws all grid groups from
     one tidy frame
   weaknesses:
-  - 'VQ-02 (both): the "2.6 GHz" label''s right edge runs into the vertical locus
-    segment at about Γ = −0.12+0.22j → keep the whole label clear of the curve by
-    a few px (about +10 px further outward). Likely cause: the fixed 26 px radial
-    offset in the freq_layers loop is too small for this point.'
-  - 'CQ-01 (code): a helper function gamma_of() is defined (lines 59–61) → inline
-    (z - 1) / (z + 1) at its two call sites. Likely cause: the def gamma_of block.'
-  - 'Suggestion: the 6.0 GHz label sits about 50 px from its endpoint; a smaller offset
-    would tie it more visibly to the last point.'
+  - 'Suggestion: the four frequency labels could be one mark_text layer from a frame
+    carrying per-label offsets instead of four single-row charts.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 2400x2400 canvas.
-      Chrome: bold dark title "smith-chart-basic · python · altair · anyplot.ai", soft subtitle "Antenna impedance sweep, 1–6 GHz, Z₀ = 50 Ω"; heavy dark boundary circle; grey grid of resistance circles (0.2, 0.5, 1, 2, 5) and reactance arcs converging on the right point; resistance values 0–5 in bold soft ink just below the real axis. All readable.
-      Data: #009E73 locus line with circle markers from 1.0 GHz (left, on the real axis) looping up through 2.6 GHz, down to 4.4 GHz and ending near the dark centre cross at 6.0 GHz; violet dashed VSWR 1.5/2.0/3.0 circles with italic labels. The 2.6 GHz label touches the locus.
+      Chrome: bold dark title "smith-chart-basic · python · altair · anyplot.ai", soft subtitle "Chip antenna impedance sweep, 1–6 GHz, Z₀ = 50 Ω"; heavy dark boundary circle filling the canvas; subtle grey resistance circles (0.2, 0.5, 1, 2, 5) and reactance arcs converging on the right point; resistance values 0–5 in bold soft ink just below the real axis. All readable.
+      Data: #009E73 locus line with page-outlined circle markers, starting at 1.0 GHz in the lower right (capacitive half), sweeping clockwise along the bottom, crossing the real axis near r≈0.4, over the top and ending at 6.0 GHz in the upper right; labels 1.0 (inside), 2.7, 4.3, 6.0 GHz (outside) each beside its point, clear of the curve. Violet dashed VSWR 1.5/2.0/3.0 circles with italic labels; dark centre cross.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, frequency labels and resistance values in light ink; boundary light grey; grid subtle but traceable. No dark-on-dark text.
-      Data: identical #009E73 locus and #C475FD VSWR circles; only chrome flips.
+      Data: identical #009E73 locus and #C475FD VSWR circles; only chrome flips (marker outlines follow the page color).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,19 +58,18 @@ review:
           12, VSWR 11 at scale 4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 2.6 GHz label runs into the vertical locus segment (defect line);
-          other labels clear
+        passed: true
+        comment: All four frequency labels clear of the curve, the boundary and the
+          VSWR labels; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Locus at strokeWidth 4 with 80-size markers stands out; grid subtle
-          at 0.3 opacity; markers crowd toward the sweep end as the data converges,
-          curve still traceable
+        comment: '51 points: locus at strokeWidth 4 with 80-size page-outlined markers;
+          grid subtle at 0.3 opacity'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,15 +82,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas; the disc fills the canvas with balanced
-          margins; title ~57% width
+        comment: 2400x2400 square canvas via autosize fit; the disc fills the canvas
+          with balanced margins; title ~57% width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for Cartesian axes (spec permits none); subtitle states the sweep
-          range and Z0 = 50 Ω
+        comment: N/A for Cartesian axes (spec permits none); subtitle states circuit,
+          sweep range and Z0 = 50 Ω
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,7 +106,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Typographic hierarchy beyond baseline: bold ink frequency labels,
           italic violet VSWR labels, softer bold resistance values, informative subtitle'
       - id: DE-02
@@ -116,8 +114,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Boundary drawn heavier than the 0.3-opacity grid; frequency labels
-          pushed radially outward from the centre so they sit beside the locus
+        comment: Boundary drawn heavier than the 0.3-opacity grid; markers outlined
+          in the page color so the dense locus stays crisp
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,15 +140,15 @@ review:
         max: 4
         passed: true
         comment: Resistance circles touch the right end, reactance arcs complete to
-          the boundary, connected locus in frequency order, four frequency labels,
-          centre mark, VSWR circles
+          the boundary, connected locus in frequency order, four frequency labels
+          beside their points, centre mark, VSWR circles
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Gamma = (Z/Z0 - 1)/(Z/Z0 + 1) computed from the data; resistance
-          labels sit where each circle crosses the real axis
+        comment: Gamma = (Z/Z0 - 1)/(Z/Z0 + 1) computed from the data; marks at their
+          values; resistance labels where each circle crosses the real axis
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,31 +165,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Locus loops through inductive and capacitive regions and converges
-          toward match; shows all aspects
+        comment: Locus spans capacitive and inductive halves, crosses resonance, turns
+          clockwise; shows all aspects
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Antenna S11 sweep 1–6 GHz, Z0 = 50 Ω — real RF context, neutral
+        comment: Chip antenna RLC model with feed capacitance, 1–6 GHz, Z0 = 50 Ω
+          — plausible passive circuit, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Resistance 15–50 Ω, reactance within ±40 Ω; VSWR circles at 1.5/2/3
-          use |Γ| = (VSWR-1)/(VSWR+1), checked in code; no Check values in spec
+        comment: 'Checked in code: series resonance 1/(2π√(LC)) ≈ 3.18 GHz where the
+          locus crosses the real axis near r≈0.4 (20 Ω modified by the shunt C); VSWR
+          radii |Γ|=(VSWR-1)/(VSWR+1); no Check values in spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Defines a helper function gamma_of (defect line)
+        passed: true
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,14 +210,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized grid construction with numpy, compact
+        comment: Vectorized numpy grid construction, inline gamma transform
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (padded to 2400x2400) and plot-{THEME}.html
-          with current API
+        comment: Saves plot-{THEME}.png (2400x2400) and plot-{THEME}.html with current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -226,9 +226,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: alt.layer composition, detail channel for multi-group lines, order
-          encoding, configure_* for chrome, alt.Title with subtitle
+          encoding for path order, configure_* for chrome, alt.Title with subtitle,
+          escaped field names in tooltips
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -238,8 +239,8 @@ review:
           the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-22T17:28:30Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T23:57:27Z'
 impl_tags:
   dependencies:
   - pillow
@@ -251,10 +252,7 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
-  - minimal-chrome
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
-  - grid-styling

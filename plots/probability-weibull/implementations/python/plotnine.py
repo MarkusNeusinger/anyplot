@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -87,9 +87,14 @@ df[STATUS] = np.where(censored, "Censored", "Failure")
 n_failures = int((~censored).sum())
 n_censored = int(censored.sum())
 
-# Median-rank plotting positions (i - 0.3) / (n + 0.4) on the linearised Weibull scale ln(-ln(1 - F))
-failure_order = np.cumsum(~censored)
-df[PROB] = np.where(censored, np.nan, (failure_order - 0.3) / (n_failures + 0.4))
+# Johnson's adjusted ranks over all n units (suspensions included), then median ranks (rank - 0.3) / (n + 0.4)
+n_units = len(df)
+adjusted_rank = np.full(n_units, np.nan)
+previous_rank = 0.0
+for k in np.flatnonzero(~censored):
+    previous_rank += (n_units + 1 - previous_rank) / (1 + n_units - k)
+    adjusted_rank[k] = previous_rank
+df[PROB] = (adjusted_rank - 0.3) / (n_units + 0.4)
 weibull_y = np.log(-np.log(1 - df[PROB]))
 
 # Weibull regression on ln(time) vs ln(-ln(1-F))
@@ -100,7 +105,7 @@ slope, intercept, r_value, _, _ = stats.linregress(log_times, failure_y)
 beta = slope
 eta = np.exp(-intercept / beta)
 
-# Fitted line and 95% prediction band (in raw time units for scale_x_log10)
+# Fitted line and 95% confidence band (in raw time units for scale_x_log10)
 t_min, t_max = df[TIME].min() * 0.7, df[TIME].max() * 1.3
 log_time_range = np.linspace(np.log(t_min), np.log(t_max), 200)
 fitted_y = beta * log_time_range + intercept
@@ -110,7 +115,7 @@ x_mean = log_times.mean()
 x_ss = ((log_times - x_mean) ** 2).sum()
 residuals = failure_y - (beta * log_times + intercept)
 mse = (residuals**2).sum() / (n_fit - 2)
-se_pred = np.sqrt(mse * (1 + 1 / max(n_fit, 1) + (log_time_range - x_mean) ** 2 / x_ss))
+se_pred = np.sqrt(mse * (1 / max(n_fit, 1) + (log_time_range - x_mean) ** 2 / x_ss))
 t_crit = stats.t.ppf(0.975, n_fit - 2)
 
 fit_df = pd.DataFrame(
@@ -145,7 +150,7 @@ annot_y = ref_y - 0.55
 
 plot = (
     ggplot()
-    # 95% prediction band
+    # 95% confidence band
     + geom_ribbon(fit_df, aes(x="time", ymin="ymin", ymax="ymax"), fill=FIT_COLOR, alpha=0.12)
     # Weibull regression line
     + geom_line(fit_df, aes(x="time", y="weibull_y"), color=FIT_COLOR, size=0.9, alpha=0.85)
@@ -236,7 +241,10 @@ plot = (
         x=TIME,
         y=PROB,
         title="probability-weibull · python · plotnine · anyplot.ai",
-        caption=f"Turbine blade fatigue-life — {n_failures} failures, {n_censored} censored observations",
+        caption=(
+            f"Turbine blade fatigue-life — {n_failures} failures, {n_censored} censored observations"
+            " · shaded band: 95 % confidence band of the fitted line"
+        ),
     )
     + theme_minimal(base_family="sans-serif")
     + theme(

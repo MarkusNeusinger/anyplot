@@ -1,7 +1,7 @@
 """ anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
@@ -50,38 +50,40 @@ np.random.seed(42)
 sampling_rate = 1000
 t = np.arange(10 * sampling_rate) / sampling_rate
 beat_period = 0.8  # ~75 bpm
-beat_offset = 0.35  # first beat starts after the lead label, so no R wave sits under it
-# Beat parameters: (amplitude mV, center within beat s, width s)
-wave_params = [
-    (0.15, 0.16, 0.025),  # P wave
-    (-0.10, 0.24, 0.008),  # Q wave
-    (1.00, 0.26, 0.012),  # R wave
-    (-0.20, 0.28, 0.008),  # S wave
-    (0.25, 0.40, 0.040),  # T wave
-]
-template = np.zeros_like(t)
-for beat in range(-1, int(np.ceil(t[-1] / beat_period)) + 1):
-    for amp, center, width in wave_params:
-        template += amp * np.exp(-((t - beat_offset - beat * beat_period - center) ** 2) / (2 * width**2))
-template += 0.02 * np.sin(2 * np.pi * 0.3 * t) + np.random.normal(0, 0.01, len(t))
-# Lead-specific scaling, negative where the lead looks at the heart from the opposite side
-lead_scale = {
-    LEAD_I: 0.8,
-    LEAD_II: 1.0,
-    LEAD_III: 0.6,
-    LEAD_AVR: -0.7,
-    LEAD_AVL: 0.4,
-    LEAD_AVF: 0.8,
-    "lead_V1": -0.5,
-    "lead_V2": 0.9,
-    "lead_V3": 1.1,
-    "lead_V4": 1.2,
-    "lead_V5": 1.0,
-    "lead_V6": 0.8,
+beat_offset = 0.37  # start of the first P wave; puts the first R wave at 0.57 s, right of the lead label
+# Wave shape within a beat: (center s, width s, sign); PR 0.16 s, QRS 0.09 s, QT 0.36 s
+wave_shape = {
+    "P": (0.06, 0.022, 1),
+    "Q": (0.168, 0.008, -1),
+    "R": (0.200, 0.010, 1),
+    "S": (0.232, 0.009, -1),
+    "T": (0.400, 0.040, 1),
 }
-df = pd.DataFrame(
-    {TIME: t} | {lead: template * scale + np.random.normal(0, 0.005, len(t)) for lead, scale in lead_scale.items()}
-)
+# Wave heights in mV per measured lead, in the order P, Q, R, S, T
+lead_amp = {
+    LEAD_I: (0.10, 0.04, 0.80, 0.10, 0.20),
+    LEAD_II: (0.16, 0.04, 1.10, 0.15, 0.35),
+    LEAD_V[0]: (0.10, 0.00, 0.30, 0.80, 0.00),
+    LEAD_V[1]: (0.10, 0.00, 0.35, 1.00, 0.30),
+    LEAD_V[2]: (0.12, 0.04, 0.60, 0.65, 0.35),
+    LEAD_V[3]: (0.12, 0.04, 1.05, 0.30, 0.35),
+    LEAD_V[4]: (0.12, 0.04, 1.25, 0.15, 0.30),
+    LEAD_V[5]: (0.10, 0.04, 0.95, 0.05, 0.25),
+}
+phase = np.mod(t - beat_offset, beat_period)  # time since the start of the current beat
+wander = 0.02 * np.sin(2 * np.pi * 0.3 * t)
+measured = {}
+for lead, amps in lead_amp.items():
+    signal = wander + np.random.normal(0, 0.01, len(t))
+    for amp, (center, width, sign) in zip(amps, wave_shape.values(), strict=True):
+        signal += sign * amp * np.exp(-((phase - center) ** 2) / (2 * width**2))
+    measured[lead] = signal
+# The other limb leads follow from I and II at every sample (Einthoven and Goldberger)
+measured[LEAD_III] = measured[LEAD_II] - measured[LEAD_I]
+measured[LEAD_AVR] = -(measured[LEAD_I] + measured[LEAD_II]) / 2
+measured[LEAD_AVL] = measured[LEAD_I] - measured[LEAD_II] / 2
+measured[LEAD_AVF] = measured[LEAD_II] - measured[LEAD_I] / 2
+df = pd.DataFrame({TIME: t} | measured)
 
 # Plot: reads only df and the constants above
 # Standard clinical 3x4 layout, one row per line of the printout
@@ -98,7 +100,6 @@ fig = plt.figure(figsize=(FIG_W, FIG_H), dpi=400, facecolor=PAGE_BG)
 
 # One paper scale for every strip: a 5 mm cell is the same square size in time and voltage
 rhythm_s = df[TIME].max() - df[TIME].min() + sample_dt
-strip_s = rhythm_s * STRIP_SHARE
 rows_n = len(layout) + 1
 cells_high = (Y_MAX - Y_MIN) / MAJOR_MV
 panel_left, panel_top, panel_bottom = 0.025 * FIG_W, 0.90 * FIG_H, 0.04 * FIG_H
@@ -107,14 +108,15 @@ rhythm_w = min(rhythm_s / MAJOR_S * cell, FIG_W - 2 * panel_left)  # capped to t
 strip_w, strip_h = rhythm_w * STRIP_SHARE, cells_high * cell
 
 
-# Each panel: (axes, lead column, rows shown, label text, label x position in axes fractions)
+# Each panel: (axes, lead column, rows shown, label text, label x and y in axes fractions, label anchor)
 # Axes sit in inches: columns touch, rows are ROW_GAP apart, the rhythm strip is the fourth row
 slots = [
-    (r, c, strip_w, lead, strip, lead.removeprefix("lead_"), 0.025)
+    (r, c, strip_w, lead, strip, lead.removeprefix("lead_"), 0.025, 0.94, "top")
     for r, row in enumerate(layout)
     for c, lead in enumerate(row)
 ]
-slots.append((len(layout), 0, rhythm_w, LEAD_II, df[TIME] == df[TIME], "II (rhythm)", 0.004))
+# The rhythm label sits below the baseline, right of the calibration pulse and its "1 mV" text
+slots.append((len(layout), 0, rhythm_w, LEAD_II, df[TIME] == df[TIME], "II (rhythm)", 0.105, 0.27, "center"))
 panels = [
     (
         fig.add_axes(
@@ -129,11 +131,13 @@ panels = [
         rows,
         label,
         label_x,
+        label_y,
+        label_va,
     )
-    for r, c, w, lead, rows, label, label_x in slots
+    for r, c, w, lead, rows, label, label_x, label_y, label_va in slots
 ]
 
-for ax, lead, rows, label, label_x in panels:
+for ax, lead, rows, label, label_x, label_y, label_va in panels:
     shown = df[rows]
     ax.set_facecolor(PAGE_BG)
     ax.set_xlim(shown[TIME].min(), shown[TIME].max() + sample_dt)
@@ -156,13 +160,13 @@ for ax, lead, rows, label, label_x in panels:
     ax.plot(shown[TIME], shown[lead], color=IMPRINT_PALETTE[0], linewidth=1.4)
     ax.text(
         label_x,
-        0.94,
+        label_y,
         label,
         transform=ax.transAxes,
         fontsize=11,
         fontweight="bold",
         color=INK,
-        va="top",
+        va=label_va,
         bbox=label_box,
     )
 

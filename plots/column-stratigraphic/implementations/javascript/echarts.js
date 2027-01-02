@@ -1,7 +1,7 @@
 // anyplot.ai
 // column-stratigraphic: Stratigraphic Column with Lithology Patterns
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -55,15 +55,15 @@ const AGE = "Age"; // role: age
 
 // Data: replace this block with your own layers, one object per row (depth increasing downward)
 const data = [
-  { [TOP]: 0, [BOTTOM]: 42, [LITHOLOGY]: "Sandstone", [FORMATION]: "Willow Creek Fm", [AGE]: "Paleocene" },
-  { [TOP]: 42, [BOTTOM]: 108, [LITHOLOGY]: "Shale", [FORMATION]: "Bearpaw Shale", [AGE]: "Late Cretaceous" },
-  { [TOP]: 108, [BOTTOM]: 152, [LITHOLOGY]: "Limestone", [FORMATION]: "Niobrara Fm", [AGE]: "Late Cretaceous" },
-  { [TOP]: 152, [BOTTOM]: 205, [LITHOLOGY]: "Siltstone", [FORMATION]: "Carlile Fm", [AGE]: "Late Cretaceous" },
-  { [TOP]: 205, [BOTTOM]: 246, [LITHOLOGY]: "Sandstone", [FORMATION]: "Frontier Fm", [AGE]: "Late Cretaceous" },
-  { [TOP]: 246, [BOTTOM]: 318, [LITHOLOGY]: "Shale", [FORMATION]: "Mowry Shale", [AGE]: "Early Cretaceous" },
-  { [TOP]: 318, [BOTTOM]: 352, [LITHOLOGY]: "Conglomerate", [FORMATION]: "Dakota Cgl.", [AGE]: "Early Cretaceous" },
-  { [TOP]: 352, [BOTTOM]: 418, [LITHOLOGY]: "Limestone", [FORMATION]: "Sundance Fm", [AGE]: "Late Jurassic" },
-  { [TOP]: 418, [BOTTOM]: 470, [LITHOLOGY]: "Mudstone", [FORMATION]: "Morrison Fm", [AGE]: "Late Jurassic" },
+  { [TOP]: 0, [BOTTOM]: 42, [LITHOLOGY]: "Sandstone", [FORMATION]: "Fernhollow Fm", [AGE]: "Paleocene" },
+  { [TOP]: 42, [BOTTOM]: 108, [LITHOLOGY]: "Shale", [FORMATION]: "Blackreed Shale", [AGE]: "Late Cretaceous" },
+  { [TOP]: 108, [BOTTOM]: 152, [LITHOLOGY]: "Limestone", [FORMATION]: "Pearlcliff Fm", [AGE]: "Late Cretaceous" },
+  { [TOP]: 152, [BOTTOM]: 205, [LITHOLOGY]: "Shale", [FORMATION]: "Duskwater Shale", [AGE]: "Late Cretaceous" },
+  { [TOP]: 205, [BOTTOM]: 246, [LITHOLOGY]: "Sandstone", [FORMATION]: "Bramblegate Fm", [AGE]: "Late Cretaceous" },
+  { [TOP]: 246, [BOTTOM]: 318, [LITHOLOGY]: "Shale", [FORMATION]: "Sootfield Shale", [AGE]: "Early Cretaceous" },
+  { [TOP]: 318, [BOTTOM]: 352, [LITHOLOGY]: "Conglomerate", [FORMATION]: "Cobblerun Cgl.", [AGE]: "Early Cretaceous" },
+  { [TOP]: 352, [BOTTOM]: 418, [LITHOLOGY]: "Mudstone", [FORMATION]: "Mudlark Fm", [AGE]: "Late Jurassic" },
+  { [TOP]: 418, [BOTTOM]: 470, [LITHOLOGY]: "Sandstone", [FORMATION]: "Ochre Bend Fm", [AGE]: "Late Jurassic" },
 ];
 
 // Plot: reads only data and the constants above
@@ -94,6 +94,11 @@ const barSeries = data.map((d) => ({
     borderWidth: 2,
   },
   emphasis: { disabled: true },
+  tooltip: {
+    trigger: "item",
+    formatter: () =>
+      `<b>${d[FORMATION]}</b><br/>${d[LITHOLOGY]} · ${d[AGE]}<br/>${d[TOP]}–${d[BOTTOM]} m (${d[BOTTOM] - d[TOP]} m thick)`,
+  },
 }));
 
 // Label overlay: a custom series in the same grid draws the formation
@@ -152,6 +157,7 @@ chart.setOption({
   animation: false,
   backgroundColor: "transparent",
   color: t.palette,
+  tooltip: { trigger: "item", confine: true },
   title: {
     text: "column-stratigraphic · javascript · echarts · anyplot.ai",
     left: "center",
@@ -165,6 +171,7 @@ chart.setOption({
     itemWidth: 34,
     itemHeight: 18,
     itemGap: 28,
+    selectedMode: false, // legend is a key only; every layer keeps its depth
   },
   grid: { left: 96, right: 40, top: 78, bottom: 78 },
   xAxis: {

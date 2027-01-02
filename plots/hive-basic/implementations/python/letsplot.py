@@ -1,7 +1,7 @@
 """ anyplot.ai
 hive-basic: Basic Hive Plot
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-04
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -22,6 +22,7 @@ from lets_plot import (
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_fill_manual,
     theme,
     theme_void,
@@ -78,18 +79,13 @@ module_info = {
     "api_sse": "Interface",
 }
 edge_pairs = [
-    ("core_main", "core_data"),
-    ("core_main", "core_config"),
-    ("core_main", "core_logger"),
-    ("core_data", "core_cache"),
-    ("core_config", "core_logger"),
+    ("core_main", "util_parser"),
+    ("core_main", "util_retry"),
     ("util_parser", "core_data"),
     ("util_validator", "core_config"),
     ("util_formatter", "core_logger"),
     ("util_crypto", "core_main"),
     ("util_compress", "core_cache"),
-    ("util_encode", "util_parser"),
-    ("util_validator", "util_formatter"),
     ("api_rest", "core_main"),
     ("api_rest", "util_parser"),
     ("api_rest", "util_validator"),
@@ -99,15 +95,8 @@ edge_pairs = [
     ("api_websocket", "util_formatter"),
     ("api_grpc", "core_config"),
     ("api_grpc", "util_crypto"),
-    ("api_rest", "api_graphql"),
-    ("util_formatter", "util_encode"),
-    ("core_scheduler", "core_main"),
-    ("core_events", "core_main"),
-    ("core_metrics", "core_events"),
     ("util_retry", "core_scheduler"),
     ("util_hash", "core_cache"),
-    ("util_hash", "util_crypto"),
-    ("util_retry", "util_parser"),
     ("api_cli", "core_main"),
     ("api_cli", "util_retry"),
     ("api_auth", "core_config"),
@@ -119,7 +108,19 @@ edge_pairs = [
     ("api_grpc", "core_metrics"),
     ("api_rest", "core_scheduler"),
     ("util_compress", "core_metrics"),
-    ("api_cli", "api_auth"),
+    ("api_grpc", "core_main"),
+    ("util_parser", "core_logger"),
+    ("api_rest", "core_logger"),
+    ("api_rest", "util_encode"),
+    ("util_encode", "core_data"),
+    ("api_auth", "util_parser"),
+    ("api_sse", "util_crypto"),
+    ("util_parser", "core_cache"),
+    ("api_rest", "core_events"),
+    ("api_cli", "util_hash"),
+    ("api_websocket", "util_compress"),
+    ("api_cli", "util_validator"),
+    ("api_sse", "core_metrics"),
 ]
 df = pd.DataFrame(
     {
@@ -194,13 +195,24 @@ labels = pd.DataFrame(
     }
 )
 
-x_lim, y_lim = (-1.0, 1.4), (-1.15, 1.15)  # drawn extent including the group labels
+# Drawn extent including the group labels and the curves, so a table with two types fits as well
+x_lim = (labels["x"].min() - 0.45, labels["x"].max() + 0.3)
+y_lim = (min(labels["y"].min() - 0.2, edges["y"].min() - 0.1), max(labels["y"].max() + 0.2, edges["y"].max() + 0.1))
 
 plot = (
     ggplot()
     + geom_path(aes(x="x", y="y", group="group"), data=axis_lines, color=INK_SOFT, size=0.8, alpha=0.5)
     + geom_path(aes(x="x", y="y", group="edge"), data=edges, color=INK_SOFT, size=0.5, alpha=0.5)
-    + geom_point(aes(x="x", y="y", fill="group"), data=nodes, color=INK_SOFT, stroke=0.6, shape=21, size=6, alpha=0.9)
+    + geom_point(
+        aes(x="x", y="y", fill="group"),
+        data=nodes,
+        color=INK_SOFT,
+        stroke=0.6,
+        shape=21,
+        size=6,
+        alpha=0.9,
+        tooltips=layer_tooltips().line("@module").line("@group module").line("Connections: @degree"),
+    )
     + geom_text(aes(x="x", y="y", label="label"), data=labels, size=7, fontface="bold", color=INK, show_legend=False)
     + scale_fill_manual(values=IMPRINT_PALETTE, breaks=groups)
     + coord_fixed(ratio=1, xlim=x_lim, ylim=y_lim)

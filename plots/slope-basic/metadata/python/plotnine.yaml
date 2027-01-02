@@ -2,11 +2,11 @@ library: plotnine
 language: python
 specification_id: slope-basic
 created: '2025-12-23T20:46:08Z'
-updated: '2026-12-02T15:42:45Z'
+updated: '2027-01-02T07:06:11Z'
 generated_by: claude-sonnet
-workflow_run: 46916668944
+workflow_run: 53263394140
 issue: 981
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/plotnine/plot-dark.png
@@ -16,11 +16,14 @@ quality_score: 82
 review:
   strengths:
   - Direct endpoint labels with entity and value at both ends replace the numeric
-    y axis, in the slopegraph convention.
+    y axis, in the slopegraph convention; crowded ends (Turkey and United Kingdom
+    at 30, India and China) are spread along their axis while the line ends stay at
+    their values.
   - 'Direction colors use the semantic Imprint anchors (#009E73 increase, #AE3030
-    decrease), keyed by a ''Change'' legend and redundant with the slope itself.'
-  - Real, neutral data with increases, decreases and rank crossings (UK 30 -> 1, India
-    74 -> 76) shows everything a slopegraph is for.
+    decrease), keyed by a ''Change'' legend and redundant with the slope and the printed
+    values.'
+  - Real, neutral data with published values and a source caption (Ember, CC BY 4.0),
+    showing increases, decreases and rank crossings (UK 30 -> 1, Vietnam 25 -> 49).
   - Theme-correct chrome in both renders with identical data colors; per-layer data
     for the two label layers is idiomatic grammar-of-graphics.
   weaknesses:
@@ -28,18 +31,16 @@ review:
     no value; either drop the grid or label the y axis.'
   - 'Suggestion: build df_long with df.melt(id_vars=ENTITY) instead of concatenating
     lists by hand.'
-  - 'Suggestion: Vietnam''s 2024 coal share is likely higher than 30 % in Ember data;
-    double-check the figure.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'National Coal Power Share · slope-basic · python · plotnine · anyplot.ai' in dark ink at about 67 % of the width, unclipped; rotated y title 'Coal Share of Electricity Generation (%)'; x ticks 2014 / 2024 in dark grey; no y tick labels, three faint horizontal grid lines; legend 'Change' (Decrease, Increase) in an elevated cream box at the right. Endpoint labels 'Entity (value)' at both ends (e.g. 'South Africa (92)' / 'South Africa (84)', 'United Kingdom (30)' / 'United Kingdom (1)') in dark ink at 8 pt.
-      Data: ten straight lines with round end points; increases (India, Turkey, Vietnam) in #009E73, decreases in #AE3030; several crossings.
+      Chrome: title 'National Coal Power Share · slope-basic · python · plotnine · anyplot.ai' in dark ink at about 67 % of the width, unclipped; rotated y title 'Coal Share of Electricity Generation (%)'; x ticks 2014 / 2024 in dark grey; no y tick labels, three faint horizontal grid lines; legend 'Change' (Decrease, Increase) in an elevated cream box at the right; caption 'Source: Ember, yearly electricity data (CC BY 4.0)' bottom right. Endpoint labels 'Entity (value)' at both ends in dark ink at 8 pt, e.g. 'South Africa (90)' / 'South Africa (84)', 'India (75)' / 'India (74)'; Turkey (30) and United Kingdom (30) labels spread above and below their shared point.
+      Data: ten straight lines with round end points; increases (Vietnam, Turkey) in #009E73, the eight decreases including India in #AE3030; several crossings.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, y title, ticks, legend text and all endpoint labels in light ink; legend box #242420; no dark-on-dark text; grid lines faint but visible.
+      Chrome: title, y title, ticks, caption, legend text and all endpoint labels in light ink; legend box #242420; no dark-on-dark text; grid lines faint but visible.
       Data: the same #009E73 / #AE3030 as the light render; only the chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
@@ -53,35 +54,34 @@ review:
         max: 8
         passed: true
         comment: Title 11 pt, axis title 10 pt, ticks and endpoint labels 8 pt, legend
-          8/9 pt; all readable in both themes
+          8/9 pt, all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Closest label pairs (China/Australia, United Kingdom/Turkey) stay
-          on separate rows; no collisions in either render
+        comment: No label collides with another label or a line in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '10 lines (size 1.4) with 3.2 pt end points: prominent for sparse
-          data; legend glyphs match the marks in both themes'
+        comment: 10 lines at size 1.4 with 3.2 pt end points, prominent for sparse
+          data; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red direction is redundant with the slope itself and the two
-          hues differ in lightness
+        comment: Green/red direction is redundant with the slope and the printed values;
+          the two hues differ in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: x limits 0.4-2.6 sized to the name+value labels on both sides; drawing
-          uses the canvas, nothing cut off
+        comment: x limits 0.4-2.6 leave room for the name+value labels on both sides;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -137,15 +137,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Entity + value labels at both ends (C2), time-point names on x (C3),
-          direction colors with legend (C4), no extra layers (C5)
+        comment: Entity + value labels at both ends (C2), crowded ends (Turkey/UK
+          at 30, India/China) spread along the axis with line ends at their values;
+          time-point names on x (C3); direction colors with legend (C4); no extra
+          layers (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = time point, y = share; both ends at their values on one shared
-          scale; values read off the direct labels
+        comment: x = time point, y = share; both line ends at their values on one
+          shared scale; values read off the direct labels
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,14 +171,17 @@ review:
         max: 5
         passed: true
         comment: 'Real, neutral energy scenario: national coal share of electricity
-          2014 vs 2024'
+          2014 vs 2024, from a named source'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; checked shares lie in 0-100 %, UK 30->1,
-          US 39->15, Germany 44->23 match known trends; Vietnam's figures not verified
+        comment: 'No Check values in the spec; checked the data block against the
+          published Ember shares (2014, 2024): Germany 44/22, UK 30/1, Poland 82/54,
+          South Africa 90/84, US 39/15, Australia 63/45, India 75/74, China 73/58,
+          Vietnam 25/49, Turkey 30/36; labels in the renders show the same values,
+          India correctly a decrease'
     code_quality:
       score: 10
       max: 10
@@ -186,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> Data -> Plot -> Save at top level, no functions
-          or classes
+        comment: Imports -> constants -> Data -> Plot -> Save at top level; one short
+          label-layout helper spread() above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,7 +227,7 @@ review:
         max: 5
         passed: false
         comment: Grammar composition (group aesthetic, layered geoms, per-layer data
-          for labels), nothing beyond usual patterns
+          for the label layers), nothing beyond usual patterns
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -231,15 +236,17 @@ review:
         comment: Nothing distinctive to plotnine beyond what the prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T15:39:10Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
+  rendered_at: '2027-01-02T07:02:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - manual-ticks
   patterns:
   - wide-to-long
   dataprep: []
   styling:
-  - minimal-chrome
+  - grid-styling
+  - alpha-blending

@@ -1,7 +1,7 @@
 // anyplot.ai
 // wordcloud-basic: Basic Word Cloud
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-16
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 
@@ -119,13 +119,17 @@ const SUBTITLE = `${placed.length === rows.length ? rows.length : `${placed.leng
 // The community package has no word-cloud series: a scatter series carries each
 // term's layout position, and the marker slot draws the term itself at that point.
 const cloudPoints = placed.map((p) => ({ x: p.x + shiftX, y: p.y + shiftY, id: p.term }));
+const mentionsOf = Object.fromEntries(rows.map((d) => [d[TERM], d[MENTIONS]]));
 
-function WordMarker({ x, y, color, dataIndex }) {
+// Hover is taken from the words themselves (Voronoi off), so only a letter opens the chart's tooltip
+function WordMarker({ x, y, color, dataIndex, onPointerEnter, onPointerLeave }) {
   const p = placed[dataIndex];
   return (
     <text
       x={x}
       y={y}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
       fontSize={p.fontSize}
       fontFamily={FONT}
       fontWeight={600}
@@ -150,8 +154,9 @@ export default function Chart() {
       <ScatterChart
         width={width}
         height={height - TITLE_H}
-        series={[{ id: "terms", label: TERM, data: cloudPoints, color: t.palette[0] }]}
+        series={[{ id: "terms", label: "", data: cloudPoints, color: t.palette[0], valueFormatter: (v) => `${v.id}: ${mentionsOf[v.id]} ${MENTIONS.toLowerCase()}` }]}
         slots={{ marker: WordMarker }}
+        disableVoronoi
         skipAnimation
         hideLegend
         margin={INSET}

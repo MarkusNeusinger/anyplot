@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-split: Split Violin Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -64,19 +64,16 @@ function quartiles(values) {
   return { q1: quantile(sorted, 0.25), q3: quantile(sorted, 0.75) };
 }
 
-// Each half's KDE is evaluated over its OWN local range (data extent ±3
-// bandwidths), so a tight distribution doesn't get stretched into a thin
-// needle spanning the taller group's full range. The local range is NOT
-// clamped to the axis bounds — the axis padding below is sized to always
-// clear the widest local range, so every tail tapers to ~0 density instead
-// of being cut off flat at the axis edge.
+// Each half's KDE is evaluated over its OWN data extent (shortest to longest
+// night of the group), so the shape ends where its data ends instead of
+// trailing on as a hairline past it.
 function kde(values, gridN) {
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
   const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length;
   const std = Math.sqrt(variance);
   const bandwidth = 1.06 * std * Math.pow(values.length, -0.2);
-  const localMin = Math.min(...values) - 3 * bandwidth;
-  const localMax = Math.max(...values) + 3 * bandwidth;
+  const localMin = Math.min(...values);
+  const localMax = Math.max(...values);
   const points = [];
   for (let i = 0; i <= gridN; i++) {
     const y = localMin + (i / gridN) * (localMax - localMin);
@@ -97,15 +94,12 @@ const medianWeekend = weekendByCategory.map(median);
 const quartilesWeekday = weekdayByCategory.map(quartiles);
 const quartilesWeekend = weekendByCategory.map(quartiles);
 
-// Axis range comes from the 1st/99th percentile of the raw data padded out
-// to the widest KDE local range — a lone normal-tail outlier (rare but
-// expected across 1,440 draws) can't stretch the chart, yet every KDE curve
-// still has enough headroom to taper to zero before the axis edge.
-const allValues = weekdayByCategory.flat().concat(weekendByCategory.flat()).sort((a, b) => a - b);
-const allLocalMins = kdeWeekday.concat(kdeWeekend).map((k) => k.localMin);
-const allLocalMaxs = kdeWeekday.concat(kdeWeekend).map((k) => k.localMax);
-const axisMin = Math.floor(Math.min(quantile(allValues, 0.01) - 0.5, ...allLocalMins));
-const axisMax = Math.ceil(Math.max(quantile(allValues, 0.99) + 0.5, ...allLocalMaxs));
+// Axis range: the data extent rounded out to whole 2-hour steps, so every
+// tick label sits on the same even grid.
+const AXIS_STEP = 2;
+const allValues = weekdayByCategory.flat().concat(weekendByCategory.flat());
+const axisMin = Math.floor(Math.min(...allValues) / AXIS_STEP) * AXIS_STEP;
+const axisMax = Math.ceil(Math.max(...allValues) / AXIS_STEP) * AXIS_STEP;
 
 // --- Init -----------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -200,6 +194,16 @@ chart.setOption({
     itemGap: 28,
     borderRadius: 4,
   },
+  tooltip: {
+    trigger: "item",
+    formatter: (p) => {
+      const weekday = p.seriesIndex === 0;
+      const q = (weekday ? quartilesWeekday : quartilesWeekend)[p.dataIndex];
+      const med = (weekday ? medianWeekday : medianWeekend)[p.dataIndex];
+      const n = (weekday ? weekdayByCategory : weekendByCategory)[p.dataIndex].length;
+      return `<b>${CATEGORIES[p.dataIndex]} · ${p.seriesName}</b><br/>Median: ${med.toFixed(1)} h<br/>Quartiles: ${q.q1.toFixed(1)}–${q.q3.toFixed(1)} h<br/>Nights: ${n}`;
+    },
+  },
   grid: { left: 110, right: 80, top: 150, bottom: 90 },
   xAxis: {
     type: "category",
@@ -217,6 +221,7 @@ chart.setOption({
     nameTextStyle: { color: t.ink, fontSize: 16 },
     min: axisMin,
     max: axisMax,
+    interval: AXIS_STEP,
     axisLabel: { color: t.inkSoft, fontSize: 15 },
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
@@ -230,7 +235,7 @@ chart.setOption({
       encode: { x: 0 },
       itemStyle: { color: t.palette[0] },
       z: 2,
-      silent: true,
+      emphasis: { disabled: true },
     },
     {
       type: "custom",
@@ -240,7 +245,7 @@ chart.setOption({
       encode: { x: 0 },
       itemStyle: { color: t.palette[1] },
       z: 2,
-      silent: true,
+      emphasis: { disabled: true },
     },
   ],
 });

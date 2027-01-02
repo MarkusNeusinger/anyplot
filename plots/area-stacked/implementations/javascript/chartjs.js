@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-stacked: Stacked Area Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -46,7 +46,7 @@ const totals = labels.map((_, i) => series.reduce((sum, s) => sum + s.data[i], 0
 // Holiday callout: the peak of the first year's stack.
 const holidayIndex = totals.slice(0, 12).indexOf(Math.max(...totals.slice(0, 12)));
 const totalGrowthPct = Math.round(((totals[totals.length - 1] - totals[0]) / totals[0]) * 100);
-const growthCalloutIndex = labels.length - 5; // clear of the right-edge padding
+const growthCalloutIndex = labels.length - 1; // the month the growth is computed for
 
 const hexToRgba = (hex, alpha) => {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -102,14 +102,14 @@ const elevatedLegendBg = {
 // story directly on the chart instead of leaving it for the viewer to infer.
 // Both callouts below share this drawing logic, parameterized by which top-
 // stack point they anchor to and what label they show.
-const makeCallout = (id, pointIndex, text) => ({
+const makeCallout = (id, pointIndex, text, align = "center") => ({
   id,
   afterDatasetsDraw(chart) {
     const topMeta = chart.getDatasetMeta(series.length - 1);
     const point = topMeta.data[pointIndex];
     if (!point) return;
     const { x, y: yPeak } = point;
-    const yLabel = yPeak - 56;
+    const yLabel = yPeak - 34;
 
     const { ctx } = chart;
     ctx.save();
@@ -118,7 +118,7 @@ const makeCallout = (id, pointIndex, text) => ({
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
     ctx.moveTo(x, yPeak - 4);
-    ctx.lineTo(x, yLabel + 14);
+    ctx.lineTo(x, yLabel + 6);
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -127,9 +127,9 @@ const makeCallout = (id, pointIndex, text) => ({
     ctx.arc(x, yPeak, 3, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = "13px sans-serif";
+    ctx.font = "14px sans-serif";
     ctx.fillStyle = t.inkSoft;
-    ctx.textAlign = "center";
+    ctx.textAlign = align;
     ctx.fillText(text, x, yLabel);
     ctx.restore();
   },
@@ -148,6 +148,7 @@ const growthCallout = makeCallout(
   "growthCallout",
   growthCalloutIndex,
   `Total traffic +${totalGrowthPct}% since Jan '23`,
+  "right",
 );
 
 // --- Mount -------------------------------------------------------------------

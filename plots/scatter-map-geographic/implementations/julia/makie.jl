@@ -1,12 +1,11 @@
 # anyplot.ai
 # scatter-map-geographic: Scatter Map with Geographic Points
-# Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 85/100 | Updated: 2026-12-26
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 82/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
 using DataFrames
-using Random
 
 # --- Theme tokens -------------------------------------------------------
 THEME       = get(ENV, "ANYPLOT_THEME", "light")
@@ -169,39 +168,28 @@ const LATITUDE  = "Latitude (°)"      # role: y
 const MAGNITUDE = "Magnitude"         # role: size
 const DEPTH     = "Depth (km)"        # role: value
 
-# Data: global earthquake epicenters, replace this block with your own table,
-# for example df = CSV.read("quakes.csv", DataFrame)
-Random.seed!(42)
-# Loosely follows real seismic belts (Ring of Fire, Alpide belt, mid-ocean
-# ridges) so the spatial pattern reads as plausible rather than uniform noise.
-clusters = [
-    (-72, -20, 4, 8, 25),    # Peru-Chile subduction zone
-    (-100, 17, 5, 5, 15),    # Mexico / Central America
-    (-122, 38, 4, 6, 12),    # California / Pacific Northwest
-    (-155, 57, 8, 3, 12),    # Alaska / Aleutians
-    (140, 37, 4, 5, 20),     # Japan
-    (118, -3, 8, 8, 25),     # Indonesia / Philippines
-    (175, -20, 6, 10, 15),   # Tonga / New Zealand
-    (35, 37, 10, 5, 15),     # Mediterranean / Anatolia
-    (85, 30, 10, 4, 12),     # Himalayan front
-    (-25, 5, 5, 30, 10),     # Mid-Atlantic ridge
+# Data: M6.9+ earthquakes of 2024 and 2025 (USGS catalog, public domain), replace
+# this block with your own table, for example df = CSV.read("quakes.csv", DataFrame)
+# lat, lon, magnitude, depth (km)
+events = [
+    (37.5, 137.3, 7.5, 10), (41.3, 78.7, 7.0, 13), (-4.1, 143.1, 6.9, 41), (23.8, 121.6, 7.4, 40),
+    (-15.8, -74.5, 7.2, 24), (6.1, 123.2, 7.1, 640), (-23.1, -67.8, 7.4, 127), (31.8, 131.5, 7.1, 24),
+    (52.9, 160.1, 7.0, 29), (-19.8, -175.1, 6.9, 96), (40.4, -125, 7.0, 10), (-17.7, 168.1, 7.3, 54),
+    (28.6, 87.4, 7.1, 10), (17.7, -82.4, 7.6, 14), (22, 95.9, 7.7, 10), (-20.3, -174.1, 7.0, 29),
+    (52.5, -32.1, 6.9, 10), (-6.3, 151.6, 6.9, 9), (-56.8, -68.1, 7.4, 10), (54.6, -160.5, 7.3, 38),
+    (52.8, 160.7, 7.4, 34), (-57.6, 157, 7.0, 31), (52.5, 160.2, 8.8, 35), (52.2, 159.8, 6.9, 37),
+    (-60.3, -61.9, 7.5, 10), (53.2, 160.2, 7.4, 58), (53.1, 160.7, 7.8, 27), (11.2, 124.1, 6.9, 10),
+    (7.3, 126.7, 7.4, 59), (-60.2, -61.8, 7.6, 6), (60.3, -139.5, 7.0, 10), (41, 142.2, 7.6, 41),
 ]
-lons = Float64[]
-lats = Float64[]
-for (clon, clat, lon_spread, lat_spread, n) in clusters
-    append!(lons, clon .+ randn(n) .* lon_spread)
-    append!(lats, clat .+ randn(n) .* lat_spread)
-end
-n_points = length(lons)
 df = DataFrame(
-    LONGITUDE => mod.(lons .+ 180, 360) .- 180,  # wrap across the antimeridian
-    LATITUDE => clamp.(lats, -70, 78),
-    MAGNITUDE => clamp.(4.3 .+ abs.(randn(n_points)) .* 0.9, 4.0, 8.3),
-    DEPTH => clamp.(30 .+ abs.(randn(n_points)) .* 180, 5, 700),
+    LONGITUDE => Float64[e[2] for e in events],
+    LATITUDE => Float64[e[1] for e in events],
+    MAGNITUDE => Float64[e[3] for e in events],
+    DEPTH => Float64[e[4] for e in events],
 )
 
 # --- Plot ----------------------------------------------------------------
-mag_to_size(m) = 6 + (m - 4.0) * 6.0
+mag_to_size(m) = 9 + (m - 6.5) * 9.0
 
 fig = Figure(
     size            = (1600, 900),
@@ -211,6 +199,7 @@ fig = Figure(
 
 lon_ticks = -180:60:180
 lat_ticks = -60:20:80
+lat_floor = minimum(df[!, LATITUDE]) - 5  # frame bottom, clear of the southernmost event
 ax = Axis(
     fig[1, 1];
     title              = "scatter-map-geographic · julia · makie · anyplot.ai",
@@ -229,8 +218,8 @@ ax = Axis(
     xtickcolor         = INK_SOFT,
     ytickcolor         = INK_SOFT,
     # ticks sit where the graticule meets the frame: meridians at the bottom
-    # edge (lat -60), parallels at the left edge
-    xticks             = ([robinson(lon, first(lat_ticks)).data[1] for lon in lon_ticks], string.(lon_ticks)),
+    # edge, parallels at the left edge
+    xticks             = ([robinson(lon, lat_floor).data[1] for lon in lon_ticks], string.(lon_ticks)),
     yticks             = ([robinson(0, lat).data[2] for lat in lat_ticks], string.(lat_ticks)),
     backgroundcolor    = PAGE_BG,
     topspinevisible    = false,
@@ -242,11 +231,11 @@ ax = Axis(
     aspect             = DataAspect(),
 )
 xlims!(ax, robinson(-180, 0)[1], robinson(180, 0)[1])
-ylims!(ax, robinson(0, first(lat_ticks))[2], robinson(0, last(lat_ticks))[2])
+ylims!(ax, robinson(0, lat_floor)[2], robinson(0, last(lat_ticks))[2])
 
 # Graticule: meridians and parallels bend with the projection
 grid_color = RGBAf(INK.r, INK.g, INK.b, 0.15)
-lat_path = first(lat_ticks):2:last(lat_ticks)
+lat_path = lat_floor:2:last(lat_ticks)
 for lon in lon_ticks
     lines!(ax, [robinson(lon, lat) for lat in lat_path]; color = grid_color, linewidth = 1)
 end
@@ -261,12 +250,13 @@ for outline in seas
     poly!(ax, outline; color = PAGE_BG, strokecolor = INK_SOFT, strokewidth = 0.8)
 end
 
+depth_range = (0, ceil(maximum(df[!, DEPTH]) / 100) * 100)  # round bounds that span the data
 sc = scatter!(
     ax, [robinson(lon, lat) for (lon, lat) in zip(df[!, LONGITUDE], df[!, LATITUDE])];
     markersize  = mag_to_size.(df[!, MAGNITUDE]),
     color       = df[!, DEPTH],
     colormap    = IMPRINT_SEQ,
-    colorrange  = extrema(df[!, DEPTH]),
+    colorrange  = depth_range,
     strokewidth = 0.75,
     strokecolor = PAGE_BG,
 )
@@ -277,6 +267,7 @@ Colorbar(
     flipaxis       = false,
     width          = Relative(0.4),
     label          = DEPTH,
+    ticks          = range(depth_range...; step = 100),
     labelcolor     = INK,
     labelsize      = 13,
     ticklabelsize  = 11,
@@ -284,7 +275,7 @@ Colorbar(
     tickcolor      = INK_SOFT,
 )
 
-legend_magnitudes = [4.5, 6.0, 7.5]
+legend_magnitudes = ceil(minimum(df[!, MAGNITUDE]) * 2) / 2:0.5:floor(maximum(df[!, MAGNITUDE]) * 2) / 2
 legend_elements = [
     MarkerElement(marker = :circle, color = INK_SOFT, markersize = mag_to_size(m))
     for m in legend_magnitudes
@@ -295,7 +286,7 @@ Legend(
     tellheight      = false,
     halign          = :left,
     valign          = :bottom,
-    margin          = (10, 10, 10, 10),
+    margin          = (20, 10, 24, 10),
     backgroundcolor = ELEVATED_BG,
     framevisible    = true,
     framecolor      = RGBAf(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.35),
@@ -305,6 +296,14 @@ Legend(
     labelsize       = 12,
     titlesize       = 13,
     patchsize       = (20, 20),
+)
+
+Label(
+    fig[3, 1], "Earthquakes M6.9+, 2024 and 2025, source: USGS";
+    color    = INK_SOFT,
+    fontsize = 11,
+    halign   = :center,
+    tellwidth = false,
 )
 
 # --- Save ------------------------------------------------------------------

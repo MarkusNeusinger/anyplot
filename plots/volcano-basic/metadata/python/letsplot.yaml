@@ -2,57 +2,48 @@ library: letsplot
 language: python
 specification_id: volcano-basic
 created: '2025-12-31T05:34:59Z'
-updated: '2026-11-21T16:08:39Z'
+updated: '2027-01-02T04:51:26Z'
 generated_by: claude-sonnet
-workflow_run: 44922213107
+workflow_run: 53249569776
 issue: 2924
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/letsplot/plot-dark.html
-quality_score: 77
+quality_score: 84
 review:
   strengths:
-  - 'Status colors follow the Imprint semantic exception: matte red #AE3030 up, Imprint
-    blue #4467A3 down, the theme-adaptive muted anchor for not significant'
-  - All three threshold lines drawn at their values in dashed INK_SOFT, visible in
-    both themes
-  - 'Clean adaptable structure: column constants with role comments, a Data block
-    and a Plot block reading only df'
+  - One loose cloud densest at the base around zero, rising into a blue and a red
+    arm that reach -log10 p of about 10-11 (C4)
+  - Colored points at alpha 0.85 over gray at 0.35 through scale_alpha_manual, so
+    a single colored point outweighs a gray one in both themes (C3)
+  - x-axis title names the comparison (line B vs. line A) and the y title names raw
+    p-values, as the Notes ask
+  - Table passed to geom_point(data=...) so each dashed threshold line is drawn once;
+    guide lines set tooltips='none'
+  - layer_tooltips() shows the test code and formatted ratio and -log10 p-value in
+    the HTML
+  - Grid in the 15 % token, no minor grid, no frame; status colors follow the Imprint
+    semantic exception
   weaknesses:
-  - 'DE-02 (both): major and minor grid drawn in full-opacity INK (#1A1A17 light /
-    #F0EFE8 dark) with a four-sided panel frame, competing with the points → the grid
-    token rgba(26,26,23,0.15) / rgba(240,239,232,0.15), no minor grid, no frame. Likely
-    cause: panel_grid_major/minor=element_line(color=INK) and the panel border kept.'
-  - 'SC-02 (dark): every point shares alpha 0.6, so the gray #A8A79F points read brighter
-    than the red and blue ones and a single colored point does not stand out over
-    a gray one (C3) → colored points more opaque than gray (for example 0.85 vs 0.35).
-    Likely cause: geom_point(alpha=0.6) for all statuses.'
-  - 'SC-02 (both): the gray points fill a rectangle cut at -log10 p = 1.5 and the
-    colored points form two separate blocks above it, not one cloud rising into arms
-    (C4) → generate -log10 p as a loose increasing function of |log2 FC| with unchanged
-    p-values uniform on (0,1). Likely cause: the tiered uniform draws at lines 52-60.'
-  - 'DQ-03 (code): within each arm -log10 p is drawn from a flat uniform(1.5, 3.5)
-    independent of fold change → let -log10 p grow with |log2 FC|. Likely cause: np.random.uniform
-    tiers at lines 55-60.'
-  - 'CQ-04 (code): a per-gene for-loop with if/elif assigns the p-value tiers (lines
-    53-60) → one vectorized np.select over np.abs(log2_fc). Likely cause: element-wise
-    loop.'
-  - 'Suggestion: label a few of the most significant features by name, which the Notes
-    allow.'
+  - 'Suggestion: let a few changed tests fall short of significance (large ratio,
+    -log10 p below 1.3), so gray points also sit outside the vertical lines and the
+    gray base widens into the arms.'
+  - 'Suggestion: name the few highest tests (T-codes) beside their points, which the
+    Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'volcano-basic · python · letsplot · anyplot.ai' (~54 % width); axis titles 'Log2 fold change' and '-Log10(p-value)'; tick labels dark gray; legend 'Status' on an elevated card. Major and minor grid in full-opacity dark ink plus a four-sided panel frame, visibly heavy.
-      Data: ~400 gray (#6B6A63) points filling a rectangle between x=±1 and y up to 1.5; 50 blue (#4467A3) points in a block at the upper left and 50 red (#AE3030) at the upper right, y 1.4-3.5, all at alpha 0.6. Dashed threshold lines at y=1.3 and x=±1.
+      Background: warm off-white #FAF8F1, panel the same.
+      Chrome: bold dark title 'Two Chip Production Lines · volcano-basic · python · letsplot · anyplot.ai' (~81 % of the width); x title 'Log2 ratio of the mean reading (line B vs. line A)', y title '-Log10 p-value'; dark-gray ticks -3..3 and 0..11; faint grid, left and bottom axis lines; legend 'Status' on an elevated card at the right. All text readable.
+      Data: ~920 gray (#6B6A63, alpha 0.35) points in a dense base around zero up to -log10 p about 1.8, a few gray points up to ~4.3 between the lines; 40 blue (#4467A3) points rising to the upper left (to ~9.8) and 40 red (#AE3030) points rising to the upper right (to ~11), alpha 0.85. Dashed INK_SOFT lines at y=1.3 and x=±1, visible through the points. No green series: status colors use the semantic exception.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles and ticks; light-gray grid lines, prominent; legend card #242420. No dark-on-dark text.
-      Data: red and blue identical to light; gray flips to #A8A79F at the same alpha and reads brighter than the red and blue points.
+      Chrome: light title, axis titles and ticks; faint light grid; light-gray dashed threshold lines; legend card #242420. No dark-on-dark text.
+      Data: red and blue identical to the light render; gray flips to #A8A79F at alpha 0.35, so the dense base reads bright but a single gray point stays dimmer than a single colored one.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,71 +55,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, axis titles 12 pt, ticks and legend 10 pt; readable
-          in both themes
+        comment: Title 16 pt bold, axis titles 12 pt, ticks and legend 10 pt, all
+          theme tokens; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend outside the panel
+        comment: No text collisions; legend outside the panel; base overplotting handled
+          with alpha 0.35
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 500 points at size 2.5, alpha 0.6, suited to the density; legend
-          glyphs visible
+        comment: 1,000 points at size 2.4; gray at alpha 0.35 reads as density, colored
+          at 0.85 stand out; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue/gray; no red-green pair
+        comment: Red/blue/gray status colors, no red-green pair
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; balanced axis titles and ticks
+        comment: 3200x1800 canvas, panel fills it, legend at the right; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Log2 fold change'' and ''-Log10(p-value)'' descriptive'
+        comment: '''Log2 ratio of the mean reading (line B vs. line A)'' names the
+          comparison; ''-Log10 p-value'' names raw p-values'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception: red #AE3030 up, blue #4467A3 down, muted anchor
-          for not significant; correct backgrounds'
+        comment: 'Semantic exception: matte red #AE3030 higher, Imprint blue #4467A3
+          lower, theme muted anchor for not significant; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 7
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: The style-guide baseline, nothing beyond it
+        passed: true
+        comment: 'The style-guide baseline: theme tokens, explicit sizes, descriptive
+          title prefix; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 2
         max: 6
         passed: false
-        comment: 'Below the baseline: full-opacity INK major and minor grid plus a
-          four-sided panel frame compete with the points (defect line)'
+        comment: 'Grid token at 15 % alpha, no minor grid, left/bottom axis lines
+          only: the style guide''s rules, nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Status colors as the Notes prescribe; no hierarchy beyond them
+        comment: Status colors and opacity hierarchy as the Notes prescribe; no hierarchy
+          chosen beyond them
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,29 +132,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct volcano scatter; no unasked layers
+        comment: Volcano scatter with the three threshold lines only; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Missed C3 in the dark render (gray at the same alpha reads brighter
-          than red and blue) and C4 (gray rectangle cut at 1.5, arms as separate blocks)
-          (defect lines)
+        passed: true
+        comment: 'All Notes met: dashed lines at 1.3 and ±1 visible in both themes
+          (C2), red/blue only beyond both cutoffs (C3), colored more opaque than gray
+          (C3), x title names line B vs. line A, y title says p-value; one cloud densest
+          at the base rising into two arms (C4)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every point at its values
+        comment: Every point at its values, no jitter; axes fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend 'Status' with readable entries
+        comment: Title 'Two Chip Production Lines · volcano-basic · python · letsplot
+          · anyplot.ai'; legend 'Status' with Higher on line B / Lower on line B /
+          Not significant
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -166,22 +165,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Up, down and not-significant groups plus borderline features
+        comment: Higher, lower and not-significant groups, gray points passing only
+          the p cutoff, a wide range of significance
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Simulated differential gene expression: neutral science scenario'
+        comment: 'Invented chip tests compared between two production lines, codes
+          T-0412 style: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: thresholds 1.3 and ±1. Within each arm -log10 p is uniform
-          and unrelated to fold change (defect line)'
+        passed: true
+        comment: 'Checked: significance line at -log10 p = 1.3 and fold-change lines
+          at ±1 on the axes; top points at about 9.6-11, unchanged tests with uniform
+          p-values (0 to ~3)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -189,66 +191,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with column constants, Data and Plot blocks
+        comment: 'Flat script: tokens, constants, Data, Plot, Save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used; star import as the library prompt mandates
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Per-gene Python loop for the p-value tiers where a vectorized np.select
-          replaces it (defect line)
+        passed: true
+        comment: Vectorized data generation and np.select status; no loops
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: Idiomatic grammar of graphics; nothing beyond the default
+        passed: true
+        comment: Grammar of graphics with the table handed to geom_point(data=...)
+          so the guide lines draw once, status mapped to both color and alpha with
+          scale_*_manual breaks
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates; default tooltips
-          only
+        comment: 'layer_tooltips() with a title per test code and formatted x/y lines,
+          axis_tooltip blanked: lets-plot''s tooltip API beyond defaults'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
-  rendered_at: '2026-11-21T16:04:26Z'
-  last_kept:
-    pr: 24646
-    code: adapt_regression
-    note: '#24646 was kept because its source fails the adaptability check (static
-      pass, smoke fail) that the live version passes (static pass, smoke pass). Keep
-      the code adaptable as the live version is.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T04:47:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling

@@ -2,45 +2,47 @@ library: matplotlib
 language: python
 specification_id: dumbbell-basic
 created: 2025-12-15 16:43:15+00:00
-updated: '2026-12-02T10:20:30Z'
+updated: '2027-01-02T04:25:10Z'
 generated_by: claude-sonnet
-workflow_run: 46859050696
+workflow_run: 53247089140
 issue: 945
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
+  - Day length computed from latitude and solar declination (with the 0.833° refraction
+    correction) reproduces 5.9/18.9 h at 60° N and 12.1 h at the equator
+  - Rows in the latitude's own order, 60° N on top down to the Equator, so the gap
+    visibly narrows to nothing
+  - 'The tied equator row keeps both values on the same spot and still shows two:
+    a smaller lavender dot inside the green one'
   - Start and end dots in Imprint positions 1 (#009E73) and 2 (#C475FD), identical
     in both themes, with page-colored halos
-  - Connectors drawn in one vectorised ax.hlines call at 1 pt and alpha 0.5, thin
-    and subtle yet visible on both backgrounds
-  - Departments sorted by the computed change, HR (+28) on top and Sales (+6) at the
-    bottom
-  - Plain difference labels via ax.annotate with offset points on only the largest
-    and smallest change
+  - One vectorised ax.hlines call draws every connector exactly from dot to dot; MultipleLocator
+    gives round 2 h ticks
+  - Signed difference labels with a true minus sign via ax.annotate in offset points,
+    placed left of the pair when a value falls
   weaknesses:
-  - 'DQ-01 (both): every department improves by 6 to 28 points, so no row hardly differs
-    or runs the other way although the satisfaction subject allows both, as the spec''s
-    Data asks → include one or two rows with a near-zero or negative change. Likely
-    cause: the BEFORE/AFTER lists.'
-  - 'Suggestion: the right ~20% of the x range (90–107) holds only the legend; a slightly
-    tighter upper limit would give the dumbbells more width.'
+  - 'Suggestion: markerscale=0.8 in ax.legend has no effect because the handles are
+    reset with set_sizes([120]) right after; one of the two can go.'
+  - 'Suggestion: the x range could end at 21 instead of 22; the last label ends near
+    19.8 h.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'dumbbell-basic · python · matplotlib · anyplot.ai' in dark ink at 12 pt (about half the width); x title 'Satisfaction Score (0–100)', y title 'Department' at 10 pt; ticks 30–100 and department names in INK_SOFT; subtle vertical grid; L-shaped spines; legend 'Before' / 'After' lower right in an elevated frame. Everything inside the canvas.
-      Data: 8 departments sorted by change (HR top, Sales bottom); start dots #009E73 and end dots #C475FD at s=120 with page-colored halos; thin grey 1 pt connectors at alpha 0.5; '+28 pts' and '+6 pts' labels right of the HR and Sales end dots.
+      Chrome: title 'Day Length by Latitude · dumbbell-basic · python · matplotlib · anyplot.ai' in dark ink (~70% of the width); x title 'Day length (hours)', y title 'Latitude' at 10 pt; ticks 4-22 every 2 h and latitude labels '60° N' … 'Equator' in INK_SOFT; subtle vertical grid; L-shaped spines; one-line legend 'Shortest day' / 'Longest day' in an elevated frame in a band above the first row. Everything inside the canvas.
+      Data: 13 rows from 60° N (top) to the Equator in table order; start dots #009E73, end dots #C475FD at s=120 with page-colored halos; grey ~14 px connectors at alpha 0.5 spanning each gap; muted '+13.0 h' … '+0.0 h' labels right of every second dot; at the equator the lavender dot is smaller inside the green one, reading as a ring. 60° N sits at 5.9 and 18.9 h.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, ticks and department names light grey, grid faint but visible, legend frame #242420 with light text; no dark-on-dark text.
-      Data: dot colors identical to the light render; halos near-black; connectors light grey, subtle but visible; labels light muted grey.
+      Chrome: title and axis titles in light ink, ticks and latitude labels light grey, grid faint but visible, legend frame #242420 with light text; no dark-on-dark text.
+      Data: dot colors identical to the light render; halos near-black; connectors lighter grey, subtle but visible; difference labels light muted grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,50 +54,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 12, axis titles 10, ticks/legend/labels 8);
-          every text readable in both themes
+        comment: Sizes set (title 11 pt scaled to its length, axis titles 10, ticks/legend/difference
+          labels 8); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; difference labels clear of their dots; legend
-          in the empty lower-right corner clear of the Sales row
+        comment: 'No collisions: difference labels sit clear right of the second dot,
+          legend in its own band above the 60° N row'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 16 dots at s=120 with page-colored halos; 1 pt connectors visible
-          but subordinate; legend glyphs match in both themes
+        comment: 26 dots at s=120 with page-colored halos; 14 px connectors at alpha
+          0.5 visible but below the dots; the tied equator row reads as a ring with
+          a smaller dot inside; legend glyphs match in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender differ in hue and lightness; position also separates
-          them
+        comment: 'Green #009E73 vs lavender #C475FD differ in hue and lightness; position
+          separates them as well'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot fills the canvas with balanced margins; nothing cut
-          off
+        comment: 3200x1800 (gate passed); drawing fills the canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Satisfaction Score (0–100)'' with scale; ''Department'''
+        comment: '''Day length (hours)'' with unit; ''Latitude'' with degree labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Start #009E73, end #C475FD, identical in both renders; correct backgrounds'
+        comment: 'Start #009E73, end #C475FD, identical in both renders; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -103,22 +107,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Three-level ink hierarchy (INK titles, INK_SOFT ticks, INK_MUTED
-          labels) and page-colored dot halos
+        comment: 'Beyond baseline: three-level ink hierarchy (INK titles, INK_SOFT
+          ticks, INK_MUTED labels), page-colored dot halos, true minus sign in the
+          labels'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Halos separate dots from line ends; asymmetric data-derived x limits
-          leave room for labels and legend
+        comment: 'Beyond baseline: a reserved band above the first row for a one-line
+          legend, x-only grid on round 2 h ticks, difference labels at a fixed offset
+          beside the outer dot'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Only the largest (+28 HR) and smallest (+6 Sales) changes labelled,
-          giving the range at a glance
+        comment: The latitude series itself shows the funnel from a 13 h gap to none
+          at the equator; no further emphasis chosen
     spec_compliance:
       score: 15
       max: 15
@@ -128,54 +134,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal dumbbell; two dots and one line per row; plain difference
-          labels only
+        comment: 'Correct dumbbell chart: two dots and one line per row, plain difference
+          labels only'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: dots at values joined by a gap-spanning line, distinct
-          named colors, 1 pt line at alpha 0.5, sorted by difference, no extras'
+        comment: 'All Notes and C1-C5 met: horizontal, two named colors, thin subtle
+          connector, table order, tied row as ring-in-dot'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Values on x, departments on y; marks at their values; x axis fitted
-          with readable ticks
+        comment: Latitude on y in its own order, day length on x; limits 3-22 fitted
+          to the data and labels; ticks every 2 h
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'dumbbell-basic · python · matplotlib · anyplot.ai'; legend
-          'Before' / 'After'
+        comment: Title 'Day Length by Latitude · dumbbell-basic · python · matplotlib
+          · anyplot.ai'; legend 'Shortest day' / 'Longest day'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 'All eight departments improve by 6 to 28 points: no row that hardly
-          differs or runs the other way, though the satisfaction subject allows both
-          (defect line)'
+        passed: true
+        comment: Gaps from 13.0 h down to 0.6 h and one tied row (equator), so very
+          different gaps and a row that hardly differs; northern latitudes cannot
+          run the other way
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee satisfaction before/after across named departments, neutral
+        comment: 'Real astronomy: day length on the solstices computed from latitude
+          and declination'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 40-88 on 0-100; checked labels HR 73-45 = +28, Sales 78-72
-          = +6, computed from df
+        comment: 'Checked: 60° N 5.9 / 18.9 h and the equator 12.1 / 12.1 h, read
+          off the axis and computed by day_length() (lines 38-49) with the 0.833°
+          refraction correction'
     code_quality:
       score: 10
       max: 10
@@ -185,31 +193,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> Data -> Plot -> Save, no functions
+        comment: Imports → theme → data (short day_length() helper in the Data block)
+          → plot → save, top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic literal data
+        comment: Deterministic computed data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, pyplot, numpy, pandas, MultipleLocator all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorised hlines, sort via assign/sort_values; no dead code
+        comment: Vectorised hlines/scatter; one annotate loop; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400; current API
+        comment: Saves plot-{THEME}.png at dpi 400, no bbox_inches, current API (legend_handles)
     library_mastery:
       score: 6
       max: 10
@@ -219,26 +228,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ax.hlines in one call; legend from scatter label=; set_yticks(y,
-          labels)
+        comment: Axes API throughout, one vectorised ax.hlines for all connectors,
+          per-point sizes in one scatter call, annotate with offset points
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: ax.annotate with offset points; zorder layering of halos over lines
+        passed: false
+        comment: matplotlib.ticker.MultipleLocator for round 2 h ticks, annotate textcoords='offset
+          points' for data-anchored labels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-12-02T10:16:36Z'
-  last_kept:
-    pr: 24341
-    code: regression
-    note: '#24341 was kept because the review found it worse than the live version
-      here: Connector lines grew from a thin 1 pt line to 45 px (~8 pt) grey bars
-      that outweigh the dots, losing C3 (thin and subtle connector), though the change
-      request asked for 45 px (every row''s connector, b. Keep these as the live version
-      has them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-9e27273498
+  rendered_at: '2027-01-02T04:21:24Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -249,5 +251,5 @@ impl_tags:
   dataprep: []
   styling:
   - edge-highlighting
-  - grid-styling
   - alpha-blending
+  - grid-styling

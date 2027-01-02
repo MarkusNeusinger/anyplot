@@ -2,17 +2,17 @@ library: seaborn
 language: python
 specification_id: bubble-packed
 created: '2025-12-23T09:17:35Z'
-updated: '2026-12-04T13:07:35Z'
+updated: '2027-01-02T01:18:55Z'
 generated_by: claude-sonnet
-workflow_run: 47339716411
+workflow_run: 53227610943
 issue: 992
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 86
 review:
   strengths:
   - Greedy closest-to-center packing gives one compact, non-overlapping cluster, and
@@ -20,58 +20,62 @@ review:
   - Data-unit radii are converted to scatter points² after canvas.draw(), so seaborn's
     size mapping draws exactly the packed circles
   - Heavy ink ring on each sector's largest company gives every color group a focal
-    point, and the ring flips with the theme
-  - Two-level labels (bold name over a softer value) tiered by circle size; every
-    label fits inside its circle and reads clearly in both themes
+    point; the ring sits inside its own circle and flips with the theme
+  - 'Label ink chosen from the fill''s luminance: dark ink on the green, lavender
+    and ochre circles, white on the blue ones, readable in both themes'
   - 'Opaque Imprint fills identical in both themes on correct #FAF8F1 / #1A1A17 surfaces
     with no dark-on-dark text'
-  - 'Seaborn idioms: scatterplot hue/size mapping with a palette dict, set_theme rc
-    tokens, move_legend for the sector legend'
+  - Realistic invented company names and a title that says the companies are fictional
   weaknesses:
-  - 'Suggestion: packing each sector as its own cluster with spacing between groups
-    (the grouping the Notes allow) would let the colors read as groups instead of
-    being interleaved.'
+  - 'VQ-01 (both): the names in the smallest circles (Wimsel, Pindle, Orvim, Fenwold)
+    and the values in the mid-size circles ($70B, $60B, $50B ...) are set at 6.5 pt,
+    below the 8 pt tick-label reference, and read small beside the 10 pt names of
+    the largest circles → 8 pt (+1.5 pt), leaving out a text that then no longer fits
+    its circle. Likely cause: the label tiers fs_name/fs_val = 7.5/6.5 and 6.5 in
+    the loop over df.iterrows().'
   - 'Suggestion: pass data=df with the column constants to sns.scatterplot instead
     of separate Series, as the seaborn prompt recommends.'
+  - 'Suggestion: packing each sector as its own cluster with spacing between groups
+    (the grouping the Notes allow) would let the colors read as groups.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: two-line title 'Market Capitalization by Sector / bubble-packed · python · seaborn · anyplot.ai' in dark ink; axes off; framed 'Sector' legend centred at the bottom (Technology, Retail, Healthcare, Finance) on an elevated panel. All readable.
-      Data: 19 opaque circles in one packed cluster with thin dark outlines; Technology #009E73, Retail #C475FD, Healthcare #4467A3, Finance #BD8233; heavy ink rings on Quanta, Bazaar, Meridian and Vitalis. White bold names over softer values inside the larger circles; the smallest (Kart, Pharmos, Shoply, Cobalt) show names only at 7-7.5 pt, and the medium circles' values at 7 pt. Every label fits inside its circle.
+      Chrome: two-line title 'Market Capitalization of Fictional Companies / bubble-packed · python · seaborn · anyplot.ai' in dark ink; axes off; framed 'Sector' legend centred at the bottom (Technology, Retail, Healthcare, Finance) on an elevated panel. All readable.
+      Data: 19 opaque circles in one packed cluster with thin dark outlines; Technology #009E73, Retail #C475FD, Healthcare #4467A3, Finance #BD8233; heavy ink rings, drawn inside their circles, on Nuvorel, Bascarra, Crestolm and Sanorelle. Bold names over softer $-values; dark ink on green, lavender and ochre, white on blue. The smallest circles (Wimsel, Pindle, Orvim, Fenwold) show names only at 6.5 pt; mid-size values at 6.5 pt read small. Every label fits inside its circle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title cream, legend title cream and entries light grey on a #242420 panel with a light frame; no dark-on-dark text.
-      Data: identical layout and identical opaque fill colors to the light render; outlines and focal rings flip to cream. White labels readable on all fills.
+      Data: identical layout and identical opaque fill colors to the light render; outlines and focal rings flip to cream. In-circle labels keep their fill-based ink and read on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Title, legend and all in-circle labels readable in both themes; smallest
-          names at 7-7.5 pt bold and values at 7-8 pt read clearly at full size on
-          every fill
+        passed: false
+        comment: Label ink follows the fill (dark on green, lavender, ochre; white
+          on blue) and reads in both themes; but the smallest names and mid-tier values
+          at 6.5 pt read small against the 8 pt reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; circles never cross each other;
-          every in-circle label stays inside its circle
+        comment: No text collides with other text; circles never cross; every label
+          stays inside its circle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 19 circles clearly visible with thin theme-flipping outlines;
-          legend glyphs match the fills in both themes
+        comment: All 19 circles visible with thin theme-flipping outlines; legend
+          glyphs match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -92,39 +96,38 @@ review:
         max: 2
         passed: true
         comment: N/A for axes (packed layout, axis off); descriptive first title line
-          'Market Capitalization by Sector'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in canonical order with Technology = #009E73, opaque
-          fills identical in both themes, #FAF8F1 / #1A1A17 surfaces'
+        comment: 'Imprint palette in canonical order, Technology = #009E73, opaque
+          fills identical in both themes on #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Above baseline: two-level type hierarchy inside the circles (bold
           name over a softer value), tiered by circle size; elevated legend panel'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Thin outline in the theme ink on every circle; legend centred under
-          the cluster; label tiers tuned to this chart's circle sizes
+        passed: false
+        comment: Thin theme-ink outline on every circle; legend centred under the
+          cluster; label tiers tuned to this chart's circle sizes
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Focal points chosen by the implementation: a heavy ink ring on each
-          sector''s largest company (Quanta, Bazaar, Meridian, Vitalis)'
+          sector''s largest company'
     spec_compliance:
       score: 15
       max: 15
@@ -134,15 +137,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct packed bubble chart; spec id is not -basic
+        comment: Correct packed bubble chart; not a -basic id
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Area proportional to value (C1), one compact non-overlapping cluster
-          without axes (C2), color identified by the legend (C3), every in-circle
-          label fits its circle (C5)
+        comment: Area proportional to value with values in $B on the larger circles
+          (C1), one compact non-overlapping cluster without axes (C2), color identified
+          by the legend (C3), labels only where they fit (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -156,9 +159,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title carries the descriptive prefix and the mandated bubble-packed
-          · python · seaborn · anyplot.ai line; legend titled 'Sector' with the four
-          sectors
+        comment: Descriptive prefix plus the mandated bubble-packed · python · seaborn
+          · anyplot.ai line; legend titled 'Sector' with the four sectors
     data_quality:
       score: 15
       max: 15
@@ -175,15 +177,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral business scenario with clearly fictional company names (Quanta,
-          Nimbus, Bazaar, Meridian ...)
+        comment: Neutral business scenario with realistic invented company names (Nuvorel,
+          Tessark, Crestolm ...) and a title that says they are fictional
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Market caps of 30-180 billion USD plausible for fictional mid/large
-          caps; spec has no Check values
+        comment: Market caps of 30-180 billion USD plausible for mid/large caps; spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -206,14 +208,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib, numpy, pandas, seaborn all used
+        comment: os, matplotlib (pyplot, to_rgb), numpy, pandas, seaborn all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
         comment: Greedy packing is hand-written, but no installed package computes
-          circle packing; data-to-points² conversion keeps sizes exact
+          circle packing; data-to-points² conversion keeps sizes exact; ring size
+          computed so it stays inside its circle
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,30 +232,38 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: sns.scatterplot with hue/hue_order/palette dict/size and sns.set_theme
-          rc tokens; passes Series rather than data=df with the column constants,
-          so the default stands
+          rc tokens; Series rather than data=df, so the default stands
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: sns.move_legend repositions the seaborn-built sector legend; otherwise
-          the drawing beyond the scatter is custom
+        comment: sns.move_legend repositions the seaborn-built hue legend after filtering
+          out the size entries
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T13:04:47Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T01:14:26Z'
+  last_kept:
+    pr: 26422
+    code: criterion_below
+    note: '#26422 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Greedy circle packing written out is allowed; but
+      the r > 0.41 and else label tiers are now identical (8, 8, False), a redundant
+      branch (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   patterns:
+  - data-generation
   - explicit-figure
+  - iteration-over-groups
   dataprep: []
   styling:
   - publication-ready
-  - minimal-chrome
   - edge-highlighting
+  - minimal-chrome

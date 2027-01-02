@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-rsi: RSI Technical Indicator Chart
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-22
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -39,15 +39,24 @@ dates = pd.date_range("2024-01-01", periods=120, freq="D")
 
 # Simulate price movement with trends
 returns = np.random.randn(120) * 0.015
-returns[20:40] += 0.01  # Bull run
-returns[60:80] -= 0.012  # Bear period
-returns[95:110] += 0.008  # Recovery
+returns[20:40] += 0.018  # Bull run
+returns[60:80] -= 0.015  # Bear period
+returns[95:110] += 0.018  # Recovery
 price = pd.Series(100 * np.cumprod(1 + returns))
 
-# RSI from simple rolling averages of gains and losses; the first values stay missing until the lookback is filled
-change = price.diff()
-avg_gain = change.clip(lower=0).rolling(window=LOOKBACK, min_periods=LOOKBACK).mean()
-avg_loss = (-change).clip(lower=0).rolling(window=LOOKBACK, min_periods=LOOKBACK).mean()
+# RSI by Wilder's method: the first averages are plain means over the first LOOKBACK changes,
+# each later average is (previous * (LOOKBACK - 1) + current value) / LOOKBACK.
+# The first values stay missing until the lookback is filled.
+change = price.diff().to_numpy()
+gains = np.clip(change, 0, None)
+losses = np.clip(-change, 0, None)
+avg_gain = np.full(len(price), np.nan)
+avg_loss = np.full(len(price), np.nan)
+avg_gain[LOOKBACK] = gains[1 : LOOKBACK + 1].mean()
+avg_loss[LOOKBACK] = losses[1 : LOOKBACK + 1].mean()
+for i in range(LOOKBACK + 1, len(price)):
+    avg_gain[i] = (avg_gain[i - 1] * (LOOKBACK - 1) + gains[i]) / LOOKBACK
+    avg_loss[i] = (avg_loss[i - 1] * (LOOKBACK - 1) + losses[i]) / LOOKBACK
 df = pd.DataFrame({DATE: dates, RSI: 100 - 100 / (1 + avg_gain / avg_loss)})
 
 # Plot: reads only df and the constants above
@@ -117,6 +126,9 @@ fig.update_layout(
         "font": {"size": 16, "color": INK},
         "x": 0.5,
         "xanchor": "center",
+        "yref": "container",
+        "y": 1 - 35 / 450,
+        "yanchor": "middle",
     },
     xaxis={
         "range": [x.min(), x.max()],
@@ -130,6 +142,7 @@ fig.update_layout(
         "title": {"text": RSI, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "range": RSI_RANGE,
+        "zerolinecolor": INK_SOFT,
         "showgrid": True,
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
@@ -142,6 +155,7 @@ fig.update_layout(
         "orientation": "h",
         "yanchor": "bottom",
         "y": 1.02,
+        "yref": "paper",
         "xanchor": "center",
         "x": 0.5,
         "font": {"size": 10, "color": INK_SOFT},
@@ -149,7 +163,7 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
-    margin={"l": 60, "r": 100, "t": 80, "b": 50},
+    margin={"l": 60, "r": 100, "t": 94, "b": 50},
 )
 
 # Save outputs

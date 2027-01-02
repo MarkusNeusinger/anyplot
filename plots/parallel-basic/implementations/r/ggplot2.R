@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' parallel-basic: Basic Parallel Coordinates Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
@@ -34,14 +34,15 @@ seg_idx        <- rep(1:3, each = n_per_segment)
 n              <- length(seg_idx)
 
 df <- tibble::tibble(
-  !!SEGMENT      := segment_levels[seg_idx],
-  !!DIMENSION_COLS[1]        := pmax(rnorm(n, c(45, 150, 380)[seg_idx], c(15, 40, 90)[seg_idx]), 10),
-  !!DIMENSION_COLS[2]       := pmin(pmax(rnorm(n, c(3.3, 4.0, 4.6)[seg_idx], c(0.4, 0.3, 0.25)[seg_idx]), 1), 5),
-  !!DIMENSION_COLS[3] := pmax(rnorm(n, c(9000, 4000, 900)[seg_idx], c(2500, 1500, 400)[seg_idx]), 100),
-  !!DIMENSION_COLS[4]     := pmax(rnorm(n, c(14, 8, 3.5)[seg_idx], c(3, 2, 1.2)[seg_idx]), 1),
-  !!DIMENSION_COLS[5] := pmin(pmax(rnorm(n, c(72, 84, 93)[seg_idx], c(7, 6, 4)[seg_idx]), 40), 100),
-  !!DIMENSION_COLS[6] := pmax(rnorm(n, c(15, 8, 3)[seg_idx], c(4, 3, 1.5)[seg_idx]), 0.2)
+  segment      = segment_levels[seg_idx],
+  price        = pmax(rnorm(n, c(45, 150, 380)[seg_idx], c(15, 40, 90)[seg_idx]), 10),
+  rating       = pmin(pmax(rnorm(n, c(3.3, 4.0, 4.6)[seg_idx], c(0.4, 0.3, 0.25)[seg_idx]), 1), 5),
+  sales        = pmax(rnorm(n, c(9000, 4000, 900)[seg_idx], c(2500, 1500, 400)[seg_idx]), 100),
+  turnover     = pmax(rnorm(n, c(14, 8, 3.5)[seg_idx], c(3, 2, 1.2)[seg_idx]), 1),
+  satisfaction = pmin(pmax(rnorm(n, c(72, 84, 93)[seg_idx], c(7, 6, 4)[seg_idx]), 40), 100),
+  share        = pmax(rnorm(n, c(15, 8, 3)[seg_idx], c(4, 3, 1.5)[seg_idx]), 0.2)
 )
+names(df) <- c(SEGMENT, DIMENSION_COLS)
 
 # Plot: reads only df and the constants above
 df <- df |>
@@ -88,8 +89,8 @@ anyplot_theme <- theme_minimal(base_size = 8) +
   )
 
 p <- ggplot() +
-  geom_vline(
-    data = axis_range, aes(xintercept = x),
+  geom_segment(
+    data = axis_range, aes(x = x, xend = x, y = 0, yend = 1),
     color = INK_SOFT, alpha = 0.3, linewidth = 0.4
   ) +
   geom_line(
@@ -103,11 +104,11 @@ p <- ggplot() +
     size = 1.5, alpha = 0.6
   ) +
   geom_text(
-    data = axis_range, aes(x = x, y = -0.1, label = min_label),
+    data = axis_range, aes(x = x, y = -0.06, label = min_label),
     color = INK_SOFT, size = 2.6, vjust = 1
   ) +
   geom_text(
-    data = axis_range, aes(x = x, y = 1.1, label = max_label),
+    data = axis_range, aes(x = x, y = 1.06, label = max_label),
     color = INK_SOFT, size = 2.6, vjust = 0
   ) +
   scale_color_manual(values = IMPRINT_PALETTE, name = SEGMENT) +

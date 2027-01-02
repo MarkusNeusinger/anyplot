@@ -1,7 +1,7 @@
 """ anyplot.ai
 mosaic-categorical: Mosaic Plot for Categorical Association Analysis
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-22
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -11,7 +11,6 @@ from lets_plot import (
     LetsPlot,
     aes,
     element_blank,
-    element_line,
     element_rect,
     element_text,
     geom_rect,
@@ -54,7 +53,7 @@ df = pd.DataFrame(
     {
         CLASS: ["First Class"] * 2 + ["Second Class"] * 2 + ["Third Class"] * 2 + ["Crew"] * 2,
         STATUS: ["Survived", "Did Not Survive"] * 4,
-        COUNT: [202, 123, 118, 167, 178, 528, 212, 673],
+        COUNT: [203, 122, 118, 167, 178, 528, 212, 673],
     }
 )
 
@@ -114,16 +113,17 @@ tooltips = (
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_border=element_blank(),
     panel_grid_major=element_blank(),
     panel_grid_minor=element_blank(),
-    axis_line=element_line(color=INK_SOFT),
+    axis_line=element_blank(),
     axis_ticks=element_blank(),
     axis_title=element_text(color=INK, size=13),
     axis_text=element_text(color=INK_SOFT, size=11),
     plot_title=element_text(color=INK, size=16, hjust=0.5, face="bold"),
     plot_subtitle=element_text(color=INK_SOFT, size=11, hjust=0.5),
+    plot_caption=element_text(color=INK_SOFT, size=10, hjust=1),
     legend_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     legend_text=element_text(color=INK_SOFT, size=11),
     legend_title=element_text(color=INK, size=12),
@@ -139,7 +139,11 @@ plot = (
     + scale_fill_manual(values=IMPRINT_PALETTE, breaks=statuses, name=STATUS)
     + scale_x_continuous(name=f"{CLASS}  (width ∝ count)", breaks=x_breaks, labels=classes, limits=[0, 100])
     + scale_y_continuous(name="Share within class (%)", limits=[0, 100], breaks=[0, 25, 50, 75, 100])
-    + labs(title="mosaic-categorical · python · letsplot · anyplot.ai", subtitle=subtitle)
+    + labs(
+        title="mosaic-categorical · python · letsplot · anyplot.ai",
+        subtitle=subtitle,
+        caption="Source: British Board of Trade inquiry, 1912",
+    )
     + theme_minimal()
     + anyplot_theme
     + ggsize(800, 450)

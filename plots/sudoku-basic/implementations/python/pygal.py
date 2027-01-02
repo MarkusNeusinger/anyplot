@@ -1,7 +1,7 @@
 """ anyplot.ai
 sudoku-basic: Basic Sudoku Grid
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-05
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -11,6 +11,7 @@ import sys
 # Drop script dir from sys.path so `import pygal` resolves to the library, not this file
 sys.path[:] = [p for p in sys.path if p not in ("", ".", os.path.dirname(os.path.abspath(__file__)))]
 
+import cairosvg  # noqa: E402
 import pygal  # noqa: E402
 from pygal.style import Style  # noqa: E402
 
@@ -82,7 +83,12 @@ chart = pygal.StackedBar(
     show_y_guides=False,
     range=(0, n),
     print_values=True,
-    css=["file://style.css", "file://graph.css", "inline:.text-overlay .value { font-weight: bold; }"],
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.text-overlay .value { font-weight: bold; }",
+        "inline:.text-overlay { pointer-events: none; }",
+    ],
     margin_top=MARGIN_TOP,
     margin_bottom=MARGIN_BOTTOM,
     margin_left=margin_side,
@@ -106,31 +112,25 @@ for row in reversed(range(n)):
     )
 
 
-# Thick 3×3 box lines and the outer border: a frame laid over the cells pygal drew
-def add_box_frame(root):
-    cells = [r for r in root.iter("rect") if "reactive" in r.get("class", "")]
-    overlay = next(g for g in root.iter("g") if g.get("class") == "plot overlay")
-    left = min(float(r.get("x")) for r in cells)
-    top = min(float(r.get("y")) for r in cells)
-    right = max(float(r.get("x")) + float(r.get("width")) for r in cells)
-    bottom = max(float(r.get("y")) + float(r.get("height")) for r in cells)
-    frame = overlay.makeelement("g", {"stroke": INK, "fill": "none", "stroke-linecap": "square"})
-    for k in range(BOX, n, BOX):
-        x = left + (right - left) * k / n
-        y = top + (bottom - top) * k / n
-        frame.append(frame.makeelement("line", {"x1": str(x), "y1": str(top), "x2": str(x), "y2": str(bottom)}))
-        frame.append(frame.makeelement("line", {"x1": str(left), "y1": str(y), "x2": str(right), "y2": str(y)}))
-    for line in frame:
-        line.set("stroke-width", "10")
-    border = {"x": left, "y": top, "width": right - left, "height": bottom - top, "stroke-width": 16}
-    frame.append(frame.makeelement("rect", {k: str(v) for k, v in border.items()}))
-    overlay.append(frame)
-    return root
-
-
-chart.add_xml_filter(add_box_frame)
+# Thick 3×3 box lines and the outer border: one SVG group laid over the cells pygal drew,
+# inserted before the title group so that the hover box stays above the lines.
+# The board is plot_size / 1.04 wide and centered in the plot area.
+board = plot_size / 1.04
+inset = (plot_size - board) / 2
+lines = "".join(
+    f'<line x1="{inset + board * k / n}" y1="{inset}" x2="{inset + board * k / n}" y2="{inset + board}" stroke-width="10"/>'
+    f'<line x1="{inset}" y1="{inset + board * k / n}" x2="{inset + board}" y2="{inset + board * k / n}" stroke-width="10"/>'
+    for k in range(BOX, n, BOX)
+)
+border = f'<rect x="{inset}" y="{inset}" width="{board}" height="{board}" stroke-width="16"/>'
+frame = (
+    f'<g transform="translate({margin_side}, {MARGIN_TOP + TITLE_BAND})" stroke="{INK}" fill="none" '
+    f'stroke-linecap="square">{lines}{border}</g>'
+)
+svg = chart.render().decode()
+svg = svg.replace('<g class="titles"', frame + '<g class="titles"', 1)
 
 # Save
-chart.render_to_png(f"plot-{THEME}.png")
-with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(chart.render())
+cairosvg.svg2png(bytestring=svg.encode(), write_to=f"plot-{THEME}.png", dpi=72)
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(svg)

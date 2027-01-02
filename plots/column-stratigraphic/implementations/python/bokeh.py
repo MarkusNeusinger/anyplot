@@ -1,7 +1,7 @@
 """ anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-01
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 90/100 | Updated: 2027-01-01
 """
 
 import math
@@ -52,15 +52,15 @@ FORMATION = "Formation"  # role: formation
 AGE = "Age"  # role: age
 
 # Data: synthetic borehole section, depth increasing downward (law of superposition — youngest
-# beds on top). Replace this block with your own table, for example df = pd.read_csv("section.csv")
+# beds on top); all formation names are invented. Replace this block with your own table, for example df = pd.read_csv("section.csv")
 df = pd.DataFrame(
     {
         TOP: [0, 22, 40, 66, 84, 100, 120, 150, 166, 184],
         BOTTOM: [22, 40, 66, 84, 100, 120, 150, 166, 184, 200],
         LITHOLOGY: ["Siltstone", "Sandstone", "Shale", "Conglomerate", "Sandstone"]
         + ["Sandstone", "Shale", "Limestone", "Shale", "Sandstone"],
-        FORMATION: ["Uinta Fm", "Wasatch Fm", "Green River Fm", "Dawson Fm", "Fort Union Fm"]
-        + ["Fox Hills Fm", "Pierre Fm", "Niobrara Fm", "Mancos Fm", "Dakota Fm"],
+        FORMATION: ["Upland Gate Fm", "Glasswing Fm", "Wickerwork Fm", "Driftnail Fm", "Fort Amber Fm"]
+        + ["Foxglove Fm", "Peartree Fm", "Nightjar Fm", "Carraway Fm", "Dovetail Fm"],
         AGE: ["Eocene"] * 3 + ["Paleocene"] * 2 + ["Late Cretaceous"] * 5,
     }
 )
@@ -78,7 +78,6 @@ legend_order = sorted(lithologies, key=lambda lith: IMPRINT_PALETTE.index(style[
 
 # Column geometry (schematic width)
 COL_LEFT, COL_RIGHT = 0.0, 2.4
-col_center = (COL_LEFT + COL_RIGHT) / 2
 depth_min, depth_max = df[TOP].min(), df[BOTTOM].max()
 pad = (depth_max - depth_min) * 0.04
 

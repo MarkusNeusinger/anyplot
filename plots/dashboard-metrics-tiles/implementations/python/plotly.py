@@ -1,7 +1,7 @@
 """ anyplot.ai
 dashboard-metrics-tiles: Real-Time Dashboard Tiles
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-26
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -43,13 +43,24 @@ LOWER_IS_BETTER = "Lower is better"  # role: extra
 # One row per history point; the tile-level columns repeat on every row of a metric.
 rng = np.random.default_rng(42)
 n_points = 30
+
+
+def history_path(current, change, wobble):
+    """Walk from the value the change compares against to the current value, with small ups and downs."""
+    start = current / (1 + change / 100)
+    t = np.linspace(0, 1, n_points)
+    walk = np.cumsum(rng.normal(0, 1, n_points))
+    bridge = walk - walk[0] - t * (walk[-1] - walk[0])
+    return start + (current - start) * t + wobble * abs(current - start) * bridge
+
+
 df = pd.concat(
     [
         pd.DataFrame(
             {
                 METRIC: name,
                 PERIOD: np.arange(n_points),
-                HISTORY: history,
+                HISTORY: history_path(current, change, 0.12),
                 CURRENT: current,
                 UNIT: unit,
                 CHANGE: change,
@@ -57,13 +68,13 @@ df = pd.concat(
                 LOWER_IS_BETTER: lower_is_better,
             }
         )
-        for name, current, unit, change, status, lower_is_better, history in [
-            ("CPU Usage", 45, "%", -5.2, "good", True, 30 + np.cumsum(rng.normal(0, 2, n_points))),
-            ("Memory", 72, "%", 8.3, "warning", True, 60 + np.cumsum(rng.normal(0, 1.5, n_points))),
-            ("Response Time", 120, "ms", -15.4, "good", True, 100 + np.cumsum(rng.normal(0, 5, n_points))),
-            ("Requests/sec", 1250, "", 12.7, "good", False, 1000 + np.cumsum(rng.normal(0, 50, n_points))),
-            ("Error Rate", 2.3, "%", 45.0, "critical", True, 1 + np.abs(np.cumsum(rng.normal(0, 0.3, n_points)))),
-            ("Disk I/O", 85, "MB/s", -2.1, "good", False, 70 + np.cumsum(rng.normal(0, 3, n_points))),
+        for name, current, unit, change, status, lower_is_better in [
+            ("CPU Usage", 45, "%", -5.2, "good", True),
+            ("Memory", 72, "%", 8.3, "warning", True),
+            ("Response Time", 120, "ms", -15.4, "good", True),
+            ("Requests/sec", 1250, "", 12.7, "good", False),
+            ("Error Rate", 2.3, "%", 45.0, "critical", True),
+            ("Disk I/O", 85, "MB/s", -2.1, "good", False),
         ]
     ],
     ignore_index=True,
@@ -162,7 +173,8 @@ for idx, (name, rows) in enumerate(tiles):
             fill="tozeroy",
             fillcolor="rgba(74,74,68,0.16)" if THEME == "light" else "rgba(184,183,176,0.22)",
             showlegend=False,
-            hoverinfo="skip",
+            customdata=rows[HISTORY],
+            hovertemplate=f"{name}<br>{PERIOD} %{{x}}: %{{customdata:.4g}} {first[UNIT]}<extra></extra>",
             xaxis=f"x{axis_id}",
             yaxis=f"y{axis_id}",
         )
@@ -189,6 +201,8 @@ fig.update_layout(
         "font": {"size": 24, "color": INK},
     },
     autosize=False,
+    width=800,
+    height=450,
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},

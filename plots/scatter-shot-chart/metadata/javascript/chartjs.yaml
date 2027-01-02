@@ -2,53 +2,46 @@ library: chartjs
 language: javascript
 specification_id: scatter-shot-chart
 created: '2026-06-21T08:36:50Z'
-updated: '2026-12-16T15:54:39Z'
+updated: '2027-01-02T00:43:14Z'
 generated_by: claude-sonnet
-workflow_run: 49837454841
+workflow_run: 53223866390
 issue: 4416
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - 'Court geometry now true to NBA dimensions: backboard 4 ft from the baseline,
-    rim centre 1.25 ft in front of it, free-throw line 15 ft from the backboard'
+  - 'Court geometry true to NBA dimensions: backboard 4 ft from the baseline, rim
+    centre 1.25 ft in front of it, free-throw line 15 ft from the backboard, 23.75/22
+    ft three-point line'
   - 'The court is a Chart.js mixed chart: every court line is a type ''line'' dataset
     with showLine, pointRadius 0 and order 0 under the two scatter datasets, so the
     library draws court and shots in one coordinate system'
-  - 'Equal feet per pixel on both axes (x -27..27, y -2..49 on the square canvas):
-    hoop, restricted-area arc, free-throw circle and three-point arc are true circles'
-  - 'Outcome double-encoded as translucent filled green circles (Made, #009E73) and
-    hollow red crossRot marks (Missed, #AE3030), readable without colour and in the
-    dense rim cluster'
+  - Outcome double-encoded as translucent filled green circles (Made) and hollow red
+    crossRot marks (Missed), readable without colour and in the dense rim cluster
   - Shot type mapped to per-point pointRadius arrays and explained in the legend title;
-    a labels.filter callback keeps the twelve court datasets out of the legend
-  - Seeded LCG data in one Data block of records keyed by role constants, with plausible
-    zone percentages
+    labels.filter keeps the twelve court datasets out of the legend
+  - Seeded LCG data in one Data block of records keyed by role constants
+  - Hover box names outcome, shot type and position in feet, and a tooltip filter
+    keeps the court lines from opening one
   weaknesses:
-  - 'DQ-02 (both): about ten rim-zone shots sit between the baseline and the backboard,
-    directly behind the board (y < 4 ft, |x| < 3 ft), where no shot can be taken →
-    keep rim-zone shots in front of the backboard (y >= 4 ft when |x| < 3 ft), e.g.
-    restrict the rim-zone angle to the upper half-plane or clamp y to BACKBOARD_Y
-    there. Likely cause: y = Math.max(0.3, BY + d * Math.sin(a)) with a over the full
-    circle in the rim branch.'
   - 'Suggestion: three reference glyphs of the three marker sizes in the legend would
     let the shot-type key read at a glance rather than as a line of text.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 2400x2400 canvas.
-      Chrome: title "scatter-shot-chart · javascript · chartjs · anyplot.ai" in dark ink at top centre; legend title "Marker size: free throw < 2-pointer < 3-pointer" in soft ink; legend Made (green circle) / Missed (red cross). No axes or grid (allowed). Court lines in dark grey: 50x47 ft half court with half-court line, 16 ft paint, free-throw line with solid outer and dashed inner half circle, three-point arc meeting the corner straights, restricted-area arc, round hoop and the backboard now 1.25 ft behind the rim. All text readable.
-      Data: 350 shots; makes as translucent #009E73 circles, misses as hollow #AE3030 crosses, radius by shot type; rim cluster, free-throw stack at the line, corner threes, above-the-break threes all outside the arc, upper floor empty. About ten shots sit behind the backboard.
+      Chrome: title "scatter-shot-chart · javascript · chartjs · anyplot.ai" in dark ink at top centre; soft-ink legend title "Marker size: free throw < 2-pointer < 3-pointer"; legend Made (green circle) / Missed (red cross). No axes or grid (allowed). Court lines in dark grey: 50x47 ft half court, 16 ft paint, free-throw line with solid outer and dashed inner half circle, three-point arc meeting the corner straights, restricted-area arc, round hoop and backboard. All text readable.
+      Data: 350 shots; makes as translucent #009E73 circles, misses as hollow red crosses, radius by shot type; rim cluster in front of the backboard, free-throw stack at the line, corner threes, above-the-break threes outside the arc, mid-range on both wings, upper floor empty. No shot behind the backboard.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and legend labels in light ink, legend title light grey, court lines light grey; no dark-on-dark text.
-      Data: identical #009E73 circles and #AE3030 crosses as in the light render; only chrome flipped.
+      Data: identical #009E73 circles and red crosses as in the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,8 +60,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; marker pile-up at the rim and the free-throw
-          stack is permitted by the spec (C6)
+        comment: No text collisions; the rim pile-up and the free-throw stack are
+          permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -88,22 +81,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas; court spans nearly the full width and height under
-          the title and legend, balanced margins, nothing cut off
+        comment: Square canvas; the court spans nearly the full width and height under
+          title and legend, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (court geometry is the reference, the spec allows hiding
-          them); title correct
+        comment: N/A for axes (the spec allows hiding them, court geometry is the
+          reference); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Made #009E73, Missed #AE3030 (semantic red for a miss), court lines
-          inkSoft, backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Made #009E73, Missed Imprint red (semantic miss), court lines inkSoft,
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -114,20 +107,20 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: outcome paired as translucent filled circle vs
-          hollow crossRot with matched border weights, so makes read solid and misses
-          read light'
+          hollow crossRot with matched border weights, makes read solid and misses
+          light'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: 'Baseline: no axes or grid, theme tokens; nothing beyond'
+        comment: The spine and grid rules met (no axes), nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,25 +136,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: backboard at 4 ft, rim centre at 5.25 ft,
-          free-throw line 15 ft from the backboard, 23.75/22 ft arc, 16 ft paint,
-          restricted arc, 1:1, green/red outcomes'
+        comment: 'All Notes and C1-C5 met: backboard at 4 ft, rim centre 5.25 ft,
+          FT line 15 ft from backboard, 23.75/22 ft arc, 16 ft paint, 4 ft restricted
+          arc, 1:1, green/red outcomes, neutral court lines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shots at their court coordinates, no jitter or displacement; equal
-          feet per pixel on both axes (x -27..27, y -2..49 on a square canvas)
+        comment: Shots at their court coordinates, no jitter or displacement; x -27..27
+          and y -2..47.84 give equal feet per pixel in the render (hoop and arcs circular)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; Made/Missed legend matches markers; size encoding
-          of shot type explained in the legend title
+        comment: Title format correct; Made/Missed legend matches the markers; the
+          size encoding of shot type is explained in the legend title
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -173,20 +166,19 @@ review:
           zones
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible single-player NBA profile, 350 attempts; about ten rim-zone
-          shots sit between the baseline and the backboard, directly behind the board
-          (y < 4 ft, |x| < 3 ft), where no shot can be taken (defect line)
+        comment: Plausible single-player NBA shot profile, 350 attempts
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 23.75 ft arc meeting the 22 ft corners at about 14.2 ft,
-          16 ft paint, FT line 15 ft from backboard, 50x47 court; every above-the-break
-          3-pointer at >= 23.75 ft; 78/63/39/35 % zone percentages plausible'
+        comment: 'Checked: 23.75 ft arc meets the 22 ft corner straights at about
+          14.2 ft, 16 ft paint, FT line 15 ft from the backboard, 50x47 court; every
+          3-pointer beyond the line, every mid-range 2-pointer at most 21 ft from
+          the rim'
     code_quality:
       score: 10
       max: 10
@@ -197,7 +189,7 @@ review:
         max: 3
         passed: true
         comment: 'Top-down: tokens, constants, Data block, short helpers arcPts/courtLine
-          above use, one new Chart'
+          above their use, one new Chart'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -238,21 +230,23 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Built-in crossRot pointStyle with usePointStyle legend glyphs and
-          a legend labels.filter callback hiding the court datasets
+        comment: Built-in crossRot pointStyle with usePointStyle legend glyphs, and
+          labels.filter / tooltip.filter callbacks that keep the court datasets out
+          of legend and hover
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-16T15:50:42Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b1e3579983
+  rendered_at: '2027-01-02T00:39:38Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
+  - hover-tooltips
   - layer-composition
-  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome

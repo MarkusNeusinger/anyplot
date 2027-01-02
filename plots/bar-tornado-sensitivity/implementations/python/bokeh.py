@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -56,8 +56,8 @@ df = pd.DataFrame(
             "Salvage Value ($M)",
             "Insurance Cost ($M/yr)",
         ],
-        LOW_VALUE: [5.8, 7.5, 8.9, 8.0, 10.5, 10.8, 10.6, 11.0, 11.8, 11.7],
-        HIGH_VALUE: [19.5, 16.8, 15.8, 17.2, 14.3, 13.8, 14.0, 13.5, 13.2, 13.4],
+        LOW_VALUE: [5.8, 16.8, 15.8, 8.0, 10.5, 13.8, 10.6, 11.0, 11.8, 13.4],
+        HIGH_VALUE: [19.5, 7.5, 8.9, 17.2, 14.3, 10.8, 14.0, 13.5, 13.2, 11.7],
         BASE_VALUE: [12.5] * 10,
     }
 )
@@ -68,7 +68,7 @@ LEFT, RIGHT, ALPHA = "left", "right", "alpha"
 
 base = df[BASE_VALUE].iloc[0]
 bars = df.dropna().copy()
-bars[RANGE] = bars[HIGH_VALUE] - bars[LOW_VALUE]
+bars[RANGE] = (bars[HIGH_VALUE] - bars[LOW_VALUE]).abs()
 bars = bars.sort_values(RANGE).reset_index(drop=True)
 n = len(bars)
 parameters = list(bars[PARAMETER])
@@ -88,7 +88,8 @@ bars["range_text"] = [f"${v:.1f}M" for v in bars[RANGE]]
 source = ColumnDataSource(bars)
 
 # Axis limits come from the data, padded for the value labels at the bar ends
-x_min, x_max = bars[LOW_VALUE].min(), bars[HIGH_VALUE].max()
+x_min = bars[[LOW_VALUE, HIGH_VALUE]].min().min()
+x_max = bars[[LOW_VALUE, HIGH_VALUE]].max().max()
 pad = 0.2 * (x_max - x_min)
 
 title = "NPV Sensitivity · bar-tornado-sensitivity · python · bokeh · anyplot.ai"
@@ -148,7 +149,7 @@ for value_col, text_col in ((LOW_VALUE, "low_text"), (HIGH_VALUE, "high_text")):
                 y=PARAMETER,
                 text=text_col,
                 source=ColumnDataSource(rows),
-                text_font_size="22pt",
+                text_font_size="30pt",
                 text_color=INK_SOFT,
                 text_align=align,
                 text_baseline="middle",

@@ -1,13 +1,14 @@
 """ anyplot.ai
 timeseries-decomposition: Time Series Decomposition Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
 
 import numpy as np
 import pandas as pd
+from mizani.breaks import breaks_extended
 from plotnine import (
     aes,
     element_blank,
@@ -19,6 +20,7 @@ from plotnine import (
     ggplot,
     labs,
     scale_x_datetime,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -74,6 +76,7 @@ plot = (
     + geom_line(color=IMPRINT_PALETTE[0], size=0.7)
     + facet_wrap("Component", ncol=1, scales="free_y")
     + scale_x_datetime(date_labels="%b %Y", date_breaks="2 months")
+    + scale_y_continuous(breaks=breaks_extended(n=3))  # few value ticks, so the short panels keep a gap between labels
     + labs(title="timeseries-decomposition · python · plotnine · anyplot.ai", x=DATE, y=SESSIONS)
     + theme_minimal()
     + theme(
@@ -86,9 +89,9 @@ plot = (
         axis_text_x=element_text(size=8, color=INK_SOFT),
         axis_text_y=element_text(size=8, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT, size=0.4),
-        strip_text=element_text(size=9, weight="bold", color=INK),
+        strip_text=element_text(size=9, weight="bold", color=INK, margin={"t": 1, "b": 1, "units": "pt"}),
         strip_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        panel_spacing_y=0.04,
+        panel_spacing_y=0.02,
         panel_grid_major=element_line(color=INK, size=0.25, alpha=0.15),
         panel_grid_minor=element_blank(),
     )

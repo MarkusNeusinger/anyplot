@@ -1,7 +1,7 @@
 """ anyplot.ai
 depth-order-book: Order Book Depth Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -16,6 +16,7 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_area,
+    geom_point,
     geom_vline,
     ggplot,
     ggsave,
@@ -50,9 +51,9 @@ FILL_ALPHA = 0.30 if THEME == "light" else 0.42  # higher in dark mode keeps the
 
 # Columns: set these to your table's column names
 PRICE = "Price (USD)"  # role: price
-QUANTITY = "Quantity (BTC)"  # role: quantity
+QUANTITY = "Quantity (MIRDAX)"  # role: quantity
 SIDE = "Side"  # role: side
-CUMULATIVE = "Cumulative Volume (BTC)"  # derived below from quantity, per side, outward from the mid price
+CUMULATIVE = "Cumulative Volume (MIRDAX)"  # derived below from quantity, per side, outward from the mid price
 
 # Data: replace this block with your own table, for example df = pd.read_csv("order_book.csv")
 np.random.seed(42)
@@ -86,22 +87,37 @@ best_ask = df.loc[df[SIDE] == sides[-1], PRICE].min()
 mid = (best_bid + best_ask) / 2
 spread_usd = best_ask - best_bid
 
-# Cumulative quantity per side, accumulating from the best price outward, then a staircase
-# (x ascending): each price is repeated at the previous level's height before y jumps.
-steps = []
+# Cumulative quantity per side, accumulating from the best price outward, then a staircase.
+# Each step stands at the price of its own level and the plateau runs from there to the next
+# worse level: to the left on the bid side, to the right on the ask side.
+steps, levels_ = [], []
 for i, side in enumerate(sides):
     is_bid = i == 0
     book = df[df[SIDE] == side].sort_values(PRICE, ascending=not is_bid)
     cum = book[QUANTITY].cumsum().to_numpy()
     prices = book[PRICE].to_numpy()
-    if is_bid:  # reverse to ascending price for the area
+    levels_.append(
+        pd.DataFrame(
+            {
+                PRICE: prices,
+                CUMULATIVE: cum,
+                SIDE: labels[i],
+                "price_text": [f"${p:,.0f}" for p in prices],
+                "volume_text": [f"{c:,.1f} MIRDAX" for c in cum],
+            }
+        )
+    )
+    if is_bid:  # ascending price for the area; the plateau of a level ends at its own price
         prices, cum = prices[::-1], cum[::-1]
-    x = np.empty(2 * len(prices) - 1)
-    y = np.empty(2 * len(prices) - 1)
-    x[0::2], x[1::2] = prices, prices[1:]
-    y[0::2], y[1::2] = cum, cum[:-1]
+        x, y = np.repeat(prices, 2)[:-1], np.repeat(cum, 2)[1:]
+    else:  # the plateau of a level starts at its own price
+        x = np.empty(2 * len(prices) - 1)
+        y = np.empty(2 * len(prices) - 1)
+        x[0::2], x[1::2] = prices, prices[1:]
+        y[0::2], y[1::2] = cum, cum[:-1]
     steps.append(pd.DataFrame({PRICE: x, CUMULATIVE: y, SIDE: labels[i]}))
 bid_steps, ask_steps = steps[0], steps[-1]
+bid_levels, ask_levels = levels_[0], levels_[-1]
 
 # Title font scaling
 title = "depth-order-book · python · letsplot · anyplot.ai"
@@ -110,11 +126,14 @@ n_chars = len(title)
 title_size = round(default_title_size * 67 / n_chars) if n_chars > 67 else default_title_size
 title_size = max(title_size, 11)
 
-mid_label = f"BTC/USD — Mid: ${mid:,.0f}  |  Spread: ${spread_usd:,.0f}"
+spread_text = f"{spread_usd:,.2f}" if spread_usd < 1 else f"{spread_usd:,.0f}"
+mid_label = f"MIRDAX/USD — Mid: ${mid:,.0f}  |  Spread: ${spread_text}"
 
-# Interactive tooltips for HTML export — letsplot-specific feature
-bid_tooltip = layer_tooltips().line(labels[0]).line(f"Price|@{{{PRICE}}}").line(f"Cum. Vol.|@{{{CUMULATIVE}}} BTC")
-ask_tooltip = layer_tooltips().line(labels[-1]).line(f"Price|@{{{PRICE}}}").line(f"Cum. Vol.|@{{{CUMULATIVE}}} BTC")
+
+# Interactive tooltips for HTML export: one box per price level, showing the drawn plateau
+def level_tooltip(label):
+    return layer_tooltips().title(label).line("Price|@price_text").line("Volume|@volume_text")
+
 
 # anyplot theme — panel_border=blank + axis_line gives L-shaped frame (top/right removed)
 anyplot_theme = theme(
@@ -124,6 +143,7 @@ anyplot_theme = theme(
     panel_grid_major=element_line(color=RULE, size=0.3),
     panel_grid_major_x=element_blank(),
     panel_grid_minor=element_blank(),
+    axis_tooltip=element_blank(),
     axis_title=element_text(color=INK, size=12),
     axis_text=element_text(color=INK_SOFT, size=10),
     axis_line=element_line(color=INK_SOFT),
@@ -142,16 +162,32 @@ plot = (
         data=bid_steps,
         alpha=FILL_ALPHA,
         size=0.8,
-        tooltips=bid_tooltip,
+        tooltips="none",
     )
     + geom_area(
         mapping=aes(x=PRICE, y=CUMULATIVE, fill=SIDE, color=SIDE),
         data=ask_steps,
         alpha=FILL_ALPHA,
         size=0.8,
-        tooltips=ask_tooltip,
+        tooltips="none",
     )
-    + geom_vline(xintercept=mid, color=INK_MUTED, size=0.6, linetype="dashed")
+    + geom_point(
+        mapping=aes(x=PRICE, y=CUMULATIVE),
+        data=bid_levels,
+        color=BID_COLOR,
+        alpha=0,
+        size=6,
+        tooltips=level_tooltip(labels[0]),
+    )
+    + geom_point(
+        mapping=aes(x=PRICE, y=CUMULATIVE),
+        data=ask_levels,
+        color=ASK_COLOR,
+        alpha=0,
+        size=6,
+        tooltips=level_tooltip(labels[-1]),
+    )
+    + geom_vline(xintercept=mid, color=INK_MUTED, size=0.6, linetype="dashed", tooltips="none")
     + scale_color_manual(values=side_colors, breaks=labels)
     + scale_fill_manual(values=side_colors, breaks=labels)
     + scale_x_continuous(name=PRICE)

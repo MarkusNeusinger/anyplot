@@ -2,11 +2,11 @@ library: matplotlib
 language: python
 specification_id: scatter-lag
 created: '2026-04-12T18:10:35Z'
-updated: '2026-12-02T07:46:38Z'
+updated: '2027-01-02T01:32:34Z'
 generated_by: claude-sonnet
-workflow_run: 46834676099
+workflow_run: 53229410334
 issue: 5251
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/matplotlib/plot-dark.png
@@ -17,29 +17,31 @@ review:
   strengths:
   - 'All spec features present: y = x reference line drawn lighter than the points,
     configurable lag through the Lag order column, time-index coloring with a labelled
-    color bar, r annotation clear of the points'
-  - Time-index colormap built from the theme's imprint_seq marks stops, so the ramp
-    reads on both the light and the dark page
-  - The qualitative descriptor ('Strong positive autocorrelation') turns the r value
-    into a diagnostic statement
-  - Complete theme adaptation of every chrome element, including the color bar outline
-    and the annotation box
+    color bar, r annotation clear of the points, lag order in both axis titles'
+  - Time-index colormap built from the theme's imprint_seq marks stops and drawn opaque,
+    so every point shows exactly the color the color bar gives its index, on both
+    the light and the dark page
+  - Dense scatter answered with small opaque markers (s=22, about 26 px) and a thin
+    page-colored edge, so the dense center around (-1, -1) stays readable as single
+    points
+  - The qualitative descriptor ('Strong positive autocorrelation') turns the computed
+    r into a diagnostic statement
+  - Complete theme adaptation of every chrome element, including the color bar outline,
+    its ticks and the annotation box
   weaknesses:
-  - 'Suggestion: scipy.signal.lfilter([1], [1, -phi], noise) generates the AR(1) series
-    without the loop.'
-  - 'Suggestion: the color bar inherits the points'' alpha 0.5 and looks washed out;
-    cbar.solids.set_alpha(1) would show the ramp at full strength.'
+  - 'Suggestion: scipy.signal.lfilter([1], [1, -phi], noise) would generate the AR(1)
+    example series without the Python loop.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct (not pure white)
-      Chrome: title 'scatter-lag · python · matplotlib · anyplot.ai' in dark ink at 12 pt, centred; axis titles 'Daily temperature anomaly (°C), y(t)' and '…, y(t + 1)' at 10 pt; ticks -4..6 in INK_SOFT at 8 pt; color bar 'Time index' (0-400) at the right edge; r annotation 'r = 0.834 · Strong positive autocorrelation' in a soft box in the upper left, clear of points; all readable
-      Data: 499 points at s=35, alpha 0.5, colored by the imprint_seq light marks stops (#009E73 early → #024582 → #351E45 late); dashed grey y = x line along the diagonal, lighter than the points; the dense center stays readable as single points; the drawing fills the canvas width
+      Chrome: title 'scatter-lag · python · matplotlib · anyplot.ai' in dark ink at 12 pt, centred; axis titles 'Daily temperature anomaly (°C), y(t)' and '…, y(t + 1)' at 10 pt; ticks -4..6 in INK_SOFT at 8 pt; color bar 'Time index' with ticks 0, 100, 200, 300, 400 on the right; r annotation 'r = 0.834 · Strong positive autocorrelation' in a soft elevated box in the empty upper-left corner, clear of the points; all readable
+      Data: 499 opaque points at s=22 (about 26 px) with thin page-colored edges, colored by the light imprint_seq marks stops (#009E73 early → #024582 → #351E45 late), exactly matching the color bar; dashed grey y = x line along the diagonal, lighter than the points; both axes span about -5 to 6; the dense center reads as single points
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct (not pure black)
-      Chrome: title, axis titles and ticks in light ink; annotation box on #242420 with light text; color bar label and ticks in INK_SOFT; no dark-on-dark text
-      Data: same points and layout; the continuous ramp takes the dark marks stops (#6F7E20 olive early → #009E73 → #CDD9FF pale blue late), as the style guide requires; y = x line subtle but visible
+      Chrome: title and axis titles in light ink, ticks and color bar label in INK_SOFT; annotation box on #242420 with light text; no dark-on-dark text
+      Data: same points and layout; the continuous ramp takes the dark marks stops (#6F7E20 olive early → #009E73 → #CDD9FF pale blue late), as the style guide requires; points opaque, so even the early olive points read on the dark page and match the color bar; y = x line subtle but visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,20 +67,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 499 points at s=35, alpha 0.5 with page-colored edges; the dense
-          center around (-1, -1) stays readable (C3)
+        comment: 499 ramp-colored points opaque at s=22 (about 26 px) with page-colored
+          edges; the dense center stays readable (C3)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness, no red-green dependency
+        comment: Sequential ramp varies in lightness, no red-green dependency; ramp-colored
+          points opaque, so the low end keeps its contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The drawing and color bar span the canvas; no empty band
+        comment: The drawing and color bar span the 3200x1800 canvas; no empty band,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -91,7 +95,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq built from the theme''s SEQ_MARKS stops (light #009E73→#024582→#351E45,
+        comment: 'imprint_seq from the theme''s marks stops (light #009E73→#024582→#351E45,
           dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 10
@@ -101,22 +105,21 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'The style-guide baseline: Imprint ramp, theme tokens, explicit sizes;
           nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond the baseline: page-colored marker edges separate overlapping
-          points, a soft elevated box under the annotation, a thin INK_SOFT color
-          bar outline'
+        passed: false
+        comment: 'Beyond the baseline: a soft elevated box under the annotation and
+          a thin INK_SOFT color bar outline'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: The annotation turns r into a diagnostic statement ('Strong positive
           autocorrelation'), beyond the r value the Notes suggest
     spec_compliance:
@@ -134,9 +137,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: y = x reference line lighter than points (C2), configurable lag via
-          the Lag order column, time-index coloring with labelled color bar (C4),
-          r annotation clear of points (C4), lag order in the axis titles (C1)
+        comment: y = x line lighter than the points (C2), configurable lag via the
+          Lag order column, time-index coloring with labelled color bar (C4), r annotation
+          clear of points (C4), lag order in the axis titles (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -160,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong autocorrelation band along the diagonal with a few outliers;
-          temporal coloring shows the drift
+        comment: Strong autocorrelation band along the diagonal with a few outlying
+          points; time coloring shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,9 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: r = 0.834 shown, close to phi = 0.85 at lag 1 and computed
-          by np.corrcoef; values within about ±5 for unit-noise AR(1) with variance
-          1/(1-0.85²) ≈ 3.6'
+        comment: 'Checked: r = 0.834 computed by np.corrcoef, close to phi = 0.85
+          at lag 1; values within about ±5 for unit-noise AR(1) with variance 1/(1-0.85²)
+          ≈ 3.6'
     code_quality:
       score: 10
       max: 10
@@ -204,13 +207,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; the AR(1) loop only invents the example data;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plt.savefig(f'plot-{THEME}.png', dpi=400), current API
+        comment: plt.savefig(f'plot-{THEME}.png', dpi=400, facecolor=PAGE_BG), current
+          API
     library_mastery:
       score: 4
       max: 10
@@ -219,29 +224,32 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Axes API throughout, fig.colorbar(ax=ax) taking space from the axes,
-          transAxes-anchored text, set_axisbelow; the default
+        passed: false
+        comment: Axes API, fig.colorbar(ax=ax), transAxes-anchored text, set_axisbelow;
+          the default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic usage; colormap and colorbar are mandated or spec-asked
+        comment: Nothing beyond what the library prompt mandates; colormap and colorbar
+          are spec-asked
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-02T07:43:36Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-9e27273498
+  rendered_at: '2027-01-02T01:28:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - custom-colormap
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - time-series
   styling:
-  - custom-colormap
-  - alpha-blending
+  - publication-ready
   - edge-highlighting
+  - grid-styling

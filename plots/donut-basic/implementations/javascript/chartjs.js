@@ -1,7 +1,7 @@
 // anyplot.ai
 // donut-basic: Basic Donut Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 82/100 | Updated: 2027-01-02
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -107,6 +107,8 @@ new Chart(canvas, {
       },
       legend: {
         position: 'bottom',
+        // A click on an entry must not hide a slice: the printed shares and the total always match the drawn arcs
+        onClick: () => {},
         labels: {
           color: t.ink,
           font: { size: 16 },

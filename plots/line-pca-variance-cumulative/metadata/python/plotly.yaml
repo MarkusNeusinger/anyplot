@@ -2,11 +2,11 @@ library: plotly
 language: python
 specification_id: line-pca-variance-cumulative
 created: '2026-02-17T21:42:47Z'
-updated: '2026-11-27T18:54:08Z'
+updated: '2027-01-01T23:15:44Z'
 generated_by: claude-sonnet
-workflow_run: 46051978642
+workflow_run: 53213866511
 issue: 4131
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/python/plotly/plot-dark.png
@@ -15,30 +15,42 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-pca-
 quality_score: 89
 review:
   strengths:
-  - Real PCA on the standardized sklearn wine dataset, with threshold crossings and
-    the elbow computed from the data rather than placed
+  - Real PCA on the standardized sklearn wine dataset; cumulative sum, threshold crossings
+    and the elbow all computed from the data, not placed
+  - Elbow computed as the point farthest above the chord joining the curve's first
+    and last points (PC5, 80%), marked by a hollow Imprint-purple diamond on PC5's
+    own position with an arrowed callout on an elevated-surface box, clear of the
+    curve and the dotted lines
+  - 'Each threshold carries its own label: ''95%'' in red above its line at the left,
+    ''90%'' in soft ink below its line at the right end, so neither label crowds the
+    other line'
   - Dotted drop lines from the 90% and 95% crossings to PC8 and PC10 read the component-selection
-    answer straight off the x axis
-  - Elbow marked by a hollow diamond on PC4's own marker with an arrowed callout on
-    an elevated-surface box, placed in empty space
+    answer straight off the x axis, drawn only where the curve reaches the threshold
+  - Translucent Imprint-blue individual-variance bars behind the curve, first bar
+    ending at the curve's first point, with a per-theme alpha so the small components
+    stay visible on the dark page
   - Theme tokens threaded through every chrome element; categorical data colors identical
     in both renders
-  - Legend placed in the empty band between the bars and the curve, clear of all data
-  - Per-trace hovertemplates give component-level readouts in the interactive HTML
+  - 'Native plotly idioms: add_hline with annotation_position, add_shape, add_annotation
+    with arrow, per-trace hovertemplates with units'
   weaknesses:
+  - 'Suggestion: the y range is taken from the curve''s maximum (cumulative_variance.max()
+    * 1.05), so a table whose curve ends below 90% would push the 90% and 95% lines
+    out of view; taking the upper limit from max(curve, highest threshold) keeps both
+    lines visible.'
   - 'Suggestion: a 99% reference line, which the Notes allow, would show the cost
     of retaining nearly all variance.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'line-pca-variance-cumulative · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Principal Component' / 'Explained Variance (%)' in dark ink; ticks 1-13 and 0-100 in soft ink, all readable. Subtle y-only grid. Legend box (elevated fill, soft border) at right-middle. '95%' label in red at top-left, '90%' label in soft ink at top-right, both readable.
-      Data: brand green #009E73 cumulative spline with 13 circular markers rising from ~36% to 100%; translucent Imprint-blue bars for individual variance behind it; dashed amber 90% and red 95% lines with dotted drop lines at PC8 and PC10; hollow purple diamond on PC4 with an arrowed callout 'Elbow — PC4 / 74% variance' placed below-right of the curve in empty space, covering no line or mark.
+      Chrome: title 'line-pca-variance-cumulative · python · plotly · anyplot.ai' centered in dark ink (~50% of the width); axis titles 'Principal Component' and 'Explained Variance (%)' in dark ink; ticks 1-13 and 0-100 in soft ink; subtle y-only grid; legend box (elevated fill, soft border) at right-middle; '95%' label in red above the 95% line at the left, '90%' label in soft ink below the 90% line at the right end, each clear of the other line. All text readable.
+      Data: brand green #009E73 cumulative spline with 13 circular markers (page-colored outlines) rising from ~36% to 100%; translucent Imprint-blue #4467A3 bars for individual variance behind it, first bar ending at the curve's first point; dashed amber 90% and red 95% lines with dotted drop lines at PC8 and PC10; hollow purple #C475FD diamond at PC5 (80%) with an arrowed callout box 'Elbow — PC5 / 80% variance' below-right, in empty space.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink; ticks, legend text and the '90%' label in soft light ink, all readable; no dark-on-dark text. Legend box in elevated #242420 with light border.
-      Data: green line, purple elbow, blue bars, amber and red thresholds identical to the light render; bars at higher alpha (0.45) stay visible down to PC13.
+      Chrome: title and axis titles in light ink; ticks, legend text and the '90%' label in soft light ink; legend box elevated #242420 with light border; no dark-on-dark text.
+      Data: green curve, purple elbow diamond, blue bars, amber and red thresholds identical to the light render; bars at higher alpha (0.45) stay visible down to PC13; marker outlines take the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,23 +63,21 @@ review:
         max: 8
         passed: true
         comment: All font sizes set explicitly (title 16, axis titles 12, ticks/legend
-          10, annotations 12-14); all text readable in both themes, the 90% label
-          now in INK_SOFT
+          10, annotations 12-14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Elbow callout sits in the empty area below the curve, clear of every
-          line and mark; legend clear of data
+        comment: 'All labels clear: ''90%'' sits below its line at the right end,
+          ''95%'' above its line at the left; elbow callout and legend in empty space'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 13 sparse points with size-12 markers and a 4 px line; bars subordinate
-          but visible in both themes (dark alpha 0.45); legend glyphs match their
-          marks
+          but visible in both themes; legend glyphs match their marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,8 +104,7 @@ review:
         max: 2
         passed: true
         comment: 'Primary series #009E73, bars Imprint #4467A3, elbow #C475FD, amber
-          and red semantic threshold anchors; backgrounds #FAF8F1 / #1A1A17; chrome
-          theme-correct'
+          and red threshold anchors; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 13
       max: 20
@@ -114,7 +123,8 @@ review:
         max: 6
         passed: true
         comment: Tuned bargap=0.4 with translucent bars layered behind the curve,
-          x grid off, legend placed in the empty band between bars and curve
+          per-theme bar alpha, x grid off, legend placed in the empty band between
+          bars and curve
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -140,8 +150,8 @@ review:
         max: 4
         passed: true
         comment: C1 non-decreasing cumulative curve, C2 marker at all 13 counts with
-          integer ticks from 1, C3 dashed 90/95 lines labelled, C4 elbow on PC4's
-          own marker, C5 bars behind the curve and named in the legend
+          integer ticks from 1, C3 dashed 90/95 lines each labelled, C4 elbow on its
+          own count, C5 named bars behind the curve
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -177,9 +187,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked off the axis: PC1 ~36%, PC7 ~89% (below 90), PC8 ~92% (first
-          >=90), PC10 ~96% (first >=95), PC13 100%; crossings computed with argmax,
-          not placed'
+        comment: 'No Check values in the Notes. Read off the axis: PC1 ~36%, PC7 ~89%,
+          PC8 ~92% (first >=90), PC10 ~96% (first >=95), PC13 100%; crossings computed
+          with argmax'
     code_quality:
       score: 10
       max: 10
@@ -230,24 +240,22 @@ review:
         score: 2
         max: 5
         passed: true
-        comment: Per-trace hovertemplates and line.shape='spline' in the interactive
+        comment: line.shape='spline' and per-trace hovertemplates in the interactive
           HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-11-27T18:50:44Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-01T23:11:53Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
   - annotations
   - layer-composition
-  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - dataset-loading
-  - explicit-figure
   dataprep:
   - pca
   - cumulative-sum

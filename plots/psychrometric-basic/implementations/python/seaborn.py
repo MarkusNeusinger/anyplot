@@ -1,7 +1,7 @@
 """ anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 from matplotlib.lines import Line2D
+from matplotlib.patheffects import withStroke
 
 
 # Theme-adaptive chrome (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -102,7 +103,7 @@ add(FAM_COMFORT, "20–26 °C, 30–60%", comfort_t, comfort_w)
 state_t = [34.0, 13.0, 24.0]
 state_rh = [0.45, 1.00, 0.50]
 state_w = [w_of(r * np.interp(t, T_GRID, P_SAT)) for t, r in zip(state_t, state_rh, strict=True)]
-add(FAM_STATE, ["A · supply 34°C/45%", "B · cooled 13°C/100%", "C · room 24°C/50%"], state_t, state_w)
+add(FAM_STATE, ["A · outdoor 34°C/45%", "B · supply 13°C/100%", "C · room 24°C/50%"], state_t, state_w)
 
 df = pd.concat(parts, ignore_index=True)
 
@@ -234,18 +235,23 @@ ax.text(
     ha="center",
     va="center",
     fontweight="bold",
+    path_effects=[withStroke(linewidth=5, foreground=PAGE_BG)],
+    zorder=7,
 )
 for _, row in state_df.iterrows():
     left = row[LEVEL].startswith("B")
+    beside = row[LEVEL].startswith("C")  # C sits inside the chart's busiest area: label it right of the zone edge
     ax.text(
-        row[TEMP] + (-0.8 if left else 0.8),
-        row[HUMIDITY] + 0.7,
+        row[TEMP] + (-0.8 if left else 2.9 if beside else 0.8),
+        row[HUMIDITY] + (-1.2 if beside else 0.7),
         row[LEVEL],
         fontsize=7.5,
         color=PROCESS_COLOR,
         ha="right" if left else "left",
-        va="bottom",
+        va="center" if beside else "bottom",
         fontweight="bold",
+        path_effects=[withStroke(linewidth=5, foreground=PAGE_BG)],
+        zorder=7,
     )
 
 # Legend — sits in the empty upper-left zone (cold + humid is physically unreachable)

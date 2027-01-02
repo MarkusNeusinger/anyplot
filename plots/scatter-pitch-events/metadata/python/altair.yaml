@@ -2,56 +2,52 @@ library: altair
 language: python
 specification_id: scatter-pitch-events
 created: '2026-03-20T12:36:39Z'
-updated: '2026-12-01T23:59:19Z'
+updated: '2027-01-02T00:12:38Z'
 generated_by: claude-sonnet
-workflow_run: 46773474944
+workflow_run: 53220374670
 issue: 4417
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - Pitch geometry is generated from the FIFA constants (penalty and goal areas, goals
-    at both ends, centre circle, penalty arcs computed with arccos so they meet the
-    box line, corner arcs curving into the pitch). Every marking sits in its true
-    position, and the 108 x 71 m view keeps the 105:68 pitch in its true proportion,
-    so the centre circle is round.
-  - Arrowhead position and rotation are computed in Vega-Lite with transform_calculate
-    and the angle channel, with the sign flip for screen-space rotation. Every pass
-    and shot arrowhead in both renders points from the event toward its end position.
+  - 'Pitch geometry is generated from the FIFA constants: penalty and goal areas,
+    goals at both ends, centre circle, penalty arcs computed with arccos so they meet
+    the box line, corner arcs curving into the pitch; the 108 x 71 m view keeps the
+    105:68 proportion, so the centre circle is round.'
+  - Successful shots end on the goal line between the posts and unsuccessful ones
+    wide of them or stopped short, so the data agrees with the spec's outcome rule.
+  - Arrowheads are two barbs computed in Vega-Lite with transform_calculate, meeting
+    exactly at the end position, so every pass and shot arrow points to where it ends.
   - Outcome is encoded through opacity on markers, direction lines and arrowheads
-    alike (0.92/0.42, 0.82/0.38, 0.52/0.22). Unsuccessful events stay visible but
+    alike (0.92/0.42, 0.82/0.38, 0.52/0.22); unsuccessful events stay visible but
     recede in both themes.
-  - 'Interactivity is native to the library: alt.selection_point(bind=''legend'')
-    filters the markers, lines and arrowheads by event type in the HTML export, and
-    tooltips show type, outcome and position.'
-  - autosize='fit' fills the 3200x1800 canvas with the pitch and the two framed legends.
-    The outcome legend's symbolFillColor=INK_SOFT keeps its glyphs visible on both
-    themes.
+  - 'Native interactivity: alt.selection_point(bind=''legend'') filters markers, lines
+    and arrowheads by event type in the HTML, and tooltips show type, outcome and
+    position.'
   weaknesses:
-  - 'Suggestion: Interceptions are drawn as purple triangle-right markers, the same
-    shape as the arrowheads. A diamond or a square would separate them from the direction
-    glyphs more clearly.'
-  - 'Suggestion: The ''Defensive Third'' zone label (white at 0.6 opacity) is faint
-    on the pale defensive-third shading in the light render; a slightly stronger label
-    colour would read better.'
-  - 'Suggestion: The pitch-thirds shading and the ''Deepest shot'' callout are layers
+  - 'Suggestion: the ''Middle Third'' and ''Attacking Third'' zone labels are crossed
+    by pass arrows; placing the labels below the top touchline band or dropping them
+    would keep them clear.'
+  - 'Suggestion: Interception (triangle-right) and Tackle (triangle-up) are both triangles;
+    a square for one of them would separate the shapes more clearly.'
+  - 'Suggestion: the pitch-thirds shading and the ''Deepest shot'' callout are layers
     the spec does not ask for; the pitch could stand on a single green surface.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the pitch is shaded in three green bands (pale grey-green defensive third, mid green middle third, stronger green attacking third)
-      Chrome: bold dark title "scatter-pitch-events · python · altair · anyplot.ai", grey subtitle "120 match events on a 105 × 68 m pitch, shading deepens towards goal"; axes hidden; two framed legends on the right (Event type: Pass, Interception, Tackle, Shot; Outcome: Successful, Unsuccessful) with dark text on the #FFFDF6 frame. All readable. Italic white zone labels are faint, most of all "Defensive Third" on the pale band.
-      Data: Pass = #009E73 circles, Interception = #C475FD triangle-right, Tackle = #4467A3 triangle-up, Shot = #BD8233 diamonds, all with white outlines. Unsuccessful events are drawn at lower opacity. Pass and shot direction lines carry arrowheads at 85 % of the line, each pointing toward the end position; shot lines fan toward the right goal. White pitch markings: touchlines, halfway line, centre circle and spot, penalty and goal areas, penalty spots and arcs, goals at both ends, small corner arcs. A white "Deepest shot" callout sits above the deepest shot. The first series is #009E73.
+      Background: warm off-white #FAF8F1 page; the pitch is shaded in three green bands (pale grey-green defensive third, mid green middle third, stronger green attacking third) with white markings
+      Chrome: bold dark title "scatter-pitch-events · python · altair · anyplot.ai", grey subtitle; axes hidden; two rounded framed legends on the right (Event type: Pass, Interception, Tackle, Shot; Outcome: Successful, Unsuccessful), dark text on #FFFDF6. Zone labels "Defensive/Middle/Attacking Third" now in bold dark italic, clearly readable. All text readable.
+      Data: Pass #009E73 circles (first series), Interception #C475FD triangle-right, Tackle #4467A3 triangle-up, Shot #BD8233 diamonds, white outlines; unsuccessful events at lower opacity. Thin direction lines with open two-barb arrowheads whose tips sit on the end position; shot arrows fan into the right goal mouth, successful ones between the posts, unsuccessful ones wide of them or stopped short. Full FIFA markings incl. goals, penalty arcs, spots and corner arcs. White "Deepest shot" callout above the deepest shot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; the pitch bands read dark green-black in the defensive third and grow greener toward the attacking third
-      Chrome: title in light #F0EFE8, subtitle in #B8B7B0, legend frames #242420 with light labels and titles; zone labels in grey italic. Outcome legend glyphs are light grey, visible. No dark-on-dark text.
-      Data: the event colours and shapes are identical to the light render (#009E73, #C475FD, #4467A3, #BD8233). White pitch lines contrast strongly; unsuccessful markers remain visible through their outlines and reduced opacity; arrowheads are identical in direction.
+      Background: warm near-black #1A1A17 page; pitch bands dark green-black in the defensive third growing greener toward the attacking third
+      Chrome: title #F0EFE8, subtitle #B8B7B0, legend frames #242420 with light labels; zone labels in translucent white, readable. No dark-on-dark text.
+      Data: event colours and shapes identical to the light render; white pitch lines contrast strongly; unsuccessful markers visible through outlines and reduced opacity; arrows identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,44 +59,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, subtitle 11, legend titles 13 and labels 11 are readable
-          in both themes. The faint zone labels belong to a layer the spec does not
-          request (suggestion).
+        comment: Title 16, subtitle 11, legend titles 13 and labels 11, all set explicitly
+          and readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; marker crowding near goal and in
-          midfield is permitted by the spec.
+        comment: No text collides with other text; marker and arrow crowding near
+          goal and in midfield is permitted by the spec (C6).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 140-size markers with white outlines suit 120 events; unsuccessful
-          events stay visible; legend glyphs are visible in both themes.
+        comment: Size-140 markers with white outlines suit 120 events; unsuccessful
+          events stay visible; legend glyphs visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape redundancy for every event type; opacity for outcome; no red-green
-          signal.
+        comment: Every event type has a distinct shape as well as colour; outcome
+          by opacity; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Canvas gate passed; autosize fit fills 3200x1800 with the pitch and
-          legends; nothing is clipped.
+          the two legends; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes are omitted by design (spec permission); title and subtitle
-          are descriptive with units.
+        comment: Axes omitted by spec permission; subtitle states the pitch size in
+          metres.
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -109,7 +104,7 @@ review:
         comment: 'Imprint positions 1-4 with #009E73 first; #FAF8F1 / #1A1A17 backgrounds;
           chrome is theme-adaptive.'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,23 +112,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Evidence beyond the baseline: a three-tier opacity system across
+        comment: 'Beyond the baseline: one three-tier opacity system carried across
           markers, direction lines and arrowheads, and white marker outlines that
-          keep the layers readable.'
+          keep the layers apart.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Evidence: rounded elevated legend frames, the view stroke removed,
-          and fine 1.1 px direction lines under the markers.'
+        comment: Rounded elevated legend frames, the view stroke removed, fine 1.1
+          px direction lines under the markers.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Default. The thirds shading and the 'Deepest shot' callout are unrequested
-          layers and earn no credit.
+        comment: Default. The thirds shading and the 'Deepest shot' callout are layers
+          the spec does not request and earn no credit.
     spec_compliance:
       score: 15
       max: 15
@@ -150,21 +145,22 @@ review:
         max: 4
         passed: true
         comment: 'All Notes bullets and C1-C5 are met: full FIFA markings with goals
-          and corner arcs, the 105:68 ratio, distinct shape and colour per type, outcome
-          by opacity, and arrows with visible heads.'
+          and corner arcs, 105:68 ratio, distinct shape and colour per type, outcome
+          by opacity, arrows whose heads sit on the end position; successful shots
+          end on the goal line between the posts.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers sit at their coordinates with no displacement; arrowheads
-          point toward the end positions.
+        comment: Markers sit at their coordinates with no displacement; the arrows
+          run from each event to its end position.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legends titled 'Event type' and 'Outcome' with readable
+        comment: Mandated title; legends 'Event type' and 'Outcome' with readable
           entries.
     data_quality:
       score: 15
@@ -183,15 +179,16 @@ review:
         max: 5
         passed: true
         comment: 'A plausible match segment: shots in the attacking third, defensive
-          actions in the middle and defensive zones.'
+          actions in midfield and the defensive zone.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coordinates are within 0-105 x 0-68 m; shot trajectories run toward
-          the goal mouth; 120 events, inside the 50-500 range. The spec has no Check
-          values.
+        comment: 'Coordinates within 0-105 x 0-68 m, 120 events inside the 50-500
+          range; the spec has no Check values. Checked in the code: successful shots
+          end at x=105, y=34±3.2 m (inside the 3.66 m half-mouth); unsuccessful ones
+          end at least 2.7 m outside a post or are stopped at 70 % of the way.'
     code_quality:
       score: 10
       max: 10
@@ -220,8 +217,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Arcs are drawn in one mark_line with detail and zones in one mark_rect
-          with scale=None; nothing is hand-rolled that a call replaces.
+        comment: Arcs in one mark_line with detail, zones in one mark_rect with scale=None;
+          nothing hand-rolled that a call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -238,28 +235,28 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered grammar, transform_calculate for the arrowhead geometry,
-          transform_filter, scale=None identity encodings, resolve_scale.
+        comment: Layered grammar, open two-barb arrowheads computed with transform_calculate
+          so the tip sits exactly on the end position, transform_filter, scale=None
+          identity encodings, resolve_scale.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: A legend-bound selection_point that filters three layers at once,
-          and the angle channel driven by a Vega expression.
+        comment: A legend-bound selection_point that filters markers, lines and arrowheads
+          at once in the HTML, plus tooltips.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T23:54:48Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T00:08:30Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  - minimal-chrome
   patterns:
   - data-generation
   - iteration-over-groups

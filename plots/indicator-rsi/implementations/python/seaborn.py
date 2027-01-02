@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-rsi: RSI Technical Indicator Chart
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-09
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -48,7 +48,7 @@ OVERBOUGHT = 70
 OVERSOLD = 30
 CENTERLINE = 50
 RSI_MIN, RSI_MAX = 0, 100  # the RSI scale is fixed
-INSTRUMENT = "Northwind Logistics (NWL) Daily RSI"
+INSTRUMENT = "Brackenholt Logistics Daily RSI"
 ZONE_LABEL_X = 1.01  # axes fraction: zone labels sit in the right margin, clear of the line
 
 # Columns: set these to your table's column names
@@ -65,10 +65,13 @@ drift[60:78] = -0.013  # sell-off into oversold
 drift[100:115] = 0.009  # recovery rally
 close = pd.Series(100 * np.exp(np.cumsum(drift + np.random.randn(n_prices) * 0.011)))
 change = close.diff()
-# Wilder smoothing of average gains and losses over the lookback
-avg_gain = change.clip(lower=0).ewm(alpha=1 / LOOKBACK, min_periods=LOOKBACK, adjust=False).mean()
-avg_loss = (-change.clip(upper=0)).ewm(alpha=1 / LOOKBACK, min_periods=LOOKBACK, adjust=False).mean()
-rsi_values = 100 - 100 / (1 + avg_gain / avg_loss)
+# Wilder's method: the first average is the mean of the first LOOKBACK changes, later ones weigh each new change by 1/LOOKBACK
+changes = pd.DataFrame({"gain": change.clip(lower=0), "loss": -change.clip(upper=0)})
+seeded = changes.iloc[LOOKBACK + 1 :].copy()
+seeded.loc[changes.index[LOOKBACK], :] = changes.iloc[1 : LOOKBACK + 1].mean()
+seeded = seeded.sort_index().ewm(alpha=1 / LOOKBACK, adjust=False).mean()
+avg_gain, avg_loss = seeded["gain"], seeded["loss"]
+rsi_values = (100 - 100 / (1 + avg_gain / avg_loss)).reindex(close.index)
 dates = pd.date_range(start="2024-01-02", periods=n_prices, freq="B")
 df = pd.DataFrame({DATE: dates, RSI: rsi_values}).dropna().reset_index(drop=True)
 
@@ -85,8 +88,11 @@ sns.lineplot(data=df, x=DATE, y=RSI, ax=ax, color=RSI_COLOR, linewidth=2.5, zord
 
 # Zone labels in the right margin, outside the data area, in axes fractions along x
 label_style = {"transform": ax.get_yaxis_transform(), "ha": "left", "va": "center", "fontsize": 8}
-ax.text(ZONE_LABEL_X, (OVERBOUGHT + RSI_MAX) / 2, f"Overbought\n(>{OVERBOUGHT})", color=OVERBOUGHT_COLOR, **label_style)
-ax.text(ZONE_LABEL_X, OVERSOLD / 2, f"Oversold\n(<{OVERSOLD})", color=OVERSOLD_COLOR, **label_style)
+# Lighter tints of the zone colors on the dark page keep the label text above 4.5:1
+overbought_text = OVERBOUGHT_COLOR if THEME == "light" else "#E07A7A"
+oversold_text = OVERSOLD_COLOR if THEME == "light" else "#8FAEE6"
+ax.text(ZONE_LABEL_X, (OVERBOUGHT + RSI_MAX) / 2, f"Overbought\n(>{OVERBOUGHT})", color=overbought_text, **label_style)
+ax.text(ZONE_LABEL_X, OVERSOLD / 2, f"Oversold\n(<{OVERSOLD})", color=oversold_text, **label_style)
 ax.text(ZONE_LABEL_X, CENTERLINE, f"Neutral\n({CENTERLINE})", color=INK_MUTED, **label_style)
 
 # Style

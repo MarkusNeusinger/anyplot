@@ -1,10 +1,11 @@
 """ anyplot.ai
 dumbbell-basic: Basic Dumbbell Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 87/100 | Updated: 2026-12-26
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
+import re
 
 import pandas as pd
 import pygal
@@ -143,9 +144,13 @@ chart.add(None, connectors[:-1], stroke=True, show_dots=False, stroke_style={"wi
 # Surface dots, then 20 m depth dots; hovering reads e.g. "Surface" / "July: 20.2 °C"
 for series, values in ((SURFACE, starts), (DEPTH_20M, ends)):
     points = [{"value": (v, y), "label": f"{name}: {v:.1f} °C"} for name, v, y in zip(names, values, ys, strict=True)]
-    chart.add(series, points, stroke=False, dots_size=24)
+    chart.add(series, points, stroke=False, dots_size=24, formatter=lambda _point: "")
 
 # Save PNG and interactive HTML
 chart.render_to_png(f"plot-{THEME}.png")
-with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(chart.render())
+# The page shows the tooltip of the dots only: the axes' own tooltips (a bare tick number) are dropped
+page = re.sub(
+    r"(<g class=\"guides\">(?:(?!</g>).)*?)<title>[^<]*</title>", r"\1", chart.render().decode("utf-8"), flags=re.S
+)
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(page)

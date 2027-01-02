@@ -2,11 +2,11 @@ library: seaborn
 language: python
 specification_id: scatter-hr-diagram
 created: '2026-03-07T06:46:54Z'
-updated: '2026-12-04T19:44:53Z'
+updated: '2027-01-02T03:42:23Z'
 generated_by: claude-sonnet
-workflow_run: 47410205078
+workflow_run: 53242815078
 issue: 4558
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/seaborn/plot-dark.png
@@ -20,39 +20,36 @@ review:
     four populations.
   - sns.kdeplot(log_scale=True) draws main-sequence density contours that follow the
     log axes, a native seaborn idiom.
-  - Reversed log temperature axis with plain-number ticks (40000…2000) and a twiny
-    spectral-class axis with O–M at each class's temperature.
-  - Spectral colors stay inside the Imprint categorical pool, running from blue and
-    cyan at the hot end to red at the cool end, distinguishable in both themes.
-  - Region labels sit in empty space beside each population, and both legends sit
-    outside the axes, so no label or legend covers a star.
-  - The Sun is a large brand-green hexagon at 5778 K / 1 L☉ that stands out from every
-    star around it; the Region legend glyphs are filled with INK_SOFT and read in
-    both themes.
+  - Reversed log temperature axis with plain-number ticks and a twiny spectral-class
+    axis with O–M at each class's temperature.
+  - The synthetic main sequence and white-dwarf band are interpolated in log-log space
+    through the spec's anchor values, so the Sun, O stars and M dwarfs sit where the
+    Data section puts them.
+  - Spectral colors run blue, cyan, lavender, lime, amber, ochre, red from hot to
+    cool, matching the convention the Notes give, distinguishable in both themes.
+  - The Sun is a large brand-green hexagon at 5772 K / 1 L☉ with its label in free
+    space on a thin leader; region labels are placed from each population's own stars.
   weaknesses:
-  - 'VQ-02 (both): the bold ''Sun'' label at xytext=(10, -6) sits on the K-type main-sequence
-    circles right of the hexagon and its halo cuts through about four of them → put
-    it in the empty strip under the band (for example xytext=(0, -22), ha=''center'').
-    Likely cause: the Sun annotate offset.'
-  - 'Suggestion: drop the KDE contours to two levels so the band reads lighter behind
-    the stars.'
   - 'Suggestion: the spectral-class axis title at 8 pt could match the 10 pt axis
     titles for a balanced frame.'
+  - 'Suggestion: the outer KDE contour runs past the coolest stars toward 1,900 K
+    and 1e-4 L☉; fewer levels or a higher thresh would keep the contours on the populated
+    band.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'scatter-hr-diagram · python · seaborn · anyplot.ai' centred above a muted 'Spectral Class' secondary axis (O B A F G K M); x ticks 40000…2000 on a reversed log axis, y decades 10^-4…10^6; axis titles 'Surface Temperature (K)' and 'Luminosity (L☉)' in dark ink; Spectral Type and Region legends outside the axes on the right. All text readable.
-      Data: ~330 stars; O blue #4467A3, B cyan #2ABCCD, A lavender #C475FD, F lime #99B314, G ochre #BD8233, K plum #954477, M red #AE3030 (O deliberately not #009E73: the spectral-color convention); circles = main sequence, diamonds = red giants, squares = supergiants, triangles = white dwarfs; thin outlines. Blue KDE contours along the band. Sun: large green #009E73 hexagon at 5778 K / 1 L☉ with a bold 'Sun' label that sits on K-type circles. Italic muted region labels in empty space beside each population.
+      Chrome: title 'scatter-hr-diagram · python · seaborn · anyplot.ai' above a muted 'Spectral Class' secondary axis (O B A F G K M); reversed log x axis with ticks 40000…2000, log y axis 10^-5…10^7; axis titles 'Surface Temperature (K)' and 'Luminosity (L☉)' in dark ink; Spectral Type and Region legends outside the axes on the right. All text readable.
+      Data: ~330 stars; O blue #4467A3, B cyan #2ABCCD, A lavender #C475FD, F lime #99B314, G amber #DDCC77, K ochre #BD8233, M red #AE3030 (O deliberately not #009E73: spectral convention); circles main sequence from ~1e5 L☉ at 35,000 K down to ~0.003 at 3,000 K, diamonds red giants at 30–3,000 L☉, squares supergiants at 1e5–8e5 L☉, triangles a narrow white-dwarf band 0.02→0.0015 L☉ between 20,000 and 10,000 K. Blue KDE contours around the band. Sun: green hexagon at 5772 K / 1 L☉ with a bold 'Sun' label below-left on a thin leader, clear of stars. Italic muted region labels beside each population.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and ticks in light ink; secondary axis title muted but readable; legend frames on the elevated #242420 surface; Region legend glyphs light grey and clearly visible. No dark-on-dark text.
-      Data: categorical colors identical to the light render; marker edges switch to the page color; KDE contours the same blue; Sun hexagon the same green with a light outline.
+      Chrome: title, axis titles and ticks in light ink; secondary-axis title muted but readable; legend frames on the elevated surface; Region legend glyphs light grey and visible. No dark-on-dark text.
+      Data: categorical colors identical to the light render; marker edges switch to the page color; KDE contours the same blue (dimmer against the dark page but visible); Sun hexagon the same green with a light outline.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,36 +57,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks/legends/region labels 8 pt,
-          all set explicitly; every text element reads in both themes.
+        comment: Title 12 pt, axis titles 10 pt, ticks, legends and region labels
+          8 pt, all set explicitly; every text reads in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Region labels and legends clear of data; the 'Sun' label sits on
-          K-type main-sequence circles (defect line).
+        passed: true
+        comment: The Sun label now sits in the empty strip below the band on a thin
+          leader; region labels and both legends stay clear of stars and contours.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=80, alpha=0.65 with outlines fits ~330 points; legend glyphs visible
-          in both themes.
+        comment: s=80, alpha 0.65 with thin outlines fits ~330 stars; the Spectral
+          Type and Region legend glyphs are visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hue plus marker shape gives redundant encoding; thin outlines lift
-          the pale hues; no red-green sole signal.
+        comment: Hue plus marker shape encodes type and region redundantly; neighbouring
+          spectral colors distinct; no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800); the drawing fills the canvas with
-          title, secondary axis and legends fitting, nothing cut off.
+        comment: Canvas gate passed (3200x1800); the axes, secondary axis, title and
+          both legends fit, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,10 +99,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All spectral colors from the Imprint categorical pool, chosen by
-          the spectral-color semantic exception (blue/cyan hot, red cool); backgrounds
-          and chrome theme-correct. K plum instead of orange is the constrained closest-member
-          choice once ochre goes to G.
+        comment: 'Spectral-color semantic exception: O blue, B cyan, A lavender, F
+          lime, G amber #DDCC77 (the Imprint amber the Notes name), K ochre, M red;
+          backgrounds and chrome theme-correct.'
     design_excellence:
       score: 12
       max: 20
@@ -114,26 +110,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: muted italic region labels with page-colored halos,
-          a muted secondary-axis title, a bold haloed Sun label and two separate legends
-          form a clear typographic hierarchy.'
+        passed: false
+        comment: 'Beyond baseline: a typographic hierarchy of muted italic haloed
+          region labels, a muted secondary-axis title and a bold haloed Sun label.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: 'Beyond the spine/grid rules: legends moved outside the axes, region
-          labels placed in empty space (rotated main-sequence label parallel to the
-          band), plain-number temperature ticks, minor log labels suppressed on both
-          x axes.'
+        passed: false
+        comment: 'Beyond spine/grid rules: legends outside the axes, rotated main-sequence
+          label parallel to the band, thin Sun leader, plain-number temperature ticks
+          with minor log labels suppressed.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The main-sequence KDE contours and the oversized Sun hexagon give
-          the eye a focal band and an anchor beyond what the Notes prescribe.
+        passed: false
+        comment: The main-sequence KDE contours and the oversized green Sun hexagon
+          give a focal band and an anchor beyond what the Notes prescribe.
     spec_compliance:
       score: 15
       max: 15
@@ -149,24 +143,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Reversed temperature axis, log luminosity, conventional blue-to-red
-          spectral colors, four region labels at their populations, Sun marked, optional
-          spectral-class axis — all present (C1–C5).
+        comment: Reversed temperature axis, log luminosity (C1); blue-to-red spectral
+          order with amber G and ochre K (C2); four regions labelled at their populations
+          with the main sequence along the Data values (C3); Sun marked (C4); spectral
+          letters O–M (C5).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on a reversed log x axis with readable plain-number ticks,
-          luminosity on a log y axis with decade ticks; every star at its own value,
-          no displacement.
+        comment: Every star at its own value, no displacement; readable plain-number
+          and decade ticks; axes hold all data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; Spectral Type and Region legends match
-          hue and marker encodings.
+        comment: Mandated title format; Spectral Type and Region legends match hue
+          and markers.
     data_quality:
       score: 15
       max: 15
@@ -183,15 +177,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible synthetic stellar population.
+        comment: Neutral synthetic stellar population.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; checked Sun at 5778 K / 1 L☉ (code constants,
-          render), main sequence L∝T^3.5 through the Sun, white dwarfs 1e-4–3e-2 L☉,
-          supergiants 3e3–3e5 L☉, red giants 30–3000 L☉ at 3000–5500 K — all plausible.
+        comment: 'Checked in code and render: main sequence through 1e5 at 35,000
+          K, 40 at 10,000 K, 1 at 5,772 K (the Sun), 0.003 at 3,000 K; white dwarfs
+          a narrow band from 0.02 at 20,000 K to 0.0015 at 10,000 K; supergiants 1e5–8e5
+          L☉, O stars far brighter than the red giants.'
     code_quality:
       score: 10
       max: 10
@@ -219,36 +214,36 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; spectral types via np.select; no fake UI.
+        comment: np.interp in log-log space for the bands, np.select for spectral
+          types; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200×1800; current API.
+        comment: Saves plot-{THEME}.png at 3200x1800; current API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Above default: sns.scatterplot with hue, hue_order, palette, style
-          and markers in one call, sns.set_theme rc dict, sns.kdeplot overlay on the
-          same axes.'
+        passed: false
+        comment: sns.scatterplot with hue, hue_order, palette, style and markers in
+          one call, sns.set_theme rc dict, sns.kdeplot overlay on the same axes.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Above default: sns.kdeplot(log_scale=True) bivariate density contours
-          computed in log space over the main sequence.'
+        passed: false
+        comment: sns.kdeplot(log_scale=True) bivariate density contours computed in
+          log space.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T19:40:33Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T03:38:32Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -265,4 +260,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
+  - publication-ready

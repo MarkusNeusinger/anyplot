@@ -2,51 +2,56 @@ library: pygal
 language: python
 specification_id: tree-phylogenetic
 created: '2025-12-31T13:57:05Z'
-updated: '2026-11-09T00:22:16Z'
-generated_by: claude-opus-5-5
-adopted_from: 68ddebdc0340d846bc99a02c34862976a9d328b5 (68ddebdc0340d846bc99a02c34862976a9d328b5)
-workflow_run: 42539469682
+updated: '2027-01-02T00:40:11Z'
+generated_by: claude-sonnet
+workflow_run: 53223545037
 issue: 3070
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Branch lengths drawn exactly to scale: tip depths read off the axis match the
-    data (Human/Chimpanzee 0.225, Gorilla 0.24, Orangutan/Gibbon/Macaque 0.26); unequal
-    tip depths are kept, not equalized'
+    summed data (Human and Chimpanzee 0.225, Gorilla 0.24, Orangutan, Gibbon and Macaque
+    0.26), and unequal tip depths are kept, not equalized'
   - Rectangular layout with right-angled connectors; tip order and spacing come from
     a depth-first layout, so only horizontal length encodes distance
-  - Clade coloring covers every branch and connector of each clade, explained by a
-    bottom legend; the shared ancestral stems stay in neutral theme ink
-  - Labeled branch-length axis with units 'substitutions per site' doubles as the
-    scale bar, drawn to the same scale as the branches
-  - 'Idiomatic pygal: one XY series per clade using allow_interruptions=True with
-    (None, None) breaks, and per-point label dicts with print_labels for tip names;
-    native HTML tooltips in the interactive output'
-  - Full theme threading through Style (backgrounds, foregrounds, guides, value_colors)
-    - both renders are clean
+  - Clade colouring covers every branch and connector of each clade and is explained
+    by a bottom legend; the shared ancestral stems stay in neutral theme ink, so colour
+    begins where a clade begins
+  - Labelled branch-length axis 'Branch length (substitutions per site)' doubles as
+    the scale bar, drawn to the same scale as the branches
+  - 'Idiomatic pygal: one XY series per clade with allow_interruptions=True and (None,
+    None) breaks, per-point label dicts with print_labels and value_colors for the
+    tip names'
+  - 'Native pygal interactivity: a per-series formatter gives each tip''s hover box
+    the species and its root distance with the unit taken from the column name (''0.225
+    substitutions per site'') at tick-label size, and an inline CSS rule keeps the
+    legend from hiding series on click'
+  - Full theme threading through Style (backgrounds, foregrounds, guides, value_colors);
+    both renders are clean
   weaknesses:
   - 'Suggestion: the legend swatches touch their text and the three entries spread
-    across the full width with the last one far to the right; a small gap after the
-    swatch and a tighter legend would read more cleanly.'
-  - 'Suggestion: the x range extends to 0.34 to fit the tip labels, leaving an empty
-    band of guides past 0.28; a slightly tighter range would give the tree more width.'
+    across the full width; a small gap after each swatch and a tighter legend would
+    read more cleanly.'
+  - 'Suggestion: the x range runs to about 0.34 to fit the tip labels, leaving an
+    empty band of guides past 0.28; a slightly tighter range would give the tree more
+    width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title, x tick labels 0-0.32, axis title 'Branch length (substitutions per site)', tip labels and bottom legend in dark ink, all readable; subtle vertical guides
-      Data: rectangular tree; Macaque #009E73, Gibbon #C475FD, great apes #4467A3; shared ancestral stems in dark ink; tip dots with species names
+      Chrome: title 'tree-phylogenetic · python · pygal · anyplot.ai', x ticks 0 to 0.32, axis title 'Branch length (substitutions per site)', tip labels and bottom legend (Old World monkeys, Gibbons, Great apes) in dark ink, all readable; subtle vertical guides only
+      Data: rectangular tree of six catarrhine primates; Macaque branch #009E73, Gibbon #C475FD, great apes #4467A3; shared ancestral stems in dark ink; round tip markers with species names to their right
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, ticks, axis title, tip labels, legend in light #F0EFE8 - no dark-on-dark; ancestral stems flip to light ink
-      Data: clade colors identical to the light render
+      Chrome: title, ticks, axis title, tip labels and legend in light #F0EFE8 ink; no dark-on-dark; ancestral stems flip to light ink
+      Data: clade colours identical to the light render
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,14 +70,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tip labels clear of their dots
+        comment: No text collisions; tip labels clear of their markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 7 px branches and 14 px tip dots prominent for 6 tips; legend swatches
-          visible in both themes
+        comment: 7 px branches and 14 px tip markers prominent for 6 tips; legend
+          swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,20 +90,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced proportions, nothing cut off
+        comment: 3200x1800, tree fills the plot area, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Branch length (substitutions per site) with units
+        comment: '''Branch length (substitutions per site)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'First clade #009E73, Imprint canonical order, correct backgrounds
-          in both themes'
+          and chrome in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -108,22 +113,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Tip labels sized above ticks as primary text; neutral ink for shared
-          ancestral stems so clade colors begin at the clade
+        comment: 'Evidence: tip labels sized above the ticks as the primary text layer;
+          neutral ink for the shared ancestral stems'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Grid chosen for this chart: vertical branch-length guides only,
-          y labels and guides off'
+        comment: 'Evidence: grid chosen for this chart, vertical branch-length guides
+          only, y labels and guides off'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Neutral backbone vs colored clades makes clade structure the focal
-          layer
+        comment: 'Evidence: neutral backbone against coloured clades makes the clade
+          structure the focal layer'
     spec_compliance:
       score: 15
       max: 15
@@ -139,14 +144,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Proportional branches, tip labels, labeled branch-length axis, clade
-          colors with legend - all present
+        comment: 'Proportional branches (C1), rectangular layout (C2), tip labels
+          (C3), labelled branch-length axis (C4), clade colours with legend (C5):
+          all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = cumulative branch length; tip depths match data
+        comment: x = cumulative branch length from the root; tip depths on the axis
+          match the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,14 +176,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Catarrhine primates from mitochondrial DNA, neutral
+        comment: Catarrhine primates from mitochondrial DNA joined as accepted taxonomy
+          has them (Human-Chimpanzee, then Gorilla, Orangutan, Gibbon, Macaque outgroup);
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked tip depths on the axis: 0.225/0.24/0.26 match the summed
-          branch lengths; plausible substitution-per-site magnitudes'
+        comment: 'Checked tip depths on the axis: 0.225/0.24/0.26 equal the summed
+          branch lengths; plausible substitutions-per-site magnitudes'
     code_quality:
       score: 10
       max: 10
@@ -204,8 +213,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Tree layout written out because no available call lays out a branch-length
-          tree; concise
+        comment: Tree layout written out because pygal has no call that lays out a
+          branch-length tree; concise
       - id: CQ-05
         name: Output & API
         score: 1
@@ -213,7 +222,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html, current pygal 3 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -221,26 +230,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: XY chart with allow_interruptions and (None, None) breaks to draw
-          a clade's segments as one series
+        comment: XY chart with allow_interruptions and (None, None) breaks draws each
+          clade as one series; per-point label dicts
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Per-point label dicts with print_labels and value_colors for tip
-          names; native HTML tooltips
+        passed: true
+        comment: print_labels with value_colors for tip names, plus a per-series formatter
+          for the hover box with the column's unit and an inline CSS rule disabling
+          legend toggling
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-9afec7eaef
-  rendered_at: '2026-11-09T00:19:27Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T00:36:46Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep:
-  - cumulative-sum
+  dataprep: []
   styling:
   - minimal-chrome

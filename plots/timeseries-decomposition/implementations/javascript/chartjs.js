@@ -1,7 +1,7 @@
 // anyplot.ai
 // timeseries-decomposition: Time Series Decomposition Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -142,7 +142,22 @@ PANELS.forEach((panel, idx) => {
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
+      interaction: { mode: "index", intersect: false },
       plugins: {
+        tooltip: {
+          filter: (item) => item.dataset.label !== "Zero reference" && item.raw !== null,
+          callbacks: {
+            title: (items) =>
+              items.length
+                ? new Date(labels[items[0].dataIndex]).toLocaleDateString("en-US", {
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })
+                : "",
+            label: (item) => `${item.dataset.label}: ${item.parsed.y.toFixed(1)} $k`,
+          },
+        },
         title: {
           display: panel.showMainTitle,
           text: "timeseries-decomposition · javascript · chartjs · anyplot.ai",

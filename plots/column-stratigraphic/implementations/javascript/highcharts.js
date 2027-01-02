@@ -1,7 +1,7 @@
 // anyplot.ai
 // column-stratigraphic: Stratigraphic Column with Lithology Patterns
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -15,15 +15,15 @@ const AGE = "Age"; // role: age
 
 // Data: replace this block with your own layers, one object per row, top to bottom
 const data = [
-  { [TOP]: 0, [BOTTOM]: 35, [LITHOLOGY]: "shale", [FORMATION]: "Carmel Fm", [AGE]: "Jurassic · 170 Ma" },
-  { [TOP]: 35, [BOTTOM]: 80, [LITHOLOGY]: "sandstone", [FORMATION]: "Navajo Fm", [AGE]: "Jurassic · 190 Ma" },
-  { [TOP]: 80, [BOTTOM]: 140, [LITHOLOGY]: "limestone", [FORMATION]: "Kaibab Fm", [AGE]: "Permian · 270 Ma" },
-  { [TOP]: 140, [BOTTOM]: 175, [LITHOLOGY]: "siltstone", [FORMATION]: "Toroweap Fm", [AGE]: "Permian · 275 Ma" },
-  { [TOP]: 175, [BOTTOM]: 230, [LITHOLOGY]: "sandstone", [FORMATION]: "Coconino Fm", [AGE]: "Permian · 280 Ma" },
-  { [TOP]: 230, [BOTTOM]: 262, [LITHOLOGY]: "shale", [FORMATION]: "Hermit Fm", [AGE]: "Permian · 285 Ma" },
-  { [TOP]: 262, [BOTTOM]: 300, [LITHOLOGY]: "conglomerate", [FORMATION]: "Supai Group", [AGE]: "Pennsylvanian · 310 Ma" },
-  { [TOP]: 300, [BOTTOM]: 360, [LITHOLOGY]: "limestone", [FORMATION]: "Redwall Ls", [AGE]: "Mississippian · 340 Ma" },
-  { [TOP]: 360, [BOTTOM]: 398, [LITHOLOGY]: "mudstone", [FORMATION]: "Bright Angel Sh", [AGE]: "Cambrian · 510 Ma" },
+  { [TOP]: 0, [BOTTOM]: 35, [LITHOLOGY]: "shale", [FORMATION]: "Lantern Fm", [AGE]: "Jurassic · 170 Ma" },
+  { [TOP]: 35, [BOTTOM]: 80, [LITHOLOGY]: "sandstone", [FORMATION]: "Sandpiper Fm", [AGE]: "Jurassic · 190 Ma" },
+  { [TOP]: 80, [BOTTOM]: 140, [LITHOLOGY]: "limestone", [FORMATION]: "Ivory Steps Fm", [AGE]: "Permian · 270 Ma" },
+  { [TOP]: 140, [BOTTOM]: 175, [LITHOLOGY]: "siltstone", [FORMATION]: "Tumblewood Fm", [AGE]: "Permian · 275 Ma" },
+  { [TOP]: 175, [BOTTOM]: 230, [LITHOLOGY]: "sandstone", [FORMATION]: "Windrow Fm", [AGE]: "Permian · 280 Ma" },
+  { [TOP]: 230, [BOTTOM]: 262, [LITHOLOGY]: "shale", [FORMATION]: "Badger Hole Fm", [AGE]: "Permian · 285 Ma" },
+  { [TOP]: 262, [BOTTOM]: 300, [LITHOLOGY]: "siltstone", [FORMATION]: "Threefold Group", [AGE]: "Pennsylvanian · 310 Ma" },
+  { [TOP]: 300, [BOTTOM]: 360, [LITHOLOGY]: "limestone", [FORMATION]: "Rustwall Ls", [AGE]: "Mississippian · 340 Ma" },
+  { [TOP]: 360, [BOTTOM]: 398, [LITHOLOGY]: "mudstone", [FORMATION]: "Quiet Angle Sh", [AGE]: "Cambrian · 510 Ma" },
 ];
 
 // Plot: reads only data and the constants above
@@ -145,7 +145,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Synthetic borehole BH-1 · Colorado Plateau · lithology by fill pattern",
+    text: "Synthetic borehole BH-1 · lithology by fill pattern",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -181,11 +181,21 @@ Highcharts.chart("container", {
     padding: 14,
     itemMarginBottom: 6,
   },
-  tooltip: { enabled: false },
+  tooltip: {
+    followPointer: true,
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink, fontSize: "14px" },
+    formatter() {
+      const p = this.point;
+      return `<b>${p.formation}</b><br>${this.series.name} · ${p.age}<br>Thickness: ${p.y} m`;
+    },
+  },
   plotOptions: {
     series: {
       animation: false,
       states: { hover: { enabled: false }, inactive: { opacity: 1 } },
+      events: { legendItemClick: () => false }, // legend is static: layers keep their depths
     },
     column: {
       stacking: "normal",

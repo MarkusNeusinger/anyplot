@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-directed: Directed Network Graph
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-16
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -16,22 +16,23 @@ const TARGET = "target"; // role: target
 const WEIGHT = "weight"; // role: weight
 
 // Data: software module import graph. An edge (source, target) means the source
-// module is imported by the target, so the arrow flows from the dependency to
-// the dependent module. Replace this block with your own edge list.
+// module imports the target, so the arrow flows from the importing module to
+// the module it imports. Weight is the number of imports. Replace this block
+// with your own edge list.
 const data = [
-  { [SOURCE]: "utils", [TARGET]: "logger", [WEIGHT]: 2 },
-  { [SOURCE]: "utils", [TARGET]: "validator", [WEIGHT]: 3 },
-  { [SOURCE]: "config", [TARGET]: "db", [WEIGHT]: 4 },
-  { [SOURCE]: "config", [TARGET]: "cache", [WEIGHT]: 2 },
-  { [SOURCE]: "logger", [TARGET]: "db", [WEIGHT]: 3 },
-  { [SOURCE]: "logger", [TARGET]: "middleware", [WEIGHT]: 2 },
-  { [SOURCE]: "validator", [TARGET]: "auth", [WEIGHT]: 4 },
-  { [SOURCE]: "db", [TARGET]: "auth", [WEIGHT]: 3 },
-  { [SOURCE]: "cache", [TARGET]: "middleware", [WEIGHT]: 2 },
-  { [SOURCE]: "auth", [TARGET]: "api", [WEIGHT]: 5 },
-  { [SOURCE]: "middleware", [TARGET]: "api", [WEIGHT]: 4 },
-  { [SOURCE]: "api", [TARGET]: "router", [WEIGHT]: 3 },
-  { [SOURCE]: "api", [TARGET]: "ui", [WEIGHT]: 3 },
+  { [SOURCE]: "router", [TARGET]: "api", [WEIGHT]: 3 },
+  { [SOURCE]: "ui", [TARGET]: "api", [WEIGHT]: 3 },
+  { [SOURCE]: "api", [TARGET]: "auth", [WEIGHT]: 5 },
+  { [SOURCE]: "api", [TARGET]: "middleware", [WEIGHT]: 4 },
+  { [SOURCE]: "auth", [TARGET]: "db", [WEIGHT]: 3 },
+  { [SOURCE]: "auth", [TARGET]: "validator", [WEIGHT]: 4 },
+  { [SOURCE]: "middleware", [TARGET]: "cache", [WEIGHT]: 2 },
+  { [SOURCE]: "middleware", [TARGET]: "logger", [WEIGHT]: 2 },
+  { [SOURCE]: "db", [TARGET]: "config", [WEIGHT]: 4 },
+  { [SOURCE]: "db", [TARGET]: "logger", [WEIGHT]: 3 },
+  { [SOURCE]: "cache", [TARGET]: "config", [WEIGHT]: 2 },
+  { [SOURCE]: "logger", [TARGET]: "utils", [WEIGHT]: 2 },
+  { [SOURCE]: "validator", [TARGET]: "utils", [WEIGHT]: 3 },
 ];
 
 // Plot: reads only data and the constants above
@@ -78,6 +79,11 @@ edges.forEach((e) => {
   nodeById[e.from].degree += 1;
   nodeById[e.to].degree += 1;
 });
+const range = (vals) => `${Math.min(...vals)} to ${Math.max(...vals)}`;
+const subtitle =
+  "Arrows run from the importing module to the module it imports · " +
+  `line width: number of imports (${range(edges.map((e) => e.weight))}) · ` +
+  `circle size: number of links (${range(ids.map((id) => nodeById[id].degree))})`;
 const maxLayerSize = Math.max(...layers.map((l) => l.length));
 const nodes = ids.map((id) => {
   const n = nodeById[id];
@@ -217,8 +223,17 @@ new Chart(canvas, {
         color: t.ink,
         font: { size: 22 },
       },
+      subtitle: { display: true, text: subtitle, color: t.inkSoft, font: { size: 18 }, padding: { bottom: 10 } },
       legend: { display: false },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          title: (items) => nodes[items[0].dataIndex].id,
+          label: (item) => {
+            const n = nodes[item.dataIndex];
+            return `links: ${n.degree}`;
+          },
+        },
+      },
     },
     scales: {
       x: { display: false, min: -0.6, max: layerCount - 1 + 0.6 },

@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-line: Polar Line Plot
-Library: bokeh 3.10.1 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-09
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -107,7 +107,7 @@ p.text(
     text=[f"{r:g}" for r in rings],
     text_align="left",
     text_baseline="bottom",
-    text_font_size="28pt",
+    text_font_size="34pt",
     text_color=INK_SOFT,
     x_offset=8,
 )
@@ -127,7 +127,13 @@ theta = rows[HOUR].to_numpy(dtype=float) * (2 * np.pi / CYCLE)
 for i, series in enumerate(DAYS):
     radius = rows[series].to_numpy(dtype=float)
     points = ColumnDataSource(
-        {"x": radius * np.sin(theta), "y": radius * np.cos(theta), "hour": rows[HOUR], "speed": radius}
+        {
+            "x": radius * np.sin(theta),
+            "y": radius * np.cos(theta),
+            "hour": rows[HOUR],
+            "speed": radius,
+            "series": [series] * len(rows),
+        }
     )
     loop_theta = np.append(theta, theta[0])
     loop_radius = np.append(radius, radius[0])
@@ -145,8 +151,7 @@ for i, series in enumerate(DAYS):
     )
     p.add_tools(
         HoverTool(
-            renderers=[markers],
-            tooltips=[("Series", str(series)), (HOUR, "@hour{0.[0]}"), (RADIUS_LABEL, "@speed{0.0}")],
+            renderers=[markers], tooltips=[("Series", "@series"), (HOUR, "@hour{0.[0]}"), (RADIUS_LABEL, "@speed{0.0}")]
         )
     )
 

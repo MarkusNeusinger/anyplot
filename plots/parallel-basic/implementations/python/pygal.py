@@ -1,7 +1,7 @@
 """ anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import sys
@@ -274,6 +274,12 @@ chart = pygal.XY(
     margin_right=260,
     spacing=30,
     show_legend=True,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # the parallel axes: solid, strong vertical rules (at least 2:1 against the page), drawn behind the lines
+        f"inline:.axis.x .guides path.line {{ stroke: {INK_MUTED} !important; stroke-width: 5; stroke-dasharray: none !important; opacity: 1; }}",
+    ],
 )
 
 chart.x_labels = [{"value": i, "label": label} for i, label in enumerate(DIMENSIONS)]

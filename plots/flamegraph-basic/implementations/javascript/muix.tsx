@@ -1,7 +1,7 @@
 // anyplot.ai
 // flamegraph-basic: Flame Graph for Performance Profiling
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 import { BarChart } from "@mui/x-charts/BarChart";
 
 const t = window.ANYPLOT_TOKENS;
@@ -236,6 +236,7 @@ export default function Chart() {
         margin={MARGIN}
         skipAnimation
         hideLegend
+        slotProps={{ tooltip: { trigger: "item" } }}
         series={series as never}
         xAxis={[{ scaleType: "linear", min: 0, max: totalSamples, position: "none" }]}
         yAxis={[

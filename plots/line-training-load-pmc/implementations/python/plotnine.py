@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-01
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -26,11 +26,13 @@ from plotnine import (
     geom_label,
     geom_line,
     geom_ribbon,
+    geom_segment,
     ggplot,
     labs,
     scale_color_manual,
     scale_fill_manual,
     scale_x_date,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -49,7 +51,6 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 COLOR_FATIGUED = "#AE3030"  # Imprint red — semantic: negative form (fatigued)
 
 # Constants
-TSS_CAP = 35  # daily TSS bars are clipped here so they stay near the baseline
 FORM_FRESH = "TSB > 0 (Fresh)"
 FORM_FATIGUED = "TSB < 0 (Fatigued)"
 TAU_CTL = 42  # days, standard PMC time constant for fitness
@@ -57,7 +58,7 @@ TAU_ATL = 7  # days, standard PMC time constant for fatigue
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
-TSS = "Daily TSS (capped at 35)"  # role: tss
+TSS = "Daily TSS"  # role: tss
 CTL = "CTL (Fitness)"  # role: ctl
 ATL = "ATL (Fatigue)"  # role: atl
 TSB = "TSB (Form)"  # role: tsb
@@ -100,12 +101,13 @@ for i in range(1, n_days):
 df = pd.DataFrame({DATE: dates, TSS: tss_values, CTL: ctl, ATL: atl, TSB: tsb})
 
 # Plot: reads only df and the constants above
-SERIES, LOAD, FORM, LO, HI, LABEL, Y = "Series", "Load", "Form", "lo", "hi", "Label", "y"
+SERIES, LOAD, FORM, LO, HI, LABEL, Y, PY = "Series", "Load", "Form", "lo", "hi", "Label", "y", "point_y"
+LX = "label_x"
 lines = df.melt(id_vars=DATE, value_vars=[CTL, ATL], var_name=SERIES, value_name=LOAD)
 lines[SERIES] = pd.Categorical(lines[SERIES], categories=[CTL, ATL], ordered=True)
 
-# Daily TSS bars, clipped so they stay near the baseline; their legend entry shares the fill scale
-bars = pd.DataFrame({DATE: df[DATE], TSS: np.minimum(df[TSS], TSS_CAP), FORM: TSS})
+# Daily TSS bars at their true values; their legend entry shares the fill scale
+bars = pd.DataFrame({DATE: df[DATE], TSS: df[TSS], FORM: TSS})
 # TSB ribbon split at zero: fresh above, fatigued below
 ribbon = pd.concat(
     [
@@ -118,15 +120,26 @@ fill_order = [FORM_FRESH, FORM_FATIGUED, TSS]
 ribbon[FORM] = pd.Categorical(ribbon[FORM], categories=fill_order, ordered=True)
 bars[FORM] = pd.Categorical(bars[FORM], categories=fill_order, ordered=True)
 
-# Callouts: peak ATL, deepest TSB, peak CTL, chosen by rule over df
+# Callouts: peak ATL and peak CTL on two rows above the tallest bar, lowest TSB just below its point
+tss_top = df[TSS].max()
 rise = 0.08 * df[ATL].max()
 events = pd.DataFrame(
     {
         DATE: [df.loc[df[ATL].idxmax(), DATE], df.loc[df[TSB].idxmin(), DATE], df.loc[df[CTL].idxmax(), DATE]],
-        Y: [df[ATL].max() + rise, df[TSB].min() - rise, df[CTL].max() + rise],
-        LABEL: ["Peak Fatigue", "Deepest Fatigue", "Peak Fitness"],
+        PY: [df[ATL].max(), df[TSB].min(), df[CTL].max()],
+        Y: [tss_top * 1.25, df[TSB].min() - rise, tss_top * 1.10],
+        LABEL: ["Peak Fatigue", "Lowest form", "Peak Fitness"],
     }
 )
+
+# Labels stay inside the panel: a label near the right edge moves left, its line stays tied to the point
+events[LX] = events[DATE].clip(upper=df[DATE].max() - pd.Timedelta(days=12))
+
+# Load axis from the lowest label to above the upper label row, with ticks every 50 (wider on longer axes)
+y_lo = events[Y].min() - rise
+y_hi = tss_top * 1.36
+step = 50 * max(1, round((y_hi - y_lo) / 300))
+y_breaks = np.arange(np.ceil(y_lo / step) * step, y_hi, step)
 
 title = "line-training-load-pmc · python · plotnine · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
@@ -134,18 +147,20 @@ title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 plot = (
     ggplot(bars, aes(x=DATE))
     # Daily TSS as light muted bars near the bottom
-    + geom_col(aes(y=TSS, fill=FORM), alpha=0.35, width=1.0, show_legend={"fill": True})
+    + geom_col(aes(y=TSS, fill=FORM), alpha=0.4, width=0.55, show_legend={"fill": True})
     # TSB ribbon: blue above zero (fresh), red below zero (fatigued)
     + geom_ribbon(aes(x=DATE, ymin=LO, ymax=HI, fill=FORM), data=ribbon, alpha=0.45)
     # Zero reference line separating fresh from fatigued form
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.7, linetype="dashed", show_legend=False)
     # CTL and ATL trend lines
     + geom_line(aes(x=DATE, y=LOAD, color=SERIES), data=lines, size=1.2, show_legend={"color": True, "fill": False})
+    # Thin lines tie each callout to its point
+    + geom_segment(aes(x=DATE, xend=LX, y=PY, yend=Y), data=events, color=INK_SOFT, size=0.3, show_legend=False)
     # Key event callout labels
     + geom_label(
-        aes(x=DATE, y=Y, label=LABEL),
+        aes(x=LX, y=Y, label=LABEL),
         data=events,
-        size=6,
+        size=8,
         color=INK_SOFT,
         fill=ELEVATED_BG,
         label_padding=0.15,
@@ -157,6 +172,7 @@ plot = (
     + scale_fill_manual(
         values={FORM_FRESH: IMPRINT_PALETTE[2], FORM_FATIGUED: COLOR_FATIGUED, TSS: INK_MUTED}, name="Form / daily load"
     )
+    + scale_y_continuous(breaks=y_breaks, limits=(y_lo, y_hi))
     + scale_x_date(date_labels="%b %Y", date_breaks="1 month")
     + labs(title=title, x=DATE, y="Training Stress Score")
     + theme_minimal()

@@ -1,7 +1,7 @@
 """ anyplot.ai
 renko-basic: Basic Renko Chart
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-22
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -24,9 +24,6 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 BULLISH = IMPRINT_PALETTE[0]  # green, position 1
 BEARISH = IMPRINT_PALETTE[4]  # red, position 5
 
-# Constants
-BRICK_SIZE = 2.0  # price move that draws one brick
-
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
 CLOSE = "Price (USD)"  # role: close
@@ -44,15 +41,24 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 prices = df.sort_values(DATE)[CLOSE].dropna().to_numpy()
+BRICK_SIZE = float(f"{prices.mean() * 0.02:.1g}")  # price move that draws one brick: 2% of the mean price
 base_price = round(prices[0] / BRICK_SIZE) * BRICK_SIZE
 opens, directions = [], []
+last_open, last_close, last_dir = base_price, base_price, 0
 for price in prices[1:]:
-    diff = price - base_price
-    for _ in range(int(abs(diff) // BRICK_SIZE)):
-        direction = 1 if diff > 0 else -1
-        opens.append(base_price)
+    while True:
+        # same direction: one brick size beyond the last close; reversal: one beyond the last open
+        up_from = last_close if last_dir >= 0 else last_open
+        down_from = last_close if last_dir <= 0 else last_open
+        if price >= up_from + BRICK_SIZE:
+            direction, start = 1, up_from
+        elif price <= down_from - BRICK_SIZE:
+            direction, start = -1, down_from
+        else:
+            break
+        opens.append(start)
         directions.append(direction)
-        base_price += direction * BRICK_SIZE
+        last_open, last_close, last_dir = start, start + direction * BRICK_SIZE, direction
 
 bricks = pd.DataFrame({"open": opens, "direction": directions})
 bricks["index"] = np.arange(len(bricks))
@@ -79,9 +85,14 @@ fig.update_layout(
     autosize=False,
     width=800,
     height=450,
-    margin=dict(l=80, r=40, t=80, b=60),
+    margin=dict(l=80, r=40, t=72, b=60),
     title=dict(
-        text="renko-basic · python · plotly · anyplot.ai", font=dict(size=16, color=INK), x=0.5, xanchor="center"
+        text="renko-basic · python · plotly · anyplot.ai",
+        font=dict(size=16, color=INK),
+        x=0.5,
+        xanchor="center",
+        y=0.985,
+        yanchor="top",
     ),
     xaxis=dict(
         title=dict(text="Brick index", font=dict(size=13, color=INK)),

@@ -1,12 +1,13 @@
 // anyplot.ai
 // lightcurve-transit: Astronomical Light Curve
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-02
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -19,6 +20,26 @@ const MONO = '"JetBrains Mono", "SFMono-Regular", Menlo, monospace';
 const PHASE_AXIS_LABEL = "Orbital phase";
 const BASELINE_FLUX = 1.0;
 const Y_PAD_SHARE = 0.14;
+const TRANSIT_CENTER = 0.5;
+const TRANSIT_HALF_DUR = 0.018;
+const TRANSIT_DEPTH = 0.01;
+const INGRESS_SHARE = 0.1; // ingress (and egress) width as a share of the full duration
+const FLOOR_CURVATURE = 0.12; // limb-darkening: the floor is this share shallower at the contacts
+const MODEL_GRID = 2400;
+
+// Limb-darkened transit: rounded floor between steep, smooth ingress and egress
+function transitFlux(ph) {
+  const dt = Math.abs(ph - TRANSIT_CENTER);
+  if (dt >= TRANSIT_HALF_DUR) return BASELINE_FLUX;
+  const floorHalf = TRANSIT_HALF_DUR * (1 - 2 * INGRESS_SHARE);
+  const edgeDepth = TRANSIT_DEPTH * (1 - FLOOR_CURVATURE);
+  if (dt <= floorHalf) {
+    const r = dt / floorHalf;
+    return BASELINE_FLUX - TRANSIT_DEPTH * (1 - FLOOR_CURVATURE * r * r);
+  }
+  const u = (TRANSIT_HALF_DUR - dt) / (TRANSIT_HALF_DUR - floorHalf);
+  return BASELINE_FLUX - edgeDepth * u * u * (3 - 2 * u);
+}
 
 // Columns: set these to your data's column names
 const TIME = "Observation time (BJD - 2457000)"; // role: time
@@ -38,9 +59,6 @@ function nextUniform() {
 const N_PTS = 280;
 const ORBITAL_PERIOD_DAYS = 3.5247;
 const EPOCH_BJD = 1325.41;
-const TRANSIT_CENTER = 0.5;
-const TRANSIT_HALF_DUR = 0.018;
-const TRANSIT_DEPTH = 0.01;
 const NOISE_SIGMA = 0.0015;
 
 const data = Array.from({ length: N_PTS }, (_, i) => {
@@ -48,9 +66,7 @@ const data = Array.from({ length: N_PTS }, (_, i) => {
   const orbitCycle = i === 0 ? 0 : i % 4;
   const timeBjd = EPOCH_BJD + (orbitCycle + ph) * ORBITAL_PERIOD_DAYS;
 
-  const dt = Math.abs(ph - TRANSIT_CENTER);
-  const u = Math.max(0, 1 - dt / TRANSIT_HALF_DUR);
-  const modFlux = BASELINE_FLUX - TRANSIT_DEPTH * u * u * (3 - 2 * u);
+  const modFlux = transitFlux(ph);
 
   const fluxErr = NOISE_SIGMA * (1 + nextUniform() * 0.35);
   // Gaussian scatter (Box-Muller) with std equal to the plotted error bar
@@ -91,24 +107,32 @@ const foldedRows = rows
   .sort((a, b) => a.phase - b.phase);
 
 const phases = foldedRows.map((d) => d.phase);
-const modelFlux = foldedRows.map((d) => d[MODEL_FLUX]);
+const obsModelFlux = foldedRows.map((d) => d[MODEL_FLUX]);
 const orbitalPeriod = foldedRows[0][PERIOD];
 
 const minPhase = Math.min(...phases);
 const maxPhase = Math.max(...phases);
+
+// Dense grid so the steep ingress and egress of the model are drawn smoothly
+const modelPhases = Array.from(
+  { length: MODEL_GRID + 1 },
+  (_, i) => minPhase + ((maxPhase - minPhase) * i) / MODEL_GRID,
+);
+const modelFlux = modelPhases.map(transitFlux);
 const lowerExtents = foldedRows.map((d) => d[FLUX] - d[FLUX_ERR]);
 const upperExtents = foldedRows.map((d) => d[FLUX] + d[FLUX_ERR]);
 const minDataFlux = Math.min(...lowerExtents, ...modelFlux);
-const maxDataFlux = Math.max(...upperExtents, ...modelFlux);
+const maxDataFlux = Math.max(...upperExtents, ...modelFlux, ...obsModelFlux);
 const fluxSpan = maxDataFlux - minDataFlux;
 const FLUX_MIN = minDataFlux - fluxSpan * Y_PAD_SHARE;
 const FLUX_MAX = maxDataFlux + fluxSpan * Y_PAD_SHARE;
 
 const minModelFlux = Math.min(...modelFlux);
 const transitDepthPct = ((BASELINE_FLUX - minModelFlux) * 100).toFixed(2);
-const inTransitPhases = foldedRows
-  .filter((r) => r[MODEL_FLUX] < BASELINE_FLUX - 1e-5)
-  .map((r) => r.phase);
+// First to last contact of the drawn model curve
+const inTransitPhases = modelPhases.filter(
+  (_, i) => modelFlux[i] < BASELINE_FLUX,
+);
 const transitPhaseSpan =
   inTransitPhases.length > 1
     ? Math.max(...inTransitPhases) - Math.min(...inTransitPhases)
@@ -270,7 +294,7 @@ export default function Chart() {
         xAxis={[
           {
             id: "phase",
-            data: phases,
+            data: modelPhases,
             scaleType: "linear",
             min: minPhase,
             max: maxPhase,
@@ -317,6 +341,7 @@ export default function Chart() {
         />
         <TransitDataLayer />
         <LinePlot skipAnimation />
+        <ChartsTooltip trigger="axis" />
         <ChartsXAxis axisId="phase" />
         <ChartsYAxis axisId="flux" />
       </ChartsContainer>

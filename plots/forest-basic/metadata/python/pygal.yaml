@@ -2,58 +2,46 @@ library: pygal
 language: python
 specification_id: forest-basic
 created: '2025-12-27T19:25:07Z'
-updated: '2026-11-21T00:34:27Z'
+updated: '2027-01-02T08:36:33Z'
 generated_by: claude-sonnet
-workflow_run: 44843971554
+workflow_run: 53272399877
 issue: 2378
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - Pooled estimate computed by inverse-variance weighting (-0.42 [-0.54, -0.29])
-    and drawn as an Imprint-blue diamond set apart from the green study markers
-  - Per-value pygal node radius sizes each effect marker by weight, every marker visible
-    and within its row
-  - Dict y_labels carry each study name with its CI bounds, readable in both themes
-  - Dashed null line at 0 spans every study row and the pooled row; HTML output keeps
-    native tooltips
+  - Study markers sized by area through pygal's per-value node radius, computed from
+    inverse-variance weights derived from the intervals
+  - Pooled diamond computed from the rows and drawn as an opaque filled XY polygon
+    whose tips sit exactly on the pooled bounds
+  - Axis title names measure, outcome, unit and confidence level; row labels print
+    each interval
+  - Per-point formatter tooltips plus an invisible hover target on the diamond give
+    name, MPa and interval in the HTML
+  - Theme tokens threaded through Style, including pale guide strokes in both themes
   weaknesses:
-  - 'VQ-07 (both): the vertical x guide lines render near-black, heavy on the light
-    page and invisible on the dark page → a pale theme token so they are subtle but
-    visible in both themes. Likely cause: Style guide_stroke_color / major_guide_stroke_color
-    left at pygal''s default.'
-  - 'VQ-06 (both): the x-axis title ''Mean Difference (95% CI)'' names the measure
-    but no outcome or unit → name the outcome with its unit, e.g. ''Mean difference
-    in <outcome> (<unit>, 95% CI)''. Likely cause: EFFECT = ''Mean Difference''.'
-  - 'DQ-03 (both): the typed weights do not follow from the intervals (Davis 2022,
-    width 0.74, weighs 14.2 % while Smith 2023, same width, weighs 10.1 %; Brown 2022,
-    width 0.96, outweighs Williams 2022, width 0.80) → derive weights from the inverse
-    squared interval width. Likely cause: hard-coded WEIGHT list.'
-  - 'DQ-02 (both): the studies are labelled with common surnames (Smith, Johnson,
-    Williams, Brown ...) and no named outcome, reading as generic placeholders → invented
-    study names and one named outcome. Likely cause: the STUDY list and EFFECT name.'
-  - 'Suggestion: the gap between the pooled row and the x-axis could be tightened
-    slightly.'
+  - 'Suggestion: the axis title inherits the 66 px title size; at the 56 px axis reference
+    it would sit one step below the title in the hierarchy.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'forest-basic · python · pygal · anyplot.ai' in dark ink; ten study rows (Smith 2023 ... Anderson 2020, chronological) plus 'Pooled' with CI bounds on the left; x ticks -1.2 to 0.2; x title 'Mean Difference (95% CI)'. All text readable. Vertical dotted guides render near-black and heavy.
-      Data: #009E73 thin interval lines and weight-sized green markers; semi-opaque Imprint-blue diamond spanning -0.54 to -0.29 at -0.42; gray dashed null line at 0 through all rows.
+      Chrome: title 'Fly Ash in Concrete · forest-basic · python · pygal · anyplot.ai' in dark ink on one line; seven study rows (Dovrin Lab 2020 ... Quillon Lab 2023) and 'Pooled [-4.9, -3.6]' with their intervals on the left; x ticks -8 to 1; x title 'Mean difference in strength (MPa, 95% CI)'. Pale dotted x guides. All text readable.
+      Data: #009E73 thick interval lines with weight-sized green markers (Marrowby largest, Brennick smallest); opaque Imprint-blue #4467A3 diamond at -4.27 spanning -4.9 to -3.6 in the bottom row; dashed ink null line at 0 through every row inside the plot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels, ticks and x title in light ink, all readable; guide lines near-black and nearly invisible on the dark page.
-      Data: identical green intervals and markers and the same blue diamond; null line light gray dashed.
+      Chrome: same title, row labels, ticks and axis title in light ink; no dark-on-dark text; guides faint but visible.
+      Data: identical green and blue to the light render; null line in the light INK_SOFT tone; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,50 +49,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px, row labels and ticks 40 px; all readable in both themes
+        comment: Title 66, tick and row labels 40, axis title large; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; row labels left of the plot, diamond in its own
-          row
+        comment: No text collisions; row labels clear of the plot
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Weight-sized markers (r about 16–22 px) clearly visible; interval
-          strokes visible
+        comment: 12 px interval lines; smallest marker (~29 px) still twice the line
+          width; opaque diamond
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green studies, blue diamond, gray dashed null line: distinct by
-          hue and shape; CVD-safe'
+        comment: Green study marks vs blue diamond vs ink null line; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced, nothing clipped
+        comment: Drawing fills the canvas; null line kept inside the plot area
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: '''Mean Difference (95% CI)'' names the measure but no outcome or
-          unit (defect line)'
+        passed: true
+        comment: '''Mean difference in strength (MPa, 95% CI)'' names measure, outcome,
+          unit and level'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Imprint green and blue, correct backgrounds; guide lines near-black
-          in both themes (defect line)
+        passed: true
+        comment: 'Studies #009E73, diamond Imprint #4467A3, theme-correct page and
+          pale grid in both renders'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -112,21 +100,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; CI figures in row labels are a standard forest-plot
-          cue
+        comment: Style-guide baseline; CI figures in row labels are a permitted cue
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Heavy dark grid; nothing refined beyond the grid rules
+        comment: X guides only, pale and dotted, chosen for a row chart with no y
+          guides; thick intervals
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed in chronological order; no hierarchy chosen beyond
-          the Notes
+        comment: Chronological order as the Notes suggest; no hierarchy beyond the
+          spec
     spec_compliance:
       score: 15
       max: 15
@@ -136,31 +124,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct forest plot, basic variant: study rows, diamond, null line
-          only'
+        comment: 'Forest plot, basic variant: study rows, diamond, null line only'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 met: chronological named rows, diamond at pooled CI, null
-          line through all rows, area by weight, no extra layers'
+        comment: 'C1-C5 met: named rows, bottom diamond at pooled bounds, null line
+          through all rows, area-by-weight markers'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = mean difference; markers at their values; all intervals inside
-          -1.2..0.2
+        comment: Markers at their values; axis covers every interval and 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'forest-basic · python · pygal · anyplot.ai' correct; legend
-          hidden, N/A
+        comment: '''Fly Ash in Concrete · forest-basic · python · pygal · anyplot.ai'';
+          legend N/A (single encoding, rows labelled)'
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,22 +154,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Intervals crossing the null, pooled diamond narrower: every aspect
-          shown'
+        comment: Widths differ 3x, one interval crosses the null, pooled interval
+          narrower than every study
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Studies named Smith, Johnson, Williams... read as generic placeholders,
-          no named outcome (defect line)
+        passed: true
+        comment: Invented labs on fly-ash concrete strength in MPa; plausible and
+          neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Pooled -0.42 [-0.54, -0.29] recomputed and matches; but the typed
-          weights do not follow the intervals (defect line)
+        passed: true
+        comment: Checked pooled -4.27 [-4.90, -3.65] against a recomputation; weights
+          derive from widths (Marrowby 39 %, Brennick 4.3 %)
     code_quality:
       score: 10
       max: 10
@@ -199,25 +185,25 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pandas, pygal, Style all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; vectorized pandas for weights and pooling
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html, current API
+        comment: Saves plot-{THEME}.png and .html, current API
     library_mastery:
       score: 6
       max: 10
@@ -227,34 +213,28 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: pygal.XY with dict y_labels, per-series stroke_style and fill
+        comment: pygal.XY with dict y_labels, per-series stroke_style and fill, per-point
+          formatter tooltips
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-value node radius sizes each dot; native HTML tooltips
+        comment: Per-value node radius sizes each marker by weight
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
-  rendered_at: '2026-11-21T00:30:25Z'
-  last_kept:
-    pr: 24451
-    code: regression
-    note: '#24451 was kept because the review found it worse than the live version
-      here: The lightest study markers (Tamsin Lab 2021, Brannock Lab 2021) are barely
-      visible against the thicker interval stroke, where every predecessor marker
-      was clearly visible (C4) (Tamsin and Brannock row. Keep these as the live version
-      has them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T08:33:01Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - minimal-chrome
+  - grid-styling
+  - publication-ready

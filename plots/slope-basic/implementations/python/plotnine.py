@@ -1,7 +1,7 @@
 """ anyplot.ai
 slope-basic: Basic Slope Chart (Slopegraph)
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -41,7 +41,7 @@ VALUE_START = "2014"  # role: value_start
 VALUE_END = "2024"  # role: value_end
 
 # Data: national coal share of electricity generation (%), 2014 vs 2024
-# (approximate figures consistent with IEA/Ember energy-mix statistics).
+# (published figures, Ember yearly electricity data).
 # Replace this block with your own table, for example df = pd.read_csv("shares.csv")
 df = pd.DataFrame(
     {
@@ -57,12 +57,34 @@ df = pd.DataFrame(
             "Vietnam",
             "Turkey",
         ],
-        VALUE_START: [44, 30, 84, 92, 39, 63, 74, 66, 19, 27],
-        VALUE_END: [23, 1, 52, 84, 15, 42, 76, 59, 30, 36],
+        VALUE_START: [44, 30, 82, 90, 39, 63, 75, 73, 25, 30],
+        VALUE_END: [22, 1, 54, 84, 15, 45, 74, 58, 49, 36],
     }
 )
 
+
 # Plot
+def spread(values, gap):
+    """Return label heights at least `gap` apart, kept as close to `values` as possible."""
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    pos = [float(values[i]) for i in order]
+    for _ in range(200):
+        moved = False
+        for a in range(len(pos) - 1):
+            short = gap - (pos[a + 1] - pos[a])
+            if short > 1e-9:
+                pos[a] -= short / 2
+                pos[a + 1] += short / 2
+                moved = True
+        if not moved:
+            break
+    out = [0.0] * len(values)
+    for rank, i in enumerate(order):
+        out[i] = pos[rank]
+    return out
+
+
+label_gap = (df[[VALUE_START, VALUE_END]].max().max() - df[[VALUE_START, VALUE_END]].min().min()) * 0.05
 n = len(df)
 change = ["Increase" if end >= start else "Decrease" for start, end in zip(df[VALUE_START], df[VALUE_END], strict=True)]
 df_long = pd.DataFrame(
@@ -77,7 +99,7 @@ df_labels_left = pd.DataFrame(
     {
         "entity": df[ENTITY],
         "x": [1] * n,
-        "value": df[VALUE_START],
+        "value": spread(list(df[VALUE_START]), label_gap),
         "change": change,
         "label": [f"{e} ({v})" for e, v in zip(df[ENTITY], df[VALUE_START], strict=True)],
     }
@@ -86,7 +108,7 @@ df_labels_right = pd.DataFrame(
     {
         "entity": df[ENTITY],
         "x": [2] * n,
-        "value": df[VALUE_END],
+        "value": spread(list(df[VALUE_END]), label_gap),
         "change": change,
         "label": [f"{e} ({v})" for e, v in zip(df[ENTITY], df[VALUE_END], strict=True)],
     }
@@ -107,12 +129,14 @@ plot = (
         y="Coal Share of Electricity Generation (%)",
         title="National Coal Power Share · slope-basic · python · plotnine · anyplot.ai",
         color="Change",
+        caption="Source: Ember, yearly electricity data (CC BY 4.0)",
     )
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
         text=element_text(size=7, color=INK_SOFT),
         plot_title=element_text(size=11, color=INK),
+        plot_caption=element_text(size=8, color=INK_SOFT),
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
         axis_text_x=element_text(size=8, color=INK_SOFT),

@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, LabelSet
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -30,56 +30,50 @@ BRAND = IMPRINT_PALETTE[0]
 # Column constants
 X_DIM = "Embedding Dimension 1"  # role: x
 Y_DIM = "Embedding Dimension 2"  # role: y
-LANGUAGE = "Language"  # role: label
+WORD = "Word"  # role: label
 GROUP = "Group"  # role: extra
-TEXT_SIZE = "Text size (pt)"  # role: extra
+TEXT_SIZE = "Text size"  # role: extra
 TEXT_ALPHA = "Text opacity"  # role: extra
 
-# Data: simulated word embeddings for programming languages.
+# Data: simulated word embeddings, six topics of everyday words.
 # Replace this block with your own table, for example df = pd.read_csv("embeddings.csv")
 np.random.seed(42)
 
-labels = [
-    "Python", "JavaScript", "Java", "C++", "Ruby", "Go", "Rust", "Swift", "Kotlin", "TypeScript",
-    "PHP", "Scala", "R", "Julia", "Perl", "Lua", "Haskell", "Clojure", "Erlang", "Elixir",
-    "Dart", "MATLAB", "Fortran", "COBOL", "Assembly", "SQL", "Bash", "PowerShell", "Groovy", "F#",
-]  # fmt: skip
-
-n = len(labels)
+n = 30
 x = np.zeros(n)
 y = np.zeros(n)
 
-# Modern general-purpose languages
+# Breakfast words
 modern = [0, 1, 2, 8, 9, 10, 18, 20]
 for i in modern:
     x[i] = np.random.normal(4, 1.2)
     y[i] = np.random.normal(3, 1.2)
 
-# Systems languages
+# Circus words
 systems = [3, 5, 6, 7, 24]
 for i in systems:
     x[i] = np.random.normal(-3, 1.0)
     y[i] = np.random.normal(4, 1.0)
 
-# Functional languages
+# Bathroom words
 functional = [11, 16, 17, 19, 29]
 for i, idx in enumerate(functional):
     x[idx] = np.random.normal(-3.5 + i * 0.8, 0.5)
     y[idx] = np.random.normal(-2.5 + i * 0.5, 0.5)
 
-# Data science / scientific
+# Desert words
 scientific = [4, 12, 13, 21]
 for i in scientific:
     x[i] = np.random.normal(1, 1.2)
     y[i] = np.random.normal(-3.5, 1.0)
 
-# Scripting languages
+# Theater words
 scripting = [14, 15, 26, 27]
 for i in scripting:
     x[i] = np.random.normal(-1, 1.5)
     y[i] = np.random.normal(0.5, 1.5)
 
-# Legacy languages
+# Bicycle words
 legacy = [22, 23, 25, 28]
 legacy_x_offsets = [0, 0.8, -0.8, 0.4]
 for idx, x_off in zip(legacy, legacy_x_offsets, strict=True):
@@ -96,21 +90,22 @@ y += jitter_y
 
 # Per-group text size and opacity: modern prominent, the others subtler
 styles = {
-    "modern": (modern, 31, 0.95),
-    "systems": (systems, 29, 0.80),
-    "functional": (functional, 27, 0.75),
-    "scientific": (scientific, 30, 0.85),
-    "scripting": (scripting, 27, 0.78),
-    "legacy": (legacy, 27, 0.73),
+    "breakfast": (modern, ["toast", "oatmeal", "honey", "butter", "pancake", "yogurt", "bagel", "jam"], 38, 0.95),
+    "circus": (systems, ["clown", "acrobat", "juggler", "trapeze", "stilts"], 36, 0.85),
+    "bathroom": (functional, ["soap", "towel", "sponge", "shampoo", "bathtub"], 34, 0.80),
+    "desert": (scientific, ["dune", "cactus", "oasis", "camel"], 37, 0.90),
+    "theater": (scripting, ["stage", "curtain", "costume", "rehearsal"], 34, 0.82),
+    "bicycle": (legacy, ["pedal", "saddle", "spokes", "handlebar"], 34, 0.80),
 }
+words = [""] * n
 group = [""] * n
-size = [0] * n
+size = [""] * n
 alpha = [0.0] * n
-for name, (members, pt, opacity) in styles.items():
-    for idx in members:
-        group[idx], size[idx], alpha[idx] = name, pt, opacity
+for name, (members, group_words, pt, opacity) in styles.items():
+    for idx, word in zip(members, group_words, strict=True):
+        words[idx], group[idx], size[idx], alpha[idx] = word, name, f"{pt}pt", opacity
 
-df = pd.DataFrame({X_DIM: x, Y_DIM: y, LANGUAGE: labels, GROUP: group, TEXT_SIZE: size, TEXT_ALPHA: alpha})
+df = pd.DataFrame({X_DIM: x, Y_DIM: y, WORD: words, GROUP: group, TEXT_SIZE: size, TEXT_ALPHA: alpha})
 
 # Plot
 p = figure(
@@ -156,26 +151,19 @@ p.ygrid.grid_line_color = INK
 p.xgrid.grid_line_alpha = 0.10
 p.ygrid.grid_line_alpha = 0.10
 
-# Invisible scatter layer so the hover tooltip works on every label position
-source = ColumnDataSource(df)
-p.scatter(X_DIM, Y_DIM, source=source, size=1, alpha=0)
-p.add_tools(HoverTool(tooltips=[(LANGUAGE, f"@{{{LANGUAGE}}}"), (GROUP, f"@{{{GROUP}}}")]))
-
-# Text labels as the marks, one LabelSet per text style, centered on the exact coordinates
-for (pt, opacity), rows in df.groupby([TEXT_SIZE, TEXT_ALPHA], sort=False):
-    p.add_layout(
-        LabelSet(
-            x=X_DIM,
-            y=Y_DIM,
-            text=LANGUAGE,
-            source=ColumnDataSource(rows),
-            text_font_size=f"{pt}pt",
-            text_color=BRAND,
-            text_alpha=opacity,
-            text_align="center",
-            text_baseline="middle",
-        )
-    )
+# Text labels as the marks, centered on the exact coordinates, with hover on the glyph itself
+words_glyph = p.text(
+    x=X_DIM,
+    y=Y_DIM,
+    text=WORD,
+    source=ColumnDataSource(df),
+    text_font_size=TEXT_SIZE,
+    text_alpha=TEXT_ALPHA,
+    text_color=BRAND,
+    text_align="center",
+    text_baseline="middle",
+)
+p.add_tools(HoverTool(renderers=[words_glyph], tooltips=[(WORD, f"@{{{WORD}}}"), (GROUP, f"@{{{GROUP}}}")]))
 
 # Save HTML + PNG
 output_file(f"plot-{THEME}.html")
@@ -197,6 +185,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

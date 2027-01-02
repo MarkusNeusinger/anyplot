@@ -2,11 +2,11 @@ library: chartjs
 language: javascript
 specification_id: bar-tornado-sensitivity
 created: '2026-06-02T23:25:11Z'
-updated: '2026-12-15T05:17:07Z'
+updated: '2027-01-02T06:55:41Z'
 generated_by: claude-sonnet
-workflow_run: 49469038821
+workflow_run: 53262335660
 issue: 4566
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/chartjs/plot-dark.png
@@ -19,29 +19,33 @@ review:
     scenario segment directly, so inverted parameters (Discount Rate, Construction
     Cost, Operating Cost, Financing Rate) show the low color on the right without
     per-bar color arrays
-  - Bars sorted from the data by |high − low| (Electricity Price $8.6M down to Grid
-    Connection Fee $0.6M) give a clean tornado taper
-  - Theme tokens threaded through every chrome element; both renders fully readable
-    with identical data colors
+  - Bars are sorted from the data by |high − low| (Electricity Price $8.6M down to
+    Grid Connection Fee $0.6M), which gives a clean tornado taper
+  - Theme tokens reach every chrome element; both renders are fully readable and the
+    data colors are identical
   - Role constants and a record-based data block keep the plot code adaptable to other
     data
-  - Chart.js tooltips add value inspection in the HTML view
+  - 'Tooltip callbacks show the case and its result with the unit (e.g. ''Low case:
+    $5.0M'') instead of the raw [start, end] pair in the HTML view'
   weaknesses:
-  - 'Suggestion: drawing the low and high output values at the bar ends (allowed by
-    the Notes) would let readers read the swing without the grid.'
-  - 'Suggestion: deriving the axis bounds from the data instead of beginAtZero would
-    give the bars the empty $0M–$1.2M strip.'
+  - 'Suggestion: derive the x-axis bounds from the data instead of beginAtZero to
+    remove the empty $0M–$1.2M strip (the spec permits an axis that does not start
+    at zero).'
+  - 'Suggestion: draw the low and high output values at the bar ends (the Notes allow
+    them) so readers can read each swing without the grid.'
+  - 'Suggestion: use the same words in the tooltip case names as in the legend (''Low
+    Scenario'' / ''High Scenario'' against ''Low case'' / ''High case'').'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 over the whole canvas.
-      Chrome: bold dark title 'bar-tornado-sensitivity · javascript · chartjs · anyplot.ai' centred; parameter names in soft ink on the y-axis; x ticks $0M–$10M in $1M steps; x-axis title 'Net Present Value ($ millions)'; bold 'Base: $5M' caption above the dashed near-black base line; legend bottom centre (Low Scenario green, High Scenario lavender). All readable.
-      Data: nine horizontal bars from Electricity Price (1.2–9.8) at top to Grid Connection Fee (4.7–5.3) at bottom, split at $5M; low segments #009E73, high segments lavender palette[1]; inverted parameters (Discount Rate, Construction Cost, Operating Cost, Financing Rate) show green on the right.
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: bold dark title 'bar-tornado-sensitivity · javascript · chartjs · anyplot.ai' centred; parameter names in soft ink on the y-axis; x ticks $0M–$10M in $1M steps; x-axis title 'Net Present Value ($ millions)'; bold 'Base: $5M' caption above the dashed near-black base line; legend bottom centre (Low Scenario green, High Scenario lavender). All text readable.
+      Data: nine horizontal bars from Electricity Price (1.2–9.8) at the top to Grid Connection Fee (4.7–5.3) at the bottom, split at $5M. Low segments are #009E73 and high segments lavender palette[1]; the inverted parameters (Discount Rate, Construction Cost, Operating Cost, Financing Rate) show green on the right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, ticks, axis title, legend text and base caption in light ink; dashed base line near-white; subtle dark-grey vertical grid. No dark-on-dark text.
-      Data: bar colors identical to the light render; tornado shape and sort order identical.
+      Data: bar colors identical to the light render; same tornado shape and sort order.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,15 +57,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 22, axis title 18, ticks 14, legend 16, base
-          caption 13 CSS px at 2x); readable in both themes
+        comment: 'Every size is set explicitly: title 22, axis title 18, ticks 14,
+          legend 16, base caption 13 CSS px at 2x. All text reads in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides; ''Base: $5M'' caption sits above the plot area
-          between title and first bar'
+        comment: 'No text collides. The ''Base: $5M'' caption sits between the title
+          and the first bar'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -74,28 +78,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Green #009E73 vs lavender differ in hue and lightness; CVD-safe'
+        comment: 'Green #009E73 and lavender differ in hue and lightness, so they
+          are CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; title, axis title, legend balanced;
-          nothing overflows
+        comment: 3200x1800 canvas is well filled; title, axis title and legend are
+          balanced; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Net Present Value ($ millions)'' with units; readable parameter
-          names'
+        comment: '''Net Present Value ($ millions)'' carries its unit; parameter names
+          read as text for a reader'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Low = palette[0] #009E73, high = palette[1]; #FAF8F1 / #1A1A17 backgrounds;
-          data colors identical across themes'
+        comment: 'Low = palette[0] #009E73, high = palette[1]; backgrounds are #FAF8F1
+          / #1A1A17; data colors are the same in both themes'
     design_excellence:
       score: 8
       max: 20
@@ -105,22 +110,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'The style-guide baseline: theme tokens, explicit font sizes, bold
-          title; nothing beyond it'
+        comment: The style-guide baseline (theme tokens, explicit sizes, bold title)
+          and nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: 'Category grid off, value grid subtle: the spine and grid rules met,
-          nothing beyond'
+        comment: 'Category grid off and value grid subtle: the spine and grid rules
+          are met, nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The tornado ordering is what the spec prescribes; no hierarchy chosen
-          beyond the Notes
+        comment: The tornado ordering is what the spec prescribes; no hierarchy is
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -130,30 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct tornado diagram: floating horizontal bars split at the base-case
-          line'
+        comment: 'Correct tornado diagram: floating horizontal bars split at a dashed
+          base-case line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Base line, bars sorted by range (8.6 → 0.6), scenario colors applied
-          by scenario incl. inverted parameters, names on y, NPV on x (C1–C3; C4 optional,
-          not drawn)
+        comment: 'C1–C4 are met: the base line, the sort by range (8.6 down to 0.6),
+          colors applied by scenario including the inverted parameters, names on y
+          and NPV with its unit on x. The optional bar-end values (C5) are not drawn'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars span low→base and base→high at their data values; $0M–$10M axis
-          covers 1.2–9.8 with readable $1M ticks
+        comment: Bars span low→base and base→high at their data values; the $0M–$10M
+          axis covers 1.2–9.8 with readable $1M ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title format; legend 'Low Scenario' / 'High Scenario' matches
-          the colors
+          the segment colors
     data_quality:
       score: 15
       max: 15
@@ -163,22 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Normal and inverted parameters, unequal reach to each side, full
-          taper
+        comment: Shows normal and inverted parameters, unequal reach to each side
+          and a full taper
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Renewable-energy project NPV sensitivity with nine plausible, neutral
-          assumptions
+        comment: NPV sensitivity of a renewable-energy project with nine plausible,
+          neutral assumptions
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: NPV $1.2M–$9.8M around a $5M base is plausible; the spec has no Check
-          values; sort order checked against the ranges
+        comment: NPV of $1.2M–$9.8M around a $5M base is plausible. The spec has no
+          Check values. The sort order was checked against |high−low|, and the inverted
+          parameters (discount rate, costs, financing) lower NPV at their high input
     code_quality:
       score: 10
       max: 10
@@ -188,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: tokens, role constants, data, plot; no wrapping
-          functions'
+        comment: 'Reads top to bottom: tokens, role constants, data, plot. The two
+          Chart.js plugins are what the library asks for'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,21 +207,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; Chart global only
+        comment: No imports; uses only the Chart global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Floating bars ([start, end] data) draw each segment directly; no
-          workaround code
+        comment: Floating bars ([start, end] data) draw each segment directly, with
+          no workaround code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, responsive, maintainAspectRatio false, animation
-          false; Chart.js 4 API
+        comment: 'Follows the mount-node contract: responsive, maintainAspectRatio
+          false, animation false; Chart.js 4 API'
     library_mastery:
       score: 6
       max: 10
@@ -225,27 +231,27 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Floating bars via [start, end] data with indexAxis ''y'' and grouped:
-          false — the native Chart.js tornado idiom'
+        comment: 'Floating bars as [start, end] data with indexAxis ''y'' and grouped:
+          false are the native Chart.js tornado idiom, beyond what the library prompt
+          mandates'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Chart.js floating-bar data format beyond what the library prompt
-          mandates; tooltips in the HTML view
+        comment: The Chart.js floating-bar data format, plus tooltip callbacks that
+          format the hover as case and result with the unit in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T05:14:20Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b1e3579983
+  rendered_at: '2027-01-02T06:52:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
   - grid-styling

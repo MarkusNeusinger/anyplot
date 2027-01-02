@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-split: Split Violin Plot
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-19
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -20,6 +20,7 @@ from lets_plot import (
     ggplot,
     ggsize,
     labs,
+    layer_tooltips,
     position_nudge,
     scale_fill_manual,
     theme,
@@ -69,8 +70,42 @@ left, right = periods[0], periods[-1]
 df_left = df[df[PERIOD] == left]
 df_right = df[df[PERIOD] == right]
 
-violin = {"trim": True, "size": 0.4, "alpha": 0.75}
-box = {"width": 0.08, "outlier_shape": None, "alpha": 0.9, "size": 0.3, "show_legend": False}
+# Hover boxes: rounded numbers with readable names
+violin_tips = (
+    layer_tooltips()
+    .title(f"@{{{DEPARTMENT}}}")
+    .format("^y", ".1f")
+    .format("@..violinwidth..", ".2f")
+    .line(f"{PERIOD}|@{{{PERIOD}}}")
+    .line("Satisfaction score|^y")
+    .line("Relative density|@..violinwidth..")
+)
+box_tips = (
+    layer_tooltips()
+    .title(f"@{{{DEPARTMENT}}}")
+    .format("@..ymin..", ".1f")
+    .format("@..lower..", ".1f")
+    .format("@..middle..", ".1f")
+    .format("@..upper..", ".1f")
+    .format("@..ymax..", ".1f")
+    .line(f"{PERIOD}|@{{{PERIOD}}}")
+    .line("Lower whisker|@..ymin..")
+    .line("First quartile|@..lower..")
+    .line("Median|@..middle..")
+    .line("Third quartile|@..upper..")
+    .line("Upper whisker|@..ymax..")
+)
+
+violin = {"trim": True, "size": 0.4, "alpha": 0.75, "color": INK_SOFT, "tooltips": violin_tips}
+box = {
+    "width": 0.08,
+    "outlier_shape": None,
+    "alpha": 0.9,
+    "size": 0.3,
+    "color": INK_SOFT,
+    "show_legend": False,
+    "tooltips": box_tips,
+}
 mapping = aes(x=DEPARTMENT, y=SATISFACTION, fill=PERIOD)
 
 plot = (
@@ -86,14 +121,16 @@ plot = (
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        panel_border=element_blank(),
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
         panel_grid_major_y=element_line(color=GRID_LINE, size=0.3),
         plot_title=element_text(size=16, face="bold", color=INK),
         axis_title=element_text(size=12, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
-        axis_line=element_line(color=INK_SOFT, size=0.3),
+        axis_line_x=element_line(color=INK_SOFT, size=0.3),
+        axis_line_y=element_line(color=INK_SOFT, size=0.3),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_title=element_text(size=12, color=INK),
         legend_text=element_text(size=10, color=INK_SOFT),

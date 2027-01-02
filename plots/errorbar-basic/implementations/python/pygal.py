@@ -1,7 +1,7 @@
 """ anyplot.ai
 errorbar-basic: Basic Error Bar Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -38,11 +38,12 @@ ERROR_LOW = "Lower error (%)"  # role: error
 ERROR_HIGH = "Upper error (%)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("inhibition.csv")
-# Dose-response study: vehicle control + escalating doses; 10 and 30 mg/kg have asymmetric errors
+# Dose-response study: inhibition is measured against the vehicle control, so it sits near 0 %;
+# 10 and 30 mg/kg have asymmetric errors
 df = pd.DataFrame(
     {
         DOSE: ["Vehicle", "1 mg/kg", "3 mg/kg", "10 mg/kg", "30 mg/kg", "100 mg/kg"],
-        RESPONSE: [25.3, 28.4, 33.1, 38.7, 47.5, 42.0],
+        RESPONSE: [0.4, 6.0, 17.0, 34.0, 52.0, 47.0],
         ERROR_LOW: [2.1, 2.5, 3.0, 6.2, 4.8, 3.4],
         ERROR_HIGH: [2.1, 2.5, 3.0, 2.8, 2.2, 3.4],
     }
@@ -78,6 +79,8 @@ custom_style = Style(
     stroke_width=5,
     opacity=1.0,
     opacity_hover=0.85,
+    stroke_opacity=1.0,
+    stroke_opacity_hover=1.0,
 )
 
 chart = pygal.XY(

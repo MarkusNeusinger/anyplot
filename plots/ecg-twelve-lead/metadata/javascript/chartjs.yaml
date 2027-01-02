@@ -12,91 +12,98 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelv
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 82
 review:
   strengths:
-  - 'Authentic ECG paper drawn by an inline Chart.js plugin (beforeDatasetsDraw +
-    getPixelForValue): 1 mm and 5 mm ruling, square cells, light red on light and
-    deepened red on dark'
-  - 'Spec-complete clinical layout: 3x4 grid in the Notes'' grouping, every lead labeled,
-    full-width Lead II rhythm strip and a 1 mV calibration pulse on every row'
-  - 'Physiologically plausible synthetic signal: per-lead P-Q-R-S-T amplitudes encode
-    the normal axis (aVR inverted, R-wave progression V1 to V6) at 75 bpm within the
-    Notes'' ranges'
-  - 'Library draws the data: 17 line datasets with parsing:false {x,y} points on hidden
-    linear scales, animation:false, single brand-green pen identical in both themes'
+  - 'Library draws the data: 17 Chart.js line datasets with parsing:false {x,y} points
+    on hidden linear scales, animation:false, one brand-green pen in both themes'
+  - 'Authentic ECG paper through an inline plugin (beforeDatasetsDraw + getPixelForValue):
+    1 mm and 5 mm ruling, square cells, deepened red on dark'
+  - 'Spec layout: 3x4 grid in the Notes'' grouping, full-width Lead II rhythm strip
+    in step with the columns, a 1 mV calibration pulse on every row'
+  - 'Plausible precordial morphology: rS in V1-V2, R largest in V4, S shrinking to
+    V6'
   weaknesses:
-  - 'Suggestion: draw the title through Chart.js''s title plugin (plugins.title with
-    padding) instead of ctx.fillText, which would also give the top-row lead labels
-    more room below it'
-  - 'Suggestion: the empty paper band under the rhythm strip could be trimmed so the
-    four rows sit a little larger'
+  - 'SC-02 (both): III, aVR, aVL and aVF carry their own amplitudes instead of following
+    from I and II, so the limb leads disagree (aVR R -0.55 mV where -(I+II)/2 = -0.95;
+    III R 0.55 where II-I = 0.40) → derive III = II-I, aVR = -(I+II)/2, aVL = I-II/2,
+    aVF = II-I/2 per sample. Likely cause: separate III/aVR/aVL/aVF rows in AMPLITUDES.'
+  - 'VQ-05 (both): the top-row lead labels I, aVR, V1, V4 sit above the paper in the
+    title band, V1 almost touching the title → place them on the paper below its top
+    edge (about -10 mm). Likely cause: label y = ROW_Y[r] + 15.5 with the top baseline
+    at 122.'
+  - 'VQ-01 (both): the scale footnote is set at 13px, below the 14px tick-label reference,
+    and reads small → at least 14px (+1 px or more). Likely cause: ctx.font = "13px
+    …" in afterDatasetsDraw.'
+  - 'Suggestion: trim the empty paper band under the rhythm strip so the four rows
+    sit a little larger.'
+  - 'Suggestion: draw the title through Chart.js''s plugins.title instead of ctx.fillText.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 under a light-red ECG ruling (thin 1 mm lines, bolder 5 mm lines), square cells.
-      Chrome: bold dark title 'ecg-twelve-lead · javascript · chartjs · anyplot.ai' centered in the top band; bold dark lead labels I, aVR, V1, V4 / II, aVL, V2, V5 / III, aVF, V3, V6 and 'II · rhythm strip'; soft-ink footnote bottom right ('synthetic normal sinus rhythm, 75 bpm · 25 mm/s · 10 mm/mV · 1 mV calibration pulse'). All readable; V1 sits close under the title without touching.
-      Data: single #009E73 green trace: 3x4 lead grid of 2.5 s windows with repeating P-QRS-T complexes (aVR inverted, V1-V2 deep S, tall R in V4-V5), a full-width 10 s Lead II rhythm strip at the bottom, and a 1 mV rectangular calibration pulse at the left of every row.
+      Background: warm off-white #FAF8F1 under a light-red ECG ruling (1 mm thin, 5 mm bold), square cells.
+      Chrome: bold dark centered title; bold dark lead labels I, aVR, V1, V4 above the paper in the title band, the other rows' labels on the paper; 'II · rhythm strip' label; small soft-ink footnote bottom right. All readable; the footnote is small.
+      Data: single #009E73 trace: 3x4 grid of 2.5 s windows with P-QRS-T complexes (aVR inverted, deep S in V1-V2, tall R in V4-V5), slight baseline noise, a full-width Lead II rhythm strip, a 1 mV calibration pulse on every row.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with a deepened, muted red ruling that stays visible but subordinate.
-      Chrome: title, lead labels and rhythm-strip label in light ink, footnote in soft light grey; no dark-on-dark text.
-      Data: identical #009E73 trace and geometry as the light render; only chrome and ruling tint flip.
+      Background: warm near-black #1A1A17 with a muted deep-red ruling, visible but subordinate.
+      Chrome: title and lead labels in light ink, footnote in soft grey; no dark-on-dark text.
+      Data: identical #009E73 trace and geometry; only chrome and ruling tint flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: Title 22px, lead labels bold 17px, footnote 13px; all readable at
-          full size in both themes, ink tokens threaded through
+        comment: Title 22px and lead labels bold 17px read well; the scale footnote
+          at 13px is below the 14px tick reference and reads small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; the V1 label sits close below the title but does
-          not touch it
+        comment: No text touches text or traces; V1 sits just below the title without
+          overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 1.3px green pen stands out from the ruling in both themes; no markers
-          on 5000-sample traces, as appropriate
+          on 5000-sample traces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green trace over a muted red ruling; the ruling carries no
-          data, so no red-green signal
+        comment: Single green trace over a muted red ruling that carries no data;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 3200x1800, ECG paper fills the canvas, title and footnote in reserved
-          bands, nothing cut off
+        comment: 3200x1800 and nothing cut off, but the top-row lead labels sit off
+          the paper in the title band, crowding the title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for numeric axes (spec permits none); lead labels and the scale
-          footnote give the units
+        comment: N/A for numeric axes (spec permits none); lead labels and the footnote
+          give the scale and units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Trace #009E73 (palette[0]); backgrounds #FAF8F1 / #1A1A17; red ruling
-          is the spec-mandated ECG paper, deepened on dark'
+          is the spec''s ECG paper, deepened on dark'
     design_excellence:
       score: 10
       max: 20
@@ -106,25 +113,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: a typographic hierarchy of bold lead labels, a
-          centered title band and a soft-ink right-aligned scale footnote that documents
-          25 mm/s and 10 mm/mV'
+        comment: 'Beyond baseline: bold lead labels against a soft-ink right-aligned
+          footnote that documents 75 bpm, 25 mm/s, 10 mm/mV and the calibration pulse,
+          under a centered title band'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: the paper aspect tuned so 1 mm cells stay square
-          at 16:9, and a calibration pulse aligned on every row''s baseline'
+        comment: 'Beyond baseline: square 1 mm cells and a calibration pulse on every
+          row''s baseline; the top-row labels floating above the paper take away from
+          the placement'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
         comment: Faithful clinical display; no hierarchy or focal point chosen beyond
-          the spec's Notes
+          the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -135,27 +143,26 @@ review:
         comment: 12-lead ECG waveform display, correct type
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: '3x4 layout in the Notes'' grouping, every lead labeled, 1 mm/5 mm
-          paper, 1 mV calibration pulse, 25 mm/s and 10 mm/mV, full-width Lead II
-          rhythm strip: all C1-C5 met'
+        comment: 'C1, C2, C3, C5 met; C4 missed: III, aVR, aVL and aVF carry their
+          own amplitudes, so the limb leads disagree (aVR R -0.55 mV where -(I+II)/2
+          gives -0.95) (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x at 25 mm/s, voltage on y at 10 mm/mV; each cell is the
-          matching 2.5 s window of the continuous recording; marks at their sampled
-          values
+        comment: Each cell is the matching 2.5 s window of the continuous recording,
+          in step with the rhythm strip; marks at their sampled values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'ecg-twelve-lead · javascript · chartjs · anyplot.ai'; single
-          series, no legend needed; leads directly labeled
+          series, no legend needed; every strip directly labeled
     data_quality:
       score: 15
       max: 15
@@ -165,8 +172,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 12 leads, P-QRS-T anatomy, inverted aVR, R-wave progression V1
-          to V6, rhythm strip and calibration
+        comment: All 12 leads, P-QRS-T anatomy, inverted aVR, rS in V1/V2, R progression,
+          rhythm strip and calibration
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,8 +185,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked amplitudes: Lead II P 0.17 mV, R 1.15 mV, T 0.34 mV; precordial
-          QRS up to ~1.85 mV peak-to-peak; T 0.12-0.48 mV — within the Notes'' ranges'
+        comment: 'Checked: II P 0.17, R 1.15, T 0.34 mV; PR ~0.12 s, QRS ~0.08 s;
+          V-lead R progression plausible; limb-lead agreement scored under SC-02'
     code_quality:
       score: 10
       max: 10
@@ -189,15 +196,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: synthesize() nests its formula helpers inside the Data block (no
-          cost); cellTrace is a short helper; the ecgPaper plugin object is a Chart.js
+        comment: Top to bottom; synthesize() nests its formula helpers inside the
+          Data block; cellTrace and calPulse are short helpers; ecgPaper is a Chart.js
           plugin CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, deterministic
+        comment: Fixed-seed LCG for baseline noise, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -225,21 +232,28 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Line datasets with parsing:false {x,y} points on linear scales; the
-          title is painted with ctx.fillText instead of the title plugin, so no credit
-          above default
+        passed: false
+        comment: Line datasets with parsing:false {x,y} points on hidden linear scales;
+          tooltips disabled, nothing beyond the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: Inline plugin with beforeDatasetsDraw/afterDatasetsDraw hooks and
-          scale.getPixelForValue maps the mm-space ruling under the datasets
+          scale.getPixelForValue draws the mm ruling under the datasets
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b1e3579983
   rendered_at: '2026-12-15T06:58:39Z'
+  last_kept:
+    pr: 26388
+    code: regression
+    note: '#26388 was kept because the review found it worse than the live version
+      here: Grid columns are no longer in step with the Lead II rhythm strip: windows
+      start 2.4 s apart but are drawn 2.5 s apart, so columns 2-4 lag the strip by
+      0.1-0.3 s (V1-V6 complexes against the rhythm str. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:

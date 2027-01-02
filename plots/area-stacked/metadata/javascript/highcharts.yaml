@@ -2,11 +2,11 @@ library: highcharts
 language: javascript
 specification_id: area-stacked
 created: '2026-08-17T12:32:10Z'
-updated: '2026-12-12T10:20:33Z'
+updated: '2027-01-02T07:30:12Z'
 generated_by: claude-sonnet
-workflow_run: 48961926820
+workflow_run: 53265622641
 issue: 2022
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/javascript/highcharts/plot-dark.png
@@ -15,35 +15,37 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stac
 quality_score: 88
 review:
   strengths:
-  - 'Native Highcharts stacking (stacking: ''normal'') with the largest sector, Industrial,
-    at the base in brand green #009E73 and the Imprint positions 1-5 in canonical
-    order, identical in both themes.'
-  - yAxis.stackLabels prints each year's total above the stack, so the reader gets
-    both composition and total trend without computing them.
-  - The lowest-total year is computed from the data and shaded with a grid-token plotBand
-    that sits behind the fills; the thinnest layer gets a direct per-point dataLabel.
+  - 'Native Highcharts stacking (plotOptions.area.stacking: ''normal'') with the series
+    array reversed so the largest sector, Industrial, sits at the base in brand green
+    #009E73; the order comes from sorting the sectors by total, so it holds for any
+    data.'
+  - yAxis.stackLabels prints each year's total above the stack, so composition and
+    the total trend read together.
+  - The 'Agriculture' direct label is centred on the thin red layer's own height via
+    a chart.events.load callback using yAxis.toPixels, so it names its layer and stays
+    separate from the '105' total.
+  - The lowest-total year is computed from the data and shaded with a grid-token xAxis
+    plotBand that sits behind the fills.
   - 'Theme tokens threaded through every text element and palette.colorScheme pinned
-    to t.theme: fully legible in both renders, no dark-on-dark text.'
-  - Sorting the sectors by total and reversing the series array keeps the largest-at-bottom
-    order with any data, not only the example.
+    to t.theme: fully legible in both renders; a shared tooltip with a unit suffix
+    serves the HTML view.'
   weaknesses:
   - 'Suggestion: the ''pandemic-era dip'' band label is a fixed string while the band''s
     year is computed from the data; derive the label from the dip year so it stays
     true for other data.'
-  - 'Suggestion: a slightly wider gap between the last stack total ''105'' and the
-    ''Agriculture'' callout would separate the two labels more clearly at the top
-    right.'
+  - 'Suggestion: keep the Highcharts ''// License:'' line in the header block as the
+    library prompt''s header style shows.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "area-stacked · javascript · highcharts · anyplot.ai" centered at the top; "Year" x-axis title and rotated "Energy Consumption (quadrillion BTU)" y-axis title in soft dark gray; ticks 2015-2024 and 0-120 in steps of 10, all readable; subtle horizontal grid. A light gray plotBand column over 2020 with the label "pandemic-era dip" at its top. Per-year stack totals (101, 101, 102, 104, 103, 96, 101, 103, 104, 105) sit just above the stack; an "Agriculture" callout sits right of the last point, clear of "105" and the canvas edge. Legend centered at the bottom: Industrial, Transportation, Residential, Commercial, Agriculture.
-      Data: five stacked filled layers at 0.8 opacity, bottom to top: Industrial #009E73 (brand green), Transportation lavender, Residential blue, Commercial ochre, Agriculture matte red (thin top band). Baseline at zero, no gaps between layers, same order at every year.
+      Chrome: bold dark title "area-stacked · javascript · highcharts · anyplot.ai" centred at the top; "Year" x-axis title and rotated "Energy Consumption (quadrillion BTU)" y-axis title in soft dark gray; ticks 2015-2024 and 0-120 in steps of 10; subtle horizontal grid. A light gray plotBand column over 2020 labelled "pandemic-era dip" at its top. Per-year stack totals (101, 101, 102, 104, 103, 96, 101, 103, 104, 105) above the stack; "Agriculture" sits right of the 2024 end, vertically centred on the thin red top layer, well below and apart from "105". Legend centred at the bottom: Industrial, Transportation, Residential, Commercial, Agriculture. All text readable.
+      Data: five stacked filled layers at 0.8 opacity, bottom to top: Industrial #009E73, Transportation lavender, Residential blue, Commercial ochre, Agriculture red (thin top band). Zero baseline, no gaps, same order at every year.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink, axis titles, ticks, stack totals, band label, callout and legend in light gray; all readable, no dark-on-dark text. The plotBand is a slightly lighter charcoal column; grid lines subtle but visible.
-      Data: the same five layer colors as the light render (green, lavender, blue, ochre, red), identical palette positions; only the chrome flips. Brand green clearly visible.
+      Chrome: title in light ink; axis titles, ticks, stack totals, band label, the "Agriculture" label and legend in light gray; all readable, no dark-on-dark text. The plotBand is a slightly lighter charcoal column; grid subtle but visible.
+      Data: the same five layer colors in the same palette positions as the light render; only chrome flips. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,39 +57,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All fonts explicitly sized per the Highcharts prompt (title 22px,
-          axis titles 16px, ticks/legend 14px, annotations 12px); every text readable
-          in both themes.
+        comment: Fonts explicitly sized (22/16/14/12 px); every text readable in both
+          themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Stack-total labels, band label and the Agriculture callout sit clear
-          of each other and of the data; '105' and 'Agriculture' are adjacent but
-          separate.
+        comment: Stack totals, band label and the Agriculture label are clear of each
+          other; Agriculture now sits beside its layer, apart from '105'.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five filled layers with 2px edges; the thin Agriculture layer is
-          permitted by the spec (C5) and still visible as a red band; legend swatches
-          match fills in both themes.
+        comment: Five filled layers with 2 px edges; the thin Agriculture layer is
+          permitted (C5) and visible; legend swatches match.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring layers differ clearly in hue and lightness; no red-green-only
+        comment: Neighbouring layers differ in hue and lightness; no red-green-only
           signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the plot fills the canvas, nothing
-          cut off, balanced axis titles.
+        comment: Canvas gate passed; plot fills the canvas, nothing cut off, balanced
+          axis titles.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,8 +98,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-5 in canonical order, largest series Industrial
-          in #009E73; data colors identical across themes; backgrounds #FAF8F1 / #1A1A17.'
+        comment: 'Imprint positions 1-5 in canonical order, largest series in #009E73;
+          identical across themes; correct backgrounds.'
     design_excellence:
       score: 12
       max: 20
@@ -110,22 +109,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: A third, tertiary text tier (12px, normal weight, inkSoft) for stack
-          totals, band label and callout, separate from the 14px tick tier.
+        comment: A tertiary 12 px normal-weight inkSoft tier for totals, band label
+          and direct label, distinct from the 14 px tick tier.
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: xAxis maxPadding 0.07 reserves room for the direct label; the dip
-          band uses the grid token so it sits behind the fills without a hard line.
+        comment: maxPadding 0.07 reserves room for the direct label, which is centred
+          on its layer's height; the band uses the grid token behind the fills.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: The lowest-total year is computed and shaded as a focal point; per-year
-          stack totals make the total trend readable next to the composition.
+        comment: The lowest-total year is computed and shaded as a focal point; stack
+          totals make the total trend readable next to composition.
     spec_compliance:
       score: 15
       max: 15
@@ -141,8 +140,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct harmonious colors, legend, semi-transparent fill (0.8),
-          zero baseline, largest at bottom; C1-C4 all hold in both renders.
+        comment: Distinct colors, legend, semi-transparent fill 0.8, zero baseline,
+          largest at bottom; C1-C4 hold in both renders.
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,8 +154,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format; legend names all five sectors with
-          matching swatches.
+        comment: Title in the required format; legend names all five sectors in stack
+          order with matching swatches.
     data_quality:
       score: 15
       max: 15
@@ -166,21 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '10 time points, 5 series of different size, a varying total with
-          a dip: shows composition and total.'
+        comment: 10 time points, 5 series of different size, a varying total with
+          a dip.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: US energy consumption by sector, neutral and plausible.
+        comment: 'Energy consumption by sector of an invented country: neutral, plausible,
+          no real name beside invented numbers.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Totals of 96-105 quadrillion BTU match the domain's order of magnitude;
-          no Check values in the spec.
+        comment: Totals of 96-105 quadrillion BTU are a plausible national order of
+          magnitude; the spec has no Check values; checked the stack totals against
+          the data sums.
     code_quality:
       score: 10
       max: 10
@@ -190,20 +191,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; valueOf and sumOf are short helpers above their first
-          use.
+        comment: Top to bottom; valueOf/sumOf are short helpers; the load event and
+          stackLabels formatter are short callbacks the API takes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded values.
+        comment: Hard-coded deterministic values.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the Highcharts global and tokens.
+        comment: No imports; Highcharts global and tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -215,8 +216,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off, colorScheme pinned to t.theme,
-          current Highcharts 13 API.
+        comment: Mount-node contract, animation off, colorScheme pinned, tooltip kept
+          for the HTML view, Highcharts 13 API.
     library_mastery:
       score: 6
       max: 10
@@ -226,31 +227,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Native area stacking with yAxis.stackLabels for totals, per-point
-          dataLabels for the direct label, legend.reversed to match stack order.
+        comment: Native area stacking, yAxis.stackLabels, per-point dataLabels, legend.reversed,
+          shared tooltip with valueSuffix.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: stackLabels and labelled xAxis plotBands are Highcharts-native features;
-          nothing more distinctive.
+        passed: true
+        comment: stackLabels, labelled xAxis plotBands and a chart.events.load hook
+          using yAxis.toPixels to place the label.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-12T10:16:50Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-664d4020b6
+  rendered_at: '2027-01-02T07:26:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - stacked-areas
-  - reference-band
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - aggregation
-  - sorting
+  - groupby-aggregation
+  dataprep: []
   styling:
   - alpha-blending
-  - publication-ready

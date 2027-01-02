@@ -12,44 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-ca
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/plotly/plot-dark.html
-quality_score: 82
+quality_score: 80
 review:
   strengths:
-  - Mesh3d bars with flatshading and tuned lighting give clean, readable faces and
-    depth in both themes
-  - Imprint palette in canonical order with fully theme-adaptive chrome; data colors
-    identical across renders
-  - Elevated oblique camera keeps nearly every rear bar top and the value axis in
-    sight
-  - Value labels on all 20 bars of the small grid, readable in both themes
-  - Correct 3200x1800 canvas and mandated title
+  - Mesh3d cuboids with flatshading and tuned lighting give clean faces and depth
+    in both themes
+  - Imprint palette in canonical order with theme-adaptive chrome; data colors identical
+    across renders
+  - Correct 3200x1800 canvas and mandated title; value axis from zero with readable
+    ticks
   weaknesses:
   - 'VQ-02 (both): the value labels ''29'' (Food·Central) and ''60'' (Sports·West)
-    touch with no gap and read as ''2960'' → at least a few px clear. Likely cause:
-    the camera eye (x=1.5, y=-2.2, z=1.2) projects these two label anchors (h+2) onto
-    the same spot; a slightly different azimuth or a larger label z-offset separates
-    them.'
-  - 'VQ-05 (both): the 3D scene fills only about the centre 45 % of the canvas width,
-    leaving a wide empty band below the title and a large empty right third → enlarge
-    the scene to fill more of the canvas. Likely cause: default scene domain with
-    camera eye distance ~2.9; set scene.domain or move the eye closer (e.g. scale
-    eye by ~0.8).'
-  - 'CQ-01 (code): helper function axis_style() (lines 108-118) breaks the flat Imports-Data-Plot-Save
-    structure → inline a shared axis dict constant instead of a function. Likely cause:
-    the def axis_style(title) helper.'
+    touch with no gap and read as ''2960'' → a few px clear. Likely cause: the camera
+    eye (x=1.5, y=-2.2, z=1.2) projects both label anchors (h+2) onto the same spot.'
+  - 'VQ-05 (both): the scene fills only about the middle 45 % of the canvas width
+    with a wide empty band under the title and an empty right third → let the drawing
+    fill more of the canvas. Likely cause: default scene domain with camera eye distance
+    ~2.9.'
+  - 'SC-02 (both): value labels float above the lids rather than on a visible part
+    of their own bar (C5): ''29'' stands over the Food·Central bar that Sports·West
+    hides, and ''52''/''66'' over bars mostly covered, so they cannot be matched to
+    a bar → place each label on its own visible lid, with a view and row order that
+    keep every lid in sight. Likely cause: labels at z=h+2 on the lid centre and the
+    camera from the front right with tall rows in front.'
   - 'Suggestion: the legend title ''Product'' could read ''Product Category'' to match
     the axis title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on paper and the 3D scene panels
-      Chrome: title 'bar-3d-categorical · python · plotly · anyplot.ai' centred in dark ink; axis titles Product Category / Sales Region / Sales ($K) in dark ink, ticks in INK_SOFT; subtle grid on the base plane and walls; legend 'Product' upper left on #FFFDF6 with a thin border. All readable.
-      Data: 20 flat-shaded bars on a 4x5 grid — Electronics #009E73 (74-105), Clothing #C475FD, Food #4467A3, Sports #BD8233; value labels in dark ink above each bar; '29' and '60' touch.
+      Background: warm off-white #FAF8F1 on the paper and the scene panels.
+      Chrome: title 'bar-3d-categorical · python · plotly · anyplot.ai' centred in dark ink; axis titles Sales ($K), Product Category, Sales Region in dark ink, ticks in INK_SOFT; subtle grid; legend 'Product' upper left on #FFFDF6 (Electronics, Clothing, Food, Sports). All readable.
+      Data: 20 flat-shaded cuboids on a 4x5 grid viewed from the front right, Electronics #009E73 (74-105) at the left front, Clothing #C475FD, Food #4467A3, Sports #BD8233; dark value labels float above each bar; '29' and '60' touch; the Food·Central bar under '29' is hidden behind Sports·West.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 on paper and scene panels
-      Chrome: title, axis titles in light ink, ticks in light INK_SOFT; grid subtle; legend box #242420 with light text. No dark-on-dark.
-      Data: bar colors identical to light render; value labels flip to light ink.
+      Background: warm near-black #1A1A17 on paper and scene panels.
+      Chrome: title and axis titles in light ink, ticks in light INK_SOFT, grid subtle, legend box #242420 with light text. No dark-on-dark.
+      Data: bar colors identical to the light render; value labels in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,22 +59,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 20, axis titles 14, ticks 11, legend 12/13,
-          value labels 10); all text readable in both themes
+        comment: Explicit sizes (title 20, axis titles 14, ticks 11, labels 10, legend
+          12/13); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: Value labels '29' (Food·Central) and '60' (Sports·West) touch each
-          other (defect line); axis titles now clear of tick labels
+        comment: Value labels '29' (Food·Central) and '60' (Sports·West) touch and
+          read as one number (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 opaque flat-shaded bars clearly visible; legend swatches visible
-          in both themes
+        comment: 20 opaque cuboids clearly visible; legend swatches visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,9 +86,8 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: Canvas 3200x1800 passes the gate; the 3D scene uses only the centre
-          ~45% of the width with a wide empty band below the title and on the right
-          (defect line)
+        comment: Canvas 3200x1800 passes; scene uses under half the width with an
+          empty band under the title and an empty right third (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,7 +100,7 @@ review:
         max: 2
         passed: true
         comment: 'Imprint positions 1-4 in canonical order starting #009E73; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct'
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -112,24 +109,24 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Spine and grid rules met; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed with value labels the Notes suggest; no hierarchy
-          chosen beyond the Notes
+        passed: false
+        comment: Data displayed with value labels; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,24 +137,26 @@ review:
         comment: Correct 3D bar chart on a 4x5 categorical grid
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Bar gaps, ~30° elevated oblique camera, base-plane grid, value labels
-          on the small grid, legend for the color encoding: all present; C1-C4 shown'
+        passed: false
+        comment: 'Gaps, oblique view, base-plane grid, labels and legend present,
+          but C5 missed: labels float above the lids, ''29'' stands over the Food·Central
+          bar that Sports·West hides, ''52''/''66'' over bars mostly covered (defect
+          line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=product, Y=region, Z=sales from 0; bars on their cells
+        comment: X=product, Y=region, Z=sales from 0 with readable ticks; bars on
+          their cells at their heights
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'bar-3d-categorical · python · plotly · anyplot.ai' correct;
-          legend 'Product' with four readable entries
+        comment: Title correct; legend 'Product' with the four products
     data_quality:
       score: 15
       max: 15
@@ -167,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 20 bars with clear variation across both dimensions; rear bars partly
-          hidden as permitted
+        comment: 20 bars with clear variation across both dimensions; partial occlusion
+          only as permitted
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,18 +179,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 29-105 $K per cell, plausible; no Check values in the spec
+        comment: 29-105 $K per cell, plausible; the spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: A helper function axis_style() (lines 108-118) breaks the flat Imports-Data-Plot-Save
-          structure (defect line)
+        passed: true
+        comment: Top to bottom; one short helper axis_style() above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,36 +207,43 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Mesh3d cube construction with shared face index constants is lean
+        comment: Mesh3d cube construction with shared face indices is lean
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image 800x450 scale 4 to plot-{THEME}.png plus plot-{THEME}.html;
-          current API
+        comment: write_image 800x450 scale 4 to plot-{THEME}.png plus plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'go.Mesh3d per product as legend-bearing trace plus go.Scatter3d
-          text layer and scene camera eye config: idiomatic graph-objects 3D'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Mesh3d flatshading with tuned lighting/lightposition for face shading;
-          interactive rotatable scene in HTML
+        passed: false
+        comment: 'go.Mesh3d per product plus a go.Scatter3d text trace and scene camera:
+          idiomatic graph-objects 3D at the default level'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Mesh3d flatshading with tuned lighting/lightposition; rotatable scene
+          in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
   rendered_at: '2026-11-21T19:58:43Z'
+  last_kept:
+    pr: 26458
+    code: regression
+    note: '#26458 was kept because the review found it worse than the live version
+      here: The ''Electronics'' x tick label now runs into the rotated ''Product Category''
+      axis title; in the predecessor every tick label and axis title stood clear (right
+      end of the Product Category axis, both ren. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies: []
   techniques:

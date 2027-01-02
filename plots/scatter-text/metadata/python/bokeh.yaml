@@ -2,115 +2,102 @@ library: bokeh
 language: python
 specification_id: scatter-text
 created: '2026-01-09T14:25:32Z'
-updated: '2026-11-22T08:31:55Z'
+updated: '2027-01-02T05:38:23Z'
 generated_by: claude-sonnet
-workflow_run: 45002588131
+workflow_run: 53254346534
 issue: 3482
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - 'Text is the mark: every label centered on its exact (x, y) with text_align=''center''
-    and text_baseline=''middle'''
-  - Correct 3200x1800 canvas with toolbar_location=None and balanced min_border reservations;
-    nothing clipped
-  - Theme tokens threaded through title, axes, ticks and grid; brand green identical
-    in both renders
-  - HoverTool exposes language and group in the interactive HTML
-  - Data in a tidy DataFrame with column constants feeding ColumnDataSource
+  - 'Text is the mark: one p.text glyph centers every word on its exact (x, y) with
+    text_align=''center'' and text_baseline=''middle'''
+  - Per-row text_font_size and text_alpha columns in the ColumnDataSource drive the
+    size/opacity hierarchy from the data, with no per-group layer loop
+  - HoverTool bound to the text glyph itself (renderers=[words_glyph]) shows word
+    and topic in the HTML
+  - Theme tokens threaded through title, axes, ticks and grid; the page is painted
+    in PAGE_BG so no light edge line shows in the dark render
+  - Everyday words in six topics make a neutral, plausible embedding scenario
   weaknesses:
-  - 'VQ-01 (both): the language labels are drawn at 27-31pt, below the 34pt tick-label
-    reference, and read smaller than the tick numbers although they are the plot''s
-    main content → at least 34pt for the subtle groups and about 38pt for the prominent
-    one (+3 to +7pt). Likely cause: the pt values in the styles dict (31/29/27/30/27/27).'
-  - 'DQ-03 (both): the simulated embedding places languages in the wrong neighbourhoods:
-    Ruby sits with R, Julia and MATLAB in the scientific cluster, Erlang among Java/PHP/Python
-    in the modern cluster, SQL and Groovy among Fortran and COBOL in the legacy cluster
-    → move Ruby to the scripting group, Erlang to the functional group beside Elixir,
-    SQL to the data/scientific group and Groovy to the JVM/modern group. Likely cause:
-    the index lists modern, scientific and legacy (indices 4, 18, 25, 28).'
-  - 'CQ-04 (code): lines 159-178 draw an invisible scatter for hover plus a groupby
-    loop of LabelSets, about 20 lines → one `p.text(x=X_DIM, y=Y_DIM, text=LANGUAGE,
-    source=source, text_font_size=<column of ''NNpt'' strings>, text_alpha=TEXT_ALPHA,
-    text_color=BRAND, text_align="center", text_baseline="middle")` glyph with the
-    HoverTool attached to it (bokeh.plotting). Likely cause: LabelSet annotations
-    used as data marks.'
-  - 'Suggestion: the per-group size and opacity hierarchy is invisible to the reader;
-    encoding the group in Imprint colors with a legend (as the Notes allow) would
-    explain it.'
-  - 'Suggestion: the separate jitter pass with the hand-tuned indices 18 and 23 duplicates
-    the per-group normal draws and could be dropped.'
+  - 'Suggestion: the per-topic size and opacity hierarchy is not explained to the
+    reader; encoding the topic in Imprint colors with a legend, as the Notes allow,
+    would make the groups readable.'
+  - 'Suggestion: the index lists still carry the old language-group names (modern,
+    systems, legacy, ...) and the comment ''modern prominent'', which no longer match
+    the topic words; renaming them to the topics would read cleaner.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area
-      Chrome: title 'scatter-text · python · bokeh · anyplot.ai' bold near-black top-left; italic axis titles 'Embedding Dimension 1/2' and gray tick labels -4..6 / -6..4, all readable; faint grid
-      Data: 30 programming-language names in brand green #009E73, 27-31pt, alpha 0.73-0.95, clusters of modern (upper right), systems (upper left), functional/scripting (lower left/centre), scientific (bottom), legacy (right middle); no collisions
+      Chrome: bold near-black title 'scatter-text · python · bokeh · anyplot.ai' top-left; italic axis titles 'Embedding Dimension 1' / 'Embedding Dimension 2'; gray tick labels -4..6 and -6..4; faint grid; all readable
+      Data: 30 everyday words in brand green #009E73 at 34-38pt, opacity 0.80-0.95: breakfast words (toast, oatmeal, honey, pancake, butter, yogurt, bagel, jam) largest and most saturated in the upper right, circus words upper left, bathroom and theater words lower left/centre, desert words at the bottom, bicycle words right of centre; no collisions
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title and axis titles in light ink, tick labels light gray, grid faint - no dark-on-dark
-      Data: same green labels at the same positions and opacities as light; the 0.73-alpha labels are dimmer but readable
+      Background: warm near-black #1A1A17, no light edge line
+      Chrome: title and axis titles in light ink, tick labels light gray, grid faint; no dark-on-dark
+      Data: the same brand-green words at identical positions, sizes and opacities as the light render; the 0.80-opacity groups are dimmer but clearly readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 50pt, axis titles 42pt, ticks 34pt);
-          the language labels at 27-31pt sit below the 34pt tick reference and read
-          smaller than the ticks though they are the main content (defect line)
+        comment: All sizes explicit (title 50pt, axis titles 42pt, ticks 34pt, word
+          labels 34-38pt); every label reads at or above the tick reference in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; Java/PHP and Groovy/COBOL sit close but stay
-          separate
+        comment: No text collisions; honey/yogurt and handlebar/saddle sit close but
+          stay separate
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 labels, all readable; alpha 0.73-0.95 keeps the dimmer ones visible
-          in both themes
+        comment: 30 labels, all clearly visible; opacity 0.80-0.95 keeps the subtler
+          groups readable on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand green, good contrast on both surfaces; no hue-only signal
+        comment: Single brand green with good contrast on both backgrounds; no hue-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot area fills most of the canvas, balanced margins,
-          nothing cut off
+        comment: 3200x1800, plot area fills the canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Embedding Dimension 1/2 - descriptive; embedding axes are unitless,
-          N/A for units
+        comment: 'Embedding Dimension 1/2: the axes named only as dimensions, as the
+          spec asks; unitless by nature'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand #009E73 for all labels, identical in both renders; backgrounds
-          #FAF8F1/#1A1A17; chrome theme-correct'
+        comment: 'Brand #009E73 for every label, identical in both renders; backgrounds
+          #FAF8F1/#1A1A17 with no edge line; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -120,22 +107,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: The style-guide baseline (Imprint brand green, theme tokens, explicit
-          sizes); nothing decided beyond it
+        comment: The style-guide baseline (brand green, theme tokens, explicit sizes);
+          nothing typographic decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: 'Outline removed, minor ticks removed, grid at 10% alpha: the baseline
-          spine/grid rules, nothing beyond'
+        comment: 'Outline and minor ticks removed, grid at 10% alpha: the spine/grid
+          rules, nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised by one: per-group size and opacity make the modern-language
-          cluster the focal point; the grouping itself stays unexplained'
+        comment: 'Raised by one: per-group size and opacity make the breakfast cluster
+          the focal point, a hierarchy the Notes do not prescribe'
     spec_compliance:
       score: 15
       max: 15
@@ -152,22 +139,23 @@ review:
         max: 4
         passed: true
         comment: C1 centered on exact (x, y) via text_align=center/text_baseline=middle;
-          C2 readable; C3 alpha used; C4 N/A (no color encoding)
+          C2 readable; C3 opacity used; C4 N/A (no color encoding); C5 no group or
+          property claims on real things are false
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y mapped correctly; all labels inside the axes; no displacement
+        comment: X/Y mapped directly; all labels inside the axes; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'scatter-text · python · bokeh · anyplot.ai' correct; single
-          series, legend N/A
+          color, legend N/A
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -175,24 +163,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters, isolated items, labels of very different length, empty
-          regions - all aspects shown
+        comment: Clusters, isolated items, labels of different length and empty regions
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Programming-language embedding map: real, neutral domain'
+        comment: 'Simulated word embedding of everyday words in six topics: plausible
+          and neutral, no real-entity names'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Checked cluster membership against the domain: Ruby sits in the
-          scientific cluster, Erlang in the modern one, SQL and Groovy in legacy (defect
-          line)'
+        comment: Embedding coordinates in a typical -6..6 range; words sit with their
+          own topic (breakfast upper right, circus upper left, desert bottom); no
+          Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -215,51 +204,50 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Invisible scatter plus a groupby loop of LabelSets replaceable by
-          one p.text glyph (defect line)
+        comment: One p.text glyph carries all labels with column-driven size and opacity;
+          no redundant layers
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium per the
-          library prompt
+          library prompt, page painted in PAGE_BG
     library_mastery:
       score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource from the tidy df and LabelSet are correct; the marks
-          are annotations rather than a text glyph, so the default stays
+        comment: 'Raised by one: one vectorized text glyph reading text, text_font_size
+          and text_alpha per row from the ColumnDataSource, HoverTool bound via renderers=[...]'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: 'Raised by one: HoverTool with language and group tooltips in the
-          HTML output'
+        comment: HoverTool is mandated by the library prompt; nothing distinctive
+          beyond it
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-22T08:27:57Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
+  rendered_at: '2027-01-02T05:34:45Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   - columndatasource
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling

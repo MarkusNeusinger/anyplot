@@ -1,7 +1,7 @@
 // anyplot.ai
 // pie-basic: Basic Pie Chart
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-02
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -11,13 +11,13 @@ const { width, height } = window.ANYPLOT_SIZE;
 const SERVICE = "Service"; // role: category
 const SHARE = "Share (%)"; // role: value
 
-// Data — Streaming subscriber share (illustrative, 2024)
+// Data — Streaming subscriber share (invented services)
 const data = [
-  { [SERVICE]: "Netflix", [SHARE]: 30 },
-  { [SERVICE]: "Disney+", [SHARE]: 22 },
-  { [SERVICE]: "Amazon Prime", [SHARE]: 18 },
-  { [SERVICE]: "HBO Max", [SHARE]: 16 },
-  { [SERVICE]: "Hulu", [SHARE]: 14 },
+  { [SERVICE]: "Cinevoy", [SHARE]: 30 },
+  { [SERVICE]: "Flickmoor", [SHARE]: 22 },
+  { [SERVICE]: "Showlark", [SHARE]: 18 },
+  { [SERVICE]: "Telebrook", [SHARE]: 16 },
+  { [SERVICE]: "Nightreel", [SHARE]: 14 },
 ];
 
 // Plot
@@ -38,7 +38,7 @@ const pieAreaY0 = titleY + 60;
 const pieAreaX1 = width - legendW;
 const pieAreaY1 = height - 60;
 const radius =
-  (Math.min(pieAreaX1 - pieAreaX0, pieAreaY1 - pieAreaY0) / 2) * 0.82;
+  (Math.min(pieAreaX1 - pieAreaX0, pieAreaY1 - pieAreaY0) / 2) * 0.94;
 const cx = (pieAreaX0 + pieAreaX1) / 2;
 const cy = (pieAreaY0 + pieAreaY1) / 2;
 
@@ -47,6 +47,9 @@ const color = d3
   .scaleOrdinal()
   .domain(data.map((d) => d[SERVICE]))
   .range(t.palette);
+
+// Fills lighter than this (CIE lightness) take dark label text, not cream
+const DARK_TEXT_ABOVE_L = 60;
 
 // --- Pie + arc generators ----------------------------------------------------
 const pieGen = d3
@@ -79,10 +82,12 @@ g.selectAll("path.slice")
   .attr("d", arc)
   .attr("fill", (a) => color(a.data[SERVICE]))
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 3);
+  .attr("stroke-width", 3)
+  .append("title")
+  .text((a) => `${a.data[SERVICE]}, ${Math.round((a.data[SHARE] / total) * 100)}%`);
 
 // --- Percentage labels inside slices -----------------------------------------
-// Leader slice (Netflix 30%) gets a larger/heavier label so the hierarchy
+// Leader slice (Cinevoy 30%) gets a larger/heavier label so the hierarchy
 // reinforces the explosion focal point.
 g.selectAll("text.pct")
   .data(arcs)
@@ -96,10 +101,11 @@ g.selectAll("text.pct")
   })
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
-  // Always-light label on saturated slices: dark theme's near-black `pageBg`
-  // tanks contrast on the matte-red and blue slots. The Imprint cream reads
-  // cleanly against every palette member in either theme.
-  .attr("fill", "#FAF8F1")
+  // Cream on the dark fills; dark ink on the light lavender slice, where cream
+  // would fall to about 2.6:1 contrast.
+  .attr("fill", (a) =>
+    d3.lab(color(a.data[SERVICE])).l > DARK_TEXT_ABOVE_L ? "#1A1A17" : "#FAF8F1",
+  )
   .style("font-size", (a) => (a.index === maxIdx ? "44px" : "30px"))
   .style("font-weight", (a) => (a.index === maxIdx ? "700" : "600"))
   .text((a) => `${Math.round((a.data[SHARE] / total) * 100)}%`);

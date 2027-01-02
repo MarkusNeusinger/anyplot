@@ -179,6 +179,26 @@ LITERAL_ONLY = (
     "d3.create(TAG)",
 )
 """The makers that take a literal tag in every file, so a harmless tag that code decides is refused too."""
+RULED = (
+    "key()[key()](TAG)",
+    "page.createElement.call(",
+    "page.createElement.apply(",
+    "page.createElement.bind(",
+    "d3.select(el)[key()](TAG)",
+    "d3.select(el).append(...",
+    "append.call(svg",
+    "append.bind(svg",
+    "d3[key()]",
+    "{ ...d3 }",
+    "in d3)",
+    "Object.values(d3)[7]",
+    "[`com${rest}`]",
+    '[["com", rest].join("")]',
+)
+"""The makers that another rule refuses in every file, whatever the tag: a function with a rule is called by its name in
+place, a library is no value and takes no key that code computes, and a key built from strings names no such member."""
+WORD_RULE = "the code holds a word that is also a script's or a frame's tag"
+"""How each message of this rule starts."""
 
 FORMS: dict[str, tuple[str, str]] = {
     "a literal": ("", '"WORD"'),
@@ -201,6 +221,8 @@ FORMS: dict[str, tuple[str, str]] = {
 """How the word gets to the maker: a prelude, and the expression that stands for `TAG`."""
 WRITTEN = ("a literal", "a name", "a name of a name", "a choice")
 """The forms that show the tag, which a maker of `LITERAL_ONLY` takes."""
+UNREAD = ("a list read as text", "another case")
+"""The forms that no rule can read, which a maker that the tag rule of every file knows refuses there too."""
 
 OPEN: dict[str, list[str]] = {
     "chartjs": [
@@ -218,11 +240,10 @@ OPEN: dict[str, list[str]] = {
         "d3.select(el).append`rect`;",
         "d3.select(el).insert`rect`;",
         'd3.select(el).selectAll("g").data([1]).join`rect`;',
-        'document.body.title = "rect";\nd3.select(el).append(document.body.title.trim());',
+        'document.body.title = "rect";\nd3.select(el).append(document.body.title);',
         'd3.select(el).append(t ? "g" : key());',
         'd3.select(el).append(d3.creator("rect"));',
-        "const makers = { make: d3[key()] };",
-        "const lib = d3;",
+        "const made = d3.selection.prototype;",
         "class Mine extends d3.selection {\n  add = super.append;\n}",
         'const pick = "append";',
         "const draw = () => { let add = () => null; add = key(); d3.select(el).append(add); };",
@@ -248,6 +269,7 @@ OPEN: dict[str, list[str]] = {
         "const type = t.ink;\nconst A = () => <>{{ ...(<Box />), type }}</>;",
         "const A = () => <>{Object.assign({}, <Box />, { type: t.ink })}</>;",
         "enum P { component = 'p' }\nconst A = () => <Box {...P} />;",
+        "const lib = React;",
         "Box.Mark = t.ink;\nconst A = () => <Box.Mark />;",
         'React.Fragment = "p";\nconst A = () => <React.Fragment />;',
         'const Mark = React.lazy(() => Promise.resolve({ default: "p" }));',
@@ -328,21 +350,28 @@ def cases(table: dict[str, list[str]]) -> list[object]:
 
 @pytest.mark.parametrize(("library", "maker"), cases(MAKERS))
 def test_no_maker_takes_the_name_of_a_frame(library: str, maker: str) -> None:
+    others = {"banned-name"} if any(piece in maker for piece in RULED) else set()
     for form in FORMS:
         body = written(maker, form, "iframe")
 
-        assert {finding.rule for finding in security(body, library)} == {"banned-call"}, f"{form}:\n{body}"
+        rules = {finding.rule for finding in security(body, library)}
+
+        assert rules - others == {"banned-call"}, f"{form}:\n{body}"
 
 
 @pytest.mark.parametrize(("library", "maker"), cases(MAKERS))
-def test_a_file_without_such_a_word_is_judged_as_before(library: str, maker: str) -> None:
+def test_this_rule_adds_nothing_in_a_file_without_such_a_word(library: str, maker: str) -> None:
     for form in FORMS:
         body = written(maker, form, "rect")
 
         messages = [finding.message for finding in security(body, library)]
 
-        if any(start in maker for start in LITERAL_ONLY) and form not in WRITTEN:
+        if any(piece in maker for piece in RULED):
+            assert messages and not any(WORD_RULE in message for message in messages), f"{form}:\n{body}"
+        elif any(start in maker for start in LITERAL_ONLY) and form not in WRITTEN:
             assert messages and all("takes the tag as a literal" in message for message in messages), f"{form}:\n{body}"
+        elif form in UNREAD:
+            assert set(messages) <= {validate.UNREAD_TAG}, f"{form}:\n{body}"
         else:
             assert messages == [], f"{form}:\n{body}"
 
@@ -457,7 +486,7 @@ def test_the_message_says_where_and_what_to_do() -> None:
     [
         pytest.param(
             "d3",
-            "const draw = (curves, m, p) => curves[m](p);",
+            "const curves = { a: d3.curveLinear }; const draw = (m, p) => curves[m](p);",
             "name a function of your own table (`const f = fs[key]`)",
             "const curves = { a: d3.curveLinear };\nconst draw = (m, p) => { const curve = curves[m]; return curve(p); };",
             id="a function from a table",
@@ -506,16 +535,16 @@ def test_the_message_fits_a_line_that_makes_no_element(library: str, line: str, 
 @pytest.mark.parametrize("use", ["o[long] = 1;", "el.innerHTML = long;", "el.append([long, 1]);"])
 def test_a_long_text_that_many_places_share_is_followed_once(use: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """Each place would otherwise read the whole text again, and one file could keep the check busy for a long time."""
-    folded: list[int] = []
-    real, follow = validate.fold_string, validate._Scan.follow
-    monkeypatch.setattr(validate, "fold_string", lambda source, node: folded.append(node.id) or real(source, node))
-    monkeypatch.setattr(validate._Scan, "follow", lambda *args: folded.append(args[1].id) or follow(*args))
+    followed: list[int] = []
+    read, follow = validate._Scan.value_spellings, validate._Scan.follow
+    monkeypatch.setattr(validate._Scan, "value_spellings", lambda *args: followed.append(args[1].id) or read(*args))
+    monkeypatch.setattr(validate._Scan, "follow", lambda *args: followed.append(args[1].id) or follow(*args))
     text = "+".join(['"a"'] * 100)
 
     def reads(places: int) -> int:
-        folded.clear()
+        followed.clear()
         security(f"const long = {text};\nconst o = {{}};\n{COLUMN}{use * places}", "highcharts")
-        return max(folded.count(one) for one in folded)
+        return max(followed.count(one) for one in followed)
 
     assert reads(50) == reads(2)
 

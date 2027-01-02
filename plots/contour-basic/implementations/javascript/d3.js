@@ -1,13 +1,16 @@
 // anyplot.ai
 // contour-basic: Basic Contour Plot
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-02
+//# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 70, right: 130, bottom: 72, left: 80 };
-const iw = width - margin.left - margin.right;
-const ih = height - margin.top - margin.bottom;
+// Square field (975 px on the 1200 px mount = 1950 px on the 2400 px canvas): both axes span 6 km, so the scale is equal
+const margin = { top: 110, right: 135, bottom: 115, left: 90 };
+const side = Math.min(width - margin.left - margin.right, height - margin.top - margin.bottom);
+const iw = side;
+const ih = side;
 
 // Columns: set these to your data's column names
 const X = "Easting (km)";  // role: x
@@ -69,7 +72,8 @@ const colorScale = d3.scaleLinear()
 const cg = g.append("g").attr("clip-path", "url(#pc)");
 cg.selectAll(".cf").data(contoursData).join("path")
   .attr("class", "cf").attr("d", pathGen)
-  .attr("fill", (d) => colorScale(d.value)).attr("stroke", "none");
+  .attr("fill", (d) => colorScale(d.value)).attr("stroke", "none")
+  .append("title").text((d) => `${Z}: from ${d3.format(".1f")(d.value)} up to the next level`);
 cg.selectAll(".cl").data(contoursData).join("path")
   .attr("class", "cl").attr("d", pathGen)
   .attr("fill", "none").attr("stroke", t.ink)

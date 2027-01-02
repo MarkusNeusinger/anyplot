@@ -2,11 +2,11 @@ library: d3
 language: javascript
 specification_id: depth-order-book
 created: '2026-06-15T03:03:06Z'
-updated: '2026-12-13T09:03:45Z'
+updated: '2027-01-01T23:36:17Z'
 generated_by: claude-sonnet
-workflow_run: 49089768659
+workflow_run: 53216412899
 issue: 8657
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/javascript/d3/plot-dark.png
@@ -15,33 +15,33 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/depth-ord
 quality_score: 88
 review:
   strengths:
-  - 'Correct depth chart: d3.area + d3.line with curveStepAfter draw both cumulative
-    staircases from the best price outward, with the spread left empty'
-  - 'Bid #009E73 / ask #AE3030 follows the Imprint semantic exception for buy/sell,
-    identical across themes, with theme-tuned fill opacities so both areas read on
-    #1A1A17'
-  - Uses d3.cumsum, d3.groups and d3.range for the data preparation and a selection.join
-    for the wall callouts
-  - Walls are found from the data (quantity above twice the median) and labelled at
-    their price, giving the chart self-chosen focal points
-  - Y axis from zero and x domain symmetric around the mid price, so the two sides
+  - 'Correct depth chart: d3.area + d3.line with curveStepBefore (bids, ascending
+    worst to best) and curveStepAfter (asks) put every step exactly at its level''s
+    price, with the spread left empty'
+  - 'Bid #009E73 / ask #AE3030 follow the Imprint semantic buy/sell exception, identical
+    across themes, with theme-tuned fill opacities so both areas read on #1A1A17'
+  - d3.cumsum, d3.groups and d3.range for the data preparation; walls detected from
+    the data and labelled at their rises via selection.join
+  - 'Native hover: data-bound invisible hit areas per level show side, price and cumulative
+    volume in the HTML view'
+  - Y axis from zero and an x domain symmetric around the mid price, so the two sides
     look balanced
   weaknesses:
   - 'Suggestion: set the legend swatch fill-opacity from BID_FILL_OPACITY / ASK_FILL_OPACITY
     so the dark-theme swatches match the brighter areas they explain'
-  - 'Suggestion: give the spread band a label-free lighter tone so it reads as empty
-    space rather than a third region'
+  - 'Suggestion: give the spread band a lighter tone, or drop it, so the gap reads
+    as empty space rather than a third region'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title "depth-order-book · javascript · d3 · anyplot.ai" bold, centered, dark ink; axis titles "Price (USD)" and "Cumulative Volume (BTC)"; tick labels $59,750-$60,250 and 0-80; legend top right; "Mid: $60,000 / Spread: $20" left of the dashed mid line. All readable.
-      Data: bid staircase in #009E73 with a light mint fill descending toward the center, ask staircase in #AE3030 with a rose fill rising to the right; empty spread gap shaded in a subtle grey band; dashed mid line at $60,000; wall callouts at $59,800, $59,885, $59,945 (green) and $60,045, $60,100, $60,180 (red) at 14 px with 34 px ticks.
+      Chrome: title "depth-order-book · javascript · d3 · anyplot.ai" bold, centered, dark ink; axis titles "Price (USD)" and "Cumulative Volume (ZORNIQ)"; ticks $59,750-$60,250 and 0-80; legend top right (Bids / Asks); "Mid: $60,000 / Spread: $20" left of the dashed mid line. All readable.
+      Data: bid staircase in #009E73 with a mint fill descending to the best bid at $59,990, ask staircase in #AE3030 with a rose fill rising from $60,010; each bid rise sits at its own level's price (the 59.3→69.1 rise at $59,800, 27.8→40.1 at $59,885); subtle grey band in the spread gap; wall labels $59,800, $59,885, $59,945, $60,045, $60,100, $60,180 in dark ink directly above their rises with green/red pointer ticks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and legend text in light ink; ticks and mid/spread note in soft light ink; no dark-on-dark text.
-      Data: same #009E73 and #AE3030 as the light render; fills raised to 26 % (bid) and 34 % (ask) give a clearly visible dark green and maroon area; outlines and wall callouts readable.
+      Chrome: title, axis titles, legend text and wall labels in light ink; ticks and mid/spread note in soft light ink; no dark-on-dark text.
+      Data: same #009E73 and #AE3030 as the light render; fill opacity raised (dark green and maroon areas read clearly); outlines and pointer ticks visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,29 +53,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All sizes set explicitly in px: title 22, axis titles 16, ticks
-          14, legend 14, mid/spread 14/13; readable in both themes'
+        comment: All sizes set in px (title 22, axis titles 16, ticks/legend/wall
+          labels 14, mid/spread 14/13); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; wall labels, mid/spread note and legend all sit
-          in empty space
+        comment: No text collisions; wall labels, mid/spread note and legend sit in
+          empty space
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 2 px step outlines over translucent fills; ~50 levels per side read
-          clearly; legend swatch + line visible in both themes
+          clearly; legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red sides are also separated by position (left/right of the
-          spread), so red-green is not the sole signal
+        comment: Green and red sides are also separated by position left/right of
+          the spread
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -88,14 +88,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Price (USD) and Cumulative Volume (BTC), with units
+        comment: Price (USD) and Cumulative Volume with the coin as unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bids #009E73, asks #AE3030 via the Imprint semantic exception (sell
-          side); chrome theme tokens; backgrounds correct'
+        comment: 'Bid #009E73, ask #AE3030 (semantic buy/sell exception); theme-token
+          chrome; correct backgrounds'
     design_excellence:
       score: 12
       max: 20
@@ -105,22 +105,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: type hierarchy (title 22/600, axis 16, ticks/callouts
-          14), callout labels colored per side, theme-tuned fill opacities'
+        comment: 'Beyond baseline: clear type hierarchy (22/600, 16, 14, 13), theme-tuned
+          fill opacities per side so both areas read on #1A1A17'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Above default: shaded spread band behind the dashed mid line, L-frame,
-          callout ticks in side colors, grid only on y'
+        comment: 'Beyond baseline: y-only grid chosen for the chart, a subtle spread
+          band behind the dashed mid line, short side-colored callout ticks'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Self-chosen focal points: support/resistance walls detected from
-          the data (> 2x median) and called out with price labels'
+        comment: 'Self-chosen focal points: walls detected from the data (> 2x median)
+          and labelled at their price'
     spec_compliance:
       score: 15
       max: 15
@@ -136,16 +136,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Step curves, green/red translucent fills with solid outlines, visible
-          spread gap, dashed mid line, mid + spread annotation, y from 0, centered
-          x
+        comment: Step curves with every step at its own level's price on both sides
+          (C2), green/red translucent fills with solid outlines, visible spread gap,
+          dashed mid line, mid + spread annotation, y from 0, centered x
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Price on x, cumulative BTC on y; y starts at 0; x symmetric around
-          the mid price; marks at their values
+        comment: Price on x, cumulative quantity on y from 0; each plateau at the
+          cumulative quantity up to and including its level
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,14 +167,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plausible BTC/USD snapshot at $60,000 with a $5 tick
+        comment: Invented coin ZORNIQ against USD, as the spec's example asks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ~80-87 BTC within $250 of mid and a $20 spread are plausible; no
-          Check values in the spec
+        comment: 'Checked: ~80-87 coins within $250 of a $60,000 mid and a $20 spread
+          are plausible depth; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -184,8 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; short helpers only (levels in the Data block, sideLevels
-          above first use)
+        comment: Top to bottom; only short helpers above first use (levels, sideLevels,
+          areaFor/lineFor, hitAreas)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,15 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; cumulative sums by d3.cumsum, grouping by
-          d3.groups
+        comment: Cumulation by d3.cumsum, grouping by d3.groups; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container; harness saves plot-{theme}.png/html; no
-          animation'
+        comment: 'Renders into #container sized to ANYPLOT_SIZE; harness saves plot-{theme}.png/html;
+          no animation'
     library_mastery:
       score: 6
       max: 10
@@ -221,24 +220,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.area/d3.line with curveStepAfter, d3.cumsum, d3.groups, d3.range,
-          d3.format, selection.join
+        comment: d3.area/d3.line with curveStepBefore for the ascending bids and curveStepAfter
+          for the asks, d3.cumsum, d3.groups, selection.join
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: curveStepAfter for staircase areas and data-join callouts with .call()
-          are d3-specific idioms
+        comment: Curve factories chosen per side and data-bound hover hit areas via
+          selection.join with .on handlers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T08:59:59Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d6564eb890
+  rendered_at: '2027-01-01T23:32:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - hover-tooltips
   - custom-legend
   patterns:
   - data-generation
@@ -247,4 +246,4 @@ impl_tags:
   - cumulative-sum
   styling:
   - alpha-blending
-  - publication-ready
+  - minimal-chrome

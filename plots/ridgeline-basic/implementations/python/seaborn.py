@@ -1,7 +1,7 @@
 """ anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-02
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -16,19 +16,15 @@ from matplotlib.colors import LinearSegmentedColormap
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
 # Columns: set these to your table's column names
 TASK = "Task"  # role: group
-REACTION_TIME = "Reaction Time (ms)"  # role: value
+COMPLETION_TIME = "Completion Time (ms)"  # role: value
 
-# Data: UI task reaction times, ordered by rising interaction complexity.
-# Replace this block with your own table, for example df = pd.read_csv("reaction_times.csv")
+# Data: UI task completion times, ordered by rising interaction complexity.
+# Replace this block with your own table, for example df = pd.read_csv("completion_times.csv")
 np.random.seed(42)
 tasks = [
     "Single Tap",
@@ -37,16 +33,16 @@ tasks = [
     "Tap & Hold",
     "Drag & Drop",
     "Dropdown Select",
-    "Text Entry",
-    "Menu Navigation",
-    "Multi-Step Form",
+    "Pinch Zoom",
+    "Context Menu",
+    "Two-Finger Rotate",
 ]
 mean_ms = [280, 350, 420, 480, 560, 630, 720, 810, 950]
-gamma_shape = 6  # moderate right skew, characteristic of human reaction-time distributions
+gamma_shape = 6  # moderate right skew, characteristic of human completion-time distributions
 df = pd.DataFrame(
     {
         TASK: np.repeat(tasks, 180),
-        REACTION_TIME: np.concatenate(
+        COMPLETION_TIME: np.concatenate(
             [np.random.gamma(shape=gamma_shape, scale=mu / gamma_shape, size=180) for mu in mean_ms]
         ),
     }
@@ -79,32 +75,38 @@ sns.set_theme(
 # FacetGrid ridgeline layout (simplest task at top -> most complex task at bottom)
 g = sns.FacetGrid(df, row=TASK, hue=TASK, aspect=15, height=0.6, palette=palette, row_order=groups, hue_order=groups)
 
-# Filled density curves
-g.map(sns.kdeplot, REACTION_TIME, bw_adjust=0.8, clip_on=False, fill=True, alpha=0.85, linewidth=2.5)
-
-# Outline in ELEVATED_BG creates visible separation between overlapping ridges on both themes
-g.map(sns.kdeplot, REACTION_TIME, bw_adjust=0.8, clip_on=False, color=ELEVATED_BG, linewidth=3)
-
-# Baseline
-g.map(plt.axhline, y=0, linewidth=2, linestyle="-", color=INK_SOFT, clip_on=False)
+# Solid ridges with a thin page-colored outline; the baseline is drawn after its own ridge
+# (above its outline) and before the next ridge in front, which covers it where it rises past
+g.map(
+    sns.kdeplot,
+    COMPLETION_TIME,
+    bw_adjust=0.8,
+    cut=0,
+    clip_on=False,
+    fill=True,
+    alpha=1,
+    edgecolor=PAGE_BG,
+    linewidth=1.2,
+)
+g.map(plt.axhline, y=0, linewidth=1, linestyle="-", color=INK_SOFT, clip_on=False, zorder=5)
 
 
 def label(x, color, label):
     ax = plt.gca()
     ax.text(
-        -0.02, 0.38, label, fontsize=12, fontweight="bold", color=color, ha="right", va="center", transform=ax.transAxes
+        -0.02, 0, label, fontsize=12, fontweight="bold", color=color, ha="right", va="center", transform=ax.transAxes
     )
 
 
-g.map(label, REACTION_TIME)
+g.map(label, COMPLETION_TIME)
 
 # Overlap and cleanup
-g.figure.subplots_adjust(hspace=-0.5)
+g.figure.subplots_adjust(hspace=-0.66, left=0.26, right=0.97, top=0.93, bottom=0.12)
 g.set_titles("")
-g.set(yticks=[], ylabel="")
+g.set(yticks=[], ylabel="", ylim=(0, None), xlim=(0, df[COMPLETION_TIME].max() * 1.05))
 g.despine(bottom=True, left=True)
 
-g.axes[-1, 0].set_xlabel(REACTION_TIME, fontsize=11, color=INK)
+g.axes[-1, 0].set_xlabel(COMPLETION_TIME, fontsize=11, color=INK)
 g.axes[-1, 0].tick_params(axis="x", labelsize=9, colors=INK_SOFT)
 
 g.figure.set_size_inches(8, 4.5)

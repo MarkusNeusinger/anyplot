@@ -1,7 +1,7 @@
 """ anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -20,6 +20,7 @@ from lets_plot import (
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_color_manual,
     scale_x_continuous,
     scale_y_continuous,
@@ -48,6 +49,7 @@ AXIS_END = "axis end"
 LABEL = "label"
 LABEL_Y = "label y"
 LABEL_X = "label x"
+TOOLTIP = "measured value"
 
 # Columns: set these to your table's column names
 DIMENSIONS = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: dimension_
@@ -89,13 +91,19 @@ lines = scaled.melt(id_vars=[SPECIES, OBSERVATION], var_name=DIMENSION, value_na
 lines[POSITION] = lines[DIMENSION].map({name: i for i, name in enumerate(DIMENSIONS)})
 lines[SPECIES] = pd.Categorical(lines[SPECIES], categories=groups, ordered=True)
 
+# Hover text: measured value in its own unit, e.g. "Sepal length: 7.6 cm"
+measured = df[DIMENSIONS].melt(value_name="measured")["measured"].to_numpy()
+parts = lines[DIMENSION].str.extract(r"^(?P<name>.*?)\s*(?:\((?P<unit>[^)]*)\))?$")
+unit = parts["unit"].fillna("").map(lambda u: f" {u}" if u else "")
+lines[TOOLTIP] = parts["name"] + ": " + pd.Series(measured, index=lines.index).round(1).astype(str) + unit
+
 # Vertical axis bars, dimension names below them, min and max values beside them
 axes = pd.DataFrame({POSITION: range(n_axes), NORMALIZED: 0.0, AXIS_END: 1.0})
-names = pd.DataFrame({LABEL_X: range(n_axes), LABEL_Y: -0.1, LABEL: DIMENSIONS})
+names = pd.DataFrame({LABEL_X: range(n_axes), LABEL_Y: -0.13, LABEL: DIMENSIONS})
 extremes = pd.DataFrame(
     {
-        LABEL_X: [i - 0.08 for i in range(n_axes) for _ in (0, 1)],
-        LABEL_Y: [0.0, 1.0] * n_axes,
+        LABEL_X: [i for i in range(n_axes) for _ in (0, 1)],
+        LABEL_Y: [-0.045, 1.045] * n_axes,
         LABEL: [f"{v:.1f}" for i in range(n_axes) for v in (low.iloc[i], high.iloc[i])],
     }
 )
@@ -118,12 +126,18 @@ anyplot_theme = theme(
 plot = (
     ggplot()
     + geom_segment(aes(x=POSITION, y=NORMALIZED, xend=POSITION, yend=AXIS_END), data=axes, color=INK_SOFT, size=1)
-    + geom_line(aes(x=POSITION, y=NORMALIZED, group=OBSERVATION, color=SPECIES), data=lines, size=0.9, alpha=0.55)
+    + geom_line(
+        aes(x=POSITION, y=NORMALIZED, group=OBSERVATION, color=SPECIES),
+        data=lines,
+        size=0.9,
+        alpha=0.55,
+        tooltips=layer_tooltips().title(f"@{{{SPECIES}}}").line(f"@{{{TOOLTIP}}}"),
+    )
     + scale_color_manual(values=IMPRINT_PALETTE[: len(groups)])
     + geom_text(aes(x=LABEL_X, y=LABEL_Y, label=LABEL), data=names, size=8, color=INK)
-    + geom_text(aes(x=LABEL_X, y=LABEL_Y, label=LABEL), data=extremes, size=7, color=INK_SOFT, hjust=1)
+    + geom_text(aes(x=LABEL_X, y=LABEL_Y, label=LABEL), data=extremes, size=7, color=INK_SOFT)
     + scale_x_continuous(limits=(-0.45, n_axes - 0.55))
-    + scale_y_continuous(limits=(-0.2, 1.08))
+    + scale_y_continuous(limits=(-0.2, 1.12))
     + labs(title="parallel-basic · python · letsplot · anyplot.ai", color=SPECIES)
     + ggsize(800, 450)
     + anyplot_theme

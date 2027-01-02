@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-11-27
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import importlib
@@ -83,7 +83,7 @@ crossing_df = pd.DataFrame(
 )
 
 x_scale = alt.Scale(domain=[n_components.min() - 0.5, n_components.max() + 0.5], nice=False)
-y_scale = alt.Scale(domain=[cumulative.min() - 12, cumulative.max() + 5], nice=False)
+y_scale = alt.Scale(domain=[cumulative.min() - 12, max(cumulative.max(), max(THRESHOLDS)) + 5], nice=False)
 threshold_scale = alt.Scale(domain=list(threshold_df[THRESHOLD]), range=THRESH_COLORS)
 
 x_enc = alt.X(COMPONENT.translate(ESCAPE), type="quantitative", title=COMPONENT, scale=x_scale)
@@ -114,7 +114,20 @@ points = (
 # Interactive nearest-point highlight with a guide rule (HTML output)
 nearest = alt.selection_point(nearest=True, on="pointerover", fields=[COMPONENT.translate(ESCAPE)], empty=False)
 
-invisible_selector = alt.Chart(cum_df).mark_point(size=300, opacity=0).encode(x=x_enc, y=y_enc).add_params(nearest)
+# Topmost layer: it receives every pointer event, so it carries the tooltip for all markers beneath it
+invisible_selector = (
+    alt.Chart(cum_df)
+    .mark_point(size=300, opacity=0)
+    .encode(
+        x=x_enc,
+        y=y_enc,
+        tooltip=[
+            alt.Tooltip(COMPONENT.translate(ESCAPE), type="quantitative", title=COMPONENT),
+            alt.Tooltip(CUMULATIVE.translate(ESCAPE), type="quantitative", format=".1f", title=CUMULATIVE),
+        ],
+    )
+    .add_params(nearest)
+)
 
 highlight_point = (
     alt.Chart(cum_df)

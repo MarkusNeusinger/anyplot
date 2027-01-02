@@ -1,7 +1,7 @@
 """ anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-30
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -36,14 +36,12 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 
-# Imprint palette (kept for reference; the spec asks for a warm flame palette, a semantic exception)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Warm flame palette: yellows, oranges and reds, identical in both themes. Dark labels stay readable on all of them.
+# Warm flame palette (the spec asks for it, a semantic exception to Imprint): yellows, oranges and reds, identical in both themes. Dark labels stay readable on all of them.
 FLAME = ["#FFD54F", "#FFB74D", "#FFA726", "#FF8A65", "#F4795B", "#EF6C57"]
 SEP = ";"  # separator of the frames in a stack path
 LABEL_COLOR = "#1A1A17"
 LABEL_CHAR_WIDTH = 0.013  # share of the total samples one label character takes at this canvas size
+TIP_WIDTH = 30  # longest line in the hover box; a longer function name is cut and ends in "…"
 
 # Columns: set these to your table's column names
 FUNCTION = "function"  # role: function
@@ -59,6 +57,7 @@ FILL = "fill"  # role: extra
 LABEL = "label"  # role: extra
 LABEL_X = "label_x"  # role: extra
 LABEL_Y = "label_y"  # role: extra
+CALLS = "calls"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
 # Simulated CPU profile: one row per stack frame, with the samples spent in it (children included)
@@ -137,6 +136,11 @@ df[LABEL] = df[FUNCTION].where(fits, "")
 df[LABEL_X] = (df[XMIN] + df[XMAX]) / 2
 df[LABEL_Y] = (df[YMIN] + df[YMAX]) / 2
 
+# Hover text: the call stack from the root down, one function per line, long names cut with "…"
+df[CALLS] = [
+    "\n".join(f if len(f) <= TIP_WIDTH else f[: TIP_WIDTH - 1] + "…" for f in path.split(SEP)) for path in df[STACK]
+]
+
 plot = (
     ggplot(df)
     + geom_rect(
@@ -147,7 +151,8 @@ plot = (
         .title(f"@{{{FUNCTION}}}")
         .line(f"Samples: @{{{VALUE}}}")
         .line(f"Percentage: @{{{SHARE}}}%")
-        .line(f"Stack: @{{{STACK}}}"),
+        .line("Stack:")
+        .line(f"@{{{CALLS}}}"),
     )
     + geom_text(
         aes(x=LABEL_X, y=LABEL_Y, label=LABEL),

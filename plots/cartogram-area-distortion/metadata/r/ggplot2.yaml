@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: cartogram-area-distortion
 created: '2026-06-08T03:54:35Z'
-updated: '2026-12-15T02:55:03Z'
+updated: '2027-01-02T06:21:45Z'
 generated_by: claude-sonnet
-workflow_run: 49449696713
+workflow_run: 53258889401
 issue: 4671
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,41 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/cartogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 89
 review:
   strengths:
   - A vectorised Dorling relaxation in the Data block uses radii derived from the
-    rendered point sizes, so the circles never overlap and stay near their true centroids
-  - Fill uses the imprint_seq marks ramp with each theme's own stops via scale_fill_gradientn(values
-    = ...)
-  - Abbreviation color is derived from the fill's luminance on the same ramp (gradient_n_pal),
-    keeping every label legible in both themes
-  - scale_size_area makes circle area proportional to population, with a size legend
-    whose glyphs are filled via guide_legend(override.aes)
-  - A ggplotGrob() inset placed with annotation_custom shows the undistorted US outline
-    with the true centroids for comparison
+    drawn point sizes, so the 48 circles never overlap and stay near their true centroids
+  - The reference inset shows the true state shapes from the Census Bureau cartographic
+    boundary file, drawn as a second ggplot turned into a grob with ggplotGrob() and
+    placed with annotation_custom(), so each state's real land area can be compared
+    with its circle
+  - scale_size_area() makes circle area proportional to population, and the size key
+    uses the same scale, with its glyphs filled through guide_legend(override.aes)
+  - Opaque circles filled with the imprint_seq marks ramp, using each theme's own
+    stops through scale_fill_gradientn(values = ...)
+  - Abbreviation ink is derived from the fill's luminance on the same ramp (gradient_n_pal),
+    so every label stays legible in both themes
+  - Published 2023 population and GDP per person; the color bar reads 60–100 under
+    the '(USD thousands)' title, and the axis titles carry the degree unit
   weaknesses:
-  - 'VQ-07 (both): the circles colored by the imprint_seq ramp are drawn at alpha
-    0.9, so they no longer show the color bar''s colors exactly and the low end mixes
-    with the page → opaque circles (alpha 1); the circles no longer overlap, and the
-    page-colored outline separates them. Likely cause: geom_point(alpha = 0.9).'
-  - 'Suggestion: label the remaining mid-size states (SC, AL, KY) now that every circle
+  - 'Suggestion: label the remaining mid-size states (SC, AL, KY), since every circle
     has room for its abbreviation.'
+  - 'Suggestion: drop the longitude/latitude grid and axes, which say little about
+    a Dorling layout, and let the map sit on the bare page.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas and panel; legends on the slightly lighter elevated shade.
-      Chrome: bold title "US States by Population · cartogram-area-distortion · r · ggplot2 · anyplot.ai" in dark ink, ~75% of the width; axis titles Longitude/Latitude and ticks (-120/-100/-80, 30/40/50) dark and readable; faint grid. Legends "Population (millions)" (grey circles 2/5/10/20) and "GDP per capita (USD thousands)" color bar 50k-90k.
-      Data: 48 non-overlapping Dorling circles near the state centroids, area by population (CA, TX, FL, NY largest), filled with the light imprint_seq marks ramp (brand green #009E73 low GDP through deep blue to dark violet for NY/MA), page-colored outlines. Bold white abbreviations on 26 states, MI in dark ink on its green fill. Inset lower left on the elevated shade: US outline with equal-size grey dots at the true centroids, title "Reference: true positions, equal-size dots" at 8 pt.
+      Background: warm off-white #FAF8F1 across the canvas and panel; the legends and inset sit on the lighter elevated shade #FFFDF6.
+      Chrome: bold title "US States by Population · cartogram-area-distortion · r · ggplot2 · anyplot.ai" in dark ink at about 75% of the width; axis titles "Longitude (°)" / "Latitude (°)" and ticks (-120/-100/-80, 30/40/50) dark and readable; faint major grid. Legends on the right: "Population (millions)" with grey circles for 2/5/10/20, and the "GDP per person, 2023 (USD thousands)" color bar with ticks 60, 70, 80, 90, 100.
+      Data: 48 opaque, non-overlapping Dorling circles near the state centroids, area by population (CA, TX, FL and NY largest; WY, VT and ND smallest), filled with the light imprint_seq marks ramp from brand green #009E73 (MS, lowest GDP) through deep blue to dark violet (NY, MA, WA); page-colored outlines. Bold white abbreviations on the 22 states of 5.5 M and more. Inset at the lower left, framed and titled "Reference: true state shapes": grey polygons of the 48 true state shapes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legends and inset on #242420.
-      Chrome: title, axis titles, ticks, legend text and inset title in light ink, all readable; no dark-on-dark text; grid subtle.
-      Data: same circles, positions and sizes; the continuous ramp correctly takes the dark marks stops (olive low -> brand green -> pale lavender-blue for NY). Abbreviations switch to dark ink on the bright fills and stay readable, MI on olive-green readable. Inset outline and dots in light grey.
+      Background: warm near-black #1A1A17; the legends and inset sit on #242420.
+      Chrome: title, axis titles, ticks, legend text and inset title in light ink, all readable; no dark-on-dark text; subtle grid.
+      Data: same circles, positions and sizes; the continuous ramp correctly takes the dark marks stops (olive for MS, through brand green, to pale lavender-blue for NY). Abbreviations switch to dark ink on these brighter fills and stay readable, including on the mid-green MI, MO, AZ and FL. Inset state polygons in mid grey with dark borders, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,53 +57,52 @@ review:
         max: 8
         passed: true
         comment: Title, axis titles (10 pt), ticks and legend text (8 pt), inset title
-          at 8 pt and bold state abbreviations at size 2.8 (~8 pt) all readable in
-          both themes; label ink follows the fill (light ink on dark fills, dark ink
-          on bright fills)
+          and bold abbreviations readable in both themes; abbreviation ink follows
+          the fill's luminance
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No circles overlap after the Dorling layout; every abbreviation sits
-          clear inside its own circle; the inset covers no data
+        comment: No circles overlap after the Dorling layout; abbreviations sit inside
+          their circles; the inset covers no data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Smallest states (WY, VT, ND) visible as small circles; size-legend
-          glyphs filled via override.aes and visible in both themes
+        comment: The smallest states (WY, VT, ND) stay visible; size-key glyphs filled
+          through override.aes and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness and hue; no red-green signal
+        comment: The sequential ramp varies in lightness as well as hue; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, map and legends use the space well, nothing cut
-          off, title ~75% of width (expected for the mandated title)
+        comment: 3200x1800; map, inset and legends use the canvas, nothing cut off;
+          title at about 75% of the width (expected for the mandated title)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude/Latitude axes; legend titles carry units (millions, USD
-          thousands)
+        comment: Axis titles 'Longitude (°)' and 'Latitude (°)'; legend titles carry
+          units and the year
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: imprint_seq marks ramp with each theme's stops and correct backgrounds,
-          but the ramp-colored circles are drawn at alpha 0.9 where the style guide
-          asks for opaque ramp marks (defect line)
+        comment: 'Opaque circles on the imprint_seq marks ramp with each theme''s
+          stops; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -109,25 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Fill-aware label ink derived from the same ramp via gradient_n_pal,
-          and an elevated-surface inset carrying the real US outline as a small multiple
-          go beyond the baseline
+        comment: 'Beyond the baseline: abbreviation ink derived from the same ramp
+          through gradient_n_pal, and a framed inset on the elevated surface'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Page-colored circle outlines, frameless legend panels on the elevated
-          shade, panel width fixed in inches so layout radii match rendered sizes
-          and the circles sit with even small gaps
+        comment: 'Beyond the baseline: page-colored circle outlines, the panel width
+          fixed in inches so the layout radii match the drawn circles and leave even
+          small gaps, frameless legend panels'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Dual encoding lets the high-GDP Northeast (NY, MA at the ramp's extreme)
-          stand out against the large but mid-GDP TX and FL; only the top half by
-          population labelled for a clear hierarchy
+        comment: The two encodings let the high-GDP Northeast stand out against the
+          large, mid-GDP TX and FL; only the more populous states are labelled
     spec_compliance:
       score: 15
       max: 15
@@ -137,31 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Non-contiguous Dorling cartogram (accepted by the Notes): non-overlapping
-          circles near their true positions, neighbours kept close'
+        comment: Non-contiguous Dorling cartogram, which the Notes accept
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 area proportional to population (scale_size_area), C2 non-overlapping
-          Dorling circles, C3 inset with the undistorted US outline and true centroids,
-          C4 color scale plus both legends, C5 abbreviations on the 26 most populous
-          states
+        comment: C1 area by population, C2 non-overlapping Dorling circles near their
+          true positions, C3 inset of the true state shapes, C4 color scale and both
+          legends, C5 abbreviations on the major states
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Area proportional to value from 0; displacement from centroids is
-          the Dorling layout the spec accepts (C6); color bar ticks readable
+        comment: Circle area proportional to the value from 0; the Dorling displacement
+          is the layout the type uses (C6); color bar ticks 60–100 under the '(USD
+          thousands)' title
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'US States by Population · cartogram-area-distortion · r ·
-          ggplot2 · anyplot.ai'; legends say what area and color mean
+        comment: Mandated title with a descriptive prefix; the legends say what the
+          area and the color mean
     data_quality:
       score: 15
       max: 15
@@ -171,22 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Area by value, secondary color variable, labels, reference geography,
-          wide size range from 0.58 to 39 M
+        comment: Area by value, a secondary color variable, labels, reference geography,
+          and sizes from 0.58 M to 39 M
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 48 contiguous US states, 2023 population, approximate GDP per capita;
-          neutral
+        comment: 48 contiguous US states with 2023 population and published 2023 GDP
+          per person; the year is named in the code and the legend; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked CA 39.0 M, TX 30.5 M, FL 22.6 M, WY 0.58 M and GDP per capita
-          46-95 k USD: plausible; the spec has no Check values'
+        comment: 'Checked the population of CA (39.0 M), TX (30.5 M), FL (22.6 M),
+          NY (19.6 M) and WY (0.58 M) and GDP per person of CA (98), NY (109), MS
+          (51) and ND (100) thousand USD in the data code: plausible 2023 values;
+          the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: tokens, data, Dorling iteration in the Data block,
-          plot, save; no functions'
+        comment: 'Flat script: tokens, columns, data, Dorling iteration in the Data
+          block, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,22 +209,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr (filter), scales, ragg all used
+        comment: ggplot2, dplyr (filter), scales and ragg are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The Dorling relaxation is ~13 vectorised lines; no installed R package
-          (packcircles/cartogram not available) computes it; no dead code
+        comment: The Dorling relaxation in about 13 vectorised lines, with no installed
+          package that computes it without sf; inline state outlines as the library
+          prompt asks (no sf); no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png with ragg, current API
+        comment: ggsave to plot-{THEME}.png with ragg; current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -232,32 +233,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: scale_size_area, scale_fill_gradientn with stop values, guide_legend(override.aes),
-          coord_fixed with expand = FALSE, theme panel.widths/heights to fix the panel
-          size
+        comment: 'Above the default: scale_size_area, scale_fill_gradientn with stop
+          values, guide_legend(override.aes), coord_fixed(expand = FALSE), and theme
+          panel.widths/heights'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: A second ggplot turned into a grob with ggplotGrob() and placed with
-          annotation_custom as the reference inset
+        passed: true
+        comment: 'Above the default: a second ggplot turned into a grob with ggplotGrob()
+          and placed with annotation_custom() as the reference inset'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-15T02:51:26Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
+  rendered_at: '2027-01-02T06:18:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - annotations
   - inset-axes
-  - custom-legend
   - layer-composition
-  patterns:
-  - data-generation
-  - matrix-construction
+  patterns: []
   dataprep: []
   styling:
-  - publication-ready
-  - minimal-chrome
-  - alpha-blending
+  - custom-colormap
+  - edge-highlighting

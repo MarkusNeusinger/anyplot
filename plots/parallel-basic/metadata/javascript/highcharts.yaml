@@ -2,44 +2,43 @@ library: highcharts
 language: javascript
 specification_id: parallel-basic
 created: '2026-07-24T10:52:55Z'
-updated: '2026-12-15T01:00:53Z'
+updated: '2027-01-02T05:21:37Z'
 generated_by: claude-sonnet
-workflow_run: 49433098762
+workflow_run: 53252714287
 issue: 820
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - 'Genuine parallel coordinates on a core line series: one straight polyline per
     observation over six evenly spaced, named axes with min-max normalization'
   - Category gridlines at 1.5px in inkSoft serve as the parallel axes against a subtle
     1px value grid, theme-correct in both renders
-  - 'Library-native interactivity: tooltip formatter reads the original units from
-    per-point custom data, a segment-wide hover spotlight through series events and
-    graph.attr, and a grouped legend toggle'
+  - 'Native linkedTo grouping: the first line of each segment carries the legend entry
+    and the other 19 follow it, so one click hides or shows a whole segment'
+  - 'Library-native interactivity: tooltip formatter reads original units from per-point
+    custom data, and a segment-wide hover spotlight through series events and graph.attr'
   - Deterministic, neutral product-segment data in which the three segments form distinct
     bundles on most axes
-  - 'Pins palette: { colorScheme: t.theme } so the HTML''s defaulted colors match
-    the rendered theme'
   weaknesses:
   - 'Suggestion: the empty bands left of Price and right of Discount could be narrowed
     (xAxis min/max padding) to give the six axes more width.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Bold dark title "parallel-basic · javascript · highcharts · anyplot.ai" centered at top with a gray subtitle (scenario, normalized 0–1). Six evenly spaced vertical axes (Price, Rating, Monthly Sales, Inventory, Return Rate, Discount) drawn as dark 1.5px category gridlines; shared left y axis "Normalized Value" 0–1 in 0.25 steps with a subtle horizontal grid; legend Budget / Mid-Range / Premium centered below. All text dark and readable.
-      Data: 60 straight polylines at 0.4 opacity: Budget brand green #009E73, Mid-Range lavender, Premium blue (Imprint positions 1–3). Bundles separate cleanly from Monthly Sales onward; a dense crossing between Rating and Monthly Sales.
+      Chrome: Bold dark title 'parallel-basic · javascript · highcharts · anyplot.ai' centered with a gray subtitle (scenario, normalized 0–1). Six evenly spaced vertical axes (Price, Rating, Monthly Sales, Inventory, Return Rate, Discount) as dark 1.5px category gridlines; left y axis 'Normalized Value' 0–1 in 0.25 steps with a subtle grid; legend Budget / Mid-Range / Premium centered below. All text dark and readable.
+      Data: 60 straight polylines at 0.4 opacity: Budget #009E73, Mid-Range lavender, Premium blue (Imprint positions 1–3). Bundles separate from Monthly Sales onward; a dense inverse crossing between Rating and Monthly Sales.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Same layout; title near-white, subtitle/ticks/axis title/legend in light gray, axis gridlines light gray, horizontal grid subtle. No dark-on-dark text.
-      Data: Same green / lavender / blue line colors as the light render; only chrome flipped. Lines dimmer against the dark surface but every bundle remains visible.
+      Chrome: Same layout; title near-white, subtitle/ticks/axis title/legend light gray, axis gridlines light gray, value grid subtle. No dark-on-dark text.
+      Data: Same green / lavender / blue line colors as the light render; only chrome flipped. Lines dimmer on the dark surface but every bundle remains visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,13 +64,13 @@ review:
         max: 6
         passed: true
         comment: 60 lines at lineWidth 1.3 and opacity 0.4 stay visible in both themes;
-          segment bundles read darker; legend line samples match the series colors
+          bundles read darker; legend line samples match the series colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / lavender / blue segments are distinguishable; no red-green-only
+        comment: Green / lavender / blue segments distinguishable; no red-green-only
           signal
       - id: VQ-05
         name: Layout & Canvas
@@ -85,17 +84,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Y axis titled 'Normalized Value'; six named dimension axes; subtitle
-          states the 0–1 normalization
+        comment: Y axis 'Normalized Value'; six named dimension axes; subtitle states
+          the 0–1 normalization
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Budget #009E73 first, then Imprint positions 2 and 3; categorical
-          colors identical across themes; #FAF8F1 / #1A1A17 surfaces'
+        comment: 'Budget #009E73 first, then Imprint positions 2 and 3; identical
+          across themes; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -103,23 +102,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Subtitle carries the scenario and normalization note under the title,
-          a typographic hierarchy beyond the baseline
+        comment: 'Subtitle carrying scenario and normalization note under the title:
+          a typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'xAxis line removed and category gridlines drawn at 1.5px in inkSoft
-          as the parallel axes, against a 1px token grid at 0.25 steps: a grid chosen
+        comment: 'xAxis line removed, category gridlines at 1.5px inkSoft serve as
+          the parallel axes against a 1px token grid at 0.25 steps: a grid chosen
           for this chart'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Data built so each segment occupies its own band on every axis from
-          Monthly Sales on, so the three segments read as distinct bundles
+        comment: Data built so each segment holds its own band from Monthly Sales
+          on, with an inverse Rating→Sales crossing, so the segments read as bundles
     spec_compliance:
       score: 15
       max: 15
@@ -129,29 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Genuine parallel coordinates: one straight polyline per observation
-          across categorical axes; no excluded layers in the static render'
+        comment: Genuine parallel coordinates; plain polylines, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Normalization, transparency, color by category with legend, 6 evenly
-          spaced named axes (C1–C4) all present
+          spaced named axes (C1–C4) present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Each polyline crosses each axis at its min-max normalized value;
-          no smoothing or displacement; all 60 observations shown
+          straight segments; all 60 observations shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; deduplicated legend Budget / Mid-Range
-          / Premium matches the segments
+        comment: 'Mandated title; one legend entry per segment: Budget / Mid-Range
+          / Premium'
     data_quality:
       score: 15
       max: 15
@@ -161,21 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '6 dimensions, 60 observations, clusters, correlated and inverse
-          adjacent pairs, single outlying lines: all aspects of the plot type'
+        comment: 6 dimensions, 60 observations, clusters, correlated and inverse adjacent
+          pairs, strays
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible e-commerce product segments with realistic trade-offs
+        comment: Neutral, plausible invented product segments
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price $25–220, rating 3.3–4.6, sales/inventory in units, return and
-          discount % all sensible; no Check values in the spec
+        comment: Price ~$25–220, rating 3.3–4.6 (clamped ≤5), sales/inventory in units,
+          % within 0–100; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -185,36 +183,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; seeded generator and short event helpers only;
-          no function holds the plot
+        comment: Top to bottom; seeded generator and short event helpers only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; real Highcharts event APIs, no fake UI
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract kept; animation disabled on chart and series;
-          colorScheme pinned with palette: { colorScheme: t.theme } as the library
-          prompt requires'
+        comment: Mount-node contract kept; animation disabled; colorScheme pinned;
+          legend grouping via linkedTo works with the current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -223,25 +219,24 @@ review:
         max: 5
         passed: false
         comment: Core line series with categorical xAxis, per-point custom data feeding
-          the tooltip formatter (beyond the default)
+          the tooltip formatter, and native linkedTo grouping so one legend entry
+          drives each segment
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Segment-wide hover spotlight via series mouseOver/mouseOut and the
-          SVGElement graph.attr wrapper, plus a grouped legendItemClick toggle (library-native
-          interactivity)
+        comment: Segment-wide hover spotlight through series mouseOver/mouseOut and
+          the SVGElement graph.attr wrapper (library-native interactivity)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T00:57:13Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-664d4020b6
+  rendered_at: '2027-01-02T05:16:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - hover-tooltips
   - html-export
-  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
@@ -249,4 +244,3 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
-  - grid-styling

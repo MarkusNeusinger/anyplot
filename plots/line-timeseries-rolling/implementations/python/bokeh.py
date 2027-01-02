@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-timeseries-rolling: Time Series with Rolling Average Overlay
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource
+from bokeh.models import ColumnDataSource, HoverTool, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -33,14 +33,18 @@ W, H = 3200, 1800
 
 # Columns
 DATE = "Date"  # role: date
-PRICE = "Stock Price ($)"  # role: value
+PRICE = "NWLB Closing Price ($)"  # role: value
 ROLLING = "Rolling Average ($)"  # role: rolling_avg
 
-# Data - simulated daily stock prices with a trailing-window rolling average
+# Data - invented ticker NWLB: weekday closes as a random walk of daily returns (each close builds on the last),
+# drifting from about $100 to about $120, with a trailing-window rolling average
 rng = np.random.default_rng(42)
-n_days = 250
-prices = np.linspace(100, 120, n_days) + rng.normal(0, 3, n_days)
-df = pd.DataFrame({DATE: pd.date_range("2024-01-01", periods=n_days, freq="D"), PRICE: prices})
+dates = pd.bdate_range("2024-01-02", "2024-09-06")
+n_days = len(dates)
+returns = rng.normal(0, 0.009, n_days - 1)
+returns = np.clip(returns + (np.log(120 / 100) - returns.sum()) / (n_days - 1), -0.019, 0.019)
+prices = 100 * np.exp(np.concatenate([[0], np.cumsum(returns)]))
+df = pd.DataFrame({DATE: dates, PRICE: prices})
 df[ROLLING] = df[PRICE].rolling(window=ROLLING_WINDOW).mean()
 
 # Plot
@@ -54,6 +58,7 @@ p = figure(
     x_axis_label=DATE,
     y_axis_label=PRICE,
     x_axis_type="datetime",
+    y_range=Range1d(df[PRICE].min() - 0.03 * np.ptp(df[PRICE]), df[PRICE].max() + 0.03 * np.ptp(df[PRICE])),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -62,24 +67,41 @@ p = figure(
 )
 
 # Raw data: thin, semi-transparent line receding behind the average
-p.line(
+raw_line = p.line(
     x=DATE,
     y=PRICE,
     source=source_raw,
     line_width=3,
-    line_alpha=0.65,
+    line_alpha=0.65 if THEME == "light" else 0.9,
     line_color=IMPRINT_PALETTE[0],
     legend_label="Raw Data",
 )
 
 # Rolling average: thick, opaque, contrasting line (starts once the window is filled)
-p.line(
+rolling_line = p.line(
     x=DATE,
     y=ROLLING,
     source=source_rolling,
     line_width=7,
     line_color=IMPRINT_PALETTE[1],
     legend_label=f"Rolling Average ({ROLLING_WINDOW}-day)",
+)
+
+p.add_tools(
+    HoverTool(
+        renderers=[raw_line],
+        mode="vline",
+        tooltips=[(DATE, "@{Date}{%a %d %b %Y}"), (PRICE, f"@{{{PRICE}}}{{0.00}}")],
+        formatters={"@{Date}": "datetime"},
+    )
+)
+p.add_tools(
+    HoverTool(
+        renderers=[rolling_line],
+        mode="vline",
+        tooltips=[(DATE, "@{Date}{%a %d %b %Y}"), (ROLLING, f"@{{{ROLLING}}}{{0.00}}")],
+        formatters={"@{Date}": "datetime"},
+    )
 )
 
 # Chrome
@@ -139,6 +161,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

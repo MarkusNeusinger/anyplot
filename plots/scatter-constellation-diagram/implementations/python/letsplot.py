@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -77,6 +77,12 @@ rects_df = pd.DataFrame(
     ]
 )
 boundary_df = pd.DataFrame({"pos": midpoints})
+SERIES = "Symbol"
+RECEIVED_NAME = "Received symbols"
+IDEAL_NAME = "Ideal points"
+received_df = df.assign(Symbol=RECEIVED_NAME)
+ideal_df = ideal_df.assign(Symbol=IDEAL_NAME)
+series_names = [RECEIVED_NAME, IDEAL_NAME]
 evm_df = pd.DataFrame({"x": [lim - 0.7], "y": [lim - 0.4], "label": [f"EVM = {evm_percent:.1f}%"]})
 
 # Title with scaled font size, calibrated for ggsize(600, 600)
@@ -92,14 +98,29 @@ plot = (
         alpha=1.0,
         color=PAGE_BG,
         size=0.3,
+        tooltips="none",
     )
     + scale_fill_identity()  # noqa: F405
     # Dashed decision boundaries
-    + geom_vline(data=boundary_df, mapping=aes(xintercept="pos"), linetype="dashed", color=INK_SOFT, size=0.5)  # noqa: F405
-    + geom_hline(data=boundary_df, mapping=aes(yintercept="pos"), linetype="dashed", color=INK_SOFT, size=0.5)  # noqa: F405
+    + geom_vline(  # noqa: F405
+        data=boundary_df,
+        mapping=aes(xintercept="pos"),  # noqa: F405
+        linetype="dashed",
+        color=INK_SOFT,
+        size=0.5,
+        tooltips="none",
+    )
+    + geom_hline(  # noqa: F405
+        data=boundary_df,
+        mapping=aes(yintercept="pos"),  # noqa: F405
+        linetype="dashed",
+        color=INK_SOFT,
+        size=0.5,
+        tooltips="none",
+    )
     # Axis lines through the origin
-    + geom_hline(yintercept=0, color=INK_SOFT, size=0.7)  # noqa: F405
-    + geom_vline(xintercept=0, color=INK_SOFT, size=0.7)  # noqa: F405
+    + geom_hline(yintercept=0, color=INK_SOFT, size=0.7, tooltips="none")  # noqa: F405
+    + geom_vline(xintercept=0, color=INK_SOFT, size=0.7, tooltips="none")  # noqa: F405
     # 2D density contours of the received symbols
     + geom_density2d(  # noqa: F405
         data=df,
@@ -107,23 +128,29 @@ plot = (
         color=RECEIVED_COLOR,
         alpha=0.4,
         size=0.5,
+        tooltips="none",
     )
     # Received symbols
     + geom_point(  # noqa: F405
-        data=df,
-        mapping=aes(x=IN_PHASE, y=QUADRATURE),  # noqa: F405
-        color=RECEIVED_COLOR,
+        data=received_df,
+        mapping=aes(x=IN_PHASE, y=QUADRATURE, color=SERIES, shape=SERIES),  # noqa: F405
         size=2.0,
         alpha=0.35,
+        tooltips=layer_tooltips().format("^x", ".2f").format("^y", ".2f").line("I: ^x, Q: ^y"),  # noqa: F405
     )
     # Ideal constellation markers (crosses)
     + geom_point(  # noqa: F405
         data=ideal_df,
-        mapping=aes(x=IDEAL_IN_PHASE, y=IDEAL_QUADRATURE),  # noqa: F405
-        color=IDEAL_COLOR,
+        mapping=aes(x=IDEAL_IN_PHASE, y=IDEAL_QUADRATURE, color=SERIES, shape=SERIES),  # noqa: F405
         size=7,
-        shape=4,
         stroke=2.5,
+        tooltips=(
+            layer_tooltips()  # noqa: F405
+            .title("Ideal point")
+            .format("^x", ".2f")
+            .format("^y", ".2f")
+            .line("I: ^x, Q: ^y")
+        ),
     )
     # EVM annotation
     + geom_label(  # noqa: F405
@@ -137,7 +164,10 @@ plot = (
         label_padding=0.5,
         label_r=0.2,
         label_size=0.6,
+        tooltips="none",
     )
+    + scale_color_manual(values=[RECEIVED_COLOR, IDEAL_COLOR], limits=series_names, name="")  # noqa: F405
+    + scale_shape_manual(values=[16, 4], limits=series_names, name="")  # noqa: F405
     + labs(x=IN_PHASE, y=QUADRATURE, title=title)  # noqa: F405
     + coord_fixed()  # noqa: F405
     + scale_x_continuous(limits=[-lim, lim], breaks=tick_vals)  # noqa: F405
@@ -153,7 +183,11 @@ plot = (
         panel_grid_minor=element_blank(),  # noqa: F405
         axis_ticks=element_line(color=INK_SOFT, size=0.5),  # noqa: F405
         axis_line=element_line(color=INK_SOFT, size=0.5),  # noqa: F405
+        legend_position="bottom",
+        legend_text=element_text(size=10, color=INK_SOFT),  # noqa: F405
+        legend_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
         plot_margin=[20, 20, 20, 20],
+        axis_tooltip=element_blank(),  # noqa: F405
     )
 )
 

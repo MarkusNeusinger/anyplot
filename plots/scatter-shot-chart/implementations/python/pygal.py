@@ -1,12 +1,14 @@
 """ anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-02
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import math
 import os
+import re
 
+import cairosvg
 import numpy as np
 import pandas as pd
 import pygal
@@ -40,7 +42,7 @@ FT_LINE_Y = 13.75  # free-throw line, 15 ft from the backboard
 FT_CIRCLE_RADIUS = 6.0
 RESTRICTED_RADIUS = 4.0
 RIM_RADIUS = 0.75
-INSIDE_ZONES = ("paint", "free_throw")  # shots drawn with the larger marker
+FREE_THROW_TYPE = "free-throw"  # shot_type value of free throws
 
 # Columns: set these to your table's column names
 X = "x"  # role: x
@@ -121,11 +123,13 @@ y_low = min(BASELINE_Y, df[Y].min()) - PAD
 y_high = max(HALF_COURT_Y, df[Y].max()) + PAD
 
 # FG% statistics by zone for legend labels
-inside = df[ZONE].isin(INSIDE_ZONES)
-n_inside = int(inside.sum())
-n_perim = int((~inside).sum())
-inside_fg = df.loc[inside, MADE].mean() * 100
-perim_fg = df.loc[~inside, MADE].mean() * 100
+is_ft = df[SHOT_TYPE] == FREE_THROW_TYPE
+is_lane = ~is_ft & (df[X].abs() <= PAINT_HALF_WIDTH) & (df[Y] <= FT_LINE_Y)  # field goals inside the lane outline
+groups = [  # (mask, legend name, percentage label, marker radius, legend dot size)
+    (is_lane, "Inside", "FG", 14, 15),
+    (~is_lane & ~is_ft, "Perimeter", "FG", 9, 10),
+    (is_ft, "Free Throws", "FT", 14, 15),
+]
 
 # Style — colors tuple covers court lines (1–10) + shot series (11–14)
 # Court lines are structural/contextual, not categorical data
@@ -151,10 +155,12 @@ custom_style = Style(
         COURT_LINE,  # 8: restricted arc
         COURT_BOARD,  # 9: backboard (darker)
         COURT_RIM,  # 10: rim (Imprint ochre ≈ real orange)
-        MADE_COLOR,  # 11: Made Inside — Imprint green, large markers
-        MADE_COLOR,  # 12: Made Perimeter — Imprint green, smaller markers
-        MISSED_COLOR,  # 13: Missed Inside — Imprint red, large markers
-        MISSED_COLOR,  # 14: Missed Perimeter — Imprint red, smaller markers
+        MADE_COLOR,  # Made Inside — Imprint green, large markers
+        MISSED_COLOR,  # Missed Inside — Imprint red, large markers
+        MADE_COLOR,  # Made Perimeter — Imprint green, smaller markers
+        MISSED_COLOR,  # Missed Perimeter — Imprint red, smaller markers
+        MADE_COLOR,  # Made Free Throws — Imprint green, large markers
+        MISSED_COLOR,  # Missed Free Throws — Imprint red, large markers
     ),
     font_family=font,
     title_font_family=font,
@@ -200,7 +206,6 @@ chart = pygal.XY(
     tooltip_fancy_mode=True,
     truncate_legend=-1,
     value_formatter=lambda val: f"{val:.1f} ft",
-    js=[],
     # pygal's base CSS pins `.reactive` paths to a 1px stroke, so court-line widths need a rule that outranks it
     css=[
         "file://style.css",
@@ -238,8 +243,7 @@ chart.add(None, rim, stroke=True, show_dots=False, stroke_style={"width": 8, "li
 
 # Shot data — 4 series preserve zone-specific FG% in legend
 # Inside shots: larger markers (paint / free-throw zone); perimeter: smaller markers
-def shot_points(made_flag, is_inside, radius):
-    rows = df[(df[MADE] == made_flag) & (inside == is_inside)]
+def shot_points(rows, made_flag, radius):
     outcome = "Made" if made_flag else "Missed"
     return [
         {"value": (float(r[X]), float(r[Y])), "label": f"{r[SHOT_TYPE]} ({r[ZONE]}) — {outcome}", "node": {"r": radius}}
@@ -247,40 +251,42 @@ def shot_points(made_flag, is_inside, radius):
     ]
 
 
-made_inside = shot_points(True, True, 14)
-made_outside = shot_points(True, False, 9)
-missed_inside = shot_points(False, True, 14)
-missed_outside = shot_points(False, False, 9)
+def point_formatter(val):
+    return f"({val[0]:.1f}, {val[1]:.1f}) ft" if isinstance(val, (list, tuple)) else str(val)
 
-chart.add(
-    f"Made Inside — {inside_fg:.0f}% FG ({len(made_inside)}/{n_inside})",
-    made_inside,
-    stroke=False,
-    dots_size=15,
-    formatter=lambda val: f"({val[0]:.1f}, {val[1]:.1f}) ft" if isinstance(val, (list, tuple)) else str(val),
-)
-chart.add(
-    f"Made Perimeter — {perim_fg:.0f}% FG ({len(made_outside)}/{n_perim})",
-    made_outside,
-    stroke=False,
-    dots_size=10,
-    formatter=lambda val: f"({val[0]:.1f}, {val[1]:.1f}) ft" if isinstance(val, (list, tuple)) else str(val),
-)
-chart.add(
-    f"Missed Inside ({len(missed_inside)})",
-    missed_inside,
-    stroke=False,
-    dots_size=15,
-    formatter=lambda val: f"({val[0]:.1f}, {val[1]:.1f}) ft" if isinstance(val, (list, tuple)) else str(val),
-)
-chart.add(
-    f"Missed Perimeter ({len(missed_outside)})",
-    missed_outside,
-    stroke=False,
-    dots_size=10,
-    formatter=lambda val: f"({val[0]:.1f}, {val[1]:.1f}) ft" if isinstance(val, (list, tuple)) else str(val),
-)
+
+# One legend row per group (made, missed); a group without shots has no entry
+for mask, group, pct_label, radius, dots in groups:
+    rows = df[mask]
+    if rows.empty:
+        continue
+    made_rows = rows[rows[MADE]]
+    missed_rows = rows[~rows[MADE]]
+    pct = len(made_rows) / len(rows) * 100
+    for made_flag, subset in ((True, made_rows), (False, missed_rows)):
+        if subset.empty:
+            continue
+        if made_flag:
+            name = f"Made {group} — {pct:.0f}% {pct_label} ({len(made_rows)}/{len(rows)})"
+        else:
+            name = f"Missed {group} ({len(missed_rows)})"
+        chart.add(name, shot_points(subset, made_flag, radius), stroke=False, dots_size=dots, formatter=point_formatter)
+
+# Legend keys: pygal draws equal squares, so each key becomes a circle the size of its series' dots
+svg = chart.render().decode()
+for serie, (_, _, _, radius, _) in enumerate(groups):
+    for offset in (13 + 2 * serie, 14 + 2 * serie):
+        pattern = re.compile(
+            r'<rect x="([\d.]+)" y="([\d.]+)" width="36" height="36" class="color-%d reactive" />' % offset
+        )
+        svg = pattern.sub(
+            lambda m, r=radius, c=offset: (
+                f'<circle cx="{float(m[1]) + 18}" cy="{float(m[2]) + 18}" r="{r}" class="color-{c} reactive" />'
+            ),
+            svg,
+        )
 
 # Save — theme-suffixed for pipeline (light + dark runs)
-chart.render_to_png(f"plot-{THEME}.png")
-chart.render_to_file(f"plot-{THEME}.html")
+cairosvg.svg2png(bytestring=svg.encode(), write_to=f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(svg)

@@ -2,57 +2,49 @@ library: bokeh
 language: python
 specification_id: scatter-pitch-events
 created: '2026-03-20T12:32:46Z'
-updated: '2026-12-02T00:05:33Z'
+updated: '2027-01-02T00:26:21Z'
 generated_by: claude-sonnet
-workflow_run: 46774343888
+workflow_run: 53221790511
 issue: 4417
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/bokeh/plot-dark.html
-quality_score: 87
+quality_score: 90
 review:
   strengths:
   - 'Accurate FIFA pitch drawn from constants: penalty and goal areas, 9.15 m circle
-    and penalty arcs outside the box, spots, goal posts and inward-curving corner
-    arcs, mirrored to both ends'
+    and penalty arcs, spots, goal posts and inward-curving corner arcs, mirrored to
+    both ends'
   - 'frame_width/frame_height derived from the canvas so one metre spans the same
     pixels on both axes: the centre circle is round and the pitch fills the canvas
     height'
-  - Event type encoded redundantly by Imprint color and marker shape, outcome by fill
-    opacity, legend keys at the markers' size in both themes
-  - Arrow + NormalHead annotations fed by a ColumnDataSource per event type and outcome
-    give every pass and shot a direction; arrow alpha boosted on the dark pitch
-  - Interactive legend (click_policy='hide') toggles each event/outcome group in the
-    HTML
+  - Event type encoded by Imprint color (positions 1-4 in canonical order) and marker
+    shape, outcome by fill and arrow opacity; shot ends agree with outcome (goals
+    between the posts, misses wide)
+  - Arrows built from segment + angled triangle glyphs sharing each marker's legend_label,
+    so click_policy='hide' toggles marker and arrows together in the HTML
+  - HoverTool restricted to the marker renderers shows event, outcome and position
   weaknesses:
-  - 'VQ-07 (both): the four event types take Imprint positions 1, 3, 4 and 5 (pass
-    #009E73, tackle #4467A3, interception #BD8233, shot #AE3030), skipping purple
-    #C475FD at position 2; pass, tackle, interception and shot carry no widely shared
-    color association, and a shot is not a bad/loss/error category that calls for
-    the red anchor → positions 1-4 in canonical order (pass, then the other three
-    on #C475FD, #4467A3, #BD8233). Likely cause: the hand-picked EVENT_COLOR mapping.'
-  - 'Suggestion: name the callout ''goals'' or the legend ''on target'' so the shot
-    outcome reads the same in both places.'
-  - 'Suggestion: slightly larger NormalHead sizes on the pass arrows would make their
-    direction easier to read on the pale light pitch.'
+  - 'Suggestion: call the callout ''3 goals'' or the legend entry ''on target'' so
+    the shot outcome reads the same in the callout and the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the 105x68 pitch fills the canvas height in pale green with alternating mown stripes and a faint red tint over the last 18 m.
-      Chrome: bold dark title 'scatter-pitch-events · python · bokeh · anyplot.ai' top left; axis titles 'Pitch length (m)' / 'Pitch width (m)' in dark italic; ticks 0-100 and 0-70 in soft gray; red bold callout '16 shots · 3 on target' above the top-right corner of the pitch; one-column legend on an elevated surface in the right margin with 60 px keys. All readable.
-      Data: pass circles #009E73 (filled vs translucent), tackle triangles #4467A3, interception diamonds #BD8233, shot stars #AE3030 with dark outlines; thin green pass arrows and red shot arrows fanning into the right goal; full markings with inward corner arcs and gray goal frames; centre circle round.
+      Background: warm off-white #FAF8F1; the 105x68 pitch fills the canvas height in pale green with alternating mown stripes and a faint lavender tint over the last 18 m.
+      Chrome: bold dark title 'scatter-pitch-events · python · bokeh · anyplot.ai' top left; italic axis titles 'Pitch length (m)' / 'Pitch width (m)' in dark ink; ticks in soft gray; bold dark callout '16 shots · 3 on target' above the top-right corner; one-column legend on an elevated surface in the right margin, keys showing arrow shaft plus marker. All readable.
+      Data: pass circles #009E73 with 4 px arrows and heads, shot stars lavender #C475FD with dark outlines, tackle triangles #4467A3, interception diamonds #BD8233; misses hollow/translucent yet visible; 3 successful shot arrows end in the right goal mouth, misses fan to the goal line wide of the posts; full markings with inward corner arcs and gray goal frames; centre circle round.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, dark green pitch with #4CAF50 markings and light gray goal frames.
-      Chrome: title, axis titles, ticks and legend text in light ink; legend on #242420 with a soft border; callout in the shot red; no dark-on-dark text.
-      Data: same categorical colors as light; stars carry light outlines so misses read clearly; arrows boosted in alpha and visible.
+      Background: warm near-black #1A1A17, dark green pitch with #4CAF50 markings, light gray goal frames and a lavender-gray attacking-third tint.
+      Chrome: title, axis titles, ticks, callout and legend text in light ink; legend on #242420 with a soft border; no dark-on-dark text.
+      Data: categorical colors identical to the light render; stars carry light outlines; arrows and heads clearly visible on the dark pitch.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,22 +53,23 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly (title 50pt, axis titles 42pt, ticks and legend
-          34pt, callout 26pt); every text readable in both themes
+          34pt, callout 26pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collisions: shot callout above the pitch''s top line, legend
-          in its own right-hand column'
+        comment: 'No text collisions: callout above the pitch''s top line, legend
+          in its own right-hand column; marker/arrow crowding in front of goal is
+          permitted by the spec'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers 18-28 px suit 120 events; legend keys now 60 px and match
-          the marks' fill and outline in both themes; arrows thin with visible heads;
-          misses (0.28 fill) still visible
+        comment: Markers 18-28 px suit 120 events; 4 px arrows with 22 px heads read
+          clearly while markers stay readable; misses (0.28 fill, 0.45 arrow alpha)
+          remain visible; legend keys match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -99,14 +92,14 @@ review:
         comment: 'Pitch length (m) / Pitch width (m): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds #FAF8F1 / #1A1A17, data colors identical across themes,
-          first series #009E73; but the event types skip Imprint position 2 without
-          a semantic reason (defect line)'
+        passed: true
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; event types take Imprint positions
+          1-4 in canonical order (pass #009E73, shot #C475FD, tackle #4467A3, interception
+          #BD8233), identical across themes'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -114,24 +107,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: mown-stripe pitch texture, shots drawn last
-          with an INK outline so the stars read on both pitches, callout set in the
-          shot color'
+        comment: 'Beyond the baseline: mown-stripe pitch texture, shot stars outlined
+          in INK so they read on both pitches, legend on an elevated surface with
+          keys combining arrow shaft and marker'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Frame sized to whole metres per pixel so the pitch fills the height
-          with a tight 8 m / 3.5 m margin; grid dropped for the pitch markings; legend
-          on an elevated surface aligned to the plot top
+        comment: Frame sized so one metre spans equal pixels and the pitch fills the
+          height with a tight 8 m / 3.5 m margin; legend aligned with the plot top
+          in the right margin
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Attacking-third tint plus the '16 shots · 3 on target' callout make
-          the shot cluster the focal point
+        comment: Attacking-third tint in the shot color, shots drawn last and the
+          '16 shots · 3 on target' callout make the shot cluster the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -149,21 +142,21 @@ review:
         passed: true
         comment: 'All Notes and A-good-version bullets met: full FIFA markings, inward
           corner arcs, goal posts, distinct shapes and colors, outcome by opacity,
-          arrows with heads anchored at the event'
+          arrows with heads anchored at the event, 105:68 aspect'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their x/y metres, arrows start to end; equal metres per
-          pixel so the centre circle is round; whole pitch in view
+        comment: Markers at their x/y metres, arrows run start to end; equal metres
+          per pixel so the centre circle is round; whole pitch in view
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries are readable text with
-          visible keys
+        comment: Title in the mandated format; legend entries readable text with keys
+          matching the marks
     data_quality:
       score: 15
       max: 15
@@ -186,10 +179,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code: 105x68 pitch, 16.5 m x 40.3 m penalty area, 5.5
-          m x 18.3 m goal area, 9.15 m circle and penalty arcs (drawn outside the
-          box), 11 m spots, 7.32 m goal, 1 m corner arcs; 120 events inside the 50-500
-          range'
+        comment: 'Checked in code and render: 105x68 pitch, 16.5 m x 40.3 m penalty
+          area, 5.5 m x 18.3 m goal area, 9.15 m circle and arcs, 11 m spots, 7.32
+          m goal, 1 m corner arcs; successful shots end at x=105 within 30.84-37.16
+          m (between the posts), misses at least 2 m outside a post; pass ends clipped
+          inside the pitch; 120 events'
     code_quality:
       score: 10
       max: 10
@@ -217,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One Arrow per event type and outcome fed by a ColumnDataSource; no
-          hand-rolled algorithm
+        comment: Segment + rotated triangle head per group lets one legend entry toggle
+          marker and arrows together; no hand-rolled algorithm a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,7 +220,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -234,27 +228,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Arrow + NormalHead driven by ColumnDataSource column names, legend_label
-          grouping, frame_width/frame_height to fix the data aspect, legend moved
-          into the side panel with add_layout(p.legend[0], 'right')
+        comment: ColumnDataSource field names, legend_label grouping several renderers
+          per entry, frame_width/frame_height to fix the data aspect, legend moved
+          to the side panel with add_layout(p.legend[0], 'right')
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Interactive legend with click_policy='hide' toggles each event/outcome
-          group in the HTML
+        comment: Interactive legend (click_policy='hide') toggles marker and arrows
+          of each group together; HoverTool restricted to the marker renderers for
+          event inspection
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T00:01:25Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
+  rendered_at: '2027-01-02T00:23:03Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
-  - layer-composition
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups

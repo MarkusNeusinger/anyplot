@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -104,8 +104,8 @@ cell_shade = [PAGE_BG if (ri + ci) % 2 == 0 else CHECKER_ALT for ri, ci in cells
 sample = np.random.default_rng(42).choice(len(df), size=N_ERROR_VECTORS, replace=False)
 
 title = "scatter-constellation-diagram · python · plotnine · anyplot.ai"
+caption = f"EVM = {evm:.1f}%  ·  SNR = {SNR_DB} dB  ·  {len(df):,} symbols"
 ticks = sorted({*ideal_levels, 0})
-label_x = reach * 0.933
 color_map = {RECEIVED_LABEL: RECEIVED_COLOR, IDEAL_LABEL: IDEAL_COLOR}
 
 plot = (
@@ -137,34 +137,14 @@ plot = (
         size=0.9,
     )
     # Ideal constellation points (X markers)
-    + geom_point(data=ideal_plot, mapping=aes(color=SERIES), shape="X", stroke=1.5, alpha=1.0, size=6.0)
+    + geom_point(data=ideal_plot, mapping=aes(color=SERIES), shape="X", stroke=1.5, alpha=1.0, size=3.0)
     + scale_color_manual(values=color_map)
-    + guides(color=guide_legend(override_aes={"shape": ["o", "X"], "size": [3.5, 6.0], "alpha": [0.7, 1.0]}))
+    + guides(color=guide_legend(override_aes={"shape": ["o", "X"], "size": [3.5, 3.0], "alpha": [0.7, 1.0]}))
     # Tick positions at constellation coordinate values
     + scale_x_continuous(breaks=ticks, minor_breaks=[])
     + scale_y_continuous(breaks=ticks, minor_breaks=[])
-    # EVM and SNR annotations
-    + annotate(
-        "text",
-        x=label_x,
-        y=-reach * 0.822,
-        label=f"EVM = {evm:.1f}%",
-        size=4.5,
-        ha="right",
-        color=INK,
-        fontweight="bold",
-    )
-    + annotate(
-        "text",
-        x=label_x,
-        y=-reach * 0.922,
-        label=f"SNR = {SNR_DB} dB  ·  {len(df)} symbols",
-        size=3.8,
-        ha="right",
-        color=INK_SOFT,
-    )
     + coord_fixed(ratio=1, xlim=(-reach, reach), ylim=(-reach, reach))
-    + labs(x=I_COL, y=Q_COL, title=title)
+    + labs(x=I_COL, y=Q_COL, title=title, caption=caption)
     + theme_minimal()
     + theme(
         figure_size=(6, 6),
@@ -176,11 +156,14 @@ plot = (
         panel_grid_major=element_blank(),
         panel_grid_minor=element_blank(),
         axis_line=element_line(color=INK_SOFT, size=0.6),
-        legend_position="right",
+        legend_position="bottom",
+        legend_direction="horizontal",
+        legend_margin=6,
+        plot_caption=element_text(size=9, weight="bold", color=INK, ha="center"),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_blank(),
-        legend_key=element_rect(fill=PAGE_BG),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     )
 )
 

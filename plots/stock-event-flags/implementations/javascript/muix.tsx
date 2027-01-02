@@ -1,7 +1,7 @@
 // anyplot.ai
 // stock-event-flags: Stock Chart with Event Flags
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 91/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-02
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
@@ -40,14 +40,14 @@ const EVENT_LABEL = "Event"; // role: event_label
 // price on the day, dividends and the (already adjusted) split do not.
 // One row per trading day; an event adds its type and label to the row of its day.
 const eventDays = [
-  { day: 18, type: "News", label: "New product line", shock: 0.03 },
-  { day: 42, type: "Earnings", label: "Q1 earnings beat", shock: 0.06 },
-  { day: 63, type: "Dividend", label: "Ex-dividend $0.24", shock: 0 },
-  { day: 96, type: "Earnings", label: "Q2 earnings miss", shock: -0.07 },
-  { day: 124, type: "Dividend", label: "Ex-dividend $0.24", shock: 0 },
-  { day: 152, type: "Stock split", label: "4-for-1 split", shock: 0 },
-  { day: 176, type: "Earnings", label: "Q3 earnings beat", shock: 0.05 },
-  { day: 208, type: "Earnings", label: "Q4 earnings beat", shock: 0.04 },
+  { date: "2024-01-10", type: "News", label: "New product line", shock: 0.03 },
+  { date: "2024-01-30", type: "Earnings", label: "Q4 earnings beat", shock: 0.04 },
+  { date: "2024-03-28", type: "Dividend", label: "Ex-dividend $0.24", shock: 0 },
+  { date: "2024-04-25", type: "Earnings", label: "Q1 earnings beat", shock: 0.06 },
+  { date: "2024-06-24", type: "Dividend", label: "Ex-dividend $0.24", shock: 0 },
+  { date: "2024-07-23", type: "Earnings", label: "Q2 earnings miss", shock: -0.07 },
+  { date: "2024-09-12", type: "Stock split", label: "4-for-1 split", shock: 0 },
+  { date: "2024-10-24", type: "Earnings", label: "Q3 earnings beat", shock: 0.05 },
 ];
 const tradingDays: string[] = [];
 for (const cursor = new Date(Date.UTC(2024, 0, 2)); tradingDays.length < 220; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
@@ -55,9 +55,9 @@ for (const cursor = new Date(Date.UTC(2024, 0, 2)); tradingDays.length < 220; cu
 }
 let seed = 42;
 let price = 148;
-const data = tradingDays.map((iso, i) => {
+const data = tradingDays.map((iso) => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  const event = eventDays.find((e) => e.day === i);
+  const event = eventDays.find((e) => e.date === iso);
   price = Math.max(20, price * (1 + 0.0009 + (seed / 0x7fffffff - 0.5) * 0.024 + (event?.shock ?? 0)));
   return {
     [DATE]: iso,
@@ -208,7 +208,6 @@ export default function Chart() {
             color: t.palette[0],
             showMark: false,
             curve: "linear",
-            area: true,
             valueFormatter: (v: number | null) => (v == null ? "" : v.toFixed(2)),
           },
         ]}
@@ -238,7 +237,6 @@ export default function Chart() {
         ]}
         sx={{
           "& .MuiLineChart-line": { strokeWidth: 2.5 },
-          "& .MuiLineChart-area": { fillOpacity: 0.12 },
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
           "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
           "& .MuiChartsGrid-line": { stroke: t.grid },

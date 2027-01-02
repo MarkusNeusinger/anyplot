@@ -2,11 +2,11 @@ library: letsplot
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:28:54Z'
-updated: '2026-11-30T22:59:42Z'
+updated: '2027-01-02T00:28:13Z'
 generated_by: claude-sonnet
-workflow_run: 46531382511
+workflow_run: 53221339803
 issue: 4665
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/letsplot/plot-dark.png
@@ -16,19 +16,17 @@ quality_score: 83
 review:
   strengths:
   - 'Warm flame palette (#FFD54F..#EF6C57) stepped by depth and sibling rank so neighbouring
-    frames always differ in hue, identical in both themes, with dark #1A1A17 labels
-    readable on every fill'
-  - 'Every callee now sits within its caller''s width: init_config (100) holds load_file
-    + parse_yaml (95) and cleanup (60) holds flush_cache + close_conn (57)'
+    frames differ in hue, identical in both themes, with dark #1A1A17 labels readable
+    on every fill'
+  - Every callee sits within its caller's width, root at the bottom, siblings directly
+    adjacent with thin page-colored separators
   - Labels drawn only where the bar is wide enough (width test against label length),
     so no name spills past its bar
-  - layer_tooltips() with .title()/.line() @{field} templates gives function, samples,
-    share and full stack on hover in the HTML
+  - layer_tooltips() with .title()/.line() @{field} templates shows function, samples,
+    share and the call stack one frame per line in the HTML
   - Single basic profile drawn by geom_rect + scale_fill_identity under theme_void,
     chrome threaded through PAGE_BG/INK
   weaknesses:
-  - 'Suggestion: the unused IMPRINT_PALETTE constant (line 40) could be dropped, since
-    the flame palette replaces it.'
   - 'Suggestion: left-aligning children (self time after the last child) would match
     the conventional flame graph layout more closely than splitting self time on both
     sides.'
@@ -36,13 +34,13 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark title 'flamegraph-basic · python · letsplot · anyplot.ai' centered at the top, about 54% of the width; no axes (theme_void).
-      Data: five rows of full-height rectangles with the root 'main' (yellow) at the bottom spanning nearly the full width; process_request above it with init_config and cleanup to its left; compute / parse_input / serialize; then matrix_mult / transform / tokenize / to_json; dot_product and two narrow transform callees on top. Warm yellows, oranges and coral-reds alternate so neighbours differ, separated by thin page-colored lines. Bold dark labels only in wide bars. Every callee sits inside its caller's width, including cleanup's and init_config's callees on the left. No Imprint first-series rule applies: the spec mandates the warm flame palette.
+      Data: five rows of full-height rectangles, root 'main' (yellow) at the bottom spanning nearly the full width; init_config and cleanup left of process_request; compute / parse_input / serialize above; then matrix_mult / transform / tokenize / to_json; dot_product and two narrow transform callees on top. Yellows, oranges and coral-reds alternate so neighbours differ, with thin page-colored separators. Bold dark labels only in bars wide enough; narrow frames unlabelled. Every callee sits inside its caller's width. The Imprint first-series rule does not apply: the spec mandates the warm flame palette.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title in light #F0EFE8, clearly readable; no dark-on-dark text.
-      Data: fill colors identical to the light render; separators now near-black thin slits. In-bar labels stay dark #1A1A17 on the light warm fills and read clearly.
+      Data: fill colors identical to the light render; separators become thin near-black slits. In-bar labels stay dark #1A1A17 on the light warm fills and read clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,34 +52,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt bold and in-bar labels (geom_text size 7 bold) explicitly
-          sized; dark labels read on every warm fill in both themes
+        comment: 'Title 16 px bold and in-bar labels geom_text size 7 bold (about
+          14 px, above the 10 px tick reference) explicitly set; dark #1A1A17 labels
+          read on every warm fill in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels appear only in bars that contain them
+        comment: No text collisions; a name is drawn only where its bar contains it
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Full-height frames with thin page-colored separators; narrow frames
-          visible
+        comment: Full-height frames with thin page-colored separators; even the narrowest
+          frames stay visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring frames differ in hue and luminance plus a separator
+        comment: Neighbouring frames differ in hue and luminance, plus a separator;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; root spans nearly the full width, ragged top
-          permitted (C6)
+        comment: Canvas gate passed (3200x1800); root spans nearly the full width,
+          ragged top permitted (C6); nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,21 +105,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Baseline: the warm palette and explicit sizes the spec and style
-          guide require'
+        comment: 'The style-guide baseline: warm palette and explicit sizes the spec
+          and style guide require, nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: 'Baseline: theme_void and page-colored separators (C3), nothing beyond'
+        comment: theme_void and page-colored separators (C3 names them), nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes (correct for
-          basic)
+          a -basic spec)
     spec_compliance:
       score: 15
       max: 15
@@ -129,29 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single-profile flame graph, root at bottom, no highlights, callouts
+        comment: Single-profile flame graph, root at bottom; no highlights, callouts
           or reference lines
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Root at bottom, every callee within its caller (C1), adjacent siblings,
-          warm palette, in-bar labels
+        comment: Root at bottom with every callee inside its caller (C1), adjacent
+          siblings (C2), warm palette (C3), in-bar labels where they fit (C4), single
+          profile (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Width proportional to samples, rows = depth; marks at their computed
-          extents
+        comment: Width proportional to samples, one row per depth; marks at their
+          computed extents
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'flamegraph-basic · python · letsplot · anyplot.ai'; no legend
-          needed, colors encode nothing
+        comment: 'Title ''flamegraph-basic · python · letsplot · anyplot.ai''; N/A
+          legend: fills encode no variable'
     data_quality:
       score: 15
       max: 15
@@ -161,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 21 frames over 5 depths, wide and narrow frames, self time, labelled
-          and unlabelled bars
+        comment: '21 frames over 5 depths: wide and narrow frames, self time, labelled
+          and unlabelled bars'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,9 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked parent vs child sums for every caller: main 960/1000, process_request
-          790/800, compute 410/420, init_config 95/100, cleanup 57/60 — all children
-          fit'
+        comment: 'Checked child sums against callers: main 960/1000, process_request
+          790/800, compute 410/420, init_config 95/100, cleanup 57/60, parse_input
+          175/180, serialize 182/190, transform 125/130; all fit'
     code_quality:
       score: 10
       max: 10
@@ -204,14 +205,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Breadth-first layout is not computed by an available call; no fake
-          UI
+        comment: The breadth-first layout has no available call in lets-plot or pandas;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with ggsave(scale=4)
+        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html with ggsave
     library_mastery:
       score: 5
       max: 10
@@ -221,28 +222,29 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Correct ggplot(df) + geom_rect + scale_fill_identity grammar, nothing
-          beyond expected patterns
+        comment: ggplot(df) + geom_rect + geom_text + scale_fill_identity grammar,
+          the expected pattern, nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with .title()/.line() @{field} templates gives function,
-          samples, share and stack on hover
+        comment: 'layer_tooltips() with .title()/.line() @{field} templates: function,
+          samples, share and the call stack one frame per line on hover'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  rendered_at: '2026-11-30T22:56:45Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T00:24:18Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - hover-tooltips
   - html-export
+  - annotations
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - hierarchical-data
   styling:
   - minimal-chrome
   - edge-highlighting

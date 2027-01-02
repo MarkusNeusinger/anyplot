@@ -1,13 +1,14 @@
 // anyplot.ai
 // parallel-basic: Basic Parallel Coordinates Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const OPTIMIZER = "Optimizer"; // role: category
 const DIMENSIONS = ["Learning Rate", "Batch Size", "Dropout Rate", "Hidden Units", "Val Accuracy (%)"]; // role: dimension_
+const [LEARNING_RATE, BATCH_SIZE, DROPOUT, HIDDEN, ACCURACY] = DIMENSIONS;
 
 // Tiny fixed-seed LCG — the browser has no seeded RNG.
 function lcg(seed) {
@@ -20,7 +21,6 @@ function lcg(seed) {
 
 // Data: ML hyperparameter search runs, grouped by optimizer
 const rand = lcg(42);
-const [LEARNING_RATE, BATCH_SIZE, DROPOUT, HIDDEN, ACCURACY] = DIMENSIONS;
 const data = [["Adam", 4.5], ["RMSprop", 2], ["SGD", 0]].flatMap(([optimizer, bonus]) =>
   Array.from({ length: 16 }, () => {
     const learningRate = Math.pow(10, -4 + rand() * 3);
@@ -49,7 +49,7 @@ const data = [["Adam", 4.5], ["RMSprop", 2], ["SGD", 0]].flatMap(([optimizer, bo
 const optimizers = [...new Set(data.map((d) => d[OPTIMIZER]))];
 const column = (name) => data.map((d) => d[name]).filter((v) => v != null);
 const axisNameStyle = { color: t.ink, fontSize: 16 };
-const axisLabelStyle = { color: t.inkSoft, fontSize: 14 };
+const axisLabelStyle = { color: t.inkSoft, fontSize: 14, textBorderColor: t.pageBg, textBorderWidth: 5 };
 const axisLineStyle = { lineStyle: { color: t.inkSoft } };
 
 // A dimension spanning two or more decades gets a log axis; the others fit their own data
@@ -66,6 +66,14 @@ const axisFor = (name) => {
     };
   }
   return { scale: true, axisLabel: axisLabelStyle };
+};
+
+// Tooltip values: rounded per dimension, accuracy with its unit
+const formatValue = (name, v) => {
+  if (name === LEARNING_RATE) return v.toPrecision(2);
+  if (name === DROPOUT) return v.toFixed(2);
+  if (name === ACCURACY) return `${v.toFixed(1)} %`;
+  return Math.round(v).toString();
 };
 
 // --- Chart -------------------------------------------------------------------
@@ -107,6 +115,11 @@ chart.setOption({
     },
   },
   tooltip: {
+    trigger: "item",
+    formatter: (p) => {
+      const rows = DIMENSIONS.map((name, i) => `${name.replace(/\s*\(.*\)$/, "")}: ${formatValue(name, p.data[i])}`);
+      return [`<b>${p.seriesName}</b>`, ...rows].join("<br/>");
+    },
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink, fontSize: 14 },

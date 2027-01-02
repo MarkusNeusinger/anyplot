@@ -1,7 +1,7 @@
 """ anyplot.ai
 pie-basic: Basic Pie Chart
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-27
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -16,7 +16,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: all eight positions, one per slice in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -27,12 +26,28 @@ MARKET_SHARE = "Market share (%)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("shares.csv")
 df = pd.DataFrame(
-    {PROCESSOR: ["Visa", "Mastercard", "PayPal", "Amex", "Apple Pay", "Others"], MARKET_SHARE: [38, 26, 18, 7, 5, 6]}
+    {PROCESSOR: ["Paylark", "Cardova", "Tillsby", "Dimra", "Tapwell", "Others"], MARKET_SHARE: [38, 26, 18, 7, 5, 6]}
 )
 
 # Plot: reads only df and the constants above
+
+
+def luminance(hex_color):
+    channels = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
 largest = df[MARKET_SHARE].idxmax()
 pull = [0.08 if i == largest else 0 for i in range(len(df))]
+# Label inside a slice: dark ink or white, whichever contrasts more with the slice color (same in both themes)
+slice_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(df))]
+label_colors = ["#1A1A17" if contrast("#1A1A17", c) >= contrast("#FFFFFF", c) else "#FFFFFF" for c in slice_colors]
 
 fig = go.Figure(
     data=[
@@ -42,10 +57,10 @@ fig = go.Figure(
             texttemplate="%{label}<br>%{percent:.0%}",
             textposition="auto",
             insidetextorientation="horizontal",
-            insidetextfont={"size": 13, "color": "#FFFFFF"},
+            insidetextfont={"size": 13, "color": label_colors},
             outsidetextfont={"size": 13, "color": INK},
             hovertemplate="<b>%{label}</b><br>%{value}% market share<extra></extra>",
-            marker={"colors": IMPRINT_PALETTE, "line": {"color": PAGE_BG, "width": 3}},
+            marker={"colors": slice_colors, "line": {"color": PAGE_BG, "width": 3}},
             pull=pull,
             sort=False,
             direction="clockwise",
@@ -53,19 +68,6 @@ fig = go.Figure(
             domain={"x": [0.03, 0.71], "y": [0.06, 0.9]},
         )
     ]
-)
-
-# Source note
-fig.add_annotation(
-    text="Source: Industry estimates, 2024",
-    x=0.37,
-    y=0.02,
-    xref="paper",
-    yref="paper",
-    showarrow=False,
-    font={"size": 10, "color": INK_MUTED, "family": "Arial, sans-serif"},
-    xanchor="center",
-    yanchor="bottom",
 )
 
 # Layout

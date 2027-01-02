@@ -1,7 +1,7 @@
 """ anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -20,7 +20,6 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: position 1 for the locus, position 2 for the matched-condition marker
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_seq = [[0.0, IMPRINT_PALETTE[0]], [1.0, IMPRINT_PALETTE[2]]]
 
 # Smith chart grid color (slightly stronger than a plain rule, thin so the locus dominates)
 SMITH_GRID = "rgba(74,74,68,0.30)" if THEME == "light" else "rgba(184,183,176,0.30)"
@@ -29,7 +28,17 @@ SMITH_GRID = "rgba(74,74,68,0.30)" if THEME == "light" else "rgba(184,183,176,0.
 Z0 = 50  # reference impedance in ohms
 R_VALUES = [0, 0.2, 0.5, 1, 2, 5]  # normalized resistance circles
 X_VALUES = [0.2, 0.5, 1, 2, 5]  # normalized reactance arcs (drawn for + and -)
-N_LABELS = 4  # frequency callouts along the locus
+LOAD_R = 100  # parallel load resistance in ohms
+LOAD_C = 0.5e-12  # parallel load capacitance in farads
+LINE_LENGTH = 0.02  # air line between the load and the reference plane, in metres
+SPEED_OF_LIGHT = 299792458  # m/s
+N_LABELS = 4
+BOX_OFFSETS = [
+    (40, 85),
+    (-70, -45),
+    (10, -70),
+    (0, 75),
+]  # (dx, dy) in px per frequency box, clear of locus and labels  # frequency callouts along the locus
 
 # Columns: set these to your table's column names
 FREQUENCY = "Frequency (Hz)"  # role: frequency
@@ -37,15 +46,14 @@ Z_REAL = "Resistance (ohm)"  # role: z_real
 Z_IMAG = "Reactance (ohm)"  # role: z_imag
 
 # Data: replace this block with your own table, for example df = pd.read_csv("s11.csv")
-np.random.seed(42)
-_t = np.linspace(0, 2 * np.pi, 50)
-df = pd.DataFrame(
-    {
-        FREQUENCY: np.linspace(1e9, 6e9, 50),
-        Z_REAL: 25 + 40 * np.sin(_t / 2) ** 2 + 5 * np.random.randn(50),
-        Z_IMAG: 60 * np.cos(_t) + 10 * np.sin(2 * _t),
-    }
-)
+# Noise-free model: R || C load seen through a lossless air line of the reference impedance
+_freq = np.linspace(1e9, 6e9, 50)
+_omega = 2 * np.pi * _freq
+_z_load = 1 / (1 / LOAD_R + 1j * _omega * LOAD_C)
+_gamma_load = (_z_load - Z0) / (_z_load + Z0)
+_gamma_in = _gamma_load * np.exp(-2j * _omega * LINE_LENGTH / SPEED_OF_LIGHT)
+_z_in = Z0 * (1 + _gamma_in) / (1 - _gamma_in)
+df = pd.DataFrame({FREQUENCY: _freq, Z_REAL: _z_in.real, Z_IMAG: _z_in.imag})
 
 # Plot: reads only df and the constants above
 z_norm = (df[Z_REAL].to_numpy() + 1j * df[Z_IMAG].to_numpy()) / Z0
@@ -109,7 +117,7 @@ fig.add_trace(
     )
 )
 
-# Impedance locus, markers colored by frequency
+# Impedance locus, one connected curve in frequency order
 hover_text = [
     f"{f:.2f} GHz<br>Z = {zr:.1f} + j{zi:.1f} Ω" for f, zr, zi in zip(freq_ghz, df[Z_REAL], df[Z_IMAG], strict=True)
 ]
@@ -119,25 +127,7 @@ fig.add_trace(
         y=gamma.imag,
         mode="lines+markers",
         line=dict(color=IMPRINT_PALETTE[0], width=4.0),
-        marker=dict(
-            size=7,
-            color=freq_ghz,
-            colorscale=imprint_seq,
-            showscale=True,
-            colorbar=dict(
-                title=dict(text="GHz", font=dict(size=10, color=INK), side="top"),
-                tickvals=[freq_ghz.min(), freq_ghz.mean(), freq_ghz.max()],
-                ticktext=[f"{v:g}" for v in (freq_ghz.min(), freq_ghz.mean(), freq_ghz.max())],
-                len=0.4,
-                thickness=12,
-                x=1.02,
-                tickfont=dict(size=9, color=INK_SOFT),
-                bgcolor=ELEVATED_BG,
-                bordercolor=INK_SOFT,
-                borderwidth=1,
-            ),
-            line=dict(color=PAGE_BG, width=1.5),
-        ),
+        marker=dict(size=7, color=IMPRINT_PALETTE[0]),
         name="Impedance Locus",
         text=hover_text,
         hoverinfo="text",
@@ -146,9 +136,6 @@ fig.add_trace(
 
 # Frequency labels at evenly spaced points along the locus, offset away from the chart center
 for k, idx in enumerate(np.linspace(0, n_points - 1, N_LABELS).astype(int)):
-    # alternate right/left and up/down by label order so neighbouring boxes never stack
-    side = 1 if k % 2 == 0 else -1
-    up = 1 if gamma[idx].imag >= 0 else -1
     fig.add_annotation(
         x=gamma[idx].real,
         y=gamma[idx].imag,
@@ -158,8 +145,8 @@ for k, idx in enumerate(np.linspace(0, n_points - 1, N_LABELS).astype(int)):
         arrowsize=1,
         arrowwidth=1.5,
         arrowcolor=IMPRINT_PALETTE[0],
-        ax=70 * side,
-        ay=-40 * up if k else 0,
+        ax=BOX_OFFSETS[k][0],
+        ay=BOX_OFFSETS[k][1],
         font=dict(size=11, color=INK),
         bgcolor=ELEVATED_BG,
         bordercolor=INK_SOFT,
@@ -182,7 +169,13 @@ fig.add_trace(
 # Resistance labels below the real axis, at the crossing of each circle with the axis
 for r in R_VALUES:
     fig.add_annotation(
-        x=r / (r + 1), y=0, text=f"{r:g}", showarrow=False, font=dict(size=10, color=INK_SOFT), yshift=-18
+        x=(r - 1) / (r + 1),
+        y=0,
+        text=f"{r:g}",
+        showarrow=False,
+        font=dict(size=10, color=INK_SOFT),
+        yshift=-17,
+        xshift=-9 if r == 0 else 0,
     )
 
 # Reactance labels just outside the boundary, where each arc meets the unit circle
@@ -208,30 +201,18 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font=dict(color=INK),
-    xaxis=dict(
-        title=dict(text="Re(Γ)", font=dict(size=12, color=INK)),
-        tickfont=dict(size=10, color=INK_SOFT),
-        range=[-1.2, 1.2],
-        scaleanchor="y",
-        scaleratio=1,
-        showgrid=False,
-        zeroline=False,
-        linecolor=INK_SOFT,
-        tickcolor=INK_SOFT,
-    ),
-    yaxis=dict(
-        title=dict(text="Im(Γ)", font=dict(size=12, color=INK)),
-        tickfont=dict(size=10, color=INK_SOFT),
-        range=[-1.2, 1.2],
-        showgrid=False,
-        zeroline=False,
-        linecolor=INK_SOFT,
-        tickcolor=INK_SOFT,
-    ),
+    xaxis=dict(range=[-1.16, 1.16], scaleanchor="y", scaleratio=1, visible=False),
+    yaxis=dict(range=[-1.16, 1.16], visible=False),
     legend=dict(
-        x=0.02, y=0.02, font=dict(size=10, color=INK_SOFT), bgcolor=ELEVATED_BG, bordercolor=INK_SOFT, borderwidth=1
+        x=0.02,
+        y=1.0,
+        yanchor="top",
+        font=dict(size=10, color=INK_SOFT),
+        bgcolor=ELEVATED_BG,
+        bordercolor=INK_SOFT,
+        borderwidth=1,
     ),
-    margin=dict(l=70, r=120, t=80, b=70),
+    margin=dict(l=50, r=50, t=65, b=35),
 )
 
 fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)

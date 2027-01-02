@@ -2,45 +2,41 @@ library: seaborn
 language: python
 specification_id: dashboard-metrics-tiles
 created: '2026-01-19T13:05:21Z'
-updated: '2026-11-26T12:18:56Z'
+updated: '2027-01-02T04:07:08Z'
 generated_by: claude-sonnet
-workflow_run: 45817653280
+workflow_run: 53245386298
 issue: 3791
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 84
 review:
   strengths:
   - 'Every tile carries all parts C1 asks for: a 19 pt bold value in INK as the most
     prominent element, the bold metric label, a ▲/▼ change indicator with percentage,
     and a filled sparkline below the value'
+  - Each history is built from the value the printed change is measured from to the
+    current value plus a zero-ended random bridge, so every sparkline ends at the
+    printed value and moves with its arrow (C3)
   - 'Change colors follow favorability per metric from a lower-is-better column: Grid
     Load +9.1% and Spot Price +14.2% are red, CO₂ Intensity −6.3% is green, Reserve
     Margin −18.5% is red'
   - 'Status color sits on the same part of every tile (full-width top stripe plus
     sparkline) in green / amber anchor #DDCC77 / matte red #AE3030, with the status
     word repeated in text'
-  - Energy-grid control-room scenario with realistic units (GW, €/MWh, g/kWh), history
-    ending exactly at each tile's current value
   - Tidy long-form df drawn per tile with sns.lineplot(data=tile, x=PERIOD, y=HISTORY),
     theme set once via sns.set_theme rc
   weaknesses:
-  - 'DQ-03 (both): the Grid Load history falls steadily to its 30-period minimum while
-    its indicator reads ▲ 9.1%, so sparkline and change indicator tell opposite stories
-    → generate each history so its recent trend agrees with the sign of change_percent.
-    Likely cause: the random walk in the Data block is drawn independently of the
-    change column.'
   - 'Suggestion: the gap between the title and the first tile row is wider than the
     gaps between tiles; tightening the top rect would balance the vertical rhythm.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; tiles on a slightly lighter elevated surface with light-grey borders.
       Chrome: title "dashboard-metrics-tiles · python · seaborn · anyplot.ai" in dark ink at top center; bold INK_SOFT metric labels, 19 pt bold near-black values, 8 pt bold status words at tile top-right. All readable.
-      Data: 3x2 grid (Grid Load 41.2 GW warning, Renewable Share 46.5% good, Reserve Margin 4.1% critical, Battery Storage 78% good, Spot Price 87.4 €/MWh warning, CO₂ Intensity 212 g/kWh good). Status stripe and filled sparkline in #009E73 / amber #DDCC77 / #AE3030. Indicators ▲9.1% red, ▲6.8% green, ▼18.5% red, ▲3.2% green, ▲14.2% red, ▼6.3% green. First good series is #009E73.
+      Data: 3x2 grid (Grid Load 41.2 GW warning, Renewable Share 46.5% good, Reserve Margin 4.1% critical, Battery Storage 78% good, Spot Price 87.4 €/MWh warning, CO₂ Intensity 212 g/kWh good). Status stripe and filled sparkline in #009E73 / amber #DDCC77 / #AE3030. Indicators ▲9.1% red, ▲6.8% green, ▼18.5% red, ▲3.2% green, ▲14.2% red, ▼6.3% green. Every sparkline ends at its printed value and moves with its arrow: Grid Load, Renewable Share, Battery Storage and Spot Price rise, Reserve Margin and CO₂ Intensity fall.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -58,21 +54,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; status word now at 8 pt, metric
-          labels 10 pt, values 19 pt
+        comment: 'Explicit sizes: 19 pt bold values, 10 pt bold labels and indicators,
+          8 pt bold status words, 12 pt title; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; label, value, indicator and sparkline each sit
-          in their own band
+        comment: Label, value, indicator and sparkline each sit in their own band;
+          no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparklines at 1.8 lw with an alpha 0.4 fill, visible in both themes
+        comment: Sparklines at 1.8 lw with an alpha 0.4 fill, clearly visible in both
+          themes; 30 points per line suit a line without markers
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -98,9 +95,9 @@ review:
         max: 2
         passed: true
         comment: 'Semantic status mapping: good #009E73, warning amber anchor #DDCC77,
-          critical #AE3030; correct page colors in both themes'
+          critical #AE3030; unfavorable change #AE3030; page colors #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -108,22 +105,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Left-aligned three-level type hierarchy (bold label, 19 pt value,
-          bold indicator) plus an all-caps status word, beyond the baseline
+        comment: Left-aligned three-level type hierarchy (bold soft-ink label, 19
+          pt value, bold colored indicator) plus a small all-caps status word opposite
+          the label, on an elevated tile surface
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: false
-        comment: Shared 0.07 left margin for every element, full-width status stripe
-          flush to the tile top, despined insets on an elevated tile surface
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The single red stripe on Reserve Margin and red indicators on unfavorable
-          rises pull the eye to the problem tiles
+        comment: One shared 0.07 left margin aligns every element of a tile; status
+          stripe flush with the tile top; despined insets on the tile surface
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Status and favorability colors are what the Notes prescribe; no hierarchy
+          chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -133,29 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Dashboard of KPI tiles in a grid
+        comment: Dashboard of KPI tiles in a 3x2 grid
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: value, label, sparkline below value, arrow + % with favorability
-          color, status color on the same part of every tile'
+        comment: 'C1-C5 met: value most prominent, label, sparkline below the value,
+          arrow + % colored by favorability, status color on the same stripe and sparkline
+          of every tile'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sparklines join history in order, scaled to each tile's own range;
-          history ends at the current value
+        comment: Sparklines join the history in order, each scaled to its own range;
+          N/A axes per C6
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the required format; legend N/A per C6, status spelled out
+          in words
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -163,22 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three statuses, up and down changes, and a lower-is-better rise
-          shown red
+        comment: All three statuses, up and down changes, a lower-is-better rise shown
+          red; every sparkline moves with its arrow from start to the printed value
+          (C3)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Energy-grid control room, neutral and plausible
+        comment: Energy-grid control room with GW, €/MWh, g/kWh units; neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: 'Checked 41.2 GW, 4.1% reserve margin as critical, 87.4 €/MWh, 212
-          g/kWh: plausible; but Grid Load''s history falls to its minimum while the
-          indicator reads ▲ 9.1% (defect line)'
+          g/kWh, 78% battery: plausible; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -207,24 +208,25 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Favorability derived from a data column; no fake UI
+        comment: Favorability derived from a data column; no fake UI, nothing a call
+          would replace
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: sns.lineplot on long-form per-tile frames, theme set once via sns.set_theme
-          rc, sns.despine on insets
+        comment: 'sns.lineplot on long-form per-tile frames, theme set once via sns.set_theme
+          rc, sns.despine on insets: the expected idioms, nothing beyond'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -233,14 +235,14 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-daeae5c713
-  rendered_at: '2026-11-26T12:16:01Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T04:03:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - annotations
   - inset-axes
+  - annotations
   - patches
   patterns:
   - data-generation
@@ -248,6 +250,7 @@ impl_tags:
   - explicit-figure
   dataprep:
   - cumulative-sum
+  - time-series
   styling:
   - minimal-chrome
   - alpha-blending

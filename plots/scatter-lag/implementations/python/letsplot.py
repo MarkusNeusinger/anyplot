@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-04
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import math
@@ -89,6 +89,7 @@ plot = (
         alpha=0.6,
         size=0.6,
         linetype="dashed",
+        tooltips="none",
         inherit_aes=False,  # noqa: F405
     )
     # OLS regression line with confidence band
@@ -100,17 +101,21 @@ plot = (
         fill=FIT_COLOR,
         size=1.2,
         alpha=0.12,
+        tooltips="none",
         inherit_aes=False,
     )
     # Points colored by temporal order
     + geom_point(  # noqa: F405
+        data=df.assign(
+            tip_t=[f"{v:.2f} °C" for v in df[VALUE_T]], tip_lagged=[f"{v:.2f} °C" for v in df[VALUE_LAGGED]]
+        ),
         size=2.5,
         alpha=0.45,
         shape=16,
         tooltips=layer_tooltips()  # noqa: F405
         .line(f"{DAY}|@{{{DAY}}}")
-        .line(f"t|@{{{VALUE_T}}}{{.2f}}")
-        .line(f"t + {LAG}|@{{{VALUE_LAGGED}}}{{.2f}}"),
+        .line("Temperature at day t|@tip_t")
+        .line(f"Temperature at day t + {LAG}|@tip_lagged"),
     )
     + geom_text(  # noqa: F405
         aes(x="x", y="y", label="label"),  # noqa: F405
@@ -119,6 +124,7 @@ plot = (
         color=INK,
         family="monospace",
         hjust=1.0,
+        tooltips="none",
         inherit_aes=False,
     )
     + scale_color_gradientn(colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)], name=DAY)  # noqa: F405
@@ -141,7 +147,7 @@ plot = (
         axis_line=element_line(color=INK_SOFT),  # noqa: F405
         axis_ticks=element_line(color=INK_SOFT, size=0.3),  # noqa: F405
         plot_title=element_text(size=16, color=INK, face="bold"),  # noqa: F405
-        plot_caption=element_text(size=8, color=INK_MUTED, face="italic"),  # noqa: F405
+        plot_caption=element_text(size=10, color=INK_MUTED, face="italic", margin=[11, 0, 0, 0]),  # noqa: F405
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),  # noqa: F405
         legend_title=element_text(size=10, color=INK),  # noqa: F405
         legend_text=element_text(size=10, color=INK_SOFT),  # noqa: F405

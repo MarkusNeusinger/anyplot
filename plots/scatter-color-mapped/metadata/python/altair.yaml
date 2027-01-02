@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: scatter-color-mapped
 created: '2025-12-26T09:45:18Z'
-updated: '2027-01-01T05:49:15Z'
+updated: '2027-01-02T08:02:16Z'
 generated_by: claude-sonnet
-workflow_run: 53096060981
+workflow_run: 53268664898
 issue: 2004
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,43 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/python/altair/plot-dark.html
-quality_score: 79
+quality_score: 82
 review:
   strengths:
-  - Imprint sequential marks ramp with the theme's own stops (SEQ_MARKS) and rgb interpolation;
-    low and high ends stay visible on both pages
-  - Continuous gradient color bar labeled 'Intensity (a.u.)' covering the full data
-    range, in a theme-adaptive elevated legend frame
-  - Thin page-colored outline plus 0.85 opacity keeps overlapping points distinguishable
-    while colors still match the color bar
-  - Typed tooltips with readable titles and two-decimal formatting (format='.2f')
-    in the HTML output
+  - Imprint sequential marks ramp with each theme's own stops (SEQ_MARKS) and interpolate='rgb';
+    opaque marks so every point shows exactly the color bar's color
+  - Color bar 'Wheat yield (t/ha)' numbered every 1 t/ha via alt.Legend(values=...),
+    covering the full data range in a theme-adaptive elevated frame
+  - 'Axes fitted to the data with readable ticks: nitrogen 0-200 every 20, rainfall
+    200-600'
+  - Typed tooltips with unit-bearing titles and per-field formats in the HTML output
   weaknesses:
-  - 'VQ-06 (both): axis titles ''X Position (units)'' and ''Y Position (units)'' carry
-    the placeholder ''(units)'' instead of a real unit → name the scenario''s real
-    unit, e.g. ''Easting (km)'' / ''Northing (km)''. Likely cause: the X_POS / Y_POS
-    constants.'
-  - 'DQ-02 (both): the labels ''X Position'', ''Y Position'' and ''Intensity (a.u.)''
-    read as abstract; the code comment says temperature readings but nothing in the
-    render does → rename to the scenario, e.g. ''Easting (km)'', ''Northing (km)'',
-    ''Surface temperature (°C)''. Likely cause: the X_POS / Y_POS / INTENSITY constants.'
-  - 'Suggestion: a focal cue such as a slightly heavier outline on the ramp''s extreme
-    points would give the eye an entry point without adding a layer.'
+  - 'Suggestion: a slightly heavier edge on the few lowest- and highest-yield points
+    would give the eye an entry point without adding a layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas and plot view; legend box on elevated #FFFDF6 with a soft dark frame
-      Chrome: centered bold title 'scatter-color-mapped · python · altair · anyplot.ai' in near-black; bold axis titles 'X Position (units)' / 'Y Position (units)'; tick labels 0-80 and 0-110 in soft dark grey; subtle grid; all readable
-      Data: 150 circles with a thin page-colored outline on the Imprint light marks ramp, #009E73 green (low, bottom-left) through blue to #351E45 dark purple (high, top-right); vertical gradient color bar 'Intensity (a.u.)' 0-100 at the right
+      Background: warm off-white #FAF8F1 across canvas and view; legend on elevated #FFFDF6 with a soft dark frame
+      Chrome: centered bold title 'scatter-color-mapped · python · altair · anyplot.ai' in near-black; axis titles 'Nitrogen applied (kg/ha)' (ticks 0-200 every 20) and 'Rainfall in the growing season (mm)' (200-600 every 50); soft-grey ticks, subtle grid; all readable
+      Data: 150 opaque circles with a thin page-colored edge on the Imprint light marks ramp: #009E73 green for the lowest yields (bottom-left) through blue to #351E45 dark purple for the highest (top-right); gradient color bar 'Wheat yield (t/ha)' numbered 2-7 every 1 t/ha
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend box on #242420 with a light grey frame
+      Background: warm near-black #1A1A17; legend on #242420 with a light grey frame
       Chrome: title and axis titles in light #F0EFE8, ticks light grey, grid subtle but visible; no dark-on-dark text
-      Data: same 150 points at the same positions; the continuous ramp uses its dark stops (olive #6F7E20 low, #009E73, lavender #CDD9FF high); the lowest olive point at (40, 1) still visible; color bar matches
+      Data: same 150 points at the same positions; the continuous ramp uses its dark stops (olive #6F7E20 low, #009E73, lavender #CDD9FF high); the lowest olive point near (17, 245) still visible; color bar matches the points
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,23 +47,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 16, axis titles 13, ticks 11, legend
-          13/11 at scale 4); all text reads clearly in both themes
+        comment: Title 16, axis titles 13, ticks 11, legend 13/11 set explicitly;
+          all text reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; point overlap in the clusters handled by the
-          thin page-colored outline and 0.85 opacity
+        comment: No text collisions; the few touching point pairs (e.g. near 152/328,
+          194/316) stay distinct through the page-colored edge
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 points at size 90 with a page-colored outline; both ramp ends
-          (green/dark purple light, olive/lavender dark) visible; gradient legend
-          visible in both themes
+        comment: 150 opaque points at size 90 with a 0.8 px page-colored edge; green/dark-purple
+          (light) and olive/lavender (dark) ends visible; gradient bar visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,22 +75,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Fills the 3200x1800 canvas with fit autosize; legend beside the plot;
-          nothing cut off
+        comment: fit autosize fills 3200x1800; color bar beside the plot; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis titles carry the placeholder '(units)' instead of a real unit
-          (defect line)
+        passed: true
+        comment: '''Nitrogen applied (kg/ha)'', ''Rainfall in the growing season (mm)'',
+          ''Wheat yield (t/ha)'': descriptive with real units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint sequential marks ramp with the theme''s own stops, rgb interpolation;
-          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Imprint sequential marks ramp with each theme''s stops, rgb interpolation,
+          opaque marks; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -109,22 +100,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit font sizes, elevated
-          legend frame; nothing beyond it'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, elevated legend
+          frame; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met (view stroke off, grid at 0.1); nothing
-          beyond
+        comment: Spine and grid rules met (view stroke off, grid 0.1); nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with the intensity gradient visible; no hierarchy
-          chosen beyond the Notes
+        comment: The yield gradient toward high nitrogen and rainfall reads on its
+          own; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -134,30 +124,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct color-mapped scatter, no unasked encodings
+        comment: Correct color-mapped scatter, one continuous ramp, no unasked encodings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'One continuous ramp, labeled color bar, moderate marker size, thin
-          page-colored edge: Notes and C1-C4 met'
+        comment: 'Notes and C1-C4 met: one continuous ramp, labeled color bar with
+          units, moderate marker size, thin page-colored edge, points and bar at one
+          opacity'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y mapped correctly, y to 110 covers the 108 point, color domain
-          data min to max; marks at their values
+        comment: x 0-200 (data 0-200), y 200-600 (data ~225-585), color domain data
+          min to max; marks at their values; ticks every 20 / 50 / 1 t/ha readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'scatter-color-mapped · python · altair · anyplot.ai' correct;
-          color bar title 'Intensity (a.u.)' readable
+          color bar titled 'Wheat yield (t/ha)'
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -165,21 +156,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three clusters, full 0-100 intensity range, positive x/y/intensity
-          relationship
+        comment: Full yield range ~1.1-7.6 t/ha across both axes; the third variable
+          varies with both x and y
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Generic abstract labels 'X Position', 'Y Position', 'Intensity (a.u.)'
-          (defect line)
+        passed: true
+        comment: Invented wheat field trial, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in sensible ranges; the Notes carry no Check values
+        comment: 'Checked: N 0-200 kg/ha, rainfall 225-585 mm, yield ~1-8 t/ha, all
+          agronomically plausible; the Notes carry no Check values'
     code_quality:
       score: 10
       max: 10
@@ -189,13 +180,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> data -> plot -> save at top level, no functions
+        comment: Imports -> tokens -> columns -> data -> plot -> save at top level,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,7 +199,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; canvas block is the mandated one
+        comment: Appropriate complexity; tick lists computed from the data; canvas
+          block is the mandated one
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,31 +223,24 @@ review:
         score: 1
         max: 5
         passed: false
-        comment: Typed tooltips with titles follow the library prompt's interactivity
-          pattern; nothing beyond it
+        comment: Typed tooltips and legend values follow the library prompt's patterns;
+          nothing beyond it
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
-  rendered_at: '2027-01-01T05:46:17Z'
-  last_kept:
-    pr: 25415
-    code: criterion_below
-    note: '#25415 was kept because it scored below the live version''s re-score on
-      these criteria: DQ-03 3 < 4: Checked axes (0-80 km, 0-110 km) and color range:
-      0-100 °C surface temperature across ~80x110 km is implausible (defect line);
-      Notes carry no Check values. Do not score lower than the live version on them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T07:58:11Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - colorbar
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - custom-colormap
-  - alpha-blending
   - edge-highlighting
+  - grid-styling

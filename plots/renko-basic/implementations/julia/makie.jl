@@ -1,7 +1,7 @@
 # anyplot.ai
 # renko-basic: Basic Renko Chart
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-08
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 83/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -46,24 +46,26 @@ brick_high = Float64[]
 brick_up = Bool[]
 
 prices = collect(skipmissing(df[!, CLOSE]))
-reference = prices[1]
+last_low = prices[1]   # bottom of the latest brick
+last_high = prices[1]  # top of the latest brick
 
+# A new brick starts where the latest one ends in its own direction, or where it began
+# when the direction turns; so a reversal needs a move of two bricks from the far end.
 for price in prices[2:end]
-    global reference
-    diff = price - reference
-    while diff >= BRICK_SIZE
-        push!(brick_low, reference)
-        reference += BRICK_SIZE
-        push!(brick_high, reference)
+    global last_low, last_high
+    while price >= last_high + BRICK_SIZE
+        push!(brick_low, last_high)
+        push!(brick_high, last_high + BRICK_SIZE)
         push!(brick_up, true)
-        diff -= BRICK_SIZE
+        last_low = last_high
+        last_high += BRICK_SIZE
     end
-    while diff <= -BRICK_SIZE
-        push!(brick_high, reference)
-        reference -= BRICK_SIZE
-        push!(brick_low, reference)
+    while price <= last_low - BRICK_SIZE
+        push!(brick_high, last_low)
+        push!(brick_low, last_low - BRICK_SIZE)
         push!(brick_up, false)
-        diff += BRICK_SIZE
+        last_high = last_low
+        last_low -= BRICK_SIZE
     end
 end
 

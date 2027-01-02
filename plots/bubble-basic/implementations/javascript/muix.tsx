@@ -1,12 +1,14 @@
 // anyplot.ai
 // bubble-basic: Basic Bubble Chart
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import type { ScatterMarkerProps } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -20,16 +22,16 @@ const HEADER_H = 148;
 // Columns: set these to your data's column names
 const X = "Revenue growth rate (%)"; // role: x
 const Y = "Operating profit margin (%)"; // role: y
-const SIZE = "Market share index"; // role: size
+const SIZE = "Annual revenue ($M)"; // role: size
 const SEGMENT = "Company segment"; // role: extra
 
 // Data: replace this block with your own records, one object per row
 const data = (() => {
   let state = 42;
   const clusters = [
-    { name: "Growth leaders", growth: 24, margin: 19, share: 64, count: 16, xSpread: 8.5, ySpread: 6.5 },
-    { name: "Mid-market", growth: 13, margin: 11, share: 36, count: 20, xSpread: 6.5, ySpread: 5.5 },
-    { name: "Niche players", growth: 4, margin: 3.5, share: 16, count: 16, xSpread: 6.5, ySpread: 5.5 },
+    { name: "Growth leaders", growth: 24, margin: 19, revenue: 640, count: 16, xSpread: 8.5, ySpread: 6.5 },
+    { name: "Mid-market", growth: 13, margin: 11, revenue: 360, count: 20, xSpread: 6.5, ySpread: 5.5 },
+    { name: "Niche players", growth: 4, margin: 3.5, revenue: 160, count: 16, xSpread: 6.5, ySpread: 5.5 },
   ];
   const rows: { [key: string]: string | number }[] = [];
 
@@ -45,7 +47,7 @@ const data = (() => {
       }
       const xVal = Math.round((c.growth + normals[0] * c.xSpread) * 10) / 10;
       const yVal = Math.round((c.margin + normals[1] * c.ySpread) * 10) / 10;
-      const sVal = Math.min(100, Math.max(10, Math.round(c.share + normals[2] * 16)));
+      const sVal = Math.min(1000, Math.max(100, Math.round((c.revenue + normals[2] * 160) / 10) * 10));
       rows.push({
         [SEGMENT]: c.name,
         [X]: xVal,
@@ -71,6 +73,7 @@ const bubbles = data.map((d, i) => ({
   x: d[X],
   y: d[Y],
   size: d[SIZE],
+  segment: d[SEGMENT],
   r: MAX_RADIUS * Math.sqrt(Math.max(0, d[SIZE]) / sizeMax),
   color: t.palette[segments.indexOf(d[SEGMENT])],
 }));
@@ -87,11 +90,7 @@ const ySpan = yMaxRaw - yMinRaw || 1;
 const yMin = yMinRaw - ySpan * Y_PAD_SHARE;
 const yMax = yMaxRaw + ySpan * Y_PAD_SHARE;
 
-const legendSizes = [
-  Math.round(sizeMin),
-  Math.round((sizeMin + sizeMax) / 2),
-  Math.round(sizeMax),
-].map((val) => ({
+const legendSizes = [sizeMin, (sizeMin + sizeMax) / 2, sizeMax].map((v) => Math.round(v / 100) * 100).map((val) => ({
   val,
   r: MAX_RADIUS * Math.sqrt(Math.max(0, val) / sizeMax),
 }));
@@ -99,25 +98,33 @@ const legendSizes = [
 const TITLE = "bubble-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `${data.length} observations · Bubble area ∝ ${SIZE}, ${sizeMin}–${sizeMax}`;
 
-function Bubbles() {
-  const xScale = useXScale("growth");
-  const yScale = useYScale("margin");
+const scatterSeries = segments.map((segment) => ({
+  type: "scatter" as const,
+  id: segment,
+  label: segment,
+  color: t.palette[segments.indexOf(segment)],
+  data: bubbles.filter((b) => b.segment === segment).map((b) => ({ x: b.x, y: b.y, id: b.id })),
+  valueFormatter: (v: { id?: string | number } | null) => {
+    const b = v ? bubbles[Number(v.id)] : null;
+    return b ? `${X}: ${b.x}, ${Y}: ${b.y}, ${SIZE}: ${b.size}` : "";
+  },
+}));
 
+// Marker slot: MUI X places each point; the area comes from the datum's size
+function BubbleMarker({ seriesId, dataIndex, x, y, color }: ScatterMarkerProps) {
+  const series = scatterSeries.find((s) => s.id === seriesId);
+  const pointId = series?.data[dataIndex]?.id;
+  const bubble = bubbles.find((b) => b.id === pointId);
   return (
-    <g>
-      {bubbles.map((d) => (
-        <circle
-          key={d.id}
-          cx={xScale(d.x)}
-          cy={yScale(d.y)}
-          r={d.r}
-          fill={d.color}
-          fillOpacity={BUBBLE_OPACITY}
-          stroke={t.pageBg}
-          strokeWidth={2}
-        />
-      ))}
-    </g>
+    <circle
+      cx={x}
+      cy={y}
+      r={bubble ? bubble.r : 0}
+      fill={color}
+      fillOpacity={BUBBLE_OPACITY}
+      stroke={t.pageBg}
+      strokeWidth={2}
+    />
   );
 }
 
@@ -213,7 +220,7 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={chartHeight}
-        series={[]}
+        series={scatterSeries}
         skipAnimation
         margin={{ top: 20, right: 48, bottom: 20, left: 40 }}
         xAxis={[
@@ -251,7 +258,8 @@ export default function Chart() {
         }}
       >
         <ChartsGrid horizontal vertical />
-        <Bubbles />
+        <ScatterPlot slots={{ marker: BubbleMarker }} />
+        <ChartsTooltip trigger="item" />
         <ChartsXAxis axisId="growth" />
         <ChartsYAxis axisId="margin" />
       </ChartsContainer>

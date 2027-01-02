@@ -1,7 +1,7 @@
 """ anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-04
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -42,7 +42,7 @@ AGE = "Age"  # role: age
 GAP_BELOW = "Unconformity below"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("section.csv")
-# Grand Canyon sedimentary section, Permian (top) to Cambrian (bottom), 10 layers, 5 rock types
+# Synthetic sedimentary section with invented formations, Permian (top) to Cambrian (bottom), 10 layers, 5 rock types
 df = pd.DataFrame(
     {
         TOP: [0, 15, 30, 60, 80, 115, 150, 165, 178, 192],
@@ -60,16 +60,16 @@ df = pd.DataFrame(
             "Conglomerate",
         ],
         FORMATION: [
-            "Kaibab Fm",
-            "Toroweap Fm",
-            "Coconino Sandstone",
-            "Hermit Fm",
-            "Supai Group",
-            "Redwall Limestone",
-            "Muav Limestone",
-            "Bright Angel Shale",
-            "Tapeats Sandstone",
-            "Tapeats Basal Conglomerate",
+            "Chalkline Fm",
+            "Pepperwood Fm",
+            "Dunecrest Sandstone",
+            "Hollyhock Fm",
+            "Steppingstone Group",
+            "Roseface Limestone",
+            "Milkvein Limestone",
+            "Brindle Shale",
+            "Tinsmith Sandstone",
+            "Tinsmith Basal Conglomerate",
         ],
         AGE: ["Permian"] * 4 + ["Pennsylvanian", "Mississippian"] + ["Cambrian"] * 4,
         GAP_BELOW: [False, False, False, False, True, True, False, False, False, False],
@@ -101,6 +101,14 @@ SPAN = df[BOTTOM].max() - df[TOP].min()  # all depth steps scale with the sectio
 BRICK_H, BRICK_W = SPAN / 40, 1.5
 for _, row in layers.iterrows():
     kind = pattern_of[row[LITHOLOGY]]
+    info = {
+        "formation": row[FORMATION],
+        "lithology": row[LITHOLOGY],
+        "age": row[AGE],
+        "top": row[TOP],
+        "bottom": row[BOTTOM],
+        "thick": row["thick"],
+    }
     if kind == BRICK:
         # staggered brick courses, clipped to the layer and to the column
         for k, y_top in enumerate(np.arange(row[TOP], row[BOTTOM], BRICK_H)):
@@ -108,7 +116,7 @@ for _, row in layers.iterrows():
             start = COL_L - (BRICK_W / 2 if k % 2 else 0.0)
             for x_left in np.arange(start, COL_R, BRICK_W):
                 brick_rows.append(
-                    {"y0": y_top, "y1": y_bot, "bx0": max(x_left, COL_L), "bx1": min(x_left + BRICK_W, COL_R)}
+                    {"y0": y_top, "y1": y_bot, "bx0": max(x_left, COL_L), "bx1": min(x_left + BRICK_W, COL_R), **info}
                 )
         continue
     n_rows = max(1, int(row["thick"] // (SPAN / 25)))
@@ -116,7 +124,7 @@ for _, row in layers.iterrows():
     for i in range(n_rows):
         for x_pos in col_x:
             glyph_rows.append(
-                {"depth": row[TOP] + row["thick"] * (i + 0.5) / n_rows, "x": x_pos, "glyph": kind, "size": size}
+                {"depth": row[TOP] + row["thick"] * (i + 0.5) / n_rows, "x": x_pos, "glyph": kind, "size": size, **info}
             )
 glyphs = pd.DataFrame(glyph_rows)
 bricks = pd.DataFrame(brick_rows)
@@ -145,14 +153,23 @@ y_axis = alt.Axis(
     labelFontSize=12,
     titleFontSize=14,
     tickCount=10,
-    gridColor=INK,
-    gridOpacity=0.15,
+    grid=False,
     domainColor=INK_SOFT,
     domainWidth=1.2,
     tickColor=INK_SOFT,
     labelColor=INK_SOFT,
     titleColor=INK,
 )
+
+# The same six tooltip lines on every mark inside a layer, so hover works anywhere on it
+hover = [
+    alt.Tooltip("formation:N", title=FORMATION),
+    alt.Tooltip("lithology:N", title=LITHOLOGY),
+    alt.Tooltip("age:N", title=AGE),
+    alt.Tooltip("top:Q", title=TOP),
+    alt.Tooltip("bottom:Q", title=BOTTOM),
+    alt.Tooltip("thick:Q", title="Thickness (m)"),
+]
 
 rects = (
     alt.Chart(layers)
@@ -199,13 +216,14 @@ glyph_layer = (
         x=alt.X("x:Q", scale=X_SCALE),
         text="glyph:N",
         size=alt.Size("size:Q", scale=None, legend=None),
+        tooltip=hover,
     )
 )
 
 brick_layer = (
     alt.Chart(bricks)
     .mark_rect(fillOpacity=0, stroke="#1A1A17", strokeOpacity=0.6, strokeWidth=1.2)
-    .encode(y=alt.Y("y0:Q", scale=Y_SCALE), y2="y1:Q", x=alt.X("bx0:Q", scale=X_SCALE), x2="bx1:Q")
+    .encode(y=alt.Y("y0:Q", scale=Y_SCALE), y2="y1:Q", x=alt.X("bx0:Q", scale=X_SCALE), x2="bx1:Q", tooltip=hover)
 )
 
 formation_labels = (
@@ -299,7 +317,7 @@ chart = (
             anchor="middle",
             offset=10,
             color=INK,
-            subtitle="Grand Canyon sedimentary section, Cambrian to Permian",
+            subtitle="Synthetic section, Cambrian to Permian",
             subtitleFontSize=12,
             subtitleColor=INK_SOFT,
             subtitlePadding=4,

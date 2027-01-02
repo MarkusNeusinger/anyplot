@@ -2,41 +2,45 @@ library: plotly
 language: python
 specification_id: bar-stacked
 created: '2025-12-26T10:04:11Z'
-updated: '2026-12-05T00:20:48Z'
+updated: '2027-01-01T22:50:25Z'
 generated_by: claude-sonnet
-workflow_run: 47452840610
+workflow_run: 53211172560
 issue: 1947
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - Canvas 3200x1800 with the legend outside the plot, so no element collides in either
-    render
-  - Segment label ink chosen per fill by contrast, readable on every Imprint colour
-    in both themes
-  - Totals and QoQ growth computed from df with groupby().sum() and pct_change(),
-    matching the segment sums
-  - hovertemplate with %{fullData.name} and the share as customdata gives per-segment
-    detail in the HTML
+  - Segment label ink picked per fill by contrast (text_on), readable on every Imprint
+    colour in both themes
+  - Totals computed from df with groupby().sum() and placed with add_annotation yanchor/yshift
+    above each complete stack
+  - Legend outside the plot area on an elevated fill, in stack order, so nothing collides
+    in either render
+  - hovertemplate with %{fullData.name} and the per-quarter share as customdata gives
+    segment detail in the HTML
+  - The HTML legend is a plain key (itemclick/itemdoubleclick off), so the totals
+    always match the stacks they label
   weaknesses:
+  - 'Suggestion: the Software, Hardware, Services and Support series could be drawn
+    with one px.bar call on the tidy df, the library prompt''s recommended form.'
   - 'Suggestion: a slightly tighter top margin would bring the plot closer to the
     title.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, canvas 3200x1800
-      Chrome: dark title 'bar-stacked · python · plotly · anyplot.ai'; axis titles 'Quarter' and 'Revenue (thousand USD)'; grey ticks; subtle horizontal grid; legend 'Product line' on an elevated fill outside the plot at the right
-      Data: four stacks Q1-Q4 2024 from zero, Software #009E73 bottom, Hardware #C475FD, Services #4467A3, Support #BD8233 top, page-coloured separators; in-segment values in dark ink (white on blue); bold totals $270K-$390K with smaller QoQ lines above each stack
+      Chrome: dark title 'bar-stacked · python · plotly · anyplot.ai' centred; axis titles 'Quarter' and 'Revenue (thousand USD)' in dark ink; grey tick labels 0-450 and Q1-Q4 2024; subtle horizontal grid; legend 'Product line' (Support, Services, Hardware, Software) on an elevated fill outside the plot at the right
+      Data: four stacks from a shared zero baseline, Software #009E73 at the bottom, then Hardware #C475FD, Services #4467A3, Support #BD8233; page-coloured 1 px separators; segment values inside in dark ink (light on the blue); bold totals $270K/$305K/$350K/$390K with smaller QoQ lines (+13.0/+14.8/+11.4 %) above the stacks
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light title, axis titles and ticks; legend on dark elevated fill with light text; no dark-on-dark
-      Data: segment colours identical to the light render; separators in the dark page colour; totals in light ink
+      Chrome: light title, axis titles and ticks; subtle grid; legend on a dark elevated fill with light text; no dark-on-dark text
+      Data: segment colours identical to the light render; separators in the dark page colour; totals and QoQ lines in light ink
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,15 +53,15 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly (title 16, axis titles 12, ticks 10, segment
-          and total labels 11); in-segment labels pick dark or light ink per fill
-          by contrast; all readable in both themes
+          and total labels 11); segment label ink picked per fill by contrast; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: legend outside the plot on the right, totals and
-          QoQ lines sit clear above each stack'
+        comment: 'No collisions: legend outside the plot area at the right, totals
+          and QoQ lines clear above each stack'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -70,29 +74,30 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring segments differ in lightness as well as hue; page-coloured
-          separators between segments
+        comment: Neighbouring segments differ in lightness and hue; 1 px page-coloured
+          separators between them
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; plot fills the canvas, legend beside it, nothing cut off
+        comment: Canvas 3200x1800 (gate passed); plot fills the canvas with the legend
+          beside it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Quarter'' and ''Revenue (thousand USD)'' with units'
+        comment: '''Quarter'' and ''Revenue (thousand USD)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint positions 1-4 in canonical order, #009E73 first; #FAF8F1
-          / #1A1A17 backgrounds; theme-correct chrome'
+          / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -101,22 +106,22 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: contrast-picked segment label ink, bold total over
-          a smaller QoQ line for a clear type hierarchy, titled legend on an elevated
+          a smaller second line for a type hierarchy, titled legend on an elevated
           fill'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-coloured 1 px segment separators, x grid dropped for categorical
-          axis, y range padded by 18 % so the two-line totals have room
+        comment: Page-coloured 1 px segment separators, x grid dropped on the categorical
+          axis, y range padded 18 % so the two-line totals have room
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: QoQ growth under each total turns the stacks into a growth story
-          beyond the Notes' totals
+        comment: Totals follow the Notes; the QoQ line is an annotation the spec does
+          not ask for and earns no credit
     spec_compliance:
       score: 15
       max: 15
@@ -132,22 +137,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Shared zero baseline, same component order in every bar with the
-          largest at the bottom, legend, even bar widths and gaps, totals above each
-          stack
+        comment: Shared zero baseline, same order in every bar with the largest at
+          the bottom, legend, even widths and gaps, totals above each stack equal
+          to the segment sums, also in the interactive page because the legend does
+          not hide components
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Quarters on x, revenue from zero; axis not truncated
+        comment: Quarters on x, revenue from zero, axis not truncated, readable ticks
+          every 50
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'bar-stacked · python · plotly · anyplot.ai'; legend titled
-          'Product line', entries match the stack order
+          'Product line', entries in stack order
     data_quality:
       score: 15
       max: 15
@@ -157,21 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four components of different size, growing totals, a component (Hardware)
-          that dips in Q2
+        comment: Four components of different size, growing totals, Hardware dips
+          in Q2
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly revenue by product line, plausible and neutral
+        comment: 'Quarterly revenue by product line: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: totals 270/305/350/390 equal the segment sums and come
-          from groupby().sum(); QoQ 13.0/14.8/11.4 % from pct_change()'
+        comment: 'Checked: totals 270/305/350/390 equal the segment sums via groupby().sum();
+          QoQ 13.0/14.8/11.4 % from pct_change()'
     code_quality:
       score: 10
       max: 10
@@ -199,8 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Totals and growth computed with groupby/pct_change; hover uses hovertemplate
-          fields
+        comment: Totals and growth computed with groupby/pct_change; no hand-rolled
+          algorithm an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -208,27 +215,28 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: go.Bar per group via groupby loop, barmode='stack', hovertemplate
-          with %{fullData.name} and customdata share, insidetextanchor
+        comment: go.Bar per component with barmode='stack', insidetextanchor; a plotly
+          express px.bar on the tidy df is the library prompt's recommended form,
+          so no raise
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: add_annotation with yanchor/yshift and inline HTML spans; per-segment
-          share in the HTML hover
+        comment: hovertemplate with %{fullData.name} and the share passed as customdata
+          gives per-segment detail in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-05T00:17:26Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-01T22:46:56Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -236,9 +244,8 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
-  - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  - iteration-over-groups
+  dataprep: []
   styling:
   - publication-ready
-  - edge-highlighting

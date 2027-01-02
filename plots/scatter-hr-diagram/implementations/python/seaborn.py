@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -41,14 +41,20 @@ SPECTRAL_COLORS = {
     "B": "#2ABCCD",  # Imprint cyan — hot blue stars
     "A": "#C475FD",  # Imprint lavender — blue-white A-type
     "F": "#99B314",  # Imprint lime — warm-white F-type
-    "G": "#BD8233",  # Imprint ochre — yellow-orange G-type
-    "K": "#954477",  # Imprint plum — orange-red K-type
+    "G": "#DDCC77",  # amber — yellow G-type
+    "K": "#BD8233",  # Imprint ochre — orange K-type
     "M": "#AE3030",  # Imprint matte red — cool red M-type, exact convention match
 }
 
 # Constants
 SPECTRAL_ORDER = ["O", "B", "A", "F", "G", "K", "M"]  # hot to cool
-SUN_TEMPERATURE = 5778  # K, the Sun's surface temperature
+SUN_TEMPERATURE = 5772  # K, the Sun's surface temperature
+# Main sequence anchors (K, L☉), hot to cool; the band runs through them in log-log space
+MAIN_SEQUENCE_ANCHORS = [(35000, 1e5), (10000, 40), (5772, 1), (3000, 0.003)]
+MAIN_SEQUENCE_SCATTER = 0.2  # dex
+# White dwarf band: (K, L☉) at its hot and cool ends
+WHITE_DWARF_ANCHORS = [(20000, 0.02), (10000, 0.0015)]
+WHITE_DWARF_SCATTER = 0.1  # dex
 SUN_LUMINOSITY = 1  # L☉, by definition
 # Lower temperature bound (K) of each spectral class, hot to cool; M takes everything below K
 SPECTRAL_BOUNDS = [30000, 10000, 7500, 6000, 5200, 3700]
@@ -56,8 +62,6 @@ SPECTRAL_BOUNDS = [30000, 10000, 7500, 6000, 5200, 3700]
 SPECTRAL_TICKS = {"O": 35000, "B": 17000, "A": 8500, "F": 6500, "G": 5500, "K": 4200, "M": 2800}
 TEMPERATURE_TICKS = [40000, 20000, 10000, 5000, 3000, 2000]  # K, labelled on the bottom axis
 MARKER_SHAPES = ["o", "D", "s", "v"]  # one per region, in the order the regions first appear
-# Label anchor (K, L☉) per region in the same order, in empty space beside each population
-REGION_LABEL_POSITIONS = [(14000, 0.4), (2400, 300), (12000, 1e6), (17000, 2.5e-5)]
 
 # Columns: set these to your table's column names
 TEMPERATURE = "Surface Temperature (K)"  # role: temperature
@@ -71,23 +75,31 @@ np.random.seed(42)
 
 main_seq_temp = np.concatenate(
     [
-        np.random.uniform(25000, 40000, 15),
+        np.random.uniform(25000, 35000, 15),
         np.random.uniform(10000, 25000, 40),
         np.random.uniform(6000, 10000, 60),
         np.random.uniform(3500, 6000, 80),
-        np.random.uniform(2000, 3500, 55),
+        np.random.uniform(3000, 3500, 55),
     ]
 )
-main_seq_lum = 10 ** (np.log10(main_seq_temp / 5778) * 3.5 + np.random.normal(0, 0.3, len(main_seq_temp)))
+# Luminosity follows the anchors in log-log space (np.interp needs ascending x), plus scatter in dex
+anchor_log_t, anchor_log_l = np.log10(np.array(MAIN_SEQUENCE_ANCHORS)[::-1]).T
+main_seq_lum = 10 ** (
+    np.interp(np.log10(main_seq_temp), anchor_log_t, anchor_log_l)
+    + np.random.normal(0, MAIN_SEQUENCE_SCATTER, len(main_seq_temp))
+)
 
 rg_temp = np.random.uniform(3000, 5500, 35)
 rg_lum = 10 ** np.random.uniform(1.5, 3.5, 35)
 
 sg_temp = np.random.uniform(3000, 30000, 20)
-sg_lum = 10 ** np.random.uniform(3.5, 5.5, 20)
+sg_lum = 10 ** np.random.uniform(5, np.log10(8e5), 20)
 
-wd_temp = np.random.uniform(5000, 30000, 25)
-wd_lum = 10 ** np.random.uniform(-4, -1.5, 25)
+wd_log_t, wd_log_l = np.log10(np.array(WHITE_DWARF_ANCHORS)[::-1]).T
+wd_temp = np.random.uniform(10000, 20000, 25)
+wd_lum = 10 ** (
+    np.interp(np.log10(wd_temp), wd_log_t, wd_log_l) + np.random.normal(0, WHITE_DWARF_SCATTER, len(wd_temp))
+)
 
 temperatures = np.concatenate([main_seq_temp, rg_temp, sg_temp, wd_temp])
 luminosities = np.concatenate([main_seq_lum, rg_lum, sg_lum, wd_lum])
@@ -189,29 +201,53 @@ ax.scatter(
     zorder=10,
     marker="h",
 )
+# The Sun's label sits in the empty strip below-left of the band, joined to the hexagon by a thin leader
 ax.annotate(
     "Sun",
     (SUN_TEMPERATURE, SUN_LUMINOSITY),
-    textcoords="offset points",
-    xytext=(10, -6),
+    xytext=(SUN_TEMPERATURE * 1.5, SUN_LUMINOSITY * 0.05),
+    ha="center",
+    va="center",
     fontsize=8,
     color=INK,
     fontweight="bold",
+    arrowprops={"arrowstyle": "-", "color": INK_SOFT, "linewidth": 0.6, "shrinkA": 2, "shrinkB": 6},
     path_effects=[pe.withStroke(linewidth=2.5, foreground=PAGE_BG)],
 )
 
-# Region labels — positioned in sparsely occupied zones to avoid KDE overlap
+# Region labels — each placed from the stars of its own region, in the free space beside them
+log_temp = np.log10(df[TEMPERATURE])
+log_lum = np.log10(df[LUMINOSITY])
+band_log_t, band_log_l = np.log10(np.array(MAIN_SEQUENCE_ANCHORS)[::-1]).T
+label_positions = {}
+for name in region_names:
+    in_region = (df[REGION] == name).fillna(False).to_numpy(dtype=bool)
+    mean_log_t = log_temp[in_region].mean()
+    if name == main_sequence:
+        # below the band, on its hot side, where the band is far above the white dwarfs
+        x_log = np.percentile(log_temp[in_region], 85)
+        label_positions[name] = (10**x_log, 10 ** (np.interp(x_log, band_log_t, band_log_l) - 1.6))
+    elif log_lum[in_region].min() > log_lum[~in_region].quantile(0.5):
+        # an elevated population: the label goes above its brightest star
+        label_positions[name] = (10**mean_log_t, 10 ** (log_lum[in_region].max() + 0.45))
+    elif log_lum[in_region].max() < log_lum[~in_region].quantile(0.5):
+        # a faint population: the label goes below its faintest star
+        label_positions[name] = (10**mean_log_t, 10 ** (log_lum[in_region].min() - 0.5))
+    else:
+        # the red giants: the label goes beyond the cool edge of the region, level with its middle
+        label_positions[name] = (10 ** (log_temp[in_region].min() - 0.09), 10 ** log_lum[in_region].mean())
+
 text_style = {
     "fontsize": 8,
     "color": INK_MUTED,
     "fontstyle": "italic",
+    "ha": "center",
+    "va": "center",
     "path_effects": [pe.withStroke(linewidth=2, foreground=PAGE_BG)],
 }
-for name, (label_x, label_y) in zip(region_names, REGION_LABEL_POSITIONS, strict=False):
-    # The main sequence label follows the diagonal band, placed in the empty strip below it
-    ax.text(
-        label_x, label_y, name, ha="center", rotation=-17 if name == main_sequence else 0, va="center", **text_style
-    )
+for name, (label_x, label_y) in label_positions.items():
+    # The main sequence label follows the diagonal band
+    ax.text(label_x, label_y, name, rotation=-22 if name == main_sequence else 0, **text_style)
 
 # Style — log scale, reversed x-axis per astrophysical convention
 ax.set_xscale("log")
@@ -222,7 +258,7 @@ ax.set_xlim(45000, 1800)
 ax.set_xticks(TEMPERATURE_TICKS)
 ax.xaxis.set_major_formatter(ScalarFormatter())
 ax.xaxis.set_minor_locator(NullLocator())
-ax.set_ylim(1e-5, 3e6)
+ax.set_ylim(1e-5, 1e7)
 
 title = "scatter-hr-diagram · python · seaborn · anyplot.ai"
 ax.set_xlabel(TEMPERATURE, fontsize=10, color=INK)

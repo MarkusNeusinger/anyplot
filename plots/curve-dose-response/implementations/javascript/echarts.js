@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-dose-response: Pharmacological Dose-Response Curve
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-16
+// Quality: 85/100 | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 

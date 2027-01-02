@@ -2,56 +2,47 @@ library: highcharts
 language: javascript
 specification_id: network-force-directed
 created: '2026-08-24T14:18:30Z'
-updated: '2026-12-15T00:47:49Z'
+updated: '2027-01-02T08:44:45Z'
 generated_by: claude-sonnet
-workflow_run: 49431364446
+workflow_run: 53273034970
 issue: 990
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Library draws the data with core series only: a scatter series with per-point
-    marker overrides (radius by degree) and one line series whose null breaks draw
-    all 56 edges'
-  - Seeded Fruchterman-Reingold layout (500 iterations) gives a reproducible network
-    where connected modules sit together
-  - Hub labels are offset by each node's own radius, so every label sits clear of
-    its node in both themes
-  - Radial gradient fill built with Highcharts.color().brighten() stays within the
-    brand green
-  - Tooltip formatter shows module name and connection count; the edge layer is excluded
-    from mouse tracking
+  - 'Library draws the data with core series only: one null-broken line series (cropThreshold:
+    Infinity) for all 56 links and one scatter series whose per-point marker radius
+    and dataLabels x/y offsets carry degree and label placement'
+  - Seeded Fruchterman-Reingold layout, best of 30 seeds by line-through-node and
+    spacing violations, gives the same picture on every run; the backend core gathers
+    around logger/db-client and the frontend group (ui-components, theme-engine, state-store,
+    router, form-validator) stands apart
+  - Every module is named beside its node, clear of nodes and other names, with a
+    page-colored textOutline so names stay readable where lines pass, in both themes
+  - 'Typographic hierarchy by degree: the best-connected quarter carry bold 17 px
+    names, the rest medium 13 px, so the hubs are read first'
+  - Subtitle names both the line meaning and the size encoding; hover text reads 'logger
+    · 13 links' while the edge layer is excluded from mouse tracking
   weaknesses:
-  - 'SC-02 (both): the six hubs carry an ink ring (light on dark) whose meaning, degree
-    >= 6, the subtitle does not name, so the ring is an encoding without a key (spec:
-    rings, where used, have one named meaning) → name the ring in the subtitle or
-    drop it. Likely cause: lineColor/lineWidth set per point by isHub with a subtitle
-    that only names node size.'
-  - 'SC-02 (both): the ui-components-logger line passes about 7 px from the centre
-    of cache, a node it does not join, outside the dense cluster, so it reads as two
-    links → no line through the middle of a non-joined node. Likely cause: the layout''s
-    seed and spring length leave cache on that line; a different seed or a larger
-    k moves it off.'
-  - 'Suggestion: edge width could encode a dependency weight if the data carried one
-    (the spec allows it as optional).'
-  - 'Suggestion: names on more of the non-hub nodes would let the reader identify
-    the frontend group.'
+  - 'Suggestion: the empty band above the network and the bottom-left corner could
+    be used by a slightly tighter fit padding so the dense backend core gets more
+    room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'network-force-directed · javascript · highcharts · anyplot.ai' (~50% width) and gray subtitle 'Software module dependency graph — node size scales with degree', both readable; no axes or grid.
-      Data: 24 #009E73 nodes with a subtle radial highlight, joined by 56 thin light-gray edges. Six hubs (logger, db-client, config, cache, user-service, core-utils) are larger, carry a dark ink ring and are labelled in dark 13px text above each node; the other 18 nodes are unnamed. Dense cluster around logger/db-client on the right, peripheral leaves on the left. Nothing clipped.
+      Background: warm off-white #FAF8F1, no axes or grid lines.
+      Chrome: bold dark title 'network-force-directed · javascript · highcharts · anyplot.ai' (~50% width) and gray subtitle 'Line = dependency between two software modules · node size = number of links', both readable.
+      Data: 29 flat #009E73 circles sized by degree, 56 neutral gray 1.6 px lines. Dense backend core around logger, db-client, cache, config; frontend group (ui-components, theme-engine, state-store, router, form-validator) to the right; leaves like migration-runner, query-builder, metrics-collector at the rim. Every node named in dark ink; hubs (logger, db-client, config, cache, user-service, core-utils) bold 17 px. Names carry a page-colored outline where lines pass (e.g. billing-service, db-client, cache). No node under a label, none pressed against a border, nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle and hub labels in light text, all readable; no dark-on-dark text. Edges a quiet dark gray, visible.
-      Data: identical geometry and identical #009E73 node color to the light render; the hub ring flips from ink to light.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle and all node names in light text, clearly readable; no dark-on-dark text; label outlines in the dark page color.
+      Data: identical geometry and identical #009E73 node color; lines a mid gray, clearly visible but quieter than the nodes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,74 +54,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, subtitle 14px, hub labels 13px set explicitly; all readable
+        comment: Title 22px, subtitle 14px, names 13/17px set explicitly; all readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Hub labels offset by each node's radius sit clear of nodes and each
-          other
+        comment: No name touches a node or another name; where lines pass, a page-colored
+          textOutline keeps names readable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24 sparse nodes at radius 9-21px are prominent; 1.5px edges in the
-          grid token are quiet but visible in both themes
+        comment: 29 sparse nodes at radius 8-22px are prominent; 1.6px gray lines
+          quiet but visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green hue; hubs also differ by stroke and size
+        comment: Single hue; no color-only distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network spans the square canvas with balanced margins; nothing cut
-          off
+        comment: Network fills the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: axes hidden by design; subtitle names scenario and size encoding'
+        comment: N/A axes hidden by design; subtitle states what lines and size mean
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Nodes #009E73 with a radial highlight in the same hue, identical
-          in both renders; backgrounds correct; colorScheme pinned'
+        comment: 'Flat #009E73 nodes identical in both renders; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Above baseline: radial gradient node fill from Highcharts.color().brighten(),
-          title/subtitle hierarchy'
+        passed: true
+        comment: Decided two-level typography (bold 17px hubs, medium 13px others)
+          with page-colored text halos
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Label offset computed from each node's radius; generous whitespace
+        passed: true
+        comment: Label placement searched over 8 directions and 4 rings against nodes,
+          names and crossing lines; 12px gap kept between nodes and lines they do
+          not join
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Hubs get an ink ring plus the only labels, pointing the eye to the
-          infrastructure core
+        passed: true
+        comment: Hub names set as a typographic focal layer beyond the Notes, pointing
+          the eye to the infrastructure core
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,28 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine force-directed node-link graph
+        comment: Force-directed node-link graph
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed: the hub ring has a meaning the subtitle does not name;
-          C5 missed: the ui-components-logger line passes behind the middle of cache
-          (defect lines). C1, C2, C4 met'
+        passed: true
+        comment: 'C1-C5 met: settled seeded layout, no border rows, hubs present,
+          meanings named in subtitle, every name from the data, no line behind a node
+          it does not join'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout coordinates, equal symmetric ranges, all in frame
+        comment: Layout-positioned type; duplicates merged into one link; all nodes
+          in frame
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; single series, subtitle states
-          size encoding
+        comment: Mandated title; single series, subtitle keys size
     data_quality:
       score: 15
       max: 15
@@ -169,20 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hubs, leaves, a dense cluster and peripheral modules
+        comment: Hubs, a dense core, a looser frontend group joined by few links,
+          and peripheral leaves
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module dependency graph with plausible module names, neutral
+        comment: Invented software module dependency graph with plausible module names,
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 24 nodes / 56 edges within the example range; no Check values in
-          the Notes
+        comment: 29 nodes / 56 links, inside the example range (about 2x edges); no
+          Check values
     code_quality:
       score: 10
       max: 10
@@ -192,14 +186,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data -> layout -> chart top to bottom; only the seeded
-          LCG helper and an inline tooltip formatter
+        comment: Columns -> Data -> layout -> labels -> chart; helpers are math/layout
+          helpers and the seeded LCG
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (42)
+        comment: makeLcg seeds 1..30, deterministic choice
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -211,49 +205,39 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand-written force layout is necessary; no dead code
+        comment: 'Hand layout necessary: networkgraph module not loaded; no dead code'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', ...), animation disabled, colorScheme
-          pinned
+        comment: Highcharts.chart('container'), animation off, colorScheme pinned
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: false
-        comment: 'Library draws the data: scatter series with per-point marker overrides
-          and per-point dataLabels, null-broken line series, tooltip formatter'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: Highcharts.color().brighten() for a radialGradient marker fill; enableMouseTracking:false
-          on the edge layer
+        passed: true
+        comment: 'Library draws the data: scatter with per-point marker and dataLabels,
+          null-broken line series; default'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Highcharts.color().setOpacity for the edge tone, dataLabels textOutline
+          halos, enableMouseTracking:false on the edge layer
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
-  rendered_at: '2026-12-15T00:44:28Z'
-  last_kept:
-    pr: 24275
-    code: below_tolerance
-    note: '#24275 was kept because it scored 84, more than one point below the live
-      version''s re-score of 86; it scored lower on DE-01 4 < 5: Clean title/subtitle
-      hierarchy and flat circles: the style-guide baseline; DE-03 2 < 3: Node size
-      by degree is what the Notes suggest; no further hierarchy chosen; CQ-01 2 <
-      3: Columns -> Data -> layout -> chart top to bottom, but the blocked arrow is
-      nested inside the map callback at line 179 (defect line); and 1 more. Do not
-      score lower than the live version anywhere.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-664d4020b6
+  rendered_at: '2027-01-02T08:40:10Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - layer-composition
   - hover-tooltips
   - html-export
@@ -262,5 +246,3 @@ impl_tags:
   dataprep: []
   styling:
   - minimal-chrome
-  - gradient-fill
-  - edge-highlighting

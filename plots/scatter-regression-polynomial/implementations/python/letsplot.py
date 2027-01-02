@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -72,17 +72,20 @@ equation = "y = " + " ".join(
 label_x = x.min() + 0.02 * np.ptp(x)
 label_y = y.max()
 label_gap = 0.07 * np.ptp(y)
+# Band name sits just below the band's lower edge at the right end, in the empty space under the curve
+band_label_x = x.max()
+band_label_y = df_curve[BAND_LO].iloc[-1] - 2 * label_gap
 
 plot = (
     ggplot()
-    # Confidence band, no border line
+    # 95% prediction band, no border line
     + geom_ribbon(
         aes(x=ADSPEND, ymin=BAND_LO, ymax=BAND_HI),
         data=df_curve,
         fill=BRAND,
         alpha=0.15,
         size=0,
-        tooltips=layer_tooltips().line(f"95% band|@{{{BAND_LO}}} – @{{{BAND_HI}}}"),
+        tooltips=layer_tooltips().line(f"95% prediction band|@{{{BAND_LO}}} – @{{{BAND_HI}}}"),
     )
     # Scatter points
     + geom_point(
@@ -106,7 +109,7 @@ plot = (
     + geom_label(
         aes(x="x", y="y", label="label"),
         data=pd.DataFrame({"x": [label_x], "y": [label_y], "label": [f"R² = {r2:.3f}"]}),
-        size=5,
+        size=6,
         color=INK,
         fill=PAGE_BG,
         label_size=0,
@@ -116,12 +119,24 @@ plot = (
     + geom_label(
         aes(x="x", y="y", label="label"),
         data=pd.DataFrame({"x": [label_x], "y": [label_y - label_gap], "label": [equation]}),
-        size=4,
+        size=5,
         color=INK_SOFT,
         fill=PAGE_BG,
         label_size=0,
         alpha=0.9,
         hjust=0,
+    )
+    # Name of the band, so it is not read as a narrower confidence band
+    + geom_label(
+        aes(x="x", y="y", label="label"),
+        data=pd.DataFrame({"x": [band_label_x], "y": [band_label_y], "label": ["95% prediction band"]}),
+        size=5,
+        color=INK_SOFT,
+        fill=PAGE_BG,
+        label_size=0,
+        alpha=0.9,
+        hjust=1,
+        vjust=1,
     )
     + theme_minimal()
     + theme(

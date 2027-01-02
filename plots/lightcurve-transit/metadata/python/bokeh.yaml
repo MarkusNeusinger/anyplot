@@ -2,12 +2,11 @@ library: bokeh
 language: python
 specification_id: lightcurve-transit
 created: '2026-03-18T21:20:16Z'
-updated: '2026-12-06T08:49:53Z'
-generated_by: claude-opus-5-5
-adopted_from: 92f5e4d39bb0fc7849e24e9a91a557c2585599c7 (92f5e4d39bb0fc7849e24e9a91a557c2585599c7)
-workflow_run: 47628883845
+updated: '2027-01-02T05:48:29Z'
+generated_by: claude-sonnet
+workflow_run: 53255474113
 issue: 4559
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/bokeh/plot-dark.png
@@ -19,37 +18,34 @@ review:
   - 'Correct phase-folded light curve: relative flux on y with a flat baseline at
     1.0000 and the 1.2% transit dip going downward, every measurement at its own phase
     and flux'
+  - 'Transit model now has the limb-darkened shape: steep ingress and egress each
+    about a tenth of the duration and a broad, slightly rounded bottom, with the simulated
+    points following it'
   - Native bokeh Whisker annotation for error bars with heads removed and a theme-dependent
-    alpha, so the bars stay light enough on both surfaces for the points and the dip
-    to read through them
+    alpha, so the bars stay light enough on both surfaces
   - 'Smooth model curve in Imprint position 2 (#C475FD) contrasts clearly with the
-    #009E73 data in both themes, flat outside the transit and following ingress, bottom
-    and egress'
-  - 'Chosen focal point: a subtle BoxAnnotation shading the transit window plus a
-    computed ''Transit depth 1.2%'' callout at the dip bottom, placed in empty space
-    below the baseline scatter'
-  - Theme tokens threaded through every chrome element; title, labels, ticks and legend
-    readable in both renders
-  - HoverTool on the scatter with formatted phase, flux and error tooltips for the
-    HTML view; ColumnDataSource-driven glyphs throughout
+    #009E73 data in both themes; PCHIP keeps it from overshooting'
+  - 'Chosen focal point: subtle BoxAnnotation over the transit window plus a computed
+    ''Transit depth 1.2%'' callout at the dip bottom in empty space'
+  - Theme tokens threaded through every chrome element; HoverTool with formatted phase,
+    flux and error tooltips for the HTML view
   weaknesses:
   - 'Suggestion: the short dashed purple segment next to the depth label uses the
     model''s color and width, so it could briefly read as part of the model; a thinner
     or ink-colored leader would separate it.'
-  - 'Suggestion: the y range leaves a band of empty space above the scatter for the
-    legend; placing the legend in the empty lower-left could let the flux axis tighten
-    slightly.'
+  - 'Suggestion: x tick labels mix ''0'' and ''1'' with ''0.2''…''0.8''; a fixed one-decimal
+    formatter would read more evenly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no outline, matching border fill.
-      Chrome: bold dark title "lightcurve-transit · python · bokeh · anyplot.ai" top-left (~50% width); italic axis titles "Orbital Phase" and "Relative Flux"; tick labels 0–1 and 0.9850–1.0050 in INK_SOFT; subtle y-only grid; legend top-left on elevated background. All readable.
-      Data: ~600 #009E73 points with faint green vertical error bars across phase 0–1; flat baseline near 1.0000 (dashed grey reference) and a single dip at phase 0.5 to about 0.988; purple (#C475FD) smooth model curve following the dip; light green transit-window shading 0.44–0.56 with a muted "Transit window" label; italic "Transit depth 1.2%" label with a short dashed purple leader to the right of the dip bottom.
+      Chrome: bold dark title "lightcurve-transit · python · bokeh · anyplot.ai" top-left; italic axis titles "Orbital Phase" and "Relative Flux"; tick labels 0–1 and 0.9850–1.0050 in INK_SOFT; subtle y-only grid; legend top-left on elevated fill. All readable.
+      Data: ~600 #009E73 points with faint green vertical error bars across phase 0–1; flat baseline at 1.0000 (dashed grey reference); one dip centered at phase 0.5 with steep ingress/egress and a broad, slightly rounded bottom reaching 0.9880; purple #C475FD model curve follows it; light green transit-window shading 0.44–0.56 with a muted "Transit window" label; italic "Transit depth 1.2%" callout with a short purple dashed leader right of the dip.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and legend text in light ink, all clearly readable; no dark-on-dark text; grid subtle but visible; legend on #242420 elevated fill.
-      Data: same #009E73 points and #C475FD model as the light render (categorical colors identical); error bars lifted in alpha and still visible; transit window shading subtle; depth label in light ink.
+      Chrome: title, axis titles, tick labels and legend text in light ink, all readable; no dark-on-dark text; subtle grid; legend on #242420.
+      Data: same #009E73 points and #C475FD model as light (categorical colors identical); error bars lifted in alpha and visible; transit shading subtle; depth callout in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,47 +57,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (50/42/34/30/28 pt); readable in both
-          themes
+        comment: All font sizes set explicitly (title 50, axis titles 42, ticks/legend
+          34, callout 30, window label 28 pt); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; depth label sits in empty space; dense baseline
-          overlap is permitted by the spec
+        comment: No text collisions; depth label in empty space right of the dip;
+          dense baseline overlap is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 600 points at size 10, alpha 0.7; light error bars; legend glyphs
-          match marks in both themes
+        comment: 600 points at size 10, alpha 0.7; headless whiskers light enough;
+          legend glyphs match marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple is CVD-safe and differs in mark type (points vs line)
+        comment: Green points vs purple line differ in hue and mark type; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas well used; nothing cut off; balanced margins
+        comment: 3200x1800 canvas well used, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Orbital Phase / Relative Flux, both dimensionless quantities
+        comment: Orbital Phase / Relative Flux, both dimensionless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Data #009E73, model Imprint #2 #C475FD; backgrounds #FAF8F1 / #1A1A17;
-          both themes correct'
+        comment: 'Data #009E73, model Imprint position 2 #C475FD; backgrounds #FAF8F1
+          / #1A1A17; both themes correct'
     design_excellence:
       score: 13
       max: 20
@@ -111,22 +107,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: italic depth callout, muted
-          window label, elevated legend fill'
+        comment: 'Typographic hierarchy beyond baseline: italic depth callout in INK,
+          muted small window label, elevated legend fill'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
         comment: Headless whiskers with theme-tuned alpha, y-only grid at 0.15, faint
-          transit shading, depth label placed in the empty space below baseline
+          transit shading, depth callout placed in the empty space below the baseline
+          scatter
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Self-chosen focal point: shaded transit window and computed 1.2%
-          depth quantification guide the eye to the dip'
+        comment: 'Self-chosen focal point: shaded transit window plus a depth value
+          computed from the model guide the eye to the dip'
     spec_compliance:
       score: 15
       max: 15
@@ -143,14 +140,16 @@ review:
         max: 4
         passed: true
         comment: 'Relative flux with downward dip, phase folding, error bars, smooth
-          model, clean style: all Notes and good-version bullets met'
+          model with steep ingress/egress and a broad, slightly rounded bottom (about
+          75-80 % of the dip width), clean style: all Notes and good-version bullets
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at data values; PCHIP model has no overshoot; axes fitted to
-          data
+        comment: Marks at their data values; PCHIP interpolation of the model cannot
+          overshoot; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,20 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Baseline, ingress, bottom, egress and noise all shown
+        comment: Baseline, steep ingress, limb-darkened bottom, egress and realistic
+          noise all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hot-Jupiter transit, 3.5 d period, plausible
+        comment: Hot-Jupiter transit with a 3.5 d period, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ~1.2% depth and 1–2 ppt errors match the spec; depth label computed
-          from the model (1.2%) and read off the axis (dip to ~0.988)
+        comment: 'Checked: ~1.2 % depth (model bottom 0.9880 read off the axis), 1-2
+          ppt errors; the printed ''Transit depth 1.2%'' is computed as the model''s
+          lowest point and matches the curve'
     code_quality:
       score: 10
       max: 10
@@ -207,13 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Folding via modulo, scipy PCHIP for the dense model curve
+        comment: Folding via modulo, scipy PCHIP for the dense model curve; no hand-rolled
+          algorithm a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html and .png via Selenium, as the library prompt requires
+        comment: plot-{THEME}.html and .png via Selenium as the library prompt requires
     library_mastery:
       score: 7
       max: 10
@@ -223,37 +225,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource-driven scatter/line, Whisker, Span and BoxAnnotation
+        comment: ColumnDataSource-driven scatter and line, Span/BoxAnnotation/Label
           layout models, NumeralTickFormatter
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Whisker annotation for error bars, BoxAnnotation, HoverTool with
-          formatted tooltips
+        comment: Whisker annotation for error bars, BoxAnnotation window, HoverTool
+          with formatted tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-06T08:47:10Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
+  rendered_at: '2027-01-02T05:45:18Z'
 impl_tags:
   dependencies:
   - scipy
   - selenium
   techniques:
-  - error-bars
   - annotations
   - hover-tooltips
   - html-export
-  - reference-line
-  - shaded-region
+  - layer-composition
   patterns:
   - data-generation
   - columndatasource
   dataprep:
-  - phase-folding
   - interpolation
   styling:
-  - publication-ready
   - alpha-blending
-  - minimal-chrome
+  - grid-styling

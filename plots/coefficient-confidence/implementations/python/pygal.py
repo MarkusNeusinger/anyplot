@@ -1,7 +1,7 @@
 """ anyplot.ai
 coefficient-confidence: Coefficient Plot with Confidence Intervals
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-22
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -28,6 +28,7 @@ VARIABLE = "Variable"  # role: variable
 COEFFICIENT = "Coefficient Estimate"  # role: coefficient
 CI_LOWER = "CI lower"  # role: ci_lower
 CI_UPPER = "CI upper"  # role: ci_upper
+CI_LEVEL = "95% CI"  # interval label used in the hover text
 
 # Data: replace this block with your own table, for example df = pd.read_csv("coefficients.csv")
 # Coefficients from a housing price regression model, 95% intervals (estimate ± 1.96 standard errors)
@@ -62,12 +63,6 @@ significant = (table[CI_LOWER] > 0) | (table[CI_UPPER] < 0)
 x_min, x_max = table[CI_LOWER].min(), table[CI_UPPER].max()
 x_pad = 0.12 * (x_max - x_min)
 
-# pygal colors series by position, so list one color per series in the order they are added
-point_colors = (
-    [BRAND, MUTED] if significant.any() and not significant.all() else [BRAND if significant.all() else MUTED]
-)
-series_colors = point_colors + [BRAND if sig else MUTED for sig in significant] + [INK_SOFT]
-
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -76,13 +71,15 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=tuple(series_colors),
+    colors=(BRAND, MUTED, INK_SOFT),
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    stroke_width=3,
+    tooltip_font_size=48,
+    stroke_width=4,
+    stroke_opacity="1",
 )
 
 chart = pygal.XY(
@@ -93,47 +90,58 @@ chart = pygal.XY(
     x_title=COEFFICIENT,
     show_legend=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=3,
+    legend_at_bottom_columns=2,
+    legend_box_size=30,
     show_y_guides=False,
     show_x_guides=True,
     dots_size=14,
-    stroke=False,
+    stroke=True,
+    allow_interruptions=True,
     xrange=(x_min - x_pad, x_max + x_pad),
     range=(0, n_rows + 1),
     margin_top=40,
-    margin_bottom=40,
+    margin_bottom=80,
     margin_left=40,
     margin_right=60,
     spacing=24,
     y_labels=[{"value": i + 1, "label": name} for i, name in enumerate(table[VARIABLE])],
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.legends .legend rect { rx: 15px; ry: 15px; fill-opacity: 1 !important; stroke: none !important; }",
+        "inline:.legends .legend text { transform: translate(14px, 0); }",
+        "inline:.tooltip { pointer-events: none; }",
+    ],
 )
 
-# Point series: significant first so it takes the brand green
-rows = list(enumerate(zip(table[COEFFICIENT], table[CI_LOWER], table[CI_UPPER], significant, strict=True), start=1))
-sig_points = [(coef, y) for y, (coef, _, _, sig) in rows if sig]
-nonsig_points = [(coef, y) for y, (coef, _, _, sig) in rows if not sig]
-if sig_points:
-    chart.add("Significant (p < 0.05)", sig_points, color=BRAND, dots_size=14)
-if nonsig_points:
-    chart.add("Not Significant", nonsig_points, color=MUTED, dots_size=14)
 
-# One unnamed line series per confidence interval
-for y, (_, lower, upper, sig) in rows:
-    chart.add(
-        None,
-        [(lower, y), (upper, y)],
-        stroke=True,
-        show_dots=False,
-        stroke_style={"width": 4, "linecap": "round"},
-        color=BRAND if sig else MUTED,
-    )
+def rows_of(flag):
+    """Each row of one significance group as an estimate dot between invisible interval ends, pieces separated by None."""
+    points = []
+    for y, row in table[significant == flag].assign(y=lambda t: t.index + 1).set_index("y").iterrows():
+        est, lo, hi = row[COEFFICIENT], row[CI_LOWER], row[CI_UPPER]
+        text = f"{est:.2f}, {CI_LEVEL} {lo:.2f} to {hi:.2f}"
+        end = {"r": 0}
+        points += [
+            {"value": (lo, y), "node": end, "label": row[VARIABLE], "formatter": lambda _, t=text: t},
+            {"value": (est, y), "label": row[VARIABLE], "formatter": lambda _, t=text: t},
+            {"value": (hi, y), "node": end, "label": row[VARIABLE], "formatter": lambda _, t=text: t},
+            None,
+        ]
+    return points
 
-# Vertical reference line at zero, full height of the rows
+
+# One series per group: its dots and its interval lines share a legend entry, so a legend click hides both
+for flag, title in ((True, "Significant (p < 0.05)"), (False, "Not Significant")):
+    if (significant == flag).any():
+        chart.add(title, rows_of(flag))
+
+# Vertical reference line at zero, full height of the rows; no title, so no legend key
 chart.add(
-    "Zero Reference",
+    None,
     [(0, 0), (0, n_rows + 1)],
-    stroke=True,
     show_dots=False,
+    allow_interruptions=False,
     stroke_style={"width": 3, "dasharray": "8,4"},
     color=INK_SOFT,
 )

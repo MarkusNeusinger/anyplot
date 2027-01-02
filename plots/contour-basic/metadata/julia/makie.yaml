@@ -2,46 +2,40 @@ library: makie
 language: julia
 specification_id: contour-basic
 created: '2026-06-25T03:52:17Z'
-updated: '2026-12-09T08:03:51Z'
+updated: '2027-01-02T03:50:42Z'
 generated_by: claude-sonnet
-workflow_run: 48254855542
+workflow_run: 53243557546
 issue: 855
-language_version: 1.13.4
+language_version: 1.13.6
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 82
 review:
   strengths:
-  - Filled contours and an ink isoline overlay share one level vector, so the bands
-    and the lines agree exactly
-  - The Imprint diverging fields ramp with the theme's page-colored midpoint, centered
-    at 0 by symmetric data-derived levels, reads correctly in both themes
-  - Colorbar built from the contourf plot object with ticks on every level boundary,
-    labelled with the quantity and unit
+  - Filled contours and an ink isoline overlay share one level vector, so bands and
+    lines agree exactly
+  - Imprint diverging fields ramp runs blue for cold to red for warm with the theme's
+    page color at 0 °C, centered by symmetric data-derived round levels
+  - Colorbar built from the contourf plot object with ticks on every level, labelled
+    with quantity and unit
   - Axes fitted to the grid, so the field fills the plot area edge to edge
   weaknesses:
-  - 'LM-01 (code): the file uses contourf!/contour!/Colorbar correctly but no Makie
-    idiom beyond the shared level vector and the plot-object colorbar → e.g. contour!
-    with labels = true and labelcolor from INK for the key levels the Notes suggest.
-    Likely cause: the drawing stops at the library prompt''s baseline.'
   - 'Suggestion: label key levels on the isolines (contour! labels = true, labelcolor
     = INK), which the Notes allow.'
-  - 'Suggestion: the field puts the warm anomaly on the blue pole; flipping its sign
-    would let warm read red, as readers of temperature maps expect.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the field fills the axes edge to edge from -5 to 5 on both axes
-      Chrome: bold title "contour-basic · julia · makie · anyplot.ai" in dark ink; axis labels "Longitude (°E)" and "Latitude (°N)"; ticks every unit from -5 to 5 on both axes in soft ink; stepped colorbar at the right from -2.5 to 2.5 in 0.5 steps labelled "Temperature Anomaly (°C)"; no top/right spine, no grid. All readable.
-      Data: filled contour bands in the Imprint diverging ramp, red (#AE3030) basin around (-2, -1.3), blue (#4467A3) peak around (2, 1.3), near-zero bands close to the page color; thin translucent ink isolines on every level; small closed rings near (-4.6, -3.1) and (4.6, 3.1), saddle-shaped transitions and lines cut at the edges; two tiny specks at (-1.6, 3.1) and (1.6, -3.1). Continuous data, no categorical series.
+      Background: warm off-white #FAF8F1; the field fills the axes edge to edge from -5 to 5 on both axes
+      Chrome: bold title "contour-basic · julia · makie · anyplot.ai" in dark ink; axis labels "Longitude (°E)" and "Latitude (°N)"; unit ticks in soft ink; stepped colorbar from -2.5 (blue) to 2.5 (red) in 0.5 steps labelled "Temperature Anomaly (°C)"; no top/right spine, no grid. All readable.
+      Data: filled bands in the Imprint diverging ramp #4467A3 → page → #AE3030: warm +2.1 °C center near (2, 1.3) in deep red, cold -2.1 °C center near (-2, -1.3) in deep blue, near-zero bands pale pink / pale grey; translucent ink isolines on every level; small closed rings near (4.6, 3.1) and (-4.6, -3.1), saddle transitions, lines cut at the edges, two tiny specks near (-1.6, 3.1) and (1.6, -3.1). Continuous field, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title, axis labels, ticks and colorbar label in light ink; no dark-on-dark text.
-      Data: same layout and levels; the ramp midpoint flips to the dark page so near-zero bands sink into the page while the poles stay #AE3030 / #4467A3; light-ink isolines at low alpha visible.
+      Data: same levels and geometry; ramp midpoint flips to the dark page so near-zero bands sink toward the page while the poles stay #4467A3 / #AE3030; light-ink isolines at low alpha keep the near-zero bands separable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,8 +47,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20, axis labels 14, ticks 12, colorbar label 16 set explicitly
-          (Makie reference sizes); all text readable in both themes
+        comment: Title 20, axis labels 14, ticks 12, colorbar label 16 set explicitly;
+          all text readable on both pages, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -66,14 +60,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Filled bands and ink isolines at 0.35 alpha visible on both pages;
-          the 80x80 grid gives smooth curves
+        comment: Filled bands and translucent ink isolines visible on both pages;
+          near-zero bands still separated by their isolines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging ramp is CVD-safe; isolines add a second cue
+        comment: Blue/red diverging ramp is CVD-safe; isolines add a second cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -86,15 +80,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Longitude (°E), Latitude (°N), Temperature Anomaly (°C): descriptive,
+        comment: 'Longitude (°E), Latitude (°N), Temperature Anomaly (°C): descriptive
           with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint diverging fields ramp with the page-colored midpoint per
-          theme, centered at 0 by symmetric levels; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Imprint diverging fields ramp #4467A3 → page color → #AE3030 per
+          theme, centered at 0 by symmetric levels, warm on the red pole as the temperature
+          convention asks; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -132,22 +127,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Colorbar, filled regions plus lines, diverging map centered at 0,
-          smooth evenly stepped isolines (C1-C3, C6); level labels optional
+        comment: Colorbar naming the quantity, filled regions plus lines, diverging
+          map blue-cold to red-warm centered at 0, evenly stepped round levels, smooth
+          closed or edge-cut isolines (C1-C3, C6); level labels optional and not drawn
+          (C4 conditional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes fitted to the -5..5 grid with ticks every unit via LinearTicks(11),
-          so the peak (2, 1.3) and basin (-2, -1.3) can be read off
+        comment: Axes fitted to the -5..5 grid with unit ticks; colorbar ticks on
+          every 0.5 level
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; the colorbar names the quantity and
-          its unit
+        comment: Mandated title format; colorbar names the quantity and unit
     data_quality:
       score: 15
       max: 15
@@ -157,7 +153,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Peak, basin, saddle transitions, edge-cut lines and closed rings
+        comment: Warm peak, cold basin, saddle transitions, edge-cut lines and closed
+          rings
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -169,8 +166,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Anomalies within about ±2.5 °C, plausible; the spec has no Check
-          values
+        comment: 'Checked: extremes about ±2.1 °C near (2, 1.3) and (-2, -1.3), levels
+          -2.5..2.5 step 0.5 derived from the data; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -204,18 +201,18 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with size=(1600,900) and px_per_unit=2
+        comment: Saves plot-$(THEME).png, size (1600,900), px_per_unit=2
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: contourf! and contour! share one level vector, and Colorbar(fig[1,2],
-          cf) is built from the contourf plot object in the GridLayout
+        comment: contourf!/contour! share one level vector and Colorbar(fig[1,2],
+          cf) is built from the plot object; the default, nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -224,16 +221,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T08:00:58Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-088727901d
+  rendered_at: '2027-01-02T03:47:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
   dataprep: []
   styling:
+  - custom-colormap
   - alpha-blending

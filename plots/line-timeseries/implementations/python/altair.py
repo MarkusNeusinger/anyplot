@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-timeseries: Time Series Line Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-20
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -51,12 +51,25 @@ axis_style = {
 
 chart = (
     alt.Chart(df)
-    .mark_line(strokeWidth=1.8, color=BRAND, point=alt.OverlayMarkDef(size=14, color=BRAND, filled=True))
+    .mark_line(
+        strokeWidth=1.8,
+        strokeJoin="round",
+        strokeCap="round",
+        color=BRAND,
+        point=alt.OverlayMarkDef(size=14, color=BRAND, filled=True),
+    )
     .encode(
         x=alt.X(
             DATE.translate(ESCAPE),
             type="temporal",
             title=DATE,
+            scale=alt.Scale(
+                domain=[
+                    alt.DateTime(year=df[DATE].min().year, month=1, date=1),
+                    alt.DateTime(year=df[DATE].max().year + 1, month=1, date=1),
+                ],
+                nice=False,
+            ),
             axis=alt.Axis(format="%b %Y", labelAngle=-45, tickCount="month", **axis_style),
         ),
         y=alt.Y(
@@ -72,12 +85,14 @@ chart = (
         ],
     )
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title("line-timeseries · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
     )
-    .configure_view(fill=PAGE_BG, stroke=INK_SOFT, strokeWidth=1)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .interactive()
 )
 

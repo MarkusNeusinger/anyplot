@@ -2,11 +2,11 @@ library: seaborn
 language: python
 specification_id: indicator-rsi
 created: '2026-01-07T20:20:04Z'
-updated: '2026-11-09T11:57:04Z'
-generated_by: claude-opus
-workflow_run: 42611466995
+updated: '2027-01-02T00:30:53Z'
+generated_by: claude-sonnet
+workflow_run: 53222513181
 issue: 3229
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/python/seaborn/plot-dark.png
@@ -15,27 +15,24 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - The RSI is computed with Wilder smoothing from a simulated close series through
-    pandas `ewm(alpha=1/14, adjust=False, min_periods=14)`, so the line starts once
-    the lookback is filled and sits at its computed values
+  - 'The RSI follows Wilder''s method exactly: the first average gain and loss are
+    the means of the first 14 changes (seeded at row LOOKBACK), later ones come from
+    pandas ewm(alpha=1/14, adjust=False), so the line starts at about 48.5 once the
+    lookback is filled and sits at its computed values'
   - Y ticks reduced to the meaningful levels 0, 30, 50, 70 and 100, so every gridline
-    doubles as a threshold reference
+    doubles as a threshold reference and tick marks are removed
   - Zone labels (Overbought >70, Neutral 50, Oversold <30) sit in the right margin
-    in the colors of their reference lines, a direct-labelled key that never touches
-    the data
-  - Lookback period is noted in the y-axis title 'RSI (14-period)', fulfilling the
-    spec's Notes
+    in their reference-line colors, with lighter tints of the same hues on the dark
+    page so they read clearly in both themes
+  - Lookback period noted in the y-axis title 'RSI (14-period)', as the Notes ask
   - Brand-green RSI line at 2.5 pt stands clearly above the dashed red/blue thresholds,
-    the dotted muted centerline and the zone tints at alpha 0.10 in both themes
+    the dotted muted centerline and the alpha 0.10 zone tints in both themes
   - 'Idiomatic seaborn: sns.set_theme with theme-token rc, sns.lineplot(data=df, x=DATE,
-    y=RSI) on the tidy frame, sns.despine for spine handling'
+    y=RSI) on the tidy frame with axis titles taken from the column names, sns.despine
+    for spines'
+  - Invented instrument name 'Brackenholt Logistics' with no ticker, consistent with
+    the simulated prices
   weaknesses:
-  - 'VQ-01 (dark): the 8 pt zone labels ''Overbought (>70)'' in #AE3030 and ''Oversold
-    (<30)'' in #4467A3 reach only about 2.7:1 and 3.1:1 contrast on the #1A1A17 background
-    and read dim, especially in the 400 px thumbnail → at least about 4.5:1, e.g.
-    a lighter tint of the zone color in dark or the line color only on a marker with
-    the text in INK_SOFT. Likely cause: the ax.text color set straight from OVERBOUGHT_COLOR
-    / OVERSOLD_COLOR in both themes.'
   - 'Suggestion: the x date ticks are short (''2024-02'') and need no 30° rotation;
     horizontal ticks would read faster.'
   - 'Suggestion: a price panel above the RSI panel sharing the date axis, as the Notes
@@ -43,33 +40,34 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: title "Northwind Logistics (NWL) Daily RSI · indicator-rsi · python · seaborn · anyplot.ai" in dark ink, ~70% of width; y-axis title "RSI (14-period)", x-axis title "Date"; y ticks 0/30/50/70/100, x ticks 2024-02 … 2024-07 rotated 30°; left and bottom spines only; all text dark and readable.
-      Data: one continuous #009E73 RSI line (2.5 pt) from late January to early July 2024, peaking ~83 in February and ~78 in June, bottoming ~14 in late April; dashed red line at 70 over a light red-tinted zone 70–100, dashed blue line at 30 over a light blue-grey zone 0–30, dotted muted centerline at 50; right-margin labels "Overbought (>70)" red, "Neutral (50)" grey, "Oversold (<30)" blue.
+      Chrome: title "Brackenholt Logistics Daily RSI · indicator-rsi · python · seaborn · anyplot.ai" in dark ink, about 66% of the width; y-axis title "RSI (14-period)", x-axis title "Date"; y ticks 0/30/50/70/100, x ticks 2024-02 to 2024-07 rotated 30°; left and bottom spines only, subtle y grid; all text dark and readable.
+      Data: one continuous #009E73 RSI line (2.5 pt) from late January to early July 2024, starting at about 48.5, staying above about 35 in January, peaking near 83 in late February and near 78 in June, bottoming near 14 in late April; dashed red #AE3030 line at 70 over a light red-tinted zone 70–100, dashed blue #4467A3 line at 30 over a light blue-grey zone 0–30, dotted muted centerline at 50; right-margin labels "Overbought (>70)" red, "Neutral (50)" grey, "Oversold (<30)" blue.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks in light grey; spines light grey; no dark-on-dark text. Zone labels in red and blue are readable but dim against the dark surface (~2.7:1 and ~3.1:1).
-      Data: identical colors to the light render — #009E73 line, #AE3030 / #4467A3 dashed thresholds and tints (tints now dark maroon / dark slate), muted dotted centerline.
-      Legibility verdict: PASS (zone labels dim, see VQ-01)
+      Chrome: title and axis titles in light ink, ticks and spines in light grey; no dark-on-dark text. Zone labels use lighter tints (#E07A7A, #8FAEE6) of the zone hues and read clearly.
+      Data: identical data colors to the light render: #009E73 line, #AE3030 / #4467A3 dashed thresholds, zone tints as dark maroon / dark slate, muted dotted centerline; the green line stays clearly visible inside both zones.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly and readable in both themes; the red
-          and blue zone labels are dim on the dark background (defect line)
+        comment: All font sizes set explicitly (title 10, axis titles 10, ticks and
+          zone labels 8); every text readable in both themes, the zone labels in lighter
+          tints on the dark page
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Zone labels sit in the right margin, no text collisions
+        comment: Zone labels sit in the right margin; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,14 +80,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red/blue zones are additionally labelled and positioned; CVD-safe
+        comment: Red/blue zones are additionally labelled and positioned above/below;
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced axis titles, title ~70% width, margins used for
-          labels, nothing clipped
+        comment: 3200x1800, balanced axis titles, title about two thirds of the width,
+          margin used for the zone labels, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -113,13 +112,13 @@ review:
         max: 8
         passed: true
         comment: Zone labels typeset in their line colors with two-line value notation,
-          a coherent color hierarchy line > thresholds > tint
+          a coherent hierarchy line > thresholds > tint
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Y ticks reduced to 0/30/50/70/100 so the y grid coincides with the
+        comment: Y ticks reduced to 0/30/50/70/100 so the grid coincides with the
           levels; tick marks removed; labels moved to the right margin; x limits snug
           to the data
       - id: DE-03
@@ -127,8 +126,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Data scenario of rally, sell-off and recovery makes the line visit
-          both zones and recross the centerline, showing what the indicator signals
+        comment: The direct-labelled zone key in the margin makes the overbought/oversold
+          excursions read at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -157,8 +156,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title is a descriptive prefix + 'indicator-rsi · python · seaborn
-          · anyplot.ai'; single series, N/A legend; zone labels act as key
+        comment: Descriptive prefix + 'indicator-rsi · python · seaborn · anyplot.ai';
+          single series, legend N/A; zone labels act as key
     data_quality:
       score: 15
       max: 15
@@ -175,14 +174,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Fictional logistics stock, daily business-day dates in 2024, neutral
+        comment: Invented logistics company 'Brackenholt Logistics' with simulated
+          daily business-day prices in 2024, no ticker; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: RSI computed via Wilder smoothing (alpha=1/14) from 134
-          closes, 120 plotted periods, values ~14–83 within 0–100, read off the axis'
+        comment: 'Checked: code seeds the first averages as the mean of the first
+          14 changes and then weighs each change by 1/14 (Wilder); read off the axis
+          the line starts at about 48.5, stays above about 35 in January, peaks near
+          83 and bottoms near 14, matching the Wilder values the change request states'
     code_quality:
       score: 10
       max: 10
@@ -210,7 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: RSI via pandas ewm rather than a hand loop; no dead code
+        comment: Wilder smoothing via pandas ewm rather than a hand loop; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,7 +222,7 @@ review:
         comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches; current seaborn
           0.13 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -231,27 +234,28 @@ review:
           from the column names
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: true
-        comment: sns.despine for spine handling; the rest is matplotlib axhspan/axhline
+        comment: sns.despine and set_theme rc as the library prompt mandates; nothing
+          beyond; the rest is matplotlib axhspan/axhline
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-b410a80c99
-  rendered_at: '2026-11-09T11:54:16Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T00:27:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
   dataprep:
   - time-series
   - rolling-window
+  - cumulative-sum
   styling:
-  - minimal-chrome
   - alpha-blending
   - grid-styling

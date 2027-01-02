@@ -1,7 +1,7 @@
 """ anyplot.ai
 timeseries-decomposition: Time Series Decomposition Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -84,8 +84,8 @@ chart = (
             legend=None,
         ),
         tooltip=[
-            alt.Tooltip(DATE.translate(ESCAPE), type="temporal", title=DATE),
-            alt.Tooltip(VALUE.translate(ESCAPE), type="quantitative", title=VALUE),
+            alt.Tooltip(DATE.translate(ESCAPE), type="temporal", title=DATE, format="%b %Y"),
+            alt.Tooltip(VALUE.translate(ESCAPE), type="quantitative", title=VALUE, format=",.1f"),
             alt.Tooltip(COMPONENT.translate(ESCAPE), type="nominal", title=COMPONENT),
         ],
     )

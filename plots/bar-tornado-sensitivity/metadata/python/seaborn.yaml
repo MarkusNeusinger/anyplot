@@ -2,54 +2,50 @@ library: seaborn
 language: python
 specification_id: bar-tornado-sensitivity
 created: '2026-03-07T08:44:49Z'
-updated: '2026-12-01T12:56:59Z'
+updated: '2027-01-02T06:58:45Z'
 generated_by: claude-sonnet
-workflow_run: 46650134617
+workflow_run: 53262744751
 issue: 4566
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - One sns.barplot call on a long-form frame with hue/hue_order/palette and dodge=False
-    draws both scenario segments of every bar, so the low/high colors follow the scenario
-    on whichever side of the base case they fall (Material Cost and Tax Rate show
-    the low-scenario green on the right)
+    draws both scenario segments of every bar, so the colors follow the scenario on
+    whichever side of the base case they fall
+  - Every cost/rate parameter (Discount Rate, Material Cost, Labor Cost, Tax Rate,
+    Initial Investment, Working Capital) puts its low-scenario green on the right,
+    as the model gives it (C3)
   - Bars sorted by |high - low| with a stable sort, widest at the top, so the stack
-    tapers cleanly into a tornado; ties (Material Cost / Labor Cost, $40M each) keep
-    their input order
-  - 'Typographic hierarchy chosen beyond the spec: the four widest drivers (top three
-    ranges, ties included) are bold in full INK while the rest stay INK_SOFT, value
-    labels are muted INK_SOFT, and the base-case caption is small italic INK_MUTED'
-  - Bar-end NPV labels at 8 pt sit 1 $M outside each bar end, clear of bars, the dashed
-    base-case line and the parameter names in both themes
-  - Base-case caption 'Base case $120M' sits above the top bar with the title padded
-    clear of it; the x ticks are relabelled to absolute NPV ($80 … $160) under 'Net
-    Present Value ($M)'
-  - Column constants and a replaceable data block make the file adaptable; theme tokens
-    threaded through every text element, both renders fully legible
+    tapers cleanly into a tornado
+  - 'Typographic hierarchy beyond the spec: the widest drivers bold in full INK, the
+    rest INK_SOFT, muted value labels and a small italic base-case caption'
+  - Bar-end NPV labels sit outside each bar end, clear of bars, the dashed base-case
+    line and the parameter names in both themes
+  - Theme tokens threaded through every text element; both renders fully legible
   weaknesses:
   - 'Suggestion: the y-axis tick marks remain beside each parameter name although
-    the left spine is removed; dropping them (ax.tick_params(axis=''y'', length=0))
-    would tidy the category axis.'
-  - 'Suggestion: a ticker.FuncFormatter for the absolute-NPV x labels would replace
-    the get_xticks/set_xticks/set_xticklabels relabel and stay correct if the axis
-    limits change.'
+    the left spine is removed; ax.tick_params(axis=''y'', length=0) would tidy the
+    category axis.'
+  - 'Suggestion: a matplotlib.ticker.FuncFormatter for the absolute-NPV x labels would
+    replace the get_xticks/set_xticks/set_xticklabels relabel and stay correct if
+    the limits change.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no pure white.
-      Chrome: title "bar-tornado-sensitivity · python · seaborn · anyplot.ai" centred in near-black at ~12 pt with clear space above the italic muted "Base case  $120M" caption; x-axis title "Net Present Value ($M)", ticks $80…$160; y-axis title "Input Parameter"; parameter names on the category axis, the four widest drivers (Discount Rate, Revenue Growth, Material Cost, Labor Cost) bold in INK, the rest in INK_SOFT. Left spine removed, bottom spine kept, subtle vertical-only grid. All text dark on light and readable.
-      Data: 10 horizontal bars diverging from a dashed near-black base-case line at $120M; low-scenario segments #009E73, high-scenario #C475FD; Material Cost and Tax Rate invert (green on the right). Sorted widest (Discount Rate, $82M–$152M) to narrowest (Inflation Rate, $117M–$124M). $NNNM value labels at each bar end in INK_SOFT, clear of bars and line. Frameless legend lower right: Low Scenario / High Scenario.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "bar-tornado-sensitivity · python · seaborn · anyplot.ai" in near-black ~12 pt above an italic muted "Base case  $120M" caption; x-axis "Net Present Value ($M)" with ticks $80-$160; y-axis "Input Parameter"; the four widest drivers bold INK, the rest INK_SOFT. Left spine removed, subtle vertical grid. All text dark on light and readable.
+      Data: 10 horizontal bars diverging from a dashed near-black base line at $120M; low scenario #009E73, high scenario #C475FD. Discount Rate ($152M low / $82M high), Material Cost, Labor Cost, Initial Investment, Tax Rate and Working Capital show green on the right; Revenue Growth, Operating Margin, Terminal Value and Inflation Rate show green on the left. Sorted widest (Discount Rate) to narrowest (Inflation Rate). $NNNM labels at each bar end, clear of bars and line. Frameless legend lower right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no pure black.
-      Chrome: title, axis titles and bold driver names in light INK (#F0EFE8); other tick labels, value labels and caption in light grey INK_SOFT/INK_MUTED; grid subtle; base-case dashed line flips to light ink and stays visible across all bars. No dark-on-dark text.
-      Data: green #009E73 and lavender #C475FD identical to the light render; same bars, labels and legend.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and bold driver names in light INK; other ticks, value labels and caption in light grey; base line flips to light ink and stays visible across all bars; grid subtle. No dark-on-dark text.
+      Data: #009E73 and #C475FD identical to the light render; same bars, labels and legend.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -68,14 +64,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No collisions; base-case caption clear of title (pad=22) and bars;
-          value labels clear of bars and line
+        comment: No collisions; base-case caption clear of the title (pad=22) and
+          bars; value labels clear of bars and the line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ten bars prominent, dashed base line visible in both themes, legend
+        comment: Ten prominent bars, dashed base line visible in both themes, legend
           swatches match the bars
       - id: VQ-04
         name: Color Accessibility
@@ -88,8 +84,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the 3200x1800 canvas, balanced margins, legend inside
-          the plot near the short bars
+        comment: Drawing fills the 3200x1800 canvas, balanced margins, legend in the
+          empty lower-right corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,10 +97,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 first, #C475FD second; backgrounds #FAF8F1/#1A1A17;
-          chrome theme-correct'
+        comment: 'Imprint #009E73 first (low), #C475FD second (high); backgrounds
+          #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -112,18 +108,18 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold INK driver names vs
-          INK_SOFT rest, muted value labels, small italic muted caption'
+        comment: 'Typographic hierarchy beyond the baseline: bold INK driver names
+          vs INK_SOFT rest, muted value labels, small italic INK_MUTED base-case caption'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Bars edged in page color, frameless legend in the empty lower-right
-          corner, title padded around the caption; y tick marks left without a spine
+        comment: Bars edged in the page color, frameless legend placed in the empty
+          corner beside the short bars, title padded around the caption
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: 'Self-chosen emphasis: the widest drivers (ties included) are bolded
@@ -137,27 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal diverging tornado
+        comment: Horizontal diverging tornado from a base-case line
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Base line, sort by range, two scenario colors, names on y, optional
-          end values; C1-C4 all met
+        comment: Base line, sort by |range| widest on top, two scenario colors, names
+          on y, optional end values; C1, C2, C4, C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = NPV, y = parameter; bars at their values; round $10 ticks; non-zero
-          start permitted (C5)
+          start permitted (C6)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend Low/High Scenario; base line labelled by caption
+        comment: Mandated title; legend Low Scenario / High Scenario; base line labelled
+          by its caption
     data_quality:
       score: 15
       max: 15
@@ -167,7 +164,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unequal sides, two inverted parameters, clear taper
+        comment: Unequal sides, inverted parameters on both sides of the base case,
+          clear taper
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,8 +177,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: labels match data (Discount Rate 82/152, Material Cost
-          142/102 inverted), base $120M; no check values in spec'
+        comment: 'Checked C3 in data and render: Discount Rate low $152M/high $82M,
+          Labor Cost $142M/$102M, Initial Investment $131M/$106M, Working Capital
+          $126M/$115M, Material Cost $142M/$102M, Tax Rate $130M/$112M (lower input
+          -> higher NPV); Revenue Growth $90M/$148M; base $120M; no check values in
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -230,18 +231,20 @@ review:
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: Generic barplot use beyond the hue overlay
+        passed: true
+        comment: Nothing beyond the hue overlay of a standard barplot
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-01T12:53:33Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T06:55:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
   patterns:
+  - data-generation
+  - wide-to-long
   - explicit-figure
   dataprep: []
   styling:

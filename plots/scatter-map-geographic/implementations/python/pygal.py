@@ -1,10 +1,11 @@
 """ anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-01
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -21,8 +22,25 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 COAST = "#8C8A80" if THEME == "light" else "#7C7B72"
 GRATICULE = "#D8D5C8" if THEME == "light" else "#34332E"
 
-# Imprint palette: depth runs as a single-polarity ramp from position 1 (#009E73) to position 3 (#4467A3)
-DEPTH_COLORS = ("#009E73", "#4B8294", "#4467A3")
+# Imprint palette: depth runs as three steps of the imprint_seq marks ramp, on the stops of the render's theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+DEPTH_COLORS = tuple(ramp_color(SEQ_MARKS, t) for t in (0.0, 0.5, 1.0))
 DEPTH_BINS = (0, 40, 80, 1000)
 DEPTH_NAMES = ("Depth under 40 km", "Depth 40-80 km", "Depth over 80 km")
 SIZE_KEY = "#8C8A80"  # neutral gray for the magnitude key circles
@@ -661,6 +679,44 @@ LAND = {
     ],
     "madagascar": [(49.3, -12), (50.5, -15.5), (47.5, -25), (45, -25.5), (43.5, -22), (44.4, -16.3), (49.3, -12)],
     "sri_lanka": [(79.8, 9.8), (81.8, 7.5), (81, 6), (80, 6), (79.8, 9.8)],
+    "antarctica": [
+        (-180, -78),
+        (-160, -78),
+        (-150, -76.5),
+        (-130, -74),
+        (-100, -72.5),
+        (-80, -73.5),
+        (-72, -71),
+        (-68, -67),
+        (-62, -64),
+        (-57, -63.3),
+        (-60, -66),
+        (-64, -69),
+        (-62, -73),
+        (-70, -76),
+        (-80, -78),
+        (-60, -80.5),
+        (-45, -78),
+        (-30, -77.5),
+        (-15, -72),
+        (0, -70),
+        (20, -69.5),
+        (40, -68),
+        (60, -67),
+        (70, -68),
+        (90, -66),
+        (110, -66.5),
+        (130, -66),
+        (145, -68),
+        (160, -70.5),
+        (170, -72),
+        (165, -77),
+        (170, -78.5),
+        (180, -78),
+        (180, -90),
+        (-180, -90),
+        (-180, -78),
+    ],
 }
 
 MERIDIANS = range(-180, 181, 60)

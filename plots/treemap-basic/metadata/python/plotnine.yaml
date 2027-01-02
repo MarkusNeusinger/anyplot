@@ -2,50 +2,44 @@ library: plotnine
 language: python
 specification_id: treemap-basic
 created: '2025-12-24T09:50:34Z'
-updated: '2026-11-09T15:43:34Z'
-generated_by: claude-opus
-workflow_run: 42645426061
+updated: '2027-01-02T04:40:40Z'
+generated_by: claude-sonnet
+workflow_run: 53248850457
 issue: 766
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Squarified two-level layout: each department is one compact block tiled with
-    its cost centers, areas proportional to budget and no thin slivers (C1, C2)'
-  - 'Hierarchy shown through nesting depth: thick page-colored seams (size 2.2) between
-    department blocks, thin seams (0.5) between cost centers, readable in both themes'
-  - 'Label ink chosen per fill from WCAG relative luminance: dark text on green, cyan,
-    amber and purple, white on blue and red, so every label reads against its rectangle'
-  - 'Department order follows the data, so Engineering takes #009E73 and the remaining
-    departments follow the Imprint order; the legend uses guide_legend(override_aes)
-    to give the swatches page-colored edges matching the tiles'
+    its cost centers, areas proportional to budget, no thin slivers (C1, C2)'
+  - 'Hierarchy through nesting depth: thick page-colored seams (size 2.2) between
+    department blocks, thin seams (0.5) between cost centers, visible in both themes'
+  - Label ink chosen per fill from WCAG relative luminance, so every bold two-line
+    tile label reads against its rectangle in both themes
+  - 'Departments follow the data order, so Engineering takes #009E73 and the rest
+    the Imprint order; guide_legend(override_aes) gives the swatches page-colored
+    edges like the tiles'
   - 'Grammar-of-graphics layering: two geom_rect layers with their own data frames
     plus geom_text with scale_color_identity, on theme_void with coord_fixed and zero
     expansion'
   weaknesses:
-  - 'CQ-01 (code): a `def squarify(...)` helper function breaks the Imports → Data
-    → Plot → Save structure the rubric asks for → inline the layout as one loop over
-    a work list of (values, box) tiling jobs (the department level, then each department''s
-    cost centers). Likely cause: lines 70–100 define the squarified layout as a function
-    called once per level.'
-  - 'Suggestion: the legend text at 8 pt is the smallest text on the canvas; 9 pt
-    would match the legend title more closely.'
+  - 'Suggestion: the legend text at 8 pt could match the 9 pt legend title more closely.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, legend on an elevated #FFFDF6 box with a thin INK_SOFT frame.
-      Chrome: bold centered title "treemap-basic · python · plotnine · anyplot.ai" in dark ink (~53% of width); legend title "Department" and entries Engineering, Marketing, Sales, Operations, HR, Finance clearly readable. No axes or grid.
-      Data: 12 cost-center rectangles in 6 department blocks tiling a 175×100 area: Engineering (#009E73: R&D $450K, Infrastructure $280K, QA $120K) on the left, Sales (#4467A3: Direct, Channel, Support) in the middle, HR (#AE3030 Recruiting), Operations (#BD8233 Facilities, Logistics), Finance (#2ABCCD Accounting) and Marketing (#C475FD Digital, Events) on the right. Thick page-colored gaps separate departments, thin ones separate cost centers. Every rectangle carries a bold two-line label (name + $value) — dark on light fills, white on blue/red.
+      Background: warm off-white #FAF8F1; legend on an elevated #FFFDF6 box with a thin INK_SOFT frame.
+      Chrome: bold centered title "treemap-basic · python · plotnine · anyplot.ai" in dark ink (~53% of width); legend title "Department" and entries Engineering, Marketing, Sales, Operations, HR, Finance readable. No axes or grid.
+      Data: 12 cost-center rectangles in 6 department blocks tiling the panel: Engineering (#009E73: R&D $450K, Infrastructure $280K, QA $120K) left, Sales (#4467A3: Direct $350K, Channel $180K, Support $90K) middle, HR (#AE3030 Recruiting $130K) top right, Operations (#BD8233 Facilities $100K, Logistics $150K), Finance (#2ABCCD Accounting $170K) and Marketing (#C475FD Digital $200K, Events $80K) below. Thick page-colored gaps separate departments, thin ones cost centers. Every tile carries a bold 7.5 pt two-line label, dark ink on green/amber/cyan/purple, white on blue/red; "Support" fits its narrow tile.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, legend on #242420 with a light frame.
-      Chrome: title in light ink #F0EFE8, legend title light, entries in INK_SOFT — all readable, no dark-on-dark text.
-      Data: identical fills and layout to the light render; seams flip to the dark page color and still separate blocks and cells clearly. In-tile labels keep the same luminance-based ink, all readable.
+      Background: warm near-black #1A1A17; legend on #242420 with a light frame.
+      Chrome: title in light ink #F0EFE8, legend title light, entries in INK_SOFT - all readable, no dark-on-dark text.
+      Data: fills and layout identical to the light render; seams flip to the dark page color and still separate blocks and cells. In-tile labels keep the same luminance-based ink, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,49 +51,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; bold tile labels, title and legend readable in both
-          themes
+        comment: Title, legend and bold 7.5 pt tile labels read clearly in both themes;
+          the bold labels match the 8 pt legend text in visual weight and do not read
+          small
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Every label sits inside its own rectangle; no collisions
+        comment: Every label sits inside its own rectangle; 'Support' fits its narrow
+          tile; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All rectangles and seams visible; legend swatches match tile fills
-          in both themes
+        comment: All 12 rectangles and both seam widths visible; legend swatches match
+          the tile fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Luminance-based label ink gives strong contrast on every fill; categories
-          also labeled by name
+        comment: Luminance-chosen label ink gives strong contrast on every fill; each
+          tile also named, so color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, treemap fills the panel with a balanced right legend;
+        comment: 3200x1800; treemap fills the panel with a balanced right legend;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design (layout-positioned); legend title 'Department'
-          and labels with $K units
+        comment: N/A for axes (layout-positioned); legend title 'Department', values
+          with $K units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, first department #009E73, correct backgrounds
-          in both themes'
+        comment: 'Imprint in canonical order, first department #009E73; #FAF8F1 /
+          #1A1A17 backgrounds; fills identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -109,15 +105,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised: per-fill label ink from WCAG luminance and bold two-line
-          name/value labels'
+        comment: 'Raised by one: bold two-line name/value tile labels form a typographic
+          hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: zero-expand coord_fixed tiling, legend swatch edges matched
-          to the tile seams'
+        comment: 'Raised by one: zero-expand coord_fixed tiling edge to edge, legend
+          swatch edges matched to the page-colored seams'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,20 +136,19 @@ review:
         max: 4
         passed: true
         comment: Distinct department colors, labels on larger rectangles, subtle borders,
-          nesting depth via seam widths; all C bullets met
+          nesting depth via thick/thin seams; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Areas proportional to budget; layout-positioned type
+        comment: Areas proportional to budget (squarified); layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Department' with readable entries in data
-          order
+        comment: Mandated title; legend 'Department' with entries in data order
     data_quality:
       score: 15
       max: 15
@@ -169,23 +164,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Company budget by department and cost center, neutral and plausible
+        comment: Company budget by department and cost center; neutral, plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Budgets $80K–$450K, total $2.3M; no Check values in Notes
+        comment: Budgets $80K-$450K, total $2.3M; no Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: def squarify helper function (defect line)
+        passed: true
+        comment: Top to bottom; squarify is a pure layout helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,8 +198,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Squarified layout written out because squarify is not available for
-          plotnine; no fake UI
+        comment: Squarified layout written out because squarify is not available;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,27 +215,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised: layered geoms with per-layer data, theme_void, coord_fixed,
-          zero-expand scales'
+        comment: 'Raised: layered geom_rect/geom_text with per-layer data frames,
+          theme_void, coord_fixed, zero-expand scales'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: 'Raised: scale_color_identity for computed label ink, guide_legend(override_aes)'
+        comment: 'Raised by one: scale_color_identity for computed label ink, guide_legend(override_aes)
+          for swatch edges'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-63bb674708
-  rendered_at: '2026-11-09T15:40:43Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
+  rendered_at: '2027-01-02T04:37:04Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   patterns:
-  - groupby-aggregation
+  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - hierarchical-layout
   styling:
+  - publication-ready
   - minimal-chrome
-  - edge-highlighting

@@ -1,7 +1,7 @@
 """ anyplot.ai
 lightcurve-transit: Astronomical Light Curve
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 90/100 | Updated: 2026-12-06
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 90/100 | Updated: 2027-01-02
 """
 
 import os
@@ -51,8 +51,18 @@ half_duration = 0.06
 
 dist = np.abs(phase - transit_center)
 in_transit = dist < half_duration
-model_flux = np.ones(n_points)
-model_flux[in_transit] = 1.0 - transit_depth * (0.5 + 0.5 * np.cos(np.pi * dist[in_transit] / half_duration))
+# Limb-darkened transit: ingress and egress each take a tenth of the duration, between them a broad,
+# slightly rounded bottom that is deepest at mid-transit and shallows toward the contacts
+contact_width = 0.1 * 2 * half_duration
+bottom_half_width = half_duration - contact_width
+contact_level = 0.8  # share of the full depth left where the rounded bottom meets ingress/egress
+dip_shape = np.zeros(n_points)
+on_bottom = dist < bottom_half_width
+dip_shape[on_bottom] = 1.0 - (1.0 - contact_level) * (dist[on_bottom] / bottom_half_width) ** 2
+on_contact = in_transit & ~on_bottom
+contact_frac = (dist[on_contact] - bottom_half_width) / contact_width
+dip_shape[on_contact] = contact_level * 0.5 * (1.0 + np.cos(np.pi * contact_frac))
+model_flux = 1.0 - transit_depth * dip_shape
 
 flux_err = np.random.uniform(0.001, 0.002, n_points)
 flux = model_flux + np.random.normal(0, 1, n_points) * flux_err

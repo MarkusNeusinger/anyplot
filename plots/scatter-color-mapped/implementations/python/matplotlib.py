@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-16
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -18,13 +18,17 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (the sequential map below uses positions 1 and 3)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+# Imprint sequential ramp for marks (colored points on the page), stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Columns: set these to your table's column names
-LATITUDE = "Latitude (°N)"  # role: x
-LONGITUDE = "Longitude (°E)"  # role: y
+LONGITUDE = "Longitude (°E)"  # role: x
+LATITUDE = "Latitude (°N)"  # role: y
 WIND_SPEED = "Wind speed (m/s)"  # role: color
 
 # Data: replace this block with your own table, for example df = pd.read_csv("stations.csv")
@@ -63,14 +67,7 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 points = ax.scatter(
-    df[LATITUDE],
-    df[LONGITUDE],
-    c=df[WIND_SPEED],
-    cmap=imprint_seq,
-    s=90,
-    alpha=0.85,
-    edgecolors=INK_SOFT,
-    linewidth=0.4,
+    df[LONGITUDE], df[LATITUDE], c=df[WIND_SPEED], cmap=imprint_seq, s=90, edgecolors=PAGE_BG, linewidth=0.4
 )
 
 cbar = fig.colorbar(points, ax=ax, pad=0.02)
@@ -80,8 +77,8 @@ cbar.outline.set_edgecolor(INK_SOFT)
 
 # Style
 ax.set_title("scatter-color-mapped · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
-ax.set_xlabel(LATITUDE, fontsize=10, color=INK)
-ax.set_ylabel(LONGITUDE, fontsize=10, color=INK)
+ax.set_xlabel(LONGITUDE, fontsize=10, color=INK)
+ax.set_ylabel(LATITUDE, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.yaxis.grid(True, alpha=0.2, linewidth=0.8, color=INK)
 ax.spines["top"].set_visible(False)

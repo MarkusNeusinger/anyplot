@@ -2,35 +2,30 @@ library: seaborn
 language: python
 specification_id: violin-grouped-swarm
 created: '2026-01-09T16:46:03Z'
-updated: '2026-11-22T09:35:56Z'
+updated: '2027-01-02T06:00:03Z'
 generated_by: claude-sonnet
-workflow_run: 45007815693
+workflow_run: 53256730183
 issue: 3529
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 82
 review:
   strengths:
   - Axes-level sns.violinplot and sns.swarmplot share hue and palette, with dodge=True
     so every swarm column sits centered on its own group's violin
+  - cut=0 ends every violin at its group's observed extremes, so no shape shows a
+    score above 100 or below the lowest score
   - legend=False on the swarm layer keeps a single legend built from the violin patches,
     placed in the empty lower-right corner clear of all data
   - 'Theme tokens threaded through sns.set_theme rc and explicit tick/label colors:
-    both renders are fully readable and the data colors are identical'
-  - Exact 3200x1800 canvas from figsize=(8, 4.5) at dpi=400, with the style guide's
-    12/10/8 pt text
+    both renders fully readable, data colors identical'
   - Tidy data with column constants and a compact profiles table that is easy to swap
     for a real table
   weaknesses:
-  - 'SC-03 (both): the violin KDE tails run past the data range, up to about 116 at
-    Pattern Recognition Novice and down to about 8, although every score is clipped
-    to 20-100, so the violins show scores no test taker can have → cut the density
-    at the observed extremes (cut=0). Likely cause: sns.violinplot with the default
-    cut=2.'
   - 'Suggestion: a slightly larger swarm marker (size 2.5-3) would let the green points
     read more strongly on the dark-green fill in the dark render.'
   - 'Suggestion: an inner quartile or median mark would add a summary layer the swarm
@@ -38,8 +33,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, canvas 3200x1800 px.
-      Chrome: title 'violin-grouped-swarm · python · seaborn · anyplot.ai' (12 pt, dark ink, about 55 % of the width), axis titles 'Test Type' and 'Score' (10 pt), soft-ink ticks (8 pt), subtle horizontal grid, top/right spines removed; legend 'Experience' (Novice, Expert) on an elevated box in the empty lower-right corner. All text readable.
-      Data: Reading Comprehension, Arithmetic and Pattern Recognition each carry a green #009E73 Novice violin and a purple #C475FD Expert violin side by side at alpha 0.5, with small dodged swarm points in the matching hue centered on each violin. Novice violins are wider and lower, Expert violins narrow and high. KDE tails extend to about 116 and 8 although scores are clipped to 20-100.
+      Chrome: title 'violin-grouped-swarm · python · seaborn · anyplot.ai' (12 pt, dark ink, about 55 % of the width), axis titles 'Test Type' and 'Score' (10 pt), soft-ink ticks 30-100 (8 pt), subtle horizontal grid, top/right spines removed; legend 'Experience' (Novice, Expert) on an elevated box in the empty lower-right corner. All text readable.
+      Data: Reading Comprehension, Arithmetic and Pattern Recognition each carry a green #009E73 Novice violin and a purple #C475FD Expert violin side by side at alpha 0.5, with small dodged swarm points in the matching hue. Every violin ends flat at its group's observed extremes (cut=0): the Arithmetic and Pattern Recognition violins and the Arithmetic Expert violin stop exactly at 100, Reading Comprehension Expert at about 97, the lowest at about 24. The value axis ends at about 103 with no tick above 100.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -101,7 +96,7 @@ review:
         comment: 'Imprint positions 1-2 in canonical order, #FAF8F1 / #1A1A17 backgrounds,
           chrome flips correctly, data colors identical across themes'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -112,11 +107,11 @@ review:
         comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Legend placed in the one empty corner of the axes, below the lowest
-          violin tails and clear of all data; otherwise the spine/grid baseline
+        comment: The spine and grid rules met; legend in the one empty corner; nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -124,7 +119,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,16 +133,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets and C1-C5 met: distinct group colors with legend,
-          alpha 0.5 violins, small swarm points in their own hue, dodged onto their
-          violin, violins well spaced'
+        comment: 'All Notes bullets and C1-C5 met: six violins side by side, cut at
+          the observed extremes so none passes 100 (C1); distinct group colors with
+          legend; alpha 0.5 fills; small swarm points in their own hue, dodged onto
+          their violin'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: x = test type, y = score, hue = experience; but the KDE tails extend
-          to about 116 and 8 although every score is clipped to 20-100 (defect line)
+        passed: true
+        comment: x = test type, y = score, hue = experience; violins end at the observed
+          extremes, value axis ends at about 103 with no tick above 100
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,7 +161,7 @@ review:
         max: 6
         passed: true
         comment: Three categories x two groups, skewed and different-width shapes,
-          overlapping ranges and a clear expertise effect
+          overlapping ranges, a ceiling at 100 and a clear expertise effect
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -206,26 +202,25 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Profiles table replaces the if/elif chain; appropriate complexity
+        comment: Profiles table, appropriate complexity; density computed by sns.violinplot
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
-          seaborn 0.13 API
+        comment: Saves plot-{THEME}.png at dpi=400; current seaborn 0.13 API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: false
-        comment: Axes-level violinplot + swarmplot on the tidy df with column constants,
-          hue/dodge, legend=False on the second layer to avoid a duplicate legend,
-          palette sized from nunique
+        passed: true
+        comment: 'Axes-level violinplot + swarmplot on the tidy df with hue/dodge
+          and legend=False on the second layer: the library default usage, nothing
+          beyond'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,8 +229,8 @@ review:
         comment: Nothing beyond what the spec and the library prompt require
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-22T09:32:46Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T05:56:35Z'
 impl_tags:
   dependencies: []
   techniques:

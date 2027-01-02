@@ -1,7 +1,7 @@
 """ anyplot.ai
 renko-basic: Basic Renko Chart
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-22
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -46,25 +46,16 @@ returns = np.random.normal(0.001, 0.015, n_days)
 df = pd.DataFrame({DATE: pd.bdate_range("2024-01-02", periods=n_days), CLOSE: 100 * np.cumprod(1 + returns)})
 
 # Plot: reads only df and the constants above
-ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-
-# Build Renko bricks: one brick per BRICK_SIZE move away from the last brick's close
+# Build Renko bricks: a new brick stands one brick above the top or below the bottom of the last one,
+# so a reversal needs a move of two brick sizes from the last close
 prices = df[CLOSE].to_numpy()
-last_close = round(prices[0] / BRICK_SIZE) * BRICK_SIZE
+low = high = round(prices[0] / BRICK_SIZE) * BRICK_SIZE
 rows = []
 for p in prices:
-    while abs(p - last_close) >= BRICK_SIZE:
-        step = BRICK_SIZE if p > last_close else -BRICK_SIZE
-        rows.append(
-            {
-                "brick": len(rows),
-                "low": min(last_close, last_close + step),
-                "high": max(last_close, last_close + step),
-                "direction": "Bullish" if step > 0 else "Bearish",
-                "close": last_close + step,
-            }
-        )
-        last_close += step
+    while p >= high + BRICK_SIZE or p <= low - BRICK_SIZE:
+        bullish = p >= high + BRICK_SIZE
+        low, high = (high, high + BRICK_SIZE) if bullish else (low - BRICK_SIZE, low)
+        rows.append({"brick": len(rows), "low": low, "high": high, "direction": "Bullish" if bullish else "Bearish"})
 bricks = pd.DataFrame(rows)
 bricks["brick_end"] = bricks["brick"] + 1 - BRICK_GAP
 
@@ -81,7 +72,7 @@ chart = (
             type="nominal",
             title="Direction",
             scale=alt.Scale(domain=["Bullish", "Bearish"], range=[BULLISH, BEARISH]),
-            legend=alt.Legend(titleFontSize=18, labelFontSize=16, orient="right"),
+            legend=alt.Legend(titleFontSize=18, labelFontSize=16, orient="right", padding=14, offset=20),
         ),
         tooltip=[
             alt.Tooltip("brick", type="quantitative", title="Brick #"),
@@ -91,8 +82,10 @@ chart = (
         ],
     )
     .properties(
-        width=570,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         title=alt.Title("renko-basic · python · altair · anyplot.ai", fontSize=28, anchor="middle"),
         background=PAGE_BG,
     )
@@ -119,10 +112,9 @@ chart.save(f"plot-{THEME}.html")
 # Pad (never crop) to the exact landscape target canvas
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. Shrink width/height.")
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")

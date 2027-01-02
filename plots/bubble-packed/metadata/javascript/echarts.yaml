@@ -12,39 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-pa
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
-  - 'Area-correct sizing: radius = scale * sqrt(value), so Games ($80 B) has about
-    4.4x the area of Social Networking ($18 B), as the values say'
-  - A final collision-only settle phase leaves no circle crossing another, so the
-    pack is clean in both renders
+  - 'Area-correct sizing: radius = scale * sqrt(value)'
+  - A final collision-only settle phase leaves no circle crossing another
   - Per-datum echarts.graphic.RadialGradient gives each circle a subtle sphere highlight
-    that ends on the exact Imprint hue
-  - Label ink chosen from fill luminance keeps every in-circle label readable on every
-    hue in both themes; labels appear only in circles large enough to hold them, at
-    a 14 px floor, with ECharts' overflow truncation
-  - Recycled palette hues past the eighth category carry a dashed rim, a cue beyond
-    hue that tells them apart from their first-lap siblings
-  - The HTML tooltip names the category and the value with the column label ($B per
-    year), covering the small unlabeled circles
+    ending on the exact Imprint hue
+  - Label ink chosen from fill luminance keeps every in-circle label readable in both
+    themes
+  - The HTML tooltip names the category and the value with the column label
   weaknesses:
-  - 'Suggestion: seed the largest circles nearest the center (order the initial ring
-    by value) for a tighter, rounder packed outline with less empty space at the lower
-    left.'
-  - 'Suggestion: a slightly lower LABEL_MIN_RADIUS would let the Utilities and Travel
-    circles, which have room for a 14 px name, carry their labels in the static render.'
+  - 'SC-02 (both): nothing in the picture says what the circle area measures or its
+    unit, which C1 asks for → a subtitle or size key naming ''Revenue ($B per year)''.
+    Likely cause: the title option has no subtext built from the REVENUE constant.'
+  - 'SC-04 (both): the four unlabeled small circles (Utilities, Travel, Food & Drink,
+    Weather) reuse the red, cyan, mauve and olive of labeled categories, so their
+    color names no category and reads as Health & Fitness, Music, Productivity or
+    Education → every color a reader must tell apart identified by a label (C3), or
+    one shared fill when color encodes nothing. Likely cause: t.palette[i % t.palette.length]
+    recycling past eight categories.'
+  - 'Suggestion: seed the initial ring by value so the largest circles start near
+    the center, for a rounder cluster outline.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "bubble-packed · javascript · echarts · anyplot.ai" in dark ink, centered at the top, fully readable; no axes or grid, which is correct for a packed layout.
-      Data: 16 circles packed into one irregular cluster, none crossing another. Games, by far the largest, in #009E73 at the lower right; Social Networking (purple), Entertainment (blue), Photo & Video (ochre), Health & Fitness (red), Music (cyan), Productivity (magenta) and Education (olive) follow in canonical Imprint order. The second palette lap (Finance onward) carries dashed rims. Twelve circles are labeled in light or dark ink chosen by fill luminance, at 14 px or more; the four smallest (Utilities, Travel, Food & Drink, Weather) are unlabeled, which the spec permits. Subtle radial highlights on every circle. The band between the title and the cluster's top is about as tall as the bottom margin.
+      Chrome: title "bubble-packed · javascript · echarts · anyplot.ai" in dark ink, centered and readable; no subtitle; no axes or grid.
+      Data: 16 circles packed into one irregular cluster, none crossing another, each with a radial highlight. Games (#009E73) largest at the lower right; Social Networking purple, Entertainment blue, Photo & Video ochre, Health & Fitness red, Music cyan, Productivity mauve, Education olive in canonical Imprint order; Finance onward recycle the hues with dashed rims. Twelve circles carry names in light or dark ink by fill luminance; the four smallest (red, cyan, mauve, olive) are unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: the same title in light ink, fully readable; no dark-on-dark text.
-      Data: identical positions, sizes and categorical colors to the light render; only the page and the page-colored circle rims flip. In-circle labels keep their fill-based ink and stay readable; #009E73 Games reads well on the dark page.
+      Chrome: the same title in light ink, readable; no dark-on-dark text.
+      Data: identical positions, sizes and categorical colors to the light render; only page and rims flip. Labels keep their fill-based ink and stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,8 +56,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title and all in-circle labels readable in both themes; label floor
-          is 14 px, at the ECharts reference
+        comment: Title and in-circle labels readable in both themes; luminance-chosen
+          label ink, 14 px floor
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,63 +69,60 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 16 circles visible with page-colored rims; the four smallest
-          are unlabeled, which C6 permits
+        comment: All 16 circles visible with page-colored rims; unlabeled small circles
+          are permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Luminance-switched label ink; recycled hues carry a dashed rim, a
-          cue beyond hue
+        comment: Luminance-switched label ink; dashed rims give a cue beyond hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The cluster fills the square working area; the band above it now
-          roughly matches the bottom margin; empty corners are permitted (C6)
+        comment: The cluster fills the square working area; empty corners permitted
+          (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title present; no axes, correctly (N/A for axis labels)
+        comment: Mandated title present; no axes, correctly
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Games = #009E73, categories 2-8 in canonical Imprint order, backgrounds
-          #FAF8F1 / #1A1A17, data colors identical in both renders'
+          correct in both themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: per-circle radial-gradient highlight and luminance-chosen
           label ink (+1)'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Beyond baseline: label font scales with radius, labels only above
-          a radius threshold with truncation, page-colored rims separate touching
-          circles (+2)'
+        passed: false
+        comment: 'Beyond baseline: label font scaled with radius and truncated to
+          fit, page-colored rims (+1)'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the size hierarchy is the plot type itself; no focal point
-          chosen beyond it'
+        comment: 'Default: the size hierarchy is the plot type itself'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -136,25 +133,24 @@ review:
         comment: Correct packed bubble chart, no unasked encodings
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Force-simulation packing, area scaling, labels in large circles (C1,
-          C2, C3, C5 met; grouping optional and unused)
+        passed: false
+        comment: 'C1 missed: nothing in the picture says what the circle area measures
+          or its unit (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radius = scale * sqrt(value), area proportional (C1); positions come
-          from the packing, a layout-positioned type
+        comment: Radius = scale * sqrt(value); positions from the packing
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title format correct; color identified by in-circle labels, the smallest
-          via tooltip (C6)
+        passed: false
+        comment: Four unlabeled small circles reuse labeled categories' hues, so their
+          color identifies no category (defect line)
     data_quality:
       score: 15
       max: 15
@@ -170,16 +166,13 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral, plausible scenario: app-store revenue by category with
-          real category names'
+        comment: Neutral, plausible app-store revenue by category
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the magnitudes: games about $80 B per year and a non-game
-          total around $88 B are in line with published app-store spending; no Check
-          values in the Notes'
+        comment: Magnitudes in line with published app-store spending; no Check values
     code_quality:
       score: 10
       max: 10
@@ -189,55 +182,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: data, packing loop at top level, option; boundingBox/labelColorFor/lighten
-          are short helpers and the LCG is exempt'
+        comment: Top to bottom; boundingBox/labelColorFor/lighten are short helpers,
+          LCG exempt
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed = 42), deterministic
+        comment: Seeded LCG (seed = 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the echarts global
+        comment: Only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Packing may be written out; ECharts has no collision-aware packing
-          layout
+        comment: Packing may be written out; ECharts has no packing layout
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, current ECharts 6 API'
+        comment: 'Mount-node contract, animation: false, ECharts 6 API'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Scatter series with per-datum symbolSize, itemStyle and label; the
-          default pattern
+        passed: false
+        comment: Scatter series with rich per-datum items on hidden value axes (+1)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-datum echarts.graphic.RadialGradient fill of the required circles
-          (+1)
+        comment: Per-datum echarts.graphic.RadialGradient fills (+1)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-0ac379fdea
   rendered_at: '2026-12-13T16:51:36Z'
+  last_kept:
+    pr: 26408
+    code: adapt_regression
+    note: '#26408 was kept because its source fails the adaptability check (static
+      fail, smoke pass) that the live version passes (static pass, smoke pass). Keep
+      the code adaptable as the live version is.'
 impl_tags:
   dependencies: []
   techniques:

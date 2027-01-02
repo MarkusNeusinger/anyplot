@@ -12,34 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pie-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pie-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pie-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pie-basic/python/bokeh/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - 'Spec fully met: percentage label on every slice, distinct Imprint colors, legend
-    naming each provider, largest slice (AWS) exploded'
+  - 'Spec fully met: percentage label on every slice, distinct Imprint colors, a legend
+    naming each provider, the largest slice (AWS) exploded'
   - Slice-label ink chosen per fill by relative luminance, so every percentage label
     reads clearly on its slice in both themes
   - Semantic muted anchor for Others lets the named providers carry the focus
   - 'Idiomatic Bokeh: ColumnDataSource with a single vectorized wedge renderer and
     LegendItem(index=i) per slice'
-  - Pie fills the square canvas between title and legend; theme-correct page background
-    to the canvas edge in both renders
   weaknesses:
+  - 'LM-01 (code): no HoverTool, although the bokeh library prompt requires one on
+    every plot, so the HTML page answers no hover → add p.add_tools(HoverTool(renderers=[wedge
+    renderer], tooltips=...)) showing provider and share from ColumnDataSource columns.
+    Likely cause: the source holds only geometry columns (x, y, start, end, color)
+    and no HoverTool is added.'
+  - 'Suggestion: a LabelSet reading x, y, text and text_color columns from a ColumnDataSource
+    would replace the per-slice Label loop.'
   - 'Suggestion: the legend repeats the on-slice percentages; names alone would be
     leaner.'
-  - 'Suggestion: a HoverTool showing provider and share would add value to the HTML
-    detail view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 to every edge.
-      Chrome: title 'pie-basic · python · bokeh · anyplot.ai' bold dark ink, centered at the top; no axes or grid; horizontal legend in an elevated box at the bottom with INK_SOFT labels 'AWS (33%) … Others (29%)' — all readable.
-      Data: large pie (radius 0.95) of five wedges clockwise from 12 o'clock — AWS #009E73 exploded toward the upper right, Azure #C475FD, Google Cloud #4467A3, Alibaba #BD8233 (4% sliver), Others muted gray #6B6A63; page-colored borders. Bold percentage labels: dark ink on green, lavender and ochre, near-white on blue and gray — all clearly legible.
+      Chrome: title 'pie-basic · python · bokeh · anyplot.ai' bold dark ink, centered at the top; no axes or grid; horizontal legend in an elevated box at the bottom with INK_SOFT labels 'AWS (33%)', 'Azure (23%)', 'Google Cloud (11%)', 'Alibaba (4%)', 'Others (29%)' - all readable.
+      Data: large pie of five wedges clockwise from 12 o'clock - AWS #009E73 exploded toward the upper right, Azure #C475FD, Google Cloud #4467A3, Alibaba #BD8233 (4% sliver), Others muted gray #6B6A63; page-colored borders. Bold 34pt percentage labels: dark ink on green, lavender and ochre, near-white on blue and gray - all legible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 to every edge.
-      Chrome: title in light cream, legend labels light gray on a #242420 box — no dark-on-dark text.
-      Data: green, lavender, blue and ochre identical to the light render; Others switches to the lighter dark-theme muted anchor #A8A79F with dark label ink; dark slice borders. All labels legible.
+      Chrome: title in light cream, legend labels light gray on a #242420 box - no dark-on-dark text.
+      Data: green, lavender, blue and ochre identical to the light render; Others switches to the dark-theme muted anchor #A8A79F with dark label ink; dark slice borders. All labels legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,37 +55,37 @@ review:
         max: 8
         passed: true
         comment: Title 50pt, slice and legend labels 34pt, all set explicitly; slice-label
-          ink follows each fill (dark on green, lavender, ochre and the light dark-theme
-          Others; near-white on blue and the light-theme Others), readable in both
-          themes
+          ink follows each fill by relative luminance (dark on green, lavender, ochre
+          and the dark-theme Others; near-white on blue and the light-theme Others),
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or slice edges; legend sits clear
-          below the pie
+        comment: No text collides with other text or with slice edges; the legend
+          sits clear below the pie
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five wedges clearly visible, including the 4% Alibaba sliver;
-          legend swatches match the wedge fills in both themes
+        comment: All five wedges clearly visible, including the 4% sliver; legend
+          swatches match the wedge fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues are CVD-distinguishable; page-colored 4 px slice borders
+        comment: Imprint hues are CVD-distinguishable; 4 px page-colored slice borders
           separate neighbors without relying on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas, nothing clipped; the pie (radius 0.95) fills most
-          of the canvas between the title and the legend
+        comment: 2400x2400 canvas, nothing clipped; the pie fills most of the canvas
+          between the title and the legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,9 +97,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'AWS first in #009E73, Azure/Google Cloud/Alibaba in canonical positions
-          2-4, Others on the semantic muted anchor; backgrounds #FAF8F1 / #1A1A17;
-          categorical colors identical across themes'
+        comment: 'First slice #009E73, then canonical positions 2-4; Others on the
+          semantic muted anchor (#6B6A63 light / #A8A79F dark); backgrounds #FAF8F1
+          / #1A1A17; categorical colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -106,8 +109,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Raised one point: semantic muted anchor for Others recedes behind
-          the named providers, and slice-label ink is chosen per fill by relative
+        comment: 'Raised one point: the semantic muted anchor for Others recedes behind
+          the named companies, and slice-label ink is chosen per fill by relative
           luminance'
       - id: DE-02
         name: Visual Refinement
@@ -122,7 +125,7 @@ review:
         max: 6
         passed: false
         comment: 'Raised one point: muting Others is a hierarchy the implementation
-          chose, so the named providers and the exploded AWS slice carry the focus'
+          chose, so the named companies and the exploded largest slice carry the focus'
     spec_compliance:
       score: 15
       max: 15
@@ -140,7 +143,7 @@ review:
         max: 4
         passed: true
         comment: Percentage label on every slice, distinct colors, legend naming the
-          categories, largest slice (AWS) exploded; C1-C5 met
+          categories, largest slice exploded; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,7 +157,7 @@ review:
         max: 3
         passed: true
         comment: Title 'pie-basic · python · bokeh · anyplot.ai' correct; legend entries
-          name each provider with its share
+          name each category with its share
     data_quality:
       score: 15
       max: 15
@@ -171,7 +174,9 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real-world 2024 cloud infrastructure market share, neutral
+        comment: 'Real cloud infrastructure market shares (AWS, Azure, Google Cloud,
+          Alibaba) with values that published 2024 estimates support: real names with
+          real numbers, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -207,8 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the angle accumulation is short and feeds
-          the label positions too
+        comment: Appropriate complexity; the angle accumulation is short and also
+          feeds the label positions and the explode offset
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,16 +221,17 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html; Bokeh 3 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: 'Raised one point: ColumnDataSource feeding one vectorized wedge
-          renderer with direction=''clock'' and per-row data columns'
+        comment: 'ColumnDataSource with one vectorized wedge renderer would raise
+          it, but the HoverTool the bokeh library prompt requires on every plot is
+          missing (defect line): stays at the default 3'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -235,8 +241,13 @@ review:
           a per-slice legend, a Bokeh-specific idiom'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-d1e55bc6e3
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
   rendered_at: '2026-11-28T02:48:12Z'
+  last_kept:
+    pr: 26870
+    code: no_defect_improvement
+    note: '#26870 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies:
   - selenium

@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-stacked: Stacked Area Chart
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -15,7 +15,7 @@ const SECTORS = ["Industrial", "Transportation", "Commercial", "Residential", "A
 const SECTOR = "Sector";  // role: category
 const UNIT = "Energy Consumption (TWh)";  // role: extra
 
-// Data: Germany energy consumption by sector, 2010-2024 (TWh); replace with your own records, one object per row
+// Data: Energy consumption of an invented region (TWh), by sector, 2010-2024; replace with your own records, one object per row
 const sectorValues = [
   [420, 425, 430, 438, 445, 450, 455, 460, 468, 475, 480, 486, 492, 498, 505],
   [310, 315, 322, 328, 335, 340, 346, 352, 358, 363, 368, 372, 376, 380, 384],
@@ -71,7 +71,22 @@ g.selectAll("path.layer")
   .attr("stroke-width", 1.5)
   .attr("d", area);
 
-// --- Direct end-of-series value labels (color-matched to each layer) --------
+// --- Hover targets: invisible circles at each layer's data points -----------
+g.selectAll("g.hover")
+  .data(series)
+  .join("g")
+  .attr("class", "hover")
+  .selectAll("circle")
+  .data((layer) => layer.map((d) => ({ key: layer.key, year: d.data.year, value: d[1] - d[0], top: d[1] })))
+  .join("circle")
+  .attr("cx", (d) => x(d.year))
+  .attr("cy", (d) => y(d.top))
+  .attr("r", 14)
+  .attr("fill", "transparent")
+  .append("title")
+  .text((d) => `${d.key}, ${d.year}: ${d3.format(",")(d.value)} TWh`);
+
+// --- Direct end-of-series value labels (plain ink, outside the bands) -------
 // Distinctive-D3 touch: read each layer's final band height straight off the
 // stack datum instead of leaning on the legend alone for value lookup.
 const lastIdx = table.length - 1;
@@ -81,12 +96,8 @@ g.selectAll("text.end-label")
   .attr("class", "end-label")
   .attr("x", iw + 8)
   .attr("y", (d) => y((d[lastIdx][0] + d[lastIdx][1]) / 2) + 4)
-  .attr("fill", (d) => color(d.key))
-  .attr("stroke", t.ink)
-  .attr("stroke-width", 3)
-  .attr("stroke-linejoin", "round")
-  .style("paint-order", "stroke")
-  .style("font-size", "13px")
+  .attr("fill", t.ink)
+  .style("font-size", "14px")
   .style("font-weight", "600")
   .text((d) => d3.format(",")(d[lastIdx][1] - d[lastIdx][0]));
 
