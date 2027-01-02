@@ -13,7 +13,6 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 GRID        <- alpha(INK, 0.15)
-ANNOT       <- "#AE3030"  # Imprint matte red, eye-height measurement
 
 # Imprint sequential ramp for fields (colored cells that fill the plot)
 SEQ_FIELDS <- if (THEME == "light") {
@@ -96,24 +95,24 @@ low_level  <- center_v[center_v < mid_v]
 high_level <- center_v[center_v > mid_v]
 eye_lo     <- as.numeric(quantile(low_level,  0.995, na.rm = TRUE))
 eye_hi     <- as.numeric(quantile(high_level, 0.005, na.rm = TRUE))
-eye_ht_mv  <- max(0L, round((eye_hi - eye_lo) * 1000L))
+eye_ht_v   <- max(0, eye_hi - eye_lo)
 
-# Bracket geometry, placed relative to the time window
-x_bar <- t_rng[1] + 0.86 * t_span
+# Bracket geometry: at the centre of the second eye (1.5 UI), where the height is measured
+x_bar <- t_rng[1] + 0.75 * t_span
 x_tip <- 0.01 * t_span
 
 p <- ggplot(raster_df, aes(x = x, y = y)) +
     geom_raster(aes(fill = density), interpolate = TRUE) +
     # Eye height bracket: bar + end ticks + measurement label
     annotate("segment", x = x_bar, xend = x_bar, y = eye_lo, yend = eye_hi,
-             color = ANNOT, linewidth = 0.6) +
+             color = INK, linewidth = 0.6) +
     annotate("segment", x = x_bar - x_tip, xend = x_bar + x_tip, y = eye_lo, yend = eye_lo,
-             color = ANNOT, linewidth = 0.5) +
+             color = INK, linewidth = 0.5) +
     annotate("segment", x = x_bar - x_tip, xend = x_bar + x_tip, y = eye_hi, yend = eye_hi,
-             color = ANNOT, linewidth = 0.5) +
-    annotate("text", x = x_bar + 3 * x_tip, y = (eye_lo + eye_hi) / 2,
-             label = paste0(eye_ht_mv, " mV"),
-             color = ANNOT, size = 2.5, hjust = 0.0, fontface = "bold") +
+             color = INK, linewidth = 0.5) +
+    annotate("text", x = x_bar + 2 * x_tip, y = (eye_lo + eye_hi) / 2,
+             label = sprintf("Eye height\n%.2f V", eye_ht_v),
+             color = INK, size = 3.1, hjust = 0.0, lineheight = 1.0, fontface = "bold") +
     scale_fill_gradientn(
         name     = "Trace count",
         transform = "sqrt",
