@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-03
@@ -25,8 +25,7 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-MIN_AREA = 10  # marker area (pt^2) added to every bubble so the smallest stays visible
-AREA_SPAN = 395  # extra marker area (pt^2) the largest bubble gets on top of MIN_AREA
+AREA_MAX = 600  # marker area (pt^2) of the largest bubble; area grows from zero in proportion to sales
 
 # Columns: set these to your table's column names
 PRICE = "Retail Price ($)"  # role: x
@@ -121,7 +120,7 @@ sales_max = df[SALES].max()
 
 
 def bubble_area(value):
-    return value / sales_max * AREA_SPAN + MIN_AREA
+    return value / sales_max * AREA_MAX
 
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -146,7 +145,7 @@ legend_caps = [5 * round(sales_max * share / 5) for share in (0.12, 0.46, 0.92)]
 legend_ax = inset_axes(
     ax,
     width="28%",
-    height="30%",
+    height="34%",
     loc="lower left",
     bbox_to_anchor=(1.03, 0.0, 1, 1),
     bbox_transform=ax.transAxes,
@@ -161,7 +160,7 @@ for spine in legend_ax.spines.values():
     spine.set_color(INK_SOFT)
     spine.set_linewidth(0.8)
 legend_ax.set_title(SALES, fontsize=9, fontweight="bold", color=INK, loc="left", pad=4)
-for cap, y in zip(legend_caps, (0.18, 0.5, 0.84), strict=True):
+for cap, y in zip(legend_caps, (0.133, 0.384, 0.733), strict=True):
     legend_ax.scatter(
         0.24,
         y,
