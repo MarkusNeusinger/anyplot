@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-notched: Notched Box Plot
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -60,6 +60,8 @@ NOTCH_INDENT_FRAC = 0.5  # fraction of half-width the waist pinches to (R defaul
 poly_rows = []
 whisker_rows = []
 outlier_rows = []
+median_rows = []
+is_outlier = pd.Series(False, index=df.index)
 
 for dept in departments:
     vals = df.loc[df[DEPARTMENT] == dept, SALARY].dropna().to_numpy(dtype=float)
@@ -70,6 +72,7 @@ for dept in departments:
     inside = vals[(vals >= lo_fence) & (vals <= hi_fence)]
     whisker_lo, whisker_hi = inside.min(), inside.max()
     outliers = vals[(vals < lo_fence) | (vals > hi_fence)]
+    is_outlier |= (df[DEPARTMENT] == dept) & ((df[SALARY] < lo_fence) | (df[SALARY] > hi_fence))
 
     notch_half = 1.57 * iqr / np.sqrt(n)
     notch_lo = max(median - notch_half, q1)
@@ -110,20 +113,23 @@ for dept in departments:
     whisker_rows.append({DEPARTMENT: dept, "x": x0 - cap, "xend": x0 + cap, "y": whisker_hi, "yend": whisker_hi})
     whisker_rows.append({DEPARTMENT: dept, "x": x0 - cap, "xend": x0 + cap, "y": whisker_lo, "yend": whisker_lo})
 
+    median_rows.append({DEPARTMENT: dept, "x": x0 - indent, "xend": x0 + indent, "y": median, "yend": median})
     outlier_rows.extend({DEPARTMENT: dept, "x": x0, "y": o} for o in outliers)
 
 poly_df = pd.DataFrame(poly_rows)
 whisker_df = pd.DataFrame(whisker_rows)
 outlier_df = pd.DataFrame(outlier_rows)
+median_df = pd.DataFrame(median_rows)
 
 # Jittered raw points behind the boxes surface the underlying distribution
-# shape that the five-number summary hides
+# shape that the five-number summary hides; outliers are drawn once, as solid dots
 df["x_jitter"] = df["x"] + np.random.uniform(-0.16, 0.16, len(df))
+jitter_df = df[~is_outlier]
 
 plot = (
     ggplot()
     + geom_point(
-        aes(x="x_jitter", y=SALARY, color=DEPARTMENT), data=df, size=1.6, alpha=0.15, shape=16, show_legend=False
+        aes(x="x_jitter", y=SALARY, color=DEPARTMENT), data=jitter_df, size=1.6, alpha=0.15, shape=16, show_legend=False
     )
     + geom_segment(
         aes(x="x", xend="xend", y="y", yend="yend", color=DEPARTMENT), data=whisker_df, size=1.0, show_legend=False
@@ -140,6 +146,7 @@ plot = (
         .line("Q1/Median/Q3|@Q1 / @Median / @Q3")
         .line("Notch CI|@NotchCI"),
     )
+    + geom_segment(aes(x="x", xend="xend", y="y", yend="yend"), data=median_df, color=INK, size=1.2, show_legend=False)
     + geom_point(
         aes(x="x", y="y", color=DEPARTMENT),
         data=outlier_df,

@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-notched: Notched Box Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-03
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -59,13 +59,13 @@ for i, (arm, values) in enumerate(groups.items()):
             name=arm,
             boxpoints="outliers",
             notched=True,
-            notchwidth=0.4,
+            notchwidth=0.5,
             whiskerwidth=0.6,
             quartilemethod="linear",
             marker=dict(
                 color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], size=10, opacity=0.85, line=dict(color=INK, width=1)
             ),
-            line=dict(width=2),
+            line=dict(color=INK, width=2),
             fillcolor=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
             opacity=0.82,
             hovertemplate=f"<b>{arm}</b><br>Pain reduction: %{{y:.1f}} pts<extra></extra>",

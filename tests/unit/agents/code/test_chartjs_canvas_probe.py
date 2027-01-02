@@ -1584,8 +1584,9 @@ class TestInNode:
         assert render_run.loaded_html.count("<script") == 4
         assert render_data_run.loaded_html.count("<script") == 5
         # The recorder sits in its own `<script>` before the snippet's `<script>`, so `SNIPPET_HEAD` (`\ntry {\n`)
-        # and `SNIPPET_LINE_OFFSET` inside the snippet `<script>` are unchanged.
-        assert f"</script>\n<script>\ntry {{\n{smoke}" in render_run.loaded_html
+        # and `SNIPPET_LINE_OFFSET` inside the snippet `<script>` are unchanged: what sandbox mode puts before them
+        # has no line break.
+        assert re.search(r"</script>\n<script>[^\n]*\ntry \{\n" + re.escape(smoke), render_run.loaded_html)
         assert render_run.fill_text_wrapped is True and render_run.stroke_text_wrapped is True
         assert render_run.has_canvas_texts_hook is True
 
