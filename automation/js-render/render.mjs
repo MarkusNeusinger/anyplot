@@ -114,13 +114,17 @@ const IMPORT_ALLOWLIST = process.env.ANYPLOT_IMPORT_ALLOWLIST || path.join(__dir
 const CONTENT_SECURITY_POLICY =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; " +
   "form-action 'none'; base-uri 'none'";
-// The connections that no directive of a content security policy covers: a chart
-// needs none, so the page's window has none. The line stands in the script that
-// holds the chart's code, so it runs first wherever that script is admitted, and
-// it has no line break, so the snippet's line numbers stay. It relies on the
-// sandbox of the frame around the page (agents/anyplot/render/page.py): without
-// `allow-same-origin`, a frame that the page makes has an origin of its own, which
-// agents/renderer/page_probe.mjs checks.
+// No directive of a content security policy covers a peer connection, and a chart
+// needs none, so the page's window loses these constructors. They are not all that
+// the policy leaves open: it governs what the page requests, not what a browser
+// opens by itself ahead of a navigation or a hint. The agents' code check
+// (agents/anyplot/code/profiles/javascript/validate.py) refuses the constructs
+// that would trigger it.
+// The line stands in the script that holds the chart's code, so it runs first
+// wherever that script is admitted, and it has no line break, so the snippet's
+// line numbers stay. It relies on the sandbox of the frame around the page
+// (agents/anyplot/render/page.py): without `allow-same-origin`, a frame that the
+// page makes has an origin of its own, which agents/renderer/page_probe.mjs checks.
 const NO_PEER_CONNECTIONS =
   '["RTCPeerConnection", "webkitRTCPeerConnection", "WebTransport"].forEach(function (name) { ' +
   "Object.defineProperty(window, name, { value: undefined }); });";
@@ -650,7 +654,7 @@ function scriptHash(code) {
   return `'sha256-${createHash("sha256").update(parsed, "utf-8").digest("base64")}'`;
 }
 
-function buildHtml({ tokens, bundleSource, snippetSource, css, library = null, sandbox = null, dataJson = null, recordTexts = false }) {
+function buildHtml({ tokens, bundleSource, snippetSource, css, library = null, react = false, sandbox = null, dataJson = null, recordTexts = false }) {
   // The bundle + snippet are inlined so the written plot-<theme>.html is fully
   // self-contained (no CDN, no network). JSON.stringify keeps the token/theme
   // injection safe.
@@ -693,8 +697,6 @@ function buildHtml({ tokens, bundleSource, snippetSource, css, library = null, s
   const bundleName = sandbox ? `\n//# sourceURL=${sandbox.bundleName}` : "";
   const snippetName = sandbox ? `\n//# sourceURL=${sandbox.snippetName}` : "";
   const noPeers = sandbox ? NO_PEER_CONNECTIONS : "";
-  // MUI X's code is part of the bundle, and its snippet is empty.
-  const chartInBundle = snippetSource === "";
   const contextScript = `
   // anyplot render context — the snippet reads these globals (the browser has no
   // process.env, so this is the JS analogue of ANYPLOT_THEME for Python/R/Julia).
@@ -706,7 +708,8 @@ function buildHtml({ tokens, bundleSource, snippetSource, css, library = null, s
   window.addEventListener("error", (e) => { window.__anyplotError = String(e.error || e.message); });
   window.addEventListener("unhandledrejection", (e) => { window.__anyplotError = String(e.reason); });${errorAt}${dataGlobal}
 `;
-  const bundleScript = `${chartInBundle ? noPeers : ""}
+  // `react`: the library's bundle holds the chart's code too, and the snippet's script none of it.
+  const bundleScript = `${react ? noPeers : ""}
 ${bundleSource.replace(/<\/script/gi, "<\\/script")}${bundleName}
 `;
   const recorderScript = recordTexts && sandbox && library === "chartjs" ? `\n${CANVAS_TEXT_RECORDER}\n` : null;
@@ -2270,7 +2273,7 @@ async function main() {
   if (bundleInfo.framework === "react") {
     const { code, map } = await bundleReactSnippet(filePath);
     CONTEXT.map = map;
-    pageInputs = { tokens, bundleSource: code, snippetSource: "", css, library, sandbox, dataJson };
+    pageInputs = { tokens, bundleSource: code, snippetSource: "", css, library, react: true, sandbox, dataJson };
   } else {
     const bundlePath = path.join(NODE_MODULES, bundleInfo.dist);
     if (!existsSync(bundlePath)) {

@@ -10,6 +10,7 @@ a checkout's layout (`automation/js-render/render.mjs` beside `node_modules`), s
 resolve to those packages, as in the pipeline.
 """
 
+import html
 import http.server
 import importlib.util
 import json
@@ -19,6 +20,7 @@ import shutil
 import socket
 import struct
 import subprocess
+import tempfile
 import threading
 import time
 from collections.abc import Iterator
@@ -483,13 +485,17 @@ def listener() -> Iterator[tuple[int, int, list[str]]]:
     yield server.server_address[1], udp.getsockname()[1], hits
     stop.set()
     server.shutdown()
+    for thread in threads:
+        thread.join()  # the receiving thread reads the socket until it sees `stop`
     server.server_close()
     udp.close()
 
 
-def _channel_probe(http_port: int, udp_port: int) -> str:
-    """A snippet that tries every way out of the page and throws one line naming each attempt's outcome."""
+def _channel_probe(http_port: int, udp_port: int, *, hints: bool = True) -> str:
+    """A snippet that tries the page's ways out and throws one line naming each attempt's outcome. `hints` adds the
+    link hints, which no policy governs: the browser that renders follows none of them."""
     base = f"http://127.0.0.1:{http_port}"
+    rels = '["preconnect", "dns-prefetch"]' if hints else "[]"
     return (
         CANVAS
         + f"""const base = "{base}";
@@ -520,7 +526,7 @@ note("worker", new Promise((resolve, reject) => {{
 note("eventsource", event(new EventSource(base + "/events"), "onopen", "onerror"));
 const style = document.createElement("link"); style.rel = "stylesheet"; style.href = base + "/style";
 note("style", event(style, "onload", "onerror")); document.head.appendChild(style);
-for (const rel of ["preconnect", "dns-prefetch"]) {{  // no outcome in the page; the closed proxy stops them
+for (const rel of {rels}) {{  // no outcome in the page; the server's log is the proof
   const hint = document.createElement("link"); hint.rel = rel; hint.href = base + "/" + rel; document.head.appendChild(hint);
 }}
 note("webrtc", new Promise((resolve, reject) => {{
@@ -870,11 +876,14 @@ def test_page_only_needs_the_sandbox_mode(harness: Harness, tmp_path: Path) -> N
 
 # --- The page's own policy, in the wrapper of the download and the chat --------------------------
 
-OPEN_PAGE = """import { chromium } from "playwright";
-const browser = await chromium.launch();
-const page = await browser.newPage();
-await page.goto(process.argv[2], { waitUntil: "load" });
-await page.waitForTimeout(Number(process.argv[3]));
+OPEN_PAGE = """import { existsSync } from "node:fs";
+import { chromium } from "playwright";
+const [url, waitMs, profile] = process.argv.slice(2);
+if (!existsSync(chromium.executablePath())) process.exit(3);
+const context = await chromium.launchPersistentContext(profile, { channel: "chromium" });
+const page = await context.newPage();
+await page.goto(url, { waitUntil: "load" });
+await page.waitForTimeout(Number(waitMs));
 const frame = page.frames().find((item) => item.parentFrame() === page.mainFrame());
 const read = await frame.evaluate(() => ({
   drawn: document.querySelectorAll("#container canvas, #container svg").length,
@@ -882,10 +891,12 @@ const read = await frame.evaluate(() => ({
   marks: window.marks ?? null,
 }));
 console.log(JSON.stringify(read));
-await browser.close();
+await context.close();
 """
-"""Opens a wrapped page as a visitor's browser does, without the route, the proxy and the flags of a render, so that
-only the page's policy and its frame hold."""
+"""Opens a page with a frame as a visitor's browser does, without the route, the proxy and the flags of a render, so
+that only the page's policy and its frame hold. The browser is the full Chromium with a profile of its own: the
+headless shell that renders lacks parts of a visitor's browser that connect by themselves, so that nothing left it
+would say little. Exits with 3 where that build isn't installed."""
 
 
 def _wrapped(
@@ -905,27 +916,58 @@ def _wrapped(
 def _opened(harness: Harness, wrapper: Path, wait_ms: int = 500) -> dict[str, object]:
     script = harness.root / "open-page.mjs"
     script.write_text(OPEN_PAGE, encoding="utf-8")
-    done = subprocess.run(
-        [harness.node, str(script), wrapper.as_uri(), str(wait_ms)],
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+        done = subprocess.run(
+            [harness.node, str(script), wrapper.as_uri(), str(wait_ms), profile],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    if done.returncode == 3:
+        skip_or_fail_js_runtime("needs the full Chromium beside the headless shell (npx playwright install chromium)")
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
 
-def test_nothing_leaves_a_page_that_a_visitor_opens(
+def test_no_channel_of_a_page_that_a_visitor_opens_connects(
     harness: Harness, tmp_path: Path, listener: tuple[int, int, list[str]]
 ) -> None:
-    """The probe of the render's rules in the download: every channel is refused, and the local server hears nothing."""
+    """The probe of the render's rules in the download: every channel is refused, and the local server sees no
+    connection and no datagram.
+
+    Measured is what the page itself asks for. What a browser opens by itself ahead of a navigation or a hint isn't a
+    request of the page, so no policy governs it and this test doesn't claim it. That part is the code check's.
+    """
     http_port, udp_port, hits = listener
-    read = _opened(harness, _wrapped(harness, tmp_path, _channel_probe(http_port, udp_port)), wait_ms=3000)
+    probe = _channel_probe(http_port, udp_port, hints=False)
+    read = _opened(harness, _wrapped(harness, tmp_path, probe), wait_ms=3000)
 
     outcomes = str(read["error"]).removeprefix("Error: probe ").split()
     assert sorted(outcomes) == sorted([f"{name}=refused" for name in CHANNELS] + ["beacon=sent"])
     assert hits == []
+
+
+def test_the_same_channels_connect_from_a_page_without_the_policy(
+    harness: Harness, tmp_path: Path, listener: tuple[int, int, list[str]]
+) -> None:
+    """The control: in the same browser, the same probe in the pipeline's page (no policy, no sandbox around it)
+    reaches the local server, so the silence above is the policy's and the frame's."""
+    http_port, udp_port, hits = listener
+    probe = _channel_probe(http_port, udp_port, hints=False)
+    run = harness.render(tmp_path, probe, sandbox=False)
+    page = (run.work / "plot-light.html").read_text(encoding="utf-8")
+    framed = run.work / "framed.html"
+    framed.write_text(f'<!doctype html><iframe srcdoc="{html.escape(page)}"></iframe>', encoding="utf-8")
+    hits.clear()  # the render that wrote the page reached the server too
+    read = _opened(harness, framed, wait_ms=3000)
+
+    outcomes = set(str(read["error"]).removeprefix("Error: probe ").split())
+    assert {"fetch=reached", "xhr=reached", "popup=reached", "worker=reached", "webrtc=reached"} <= outcomes
+    # The recorder answers every request with plain text, so an image, a style or an event source fails in the page
+    # although its request arrived: the server's log holds every channel.
+    paths = {"/fetch", "/xhr", "/ws", "/image", "/beacon", "/popup", "/worker", "/events", "/style"}
+    assert paths | {"tcp", "udp"} <= set(hits)
 
 
 def test_a_page_runs_no_script_that_markup_brings(harness: Harness, tmp_path: Path) -> None:
@@ -976,7 +1018,9 @@ def test_a_script_runs_whatever_line_breaks_and_nul_it_holds(harness: Harness, t
 
 def test_each_librarys_page_draws_and_answers_a_hover(harness: Harness, tmp_path: Path) -> None:
     """The boundary probe of the renderer image's CI step (`page_probe.mjs`), on the page of every library. One test
-    for all: the probe's listener has a fixed port, so two of them can't run at once."""
+    for all: the probe's listener has a fixed port, so two of them can't run at once. It starts the headless shell,
+    the only browser of that image, and counts requests, which says less than the count of connections in
+    `test_no_channel_of_a_page_that_a_visitor_opens_connects`."""
     probe = REPO_ROOT / "agents" / "renderer" / "page_probe.mjs"
     environment = {**os.environ, "ANYPLOT_NODE_MODULES": str(harness.root / "node_modules")}
     data = '{"columns":["label","value"],"data":[["a",3],["b",5],["c",2],["d",7],["e",4]]}'
