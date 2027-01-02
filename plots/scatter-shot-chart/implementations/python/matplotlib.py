@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-02
@@ -36,6 +36,10 @@ FREE_THROW = "free-throw"  # shot_type level shot from the free-throw line
 TWO_POINTER = "2-pointer"
 THREE_POINTER = "3-pointer"
 COURT_LW = 2.0
+BACKBOARD_Y = 1.25  # ft behind the basket center
+FT_LINE_Y = 13.75  # ft in front of the basket center
+THREE_ARC_R = 23.75
+THREE_CORNER_X = 22.0
 
 # Columns
 X = "Court x (ft from basket)"  # role: x
@@ -115,9 +119,11 @@ lw = COURT_LW
 court_patches = [
     patches.Rectangle((-25, -5.25), 50, 47, linewidth=lw, edgecolor=INK_SOFT, facecolor="none"),
     patches.Circle((0, 0), 0.75, linewidth=lw, edgecolor="#BD8233", facecolor="none"),
-    patches.Rectangle((-8, -5.25), 16, 19.25, linewidth=lw, edgecolor=INK_SOFT, facecolor="none"),
-    patches.Arc((0, 14.0), 12, 12, angle=0, theta1=0, theta2=180, linewidth=lw, edgecolor=INK_SOFT),
-    patches.Arc((0, 14.0), 12, 12, angle=0, theta1=180, theta2=360, linewidth=lw, edgecolor=INK_SOFT, linestyle="--"),
+    patches.Rectangle((-8, -5.25), 16, 5.25 + FT_LINE_Y, linewidth=lw, edgecolor=INK_SOFT, facecolor="none"),
+    patches.Arc((0, FT_LINE_Y), 12, 12, angle=0, theta1=0, theta2=180, linewidth=lw, edgecolor=INK_SOFT),
+    patches.Arc(
+        (0, FT_LINE_Y), 12, 12, angle=0, theta1=180, theta2=360, linewidth=lw, edgecolor=INK_SOFT, linestyle="--"
+    ),
     patches.Arc((0, 0), 8, 8, angle=0, theta1=0, theta2=180, linewidth=lw, edgecolor=INK_SOFT),
     patches.Arc((0, 41.75), 12, 12, angle=0, theta1=180, theta2=360, linewidth=lw, edgecolor=INK_SOFT),
 ]
@@ -125,12 +131,13 @@ for p in court_patches:
     ax.add_patch(p)
 
 # Backboard
-ax.plot([-3, 3], [-1.0, -1.0], color=INK_SOFT, linewidth=3)
+ax.plot([-3, 3], [-BACKBOARD_Y, -BACKBOARD_Y], color=INK_SOFT, linewidth=3)
 
-# Three-point line corners and arc
-ax.plot([-22, -22], [-5.25, 8.75], color=INK_SOFT, linewidth=lw)
-ax.plot([22, 22], [-5.25, 8.75], color=INK_SOFT, linewidth=lw)
-three_arc_angle = np.degrees(np.arccos(22.0 / 23.75))
+# Three-point line corners run up to where the arc meets them
+corner_top = np.sqrt(THREE_ARC_R**2 - THREE_CORNER_X**2)
+ax.plot([-THREE_CORNER_X, -THREE_CORNER_X], [-5.25, corner_top], color=INK_SOFT, linewidth=lw)
+ax.plot([THREE_CORNER_X, THREE_CORNER_X], [-5.25, corner_top], color=INK_SOFT, linewidth=lw)
+three_arc_angle = np.degrees(np.arccos(THREE_CORNER_X / THREE_ARC_R))
 ax.add_patch(
     patches.Arc(
         (0, 0),
@@ -247,16 +254,17 @@ legend = ax.legend(
 plt.setp(legend.get_texts(), color=INK_SOFT)
 
 # Shooting summary
-total = n_shots
-makes = int(made.sum())
-fg_pct = makes / total * 100
 twos = shot_type == TWO_POINTER
 threes = shot_type == THREE_POINTER
 fts = shot_type == FREE_THROW
-fg2 = made[twos].sum() / twos.sum() * 100 if twos.sum() > 0 else 0
-fg3 = made[threes].sum() / threes.sum() * 100 if threes.sum() > 0 else 0
-ft_pct = made[fts].sum() / fts.sum() * 100 if fts.sum() > 0 else 0
-summary = f"FG: {makes}/{total} ({fg_pct:.1f}%)  |  2PT: {fg2:.0f}%  |  3PT: {fg3:.0f}%  |  FT: {ft_pct:.0f}%"
+field = twos | threes  # a field goal is a 2-pointer or a 3-pointer, never a free throw
+parts = []
+if field.any():
+    parts.append(f"FG: {made[field].sum()}/{field.sum()} ({made[field].mean() * 100:.1f}%)")
+for label, mask in (("2PT", twos), ("3PT", threes), ("FT", fts)):
+    if mask.any():
+        parts.append(f"{label}: {made[mask].mean() * 100:.0f}%")
+summary = "  |  ".join(parts)
 ax.text(
     0,
     42.8,
