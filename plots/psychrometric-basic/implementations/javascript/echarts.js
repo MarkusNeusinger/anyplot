@@ -84,10 +84,15 @@ const data = {
   enthalpy: ENTHALPY_VALUES.map((h) => ({ h, points: enthalpyCurve(h).reverse() })),
   wetBulb: WETBULB_VALUES.map((tw) => ({ tw, points: wetBulbCurve(tw).reverse() })),
   volume: VOLUME_VALUES.map((v) => ({ v, points: volumeCurve(v) })),
-  comfort: [
-    [COMFORT.t[0], wAtRH(COMFORT.t[0], COMFORT.rh[0])],
-    [COMFORT.t[1], wAtRH(COMFORT.t[1], COMFORT.rh[1])],
-  ],
+  // Upright band: vertical edges at the two temperatures, lower edge along the
+  // low-RH curve, upper edge along the high-RH curve.
+  comfort: (() => {
+    const inRange = ([T]) => T >= COMFORT.t[0] && T <= COMFORT.t[1];
+    return [
+      ...rhCurve(COMFORT.rh[0]).filter(inRange),
+      ...rhCurve(COMFORT.rh[1]).filter(inRange).reverse(),
+    ];
+  })(),
   process: [
     [STATE_A.t, wAtRH(STATE_A.t, STATE_A.rh)],
     [STATE_B.t, wAtRH(STATE_B.t, STATE_B.rh)],
@@ -104,12 +109,12 @@ const rhMax = Math.max(...data.rh.map((d) => d.rh));
 data.rh.forEach(({ rh, points }, i) => {
   const saturation = rh === rhMax;
   series.push({
-    name: saturation ? `Saturation (${rhMax}% RH)` : i === 0 ? "Relative humidity" : undefined,
+    // Series of one family share a name, so a legend click toggles them all.
+    name: saturation ? `Saturation (${rhMax}% RH)` : "Relative humidity",
     type: "line",
     data: points,
     smooth: true,
     showSymbol: false,
-    silent: true,
     z: saturation ? 6 : 3,
     itemStyle: { color: saturation ? t.palette[0] : t.palette[2] },
     lineStyle: {
@@ -131,11 +136,10 @@ data.rh.forEach(({ rh, points }, i) => {
 // Constant-enthalpy lines (ochre, dashed), labelled at their upper-left end.
 data.enthalpy.forEach(({ h, points }, i) => {
   series.push({
-    name: i === 0 ? "Enthalpy (kJ/kg)" : undefined,
+    name: "Enthalpy (kJ/kg)",
     type: "line",
     data: points,
     showSymbol: false,
-    silent: true,
     z: 2,
     itemStyle: { color: t.palette[3] },
     lineStyle: { color: t.palette[3], width: 1.5, type: "dashed" },
@@ -152,11 +156,10 @@ data.enthalpy.forEach(({ h, points }, i) => {
 // Constant wet-bulb lines (cyan, dotted, subtle).
 data.wetBulb.forEach(({ tw, points }, i) => {
   series.push({
-    name: i === 0 ? "Wet-bulb (°C)" : undefined,
+    name: "Wet-bulb (°C)",
     type: "line",
     data: points,
     showSymbol: false,
-    silent: true,
     z: 1,
     itemStyle: { color: t.palette[5] },
     lineStyle: { color: t.palette[5], width: 1.2, type: "dotted", opacity: 0.8 },
@@ -173,11 +176,10 @@ data.wetBulb.forEach(({ tw, points }, i) => {
 // Constant specific-volume lines (lavender, dashed), labelled at the bottom end.
 data.volume.forEach(({ v, points }, i) => {
   series.push({
-    name: i === 0 ? "Specific volume (m³/kg)" : undefined,
+    name: "Specific volume (m³/kg)",
     type: "line",
     data: points,
     showSymbol: false,
-    silent: true,
     z: 1,
     itemStyle: { color: t.palette[1] },
     lineStyle: { color: t.palette[1], width: 1.2, type: "dashed", opacity: 0.8 },
@@ -192,31 +194,41 @@ data.volume.forEach(({ v, points }, i) => {
 });
 
 // --- Comfort zone (20–26 °C, 30–60 % RH) ------------------------------------
-const [comfortLo, comfortHi] = data.comfort;
+// One custom series draws the polygon and its label, so both hide with the legend entry.
 series.push({
   name: "Comfort zone",
-  type: "line",
-  data: [],
+  type: "custom",
   silent: true,
   z: 4,
-  lineStyle: { opacity: 0 },
+  data: [data.comfort[0]],
+  encode: { x: 0, y: 1 },
   itemStyle: { color: t.palette[0] },
-  markArea: {
-    itemStyle: { color: t.palette[0], opacity: 0.14 },
-    label: {
-      show: true,
-      position: "inside",
-      formatter: "Comfort\nzone",
-      color: t.ink,
-      fontSize: 15,
-      fontWeight: "bold",
-    },
-    data: [
-      [
-        { xAxis: comfortLo[0], yAxis: comfortLo[1] },
-        { xAxis: comfortHi[0], yAxis: comfortHi[1] },
+  renderItem: (params, api) => {
+    const px = data.comfort.map((pt) => api.coord(pt));
+    const cx = px.reduce((s, p) => s + p[0], 0) / px.length;
+    const cy = px.reduce((s, p) => s + p[1], 0) / px.length;
+    return {
+      type: "group",
+      children: [
+        {
+          type: "polygon",
+          shape: { points: px },
+          style: { fill: t.palette[0], opacity: 0.14 },
+        },
+        {
+          type: "text",
+          style: {
+            text: "Comfort\nzone",
+            x: cx,
+            y: cy,
+            fill: t.ink,
+            font: "bold 15px sans-serif",
+            textAlign: "center",
+            textVerticalAlign: "middle",
+          },
+        },
       ],
-    ],
+    };
   },
 });
 
@@ -228,7 +240,6 @@ series.push({
   z: 7,
   symbol: "circle",
   symbolSize: 12,
-  silent: true,
   markLine: {
     silent: true,
     symbol: ["none", "arrow"],
@@ -254,6 +265,10 @@ const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
   animation: false,
+  tooltip: {
+    trigger: "item",
+    formatter: (p) => (Array.isArray(p.value) ? `${p.seriesName}<br/>${p.value[0].toFixed(1)} °C, ${p.value[1].toFixed(1)} g/kg` : p.seriesName),
+  },
   color: t.palette,
   backgroundColor: "transparent",
   title: {
@@ -282,7 +297,7 @@ chart.setOption({
       "Process path",
     ],
   },
-  grid: { left: 80, right: 110, top: 110, bottom: 80 },
+  grid: { left: 80, right: 150, top: 110, bottom: 80 },
   xAxis: {
     type: "value",
     name: "Dry-bulb temperature (°C)",
@@ -302,13 +317,14 @@ chart.setOption({
     position: "right",
     name: "Humidity ratio (g/kg dry air)",
     nameLocation: "middle",
-    nameGap: 52,
+    nameGap: 92,
     nameRotate: -90,
     nameTextStyle: { color: t.ink, fontSize: 17 },
     min: 0,
     max: W_MAX,
     interval: 5,
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    // Margin keeps the tick labels clear of the RH end labels at the grid edge.
+    axisLabel: { color: t.inkSoft, fontSize: 14, margin: 52 },
     axisLine: { show: true, onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
