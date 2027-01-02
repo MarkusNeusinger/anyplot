@@ -1,7 +1,7 @@
 """ anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 86/100 | Updated: 2027-01-02
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -148,7 +148,8 @@ frames["label_ink"] = np.where(contrast_dark >= contrast_light, LABEL_INK_ON_LIG
 TITLE = "flamegraph-basic · python · altair · anyplot.ai"
 ratio = 67 / len(TITLE) if len(TITLE) > 67 else 1.0
 TITLE_PX = max(11, round(16 * ratio))
-VIEW_W, VIEW_H = 620, 320
+CHART_W, CHART_H = 800, 450  # whole chart incl. title and axes (autosize fit)
+VIEW_W = 720  # estimated plotting-area width after the y axis and padding, for label fitting
 
 alt.data_transformers.disable_max_rows()
 
@@ -206,10 +207,11 @@ chart = (
     (bars + labels + highlight)
     .interactive()
     .properties(
-        width=VIEW_W,
-        height=VIEW_H,
+        width=CHART_W,
+        height=CHART_H,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        padding={"left": 16, "right": 16, "top": 16, "bottom": 16},
+        padding=10,
         title=alt.Title(
             TITLE,
             subtitle="Hover bars to highlight · drag to pan · scroll to zoom",
@@ -239,15 +241,11 @@ chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
