@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -54,11 +54,19 @@ chart.setOption({
     top: 12,
     textStyle: { color: t.ink, fontSize: 20, fontWeight: 500 },
   },
+  tooltip: {
+    trigger: "axis",
+    axisPointer: { type: "line", lineStyle: { color: t.inkSoft } },
+    backgroundColor: t.pageBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 14 },
+    valueFormatter: (v) => v.toFixed(2),
+  },
   grid: { left: 90, right: 170, top: 150, bottom: 90 },
   legend: {
     top: 60,
     textStyle: { color: t.ink, fontSize: 15 },
-    itemWidth: 26,
+    itemWidth: 64,
     itemHeight: 3,
   },
   xAxis: {
@@ -93,7 +101,8 @@ chart.setOption({
       type: "line",
       data: curve(BIAS),
       showSymbol: false,
-      lineStyle: { width: 3.5, color: t.palette[0] },
+      symbol: "none",
+      lineStyle: { width: 3.5, color: t.palette[0], type: [24, 10] },
       itemStyle: { color: t.palette[0] },
       endLabel: endLabel(t.palette[0], { offset: [0, -16] }),
       z: 3,
@@ -109,7 +118,8 @@ chart.setOption({
       type: "line",
       data: curve(VARIANCE),
       showSymbol: false,
-      lineStyle: { width: 3.5, color: t.palette[1] },
+      symbol: "none",
+      lineStyle: { width: 3.5, color: t.palette[1], type: [16, 6, 3, 6] },
       itemStyle: { color: t.palette[1] },
       endLabel: endLabel(t.palette[1]),
       z: 3,
@@ -125,7 +135,8 @@ chart.setOption({
       type: "line",
       data: curve(NOISE),
       showSymbol: false,
-      lineStyle: { width: 2.5, color: t.palette[3], type: "dashed" },
+      symbol: "none",
+      lineStyle: { width: 2.5, color: t.palette[3], type: [2, 6], cap: "round" },
       itemStyle: { color: t.palette[3] },
       endLabel: endLabel(t.palette[3], { offset: [0, 16] }),
       z: 2,
@@ -135,6 +146,7 @@ chart.setOption({
       type: "line",
       data: curve(TOTAL),
       showSymbol: false,
+      symbol: "none",
       lineStyle: { width: 4, color: t.palette[2] },
       itemStyle: { color: t.palette[2] },
       endLabel: endLabel(t.palette[2], { fontWeight: 600 }),
