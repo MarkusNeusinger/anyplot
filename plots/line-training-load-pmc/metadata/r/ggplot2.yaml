@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: line-training-load-pmc
 created: '2026-06-13T20:53:06Z'
-updated: '2027-01-02T04:14:14Z'
+updated: '2027-01-02T04:22:31Z'
 generated_by: claude-sonnet
-workflow_run: 53245991359
+workflow_run: 53246940230
 issue: 8646
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-trai
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'All four PMC components on one shared date axis: CTL (1/42) visibly smoother
@@ -28,14 +28,9 @@ review:
     ribbons translucent; expansion(mult = 0) and no x grid keep the panel tight'
   - Theme tokens threaded through every chrome element; both renders fully readable
     and data colours identical across themes
-  - 'Check values verified: CTL peaks near 58.5 in late May, ATL near 89, daily TSS
-    up to 149 on the left axis'
+  - 'Realistic taper: the last block at 55-100 TSS with 20 % rest days lowers CTL
+    only about 15 % while form turns positive in July'
   weaknesses:
-  - 'DQ-03 (both): the block commented as a pre-event ''Taper'' (days ~155-180) drops
-    CTL from about 58 to about 37 (about -37 %), a detraining rather than a taper,
-    which typically costs CTL about 5-15 % → keep taper load near 60-70 % of the build
-    load with fewer rest days. Likely cause: taper branch runif(1, 20, 55) with 35
-    % rest days (line 56).'
   - 'Suggestion: the library prompt''s legend background has no frame (color = NA);
     dropping the INK_SOFT border would let the top legend row sit more quietly.'
   - 'Suggestion: the long left axis title ''Fitness / Fatigue / Daily TSS (points)''
@@ -44,14 +39,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "line-training-load-pmc · r · ggplot2 · anyplot.ai" top-left in dark ink; framed legend row "PMC Metrics" above the panel with Fitness (CTL), Fatigue (ATL), Daily TSS, Fresh (TSB > 0), Fatigued (TSB < 0); left axis "Fitness / Fatigue / Daily TSS (points)" with ticks 0-150; right axis "Form / TSB" with ticks -40..40 only beside the strip; monthly x ticks Feb-Jul 2024 rotated 30°; subtle horizontal grid. All text dark and readable.
-      Data: CTL thick #009E73, smooth, 30 → ~58.5 in late May → ~37; ATL lavender #C475FD, spiky, peaking ~89; thin grey TSS bars at true values up to ~149 behind the lines with gaps on rest days; below the load zero a form strip with a dashed zero line, pale blue fresh and pale red fatigued ribbons, turning positive in the July taper. Legend swatches match the pale ribbons.
+      Chrome: bold title 'line-training-load-pmc · r · ggplot2 · anyplot.ai' top-left in dark ink; framed one-row legend 'PMC Metrics' above the panel (Fitness (CTL), Fatigue (ATL), Daily TSS, Fresh (TSB > 0), Fatigued (TSB < 0)); left axis 'Fitness / Fatigue / Daily TSS (points)' 0-150; right axis 'Form / TSB' -40..40 beside the form strip only; monthly x ticks Feb-Jul 2024 rotated 30 degrees; subtle horizontal grid. All text dark and readable.
+      Data: CTL thick #009E73, smooth, 30 -> ~58.5 in late May -> ~48-49 in the July taper; ATL lavender #C475FD, spiky, peaking ~89; thin grey TSS bars at true values up to ~149 behind the lines with gaps on rest days; below the load zero a form strip with a dashed zero line, pale blue fresh and pale red fatigued ribbons, positive through early-mid July. Legend swatches match the ribbons.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles and ticks in light ink; legend on #242420 with light text and light frame; dashed zero line light grey. No dark-on-dark text.
-      Data: CTL #009E73 and ATL #C475FD identical to light; TSB ribbons read dark navy / dark maroon but both recognizable, and the legend swatches match them; TSS bars in muted grey. Brand green clearly visible.
+      Data: CTL #009E73 and ATL #C475FD identical to light; TSB ribbons read dark navy / dark maroon, both recognizable, legend swatches match; TSS bars muted grey. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,29 +58,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt bold, axis titles 10 pt, ticks and legend 8 pt, all explicit;
-          readable in both themes
+        comment: Title 12 pt bold, axis titles 10 pt, ticks and legend 8 pt, all set
+          explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Legend in its own row above the panel; form strip separated from
-          the lines; no text collisions
+          the load lines; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines 1.3/1.0, thin TSS bars at alpha 0.55; legend swatches in the
-          pale ribbon tones match the areas in both themes
+        comment: CTL 1.3 and ATL 1.0 lines, thin TSS bars at alpha 0.55; pale() legend
+          swatches match the translucent ribbons in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues CVD-safe; fresh/fatigued also separated by side of the
-          zero line
+        comment: Imprint hues CVD-safe; fresh and fatigued are also separated by side
+          of the zero line
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -98,15 +93,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Fitness / Fatigue / Daily TSS (points)'' and ''Form / TSB''; dates
-          self-explanatory'
+        comment: '''Fitness / Fatigue / Daily TSS (points)'' on the left, ''Form /
+          TSB'' on the right; dates self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'CTL #009E73 first, ATL #C475FD, TSB blue #4467A3 / red #AE3030 semantic;
-          correct page colours in both themes'
+          #FAF8F1 / #1A1A17 pages'
     design_excellence:
       score: 12
       max: 20
@@ -115,14 +110,14 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Line-weight hierarchy decided beyond the baseline: CTL 1.3 over
           ATL 1.0, raw TSS muted, pale ribbons'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Form in its own strip under the load zero with the right axis only
           beside it, expansion(mult = 0), one-row legend above the panel, x grid and
           ticks removed
@@ -130,7 +125,7 @@ review:
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Bold CTL is the focal line against spiky ATL and the raw bars; the
           July taper reads as the form strip turning blue
     spec_compliance:
@@ -165,7 +160,7 @@ review:
         passed: true
         comment: Mandated title exact; legend entries readable and match the marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -183,12 +178,13 @@ review:
         comment: 180-day cyclist season Jan-Jul 2024, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: 'Checked: k = 1/42 and 1/7 (lines 65-66), TSB = previous-day CTL
-          - ATL (line 76), CTL peak ~58.5 late May, ATL ~89, TSS max ~149 all in the
-          render; but the ''taper'' drops CTL by about 37 % (defect line)'
+          - ATL (line 76), CTL peak ~58.5 late May, ATL ~89, TSS max ~149 in the render;
+          the taper lowers CTL from ~57 to ~48-49 (about -15 %) while form turns positive,
+          a plausible taper'
     code_quality:
       score: 10
       max: 10
@@ -231,9 +227,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: scale_color_manual with breaks, guide_legend(override.aes), .data
-          pronoun, expansion(), sec_axis with derived breaks
+          pronoun, expansion(), sec_axis with data-derived breaks
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -244,22 +240,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
-  rendered_at: '2027-01-02T04:10:17Z'
+  rendered_at: '2027-01-02T04:19:11Z'
 impl_tags:
   dependencies:
   - ragg
-  - tibble
   techniques:
   - twin-axes
   - layer-composition
-  - custom-legend
-  - reference-line
+  - manual-ticks
   patterns:
   - data-generation
-  - columns-config
   dataprep:
   - time-series
-  - exponential-smoothing
   styling:
   - alpha-blending
-  - minimal-chrome
+  - grid-styling
