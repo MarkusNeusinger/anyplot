@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -38,13 +38,19 @@ df = pd.DataFrame(
 n_rings = len(df)
 n_pts = 300
 
-# Ring geometry, outer to inner, equal gaps
+# Ring geometry, outer to inner; the stroke is a filled band of width ring_w so the round caps are exact
 outer = 2.5
-gap = min(0.8, (outer - 0.5) / max(n_rings - 1, 1))
+inner = 0.9
+gap = min(0.8, (outer - inner) / max(n_rings - 1, 1))
+ring_w = min(0.5, 0.6 * gap)
+half_w = ring_w / 2
 radii = [outer - i * gap for i in range(n_rings)]
 ring_color_map = dict(zip(df[METRIC], IMPRINT_PALETTE, strict=False))
+cap_phi = np.linspace(0, np.pi, 40)
 
-# Build arc path data: a full-circle track and a clockwise progress arc per ring, from 12 o'clock
+# Polygon outlines: a full-ring band per ring as track, and a clockwise progress band from 12 o'clock.
+# A partial arc is a band with a half-round cap of diameter ring_w at each end; a ring at or past its goal is a
+# closed band without caps, so it has no seam.
 track_rows, arc_rows = [], []
 for (_, ring), r in zip(df.iterrows(), radii, strict=True):
     ratio = ring[VALUE] / ring[GOAL]
@@ -52,20 +58,37 @@ for (_, ring), r in zip(df.iterrows(), radii, strict=True):
     pct_label = f"{ratio * 100:.0f}%"
     progress = f"{ring[VALUE]:g} / {ring[GOAL]:g} {ring[UNIT]}"
 
-    a_track = np.linspace(np.pi / 2, np.pi / 2 - 2 * np.pi, n_pts + 1)
-    track_rows.append(
-        pd.DataFrame(
-            {"x": r * np.cos(a_track), "y": r * np.sin(a_track), "group": f"track_{ring[METRIC]}", "name": ring[METRIC]}
-        )
-    )
+    a_full = np.linspace(np.pi / 2, np.pi / 2 - 2 * np.pi, n_pts + 1)
+    full_x = np.concatenate([(r + half_w) * np.cos(a_full), (r - half_w) * np.cos(a_full[::-1])])
+    full_y = np.concatenate([(r + half_w) * np.sin(a_full), (r - half_w) * np.sin(a_full[::-1])])
+    track_rows.append(pd.DataFrame({"x": full_x, "y": full_y, "group": f"track_{ring[METRIC]}", "name": ring[METRIC]}))
 
-    n_arc = max(4, int(n_pts * frac) + 1)
-    a_arc = np.linspace(np.pi / 2, np.pi / 2 - 2 * np.pi * frac, n_arc)
+    if frac >= 1.0:
+        arc_x, arc_y = full_x, full_y
+    else:
+        a_end = np.pi / 2 - 2 * np.pi * frac
+        a_arc = np.linspace(np.pi / 2, a_end, max(4, int(n_pts * frac) + 1))
+        # End cap: from the outer edge over the direction of travel to the inner edge
+        end_c = np.array([r * np.cos(a_end), r * np.sin(a_end)])
+        end_n = np.array([np.cos(a_end), np.sin(a_end)])
+        end_t = np.array([np.sin(a_end), -np.cos(a_end)])
+        end_cap = end_c + half_w * (np.outer(np.cos(cap_phi), end_n) + np.outer(np.sin(cap_phi), end_t))
+        # Start cap at 12 o'clock: from the inner edge against the direction of travel to the outer edge
+        start_c = np.array([0.0, r])
+        start_cap = start_c + half_w * (
+            np.outer(np.cos(cap_phi + np.pi), [0.0, 1.0]) + np.outer(np.sin(cap_phi + np.pi), [1.0, 0.0])
+        )
+        arc_x = np.concatenate(
+            [(r + half_w) * np.cos(a_arc), end_cap[:, 0], (r - half_w) * np.cos(a_arc[::-1]), start_cap[:, 0]]
+        )
+        arc_y = np.concatenate(
+            [(r + half_w) * np.sin(a_arc), end_cap[:, 1], (r - half_w) * np.sin(a_arc[::-1]), start_cap[:, 1]]
+        )
     arc_rows.append(
         pd.DataFrame(
             {
-                "x": r * np.cos(a_arc),
-                "y": r * np.sin(a_arc),
+                "x": arc_x,
+                "y": arc_y,
                 "group": f"arc_{ring[METRIC]}",
                 "name": ring[METRIC],
                 "pct_label": pct_label,
@@ -87,14 +110,14 @@ pct_text = pd.Series([f"{p:.0f}%" for p in pct], index=df.index)
 label_df = pd.DataFrame(
     {
         "x": label_x,
-        "y": -outer * 1.28,
+        "y": -3.2,
         "label": df[METRIC] + "  " + pct_text,
         "name": df[METRIC],
         "pct_label": pct_text,
         "progress": progress_text,
     }
 )
-sub_df = pd.DataFrame({"x": label_x, "y": -outer * 1.48, "label": progress_text})
+sub_df = pd.DataFrame({"x": label_x, "y": -3.65, "label": progress_text})
 
 # Center annotation, inside the innermost ring
 center_df = pd.DataFrame([{"x": 0, "y": 0.22, "label": "Daily"}, {"x": 0, "y": -0.30, "label": "Activity"}])
@@ -117,21 +140,23 @@ anyplot_theme = theme_void() + theme(
 
 plot = (
     ggplot()
-    # Background tracks (full circles, faint)
-    + geom_path(
+    # Background tracks (full bands, faint)
+    + geom_polygon(
         data=track_df,
-        mapping=aes(x="x", y="y", group="group", color="name"),
-        size=8,
+        mapping=aes(x="x", y="y", group="group", fill="name"),
+        color="transparent",
+        size=0,
         alpha=TRACK_ALPHA,
         show_legend=False,
+        tooltips="none",
     )
-    # Progress arcs with rounded end caps for the iconic activity-ring look
-    + geom_path(
+    # Progress arcs: bands with half-round end caps, one hover box per arc
+    + geom_polygon(
         data=arc_df,
-        mapping=aes(x="x", y="y", group="group", color="name"),
-        size=8,
+        mapping=aes(x="x", y="y", group="group", fill="name"),
+        color="transparent",
+        size=0,
         show_legend=False,
-        lineend="round",
         tooltips=layer_tooltips().line("@name").line("Progress: @pct_label").line("@progress"),
     )
     # Ring name + percentage labels (with letsplot interactive tooltips)
@@ -150,8 +175,9 @@ plot = (
     # Center text
     + geom_text(data=center_df, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=4.0, show_legend=False)
     + scale_color_manual(values=ring_color_map)
-    + scale_x_continuous(limits=[-outer * 1.4, outer * 1.4])
-    + scale_y_continuous(limits=[-outer * 1.72, outer * 1.32])
+    + scale_fill_manual(values=ring_color_map)
+    + scale_x_continuous(limits=[-3.7, 3.7])
+    + scale_y_continuous(limits=[-4.0, 3.0])
     + coord_fixed()
     + labs(title=title)
     + ggsize(600, 600)
