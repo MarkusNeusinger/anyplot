@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-02
@@ -34,6 +34,7 @@ imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Constants
 LABEL_FIT = 1.2  # a code stays inside its circle when it is at most this many radii wide
+INSET_CODE_AREA = 6.0  # smallest country area (scaled square degrees) that carries a code in the inset
 SPACING = 1.12  # gap between neighbouring circles, as a factor of their radii
 
 # Columns: set these to your table's column names
@@ -621,6 +622,15 @@ for i in np.argsort(-df[GDP].to_numpy()):
                 continue
             if any(rect[0] < p[2] and p[0] < rect[2] and rect[1] < p[3] and p[1] < rect[3] for p in placed):
                 continue
+            # the leader from the rim to the code must not cross another circle either
+            seg_a = centers[i] + np.array([ux, uy]) * r_px[i]
+            seg_b = np.array([cx, cy]) - np.array([ux, uy]) * 0.5 * (abs(ux) * w + abs(uy) * h)
+            seg = seg_b - seg_a
+            t = np.clip(((centers - seg_a) @ seg) / max(seg @ seg, 1e-9), 0, 1)
+            seg_dist = np.hypot(*(centers - (seg_a + t[:, None] * seg)).T)
+            seg_dist[i] = np.inf
+            if np.any(seg_dist < r_px + pad / 2):
+                continue
             break
         else:
             continue
@@ -703,7 +713,13 @@ inset_ax.scatter(
     x0[missing], y0[missing], s=14, color=face_colors[missing], edgecolors=INK_SOFT, linewidths=0.3, zorder=2
 )
 for i in range(len(df)):
-    if df[GDP].iloc[i] >= 0.15 * df[GDP].max():
+    rings = OUTLINES.get(df[CODE].iloc[i], "")
+    # shoelace area (in scaled degrees) of the country's rings: a code stays off a country it would cover
+    area = sum(
+        abs(np.sum(r[:, 0] * np.roll(r[:, 1], -1) - np.roll(r[:, 0], -1) * r[:, 1])) / 2
+        for r in (np.array(t.split(), dtype=float).reshape(-1, 2) * [lon_scale, 1] for t in rings.split("|") if t)
+    )
+    if df[GDP].iloc[i] >= 0.15 * df[GDP].max() and area >= INSET_CODE_AREA:
         inset_ax.text(
             x0[i],
             y0[i],
