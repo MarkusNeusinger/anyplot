@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -61,7 +61,12 @@ beta_est = slope
 eta_est = np.exp(-intercept / slope)
 
 plot_df = pd.DataFrame(
-    {"time": all_times, "weibull_y": weibull_y, "status": np.where(failure_mask, FAILURE, SUSPENDED)}
+    {
+        "time": all_times,
+        "weibull_y": weibull_y,
+        "status": np.where(failure_mask, FAILURE, SUSPENDED),
+        "probability": [f"{p * 100:.1f} %" for p in median_rank],
+    }
 )
 
 # X-axis domain
@@ -108,39 +113,33 @@ y_enc = alt.Y(
 tooltip_enc = [
     alt.Tooltip("time:Q", title="Time (hrs)", format=",.0f"),
     alt.Tooltip("status:N", title="Status"),
-    alt.Tooltip("weibull_y:Q", title="Weibull Y", format=".2f"),
+    alt.Tooltip("probability:N", title="Cumulative failure probability"),
 ]
 
-# Failure points (filled circles)
-failures_chart = (
-    alt.Chart(plot_df[plot_df["status"] == FAILURE])
-    .mark_point(size=110, filled=True, color=IMPRINT_PALETTE[0], strokeWidth=1.5, stroke=PAGE_BG)
-    .encode(x=x_enc, y=y_enc, tooltip=tooltip_enc)
-)
-
-# Censored points (open triangles)
-censored_chart = (
-    alt.Chart(plot_df[plot_df["status"] == SUSPENDED])
-    .mark_point(size=80, filled=False, shape="triangle-up", color=IMPRINT_PALETTE[1], strokeWidth=2.0)
-    .encode(x=x_enc, y=y_enc, tooltip=tooltip_enc)
-)
-
-# Legend layer — invisible markers that expose color+shape in the legend
-legend_points = (
+# Observations: one layer, status drives color, shape and fill so the legend keys match the marks
+status_domain = [FAILURE, SUSPENDED]
+points_chart = (
     alt.Chart(plot_df)
-    .mark_point(size=80, strokeWidth=2)
+    .mark_point(strokeWidth=2, opacity=1)
     .encode(
-        x=alt.X("time:Q"),
-        y=alt.Y("weibull_y:Q"),
-        color=alt.Color(
+        x=x_enc,
+        y=y_enc,
+        stroke=alt.Stroke(
             "status:N",
-            scale=alt.Scale(domain=[FAILURE, SUSPENDED], range=IMPRINT_PALETTE[:2]),
+            scale=alt.Scale(domain=status_domain, range=IMPRINT_PALETTE[:2]),
+            legend=alt.Legend(title="Observation Type", symbolSize=80, labelFontSize=10, titleFontSize=10),
+        ),
+        fill=alt.Fill(
+            "status:N",
+            scale=alt.Scale(domain=status_domain, range=[IMPRINT_PALETTE[0], "rgba(0,0,0,0)"]),
             legend=alt.Legend(title="Observation Type", symbolSize=80, labelFontSize=10, titleFontSize=10),
         ),
         shape=alt.Shape(
-            "status:N", scale=alt.Scale(domain=[FAILURE, SUSPENDED], range=["circle", "triangle-up"]), legend=None
+            "status:N",
+            scale=alt.Scale(domain=status_domain, range=["circle", "triangle-up"]),
+            legend=alt.Legend(title="Observation Type", symbolSize=80, labelFontSize=10, titleFontSize=10),
         ),
-        opacity=alt.value(0),
+        tooltip=tooltip_enc,
     )
 )
 
@@ -183,10 +182,10 @@ ref_label = (
     .encode(x=alt.X("time:Q", scale=alt.Scale(type="log")), y=alt.Y("weibull_y:Q"), text="text:N")
 )
 
-# Interactive hover highlight on failure points
+# Interactive hover highlight on the observations
 highlight = alt.selection_point(name="hover", on="pointerover", fields=["status"], empty=False)
-failures_interactive = failures_chart.add_params(highlight).encode(
-    size=alt.condition(highlight, alt.value(170), alt.value(110))
+points_interactive = points_chart.add_params(highlight).encode(
+    size=alt.condition(highlight, alt.value(170), alt.value(100))
 )
 
 # Title: 50 chars — under 67 baseline, no fontsize scaling needed
@@ -194,7 +193,7 @@ title_str = "probability-weibull · python · altair · anyplot.ai"
 
 # Combine all layers
 chart = (
-    (ref_line + fit_line + failures_interactive + censored_chart + legend_points + param_text + ref_label)
+    (ref_line + fit_line + points_interactive + param_text + ref_label)
     .properties(
         width=800,
         height=450,
