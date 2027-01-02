@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -61,7 +61,12 @@ beta_est = slope
 eta_est = np.exp(-intercept / slope)
 
 plot_df = pd.DataFrame(
-    {"time": all_times, "weibull_y": weibull_y, "status": np.where(failure_mask, FAILURE, SUSPENDED)}
+    {
+        "time": all_times,
+        "weibull_y": weibull_y,
+        "status": np.where(failure_mask, FAILURE, SUSPENDED),
+        "probability": [f"{p * 100:.1f} %" for p in median_rank],
+    }
 )
 
 # X-axis domain
@@ -108,7 +113,7 @@ y_enc = alt.Y(
 tooltip_enc = [
     alt.Tooltip("time:Q", title="Time (hrs)", format=",.0f"),
     alt.Tooltip("status:N", title="Status"),
-    alt.Tooltip("weibull_y:Q", title="Weibull Y", format=".2f"),
+    alt.Tooltip("probability:N", title="Cumulative failure probability"),
 ]
 
 # Failure points (filled circles)
