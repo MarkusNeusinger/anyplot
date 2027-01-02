@@ -9,10 +9,13 @@ const t = window.ANYPLOT_TOKENS;
 const GRASS = window.ANYPLOT_THEME === 'light' ? '#2e7d3a' : '#1b4a22';
 const STRIPE = window.ANYPLOT_THEME === 'light' ? '#347540' : '#214d28';
 const LINE_C = 'rgba(255,255,255,0.88)';
+// Fill of the second outcome: near-white, so the outline in the event color carries the marker
+const HOLLOW_FILL = '#F7F5EE';
 
 // Constants: FIFA pitch in metres, and the visible window around it
 const PITCH_L = 105;
 const PITCH_W = 68;
+const GOAL_W = 7.32;
 const PAD_M = 1;
 const MARKERS = ['circle', 'star', 'triangle', 'rectRot'];
 const MARKER_R = [6, 10, 8, 8];
@@ -34,11 +37,12 @@ const data = (() => {
     s = (Math.imul(1664525, s) + 1013904223) >>> 0;
     return s / 4294967296;
   };
+  // Pass ends are kept inside the pitch; a shot's end is exact (goal line or wide of it)
   const add = (type, outcome, x, y, ex = null, ey = null) =>
     rows.push({
       [X]: x, [Y]: y, [EVENT]: type, [OUTCOME]: outcome,
-      [END_X]: ex === null ? null : Math.min(104.5, Math.max(0.5, ex)),
-      [END_Y]: ey === null ? null : Math.min(67.5, Math.max(0.5, ey)),
+      [END_X]: ex === null || type === 'shot' ? ex : Math.min(104.5, Math.max(0.5, ex)),
+      [END_Y]: ey === null || type === 'shot' ? ey : Math.min(67.5, Math.max(0.5, ey)),
     });
 
   // Passes: midfield and attacking third, with a forward end position
@@ -52,10 +56,10 @@ const data = (() => {
     const dx = 4 + rand() * 14, dy = (rand() - 0.5) * 12;
     add('pass', 'unsuccessful', x, y, x + dx, y + dy);
   }
-  // Shots: attacking zone, ending toward the goal line
+  // Shots: attacking zone; a scored shot ends on the goal line between the posts
   for (let i = 0; i < 7; i++) {
     const x = 76 + rand() * 24, y = 22 + rand() * 24;
-    add('shot', 'successful', x, y, 103 + rand() * 2, 30 + rand() * 8);
+    add('shot', 'successful', x, y, PITCH_L, PITCH_W / 2 - GOAL_W / 2 + rand() * GOAL_W);
   }
   for (let i = 0; i < 13; i++) {
     const x = 68 + rand() * 32, y = 14 + rand() * 40;
@@ -79,62 +83,51 @@ const titleCase = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 // Past the eighth event type the palette runs out: fall back to the muted ink
 const colorOf = (i) => t.palette[i] ?? t.inkSoft;
 
-// One dataset per event type and outcome: the first outcome is solid, the others faint
+// One dataset per event type and outcome: the first outcome is solid, the others near-white
+// with an outline in the full event color. Each point carries its end position for the arrow.
 const datasets = [];
 eventTypes.forEach((type, i) => {
   outcomes.forEach((outcome, j) => {
     const solid = j === 0;
+    const marker = MARKERS[i % MARKERS.length];
+    const radius = MARKER_R[i % MARKERS.length];
     const rows = data.filter((d) => d[EVENT] === type && d[OUTCOME] === outcome);
     datasets.push({
       label: `${titleCase(type)} (${outcome})`,
-      data: rows.map((d) => ({ x: d[X], y: d[Y] })),
-      pointStyle: MARKERS[i % MARKERS.length],
-      pointRadius: MARKER_R[i % MARKERS.length] - (solid ? 0 : 1),
-      backgroundColor: hexRgba(colorOf(i), solid ? 0.88 : 0.25),
+      data: rows.map((d) => ({ x: d[X], y: d[Y], endX: d[END_X], endY: d[END_Y] })),
+      pointStyle: marker,
+      pointRadius: radius,
+      pointHoverRadius: radius,
+      backgroundColor: solid ? hexRgba(colorOf(i), 0.88) : HOLLOW_FILL,
       // a star is drawn by its outline alone, so a solid star takes the series colour
-      borderColor: !solid ? hexRgba(colorOf(i), 0.5) : MARKERS[i % MARKERS.length] === 'star' ? colorOf(i) : 'rgba(255,255,255,0.65)',
-      borderWidth: solid ? (MARKERS[i % MARKERS.length] === 'star' ? 2.5 : 1.5) : 1,
+      borderColor: !solid || marker === 'star' ? colorOf(i) : 'rgba(255,255,255,0.65)',
+      borderWidth: solid ? (marker === 'star' ? 2.5 : 1.5) : marker === 'star' ? 1.5 : 2,
+      arrowColor: colorOf(i),
+      arrowAlpha: solid ? 0.62 : 0.24,
     });
   });
 });
 
-// Arrows: every row with an end position, anchored at its event
-const arrows = data
-  .filter((d) => d[END_X] != null && d[END_Y] != null)
-  .map((d) => ({
-    x1: d[X], y1: d[Y], x2: d[END_X], y2: d[END_Y],
-    color: colorOf(eventTypes.indexOf(d[EVENT])),
-    alpha: d[OUTCOME] === outcomes[0] ? 0.62 : 0.24,
-  }));
-
 const canvas = document.createElement('canvas');
 document.getElementById('container').appendChild(canvas);
 
-// Layout padding, widened after the first layout so one metre is as long in x as in y
-const pad = { left: 16, right: 16, top: 6, bottom: 6 };
+// Layout padding, widened after the layout so one metre is as long in x as in y
+const BASE_H = 16;
+const BASE_V = 6;
+const pad = { left: BASE_H, right: BASE_H, top: BASE_V, bottom: BASE_V };
 const WINDOW_RATIO = (PITCH_L + 2 * PAD_M) / (PITCH_W + 2 * PAD_M);
 
-const aspectPlugin = {
-  id: 'aspect',
-  afterLayout(chart) {
-    if (chart.$aspectDone) return;
-    const { width, height } = chart.chartArea;
-    const wanted = height * WINDOW_RATIO;
-    if (width > wanted) {
-      pad.left += (width - wanted) / 2;
-      pad.right += (width - wanted) / 2;
-    } else {
-      pad.top += (height - width / WINDOW_RATIO) / 2;
-      pad.bottom += (height - width / WINDOW_RATIO) / 2;
-    }
-    chart.$aspectDone = true;
-    chart.$aspectRedo = true;
-  },
-  afterRender(chart) {
-    if (!chart.$aspectRedo) return;
-    chart.$aspectRedo = false;
-    chart.update('none');
-  },
+// Measure the room left by title and legend, then centre a window of the pitch's ratio in it
+const fitPitch = (chart) => {
+  const { width, height } = chart.chartArea;
+  const availW = width + pad.left + pad.right - 2 * BASE_H;
+  const availH = height + pad.top + pad.bottom - 2 * BASE_V;
+  const extraH = Math.max(0, availW - availH * WINDOW_RATIO) / 2;
+  const extraV = Math.max(0, availH - availW / WINDOW_RATIO) / 2;
+  const next = { left: BASE_H + extraH, right: BASE_H + extraH, top: BASE_V + extraV, bottom: BASE_V + extraV };
+  const moved = Object.keys(next).some((k) => Math.abs(next[k] - pad[k]) > 0.01);
+  Object.assign(pad, next);
+  if (moved) chart.update('none');
 };
 
 const pitchPlugin = {
@@ -184,8 +177,8 @@ const pitchPlugin = {
     ctx.lineWidth = 4.5;
     [0, PITCH_L].forEach((gx) => {
       ctx.beginPath();
-      ctx.moveTo(px(gx), py(midY - 3.66));
-      ctx.lineTo(px(gx), py(midY + 3.66));
+      ctx.moveTo(px(gx), py(midY - GOAL_W / 2));
+      ctx.lineTo(px(gx), py(midY + GOAL_W / 2));
       ctx.stroke();
     });
     ctx.lineWidth = 2.5;
@@ -235,23 +228,28 @@ const arrowPlugin = {
     ctx.lineCap = 'round';
     const HEAD = 9;
 
-    arrows.forEach(({ x1, y1, x2, y2, color, alpha }) => {
-      const cx1 = xs.getPixelForValue(x1), cy1 = ys.getPixelForValue(y1);
-      const cx2 = xs.getPixelForValue(x2), cy2 = ys.getPixelForValue(y2);
-      const ang = Math.atan2(cy2 - cy1, cx2 - cx1);
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = color;
+    // a dataset hidden through the legend takes its arrows with it
+    chart.data.datasets.forEach((ds, k) => {
+      if (!chart.isDatasetVisible(k)) return;
+      ctx.globalAlpha = ds.arrowAlpha;
+      ctx.strokeStyle = ds.arrowColor;
       ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(cx1, cy1);
-      ctx.lineTo(cx2, cy2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx2, cy2);
-      ctx.lineTo(cx2 - HEAD * Math.cos(ang - Math.PI / 7), cy2 - HEAD * Math.sin(ang - Math.PI / 7));
-      ctx.moveTo(cx2, cy2);
-      ctx.lineTo(cx2 - HEAD * Math.cos(ang + Math.PI / 7), cy2 - HEAD * Math.sin(ang + Math.PI / 7));
-      ctx.stroke();
+      ds.data.forEach((p) => {
+        if (p.endX == null || p.endY == null) return;
+        const cx1 = xs.getPixelForValue(p.x), cy1 = ys.getPixelForValue(p.y);
+        const cx2 = xs.getPixelForValue(p.endX), cy2 = ys.getPixelForValue(p.endY);
+        const ang = Math.atan2(cy2 - cy1, cx2 - cx1);
+        ctx.beginPath();
+        ctx.moveTo(cx1, cy1);
+        ctx.lineTo(cx2, cy2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx2, cy2);
+        ctx.lineTo(cx2 - HEAD * Math.cos(ang - Math.PI / 7), cy2 - HEAD * Math.sin(ang - Math.PI / 7));
+        ctx.moveTo(cx2, cy2);
+        ctx.lineTo(cx2 - HEAD * Math.cos(ang + Math.PI / 7), cy2 - HEAD * Math.sin(ang + Math.PI / 7));
+        ctx.stroke();
+      });
     });
 
     ctx.globalAlpha = 1;
@@ -259,14 +257,15 @@ const arrowPlugin = {
   },
 };
 
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: 'scatter',
-  plugins: [aspectPlugin, pitchPlugin, arrowPlugin],
+  plugins: [pitchPlugin, arrowPlugin],
   data: { datasets },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    onResize: (c) => requestAnimationFrame(() => fitPitch(c)),
     plugins: {
       title: {
         display: true,
@@ -274,6 +273,12 @@ new Chart(canvas, {
         color: t.ink,
         font: { size: 24, weight: '500' },
         padding: { top: 10, bottom: 14 },
+      },
+      tooltip: {
+        callbacks: {
+          title: () => '',
+          label: (c) => `${c.dataset.label}: x ${c.parsed.x.toFixed(1)} m, y ${c.parsed.y.toFixed(1)} m`,
+        },
       },
       legend: {
         display: true,
@@ -288,3 +293,7 @@ new Chart(canvas, {
     layout: { padding: pad },
   },
 });
+
+// Equal metres in x and y: fit once the title and legend have taken their room
+fitPitch(chart);
+fitPitch(chart);
