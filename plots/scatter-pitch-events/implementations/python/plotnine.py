@@ -1,7 +1,7 @@
 """anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-02
+Quality: pending | Updated: 2026-12-02
 """
 
 import os
