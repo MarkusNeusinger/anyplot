@@ -1,7 +1,7 @@
 """ anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import BoxAnnotation, ColumnDataSource, Label, Span
+from bokeh.models import BoxAnnotation, ColumnDataSource, HoverTool, Label, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -26,7 +26,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: canonical order, theme-independent
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]  # actual remaining (green)
-IDEAL_CLR = IMPRINT_PALETTE[2]  # ideal burndown (blue)
+IDEAL_CLR = INK_SOFT  # ideal burndown: theme's soft ink, stays visible on both pages
 # Red for scope change and "behind"; lighter on the dark page to keep 3:1 contrast
 SCOPE_CLR = IMPRINT_PALETTE[4] if THEME == "light" else "#D06060"
 
@@ -64,7 +64,7 @@ p = figure(
     x_axis_label=DAY,
     y_axis_label=REMAINING,
     toolbar_location=None,
-    min_border_bottom=160,
+    min_border_bottom=220,
     min_border_left=180,
     min_border_top=110,
     min_border_right=80,
@@ -92,23 +92,26 @@ source = ColumnDataSource(df)
 
 # Ideal burndown: straight dashed reference line
 p.line(
-    x=DAY,
-    y=IDEAL,
-    source=source,
-    line_color=IDEAL_CLR,
-    line_width=3.5,
-    line_dash="dashed",
-    legend_label="Ideal Burndown",
+    x=DAY, y=IDEAL, source=source, line_color=IDEAL_CLR, line_width=7, line_dash=[28, 18], legend_label="Ideal Burndown"
 )
 
 # Actual remaining: step series that drops at each day-end, with a dot per day
-p.step(x=DAY, y=REMAINING, source=source, mode="after", line_color=BRAND, line_width=5, legend_label="Actual Remaining")
-p.scatter(x=DAY, y=REMAINING, source=source, size=18, color=BRAND, line_color=PAGE_BG, line_width=2.5)
+p.step(
+    x=DAY, y=REMAINING, source=source, mode="after", line_color=BRAND, line_width=10, legend_label="Actual Remaining"
+)
+dots = p.scatter(x=DAY, y=REMAINING, source=source, size=30, color=BRAND, line_color=PAGE_BG, line_width=2.5)
+p.add_tools(
+    HoverTool(
+        renderers=[dots],
+        tooltips=[(DAY, f"@{{{DAY}}}{{%b %d}}"), (REMAINING, f"@{{{REMAINING}}}"), (IDEAL, f"@{{{IDEAL}}}{{0.0}}")],
+        formatters={f"@{{{DAY}}}": "datetime"},
+    )
+)
 
 # Scope changes: a vertical line and a label on every day the total scope shifts
 for _, change in df[df[SCOPE_CHANGE] != 0].iterrows():
     at = change[DAY].value // 1_000_000
-    p.add_layout(Span(location=at, dimension="height", line_color=SCOPE_CLR, line_width=2.5, line_dash="dotdash"))
+    p.add_layout(Span(location=at, dimension="height", line_color=SCOPE_CLR, line_width=6, line_dash="dotdash"))
     p.add_layout(
         Label(
             x=at + 3_600_000,
@@ -173,7 +176,7 @@ p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
 p.legend.label_text_font_size = "34pt"
 p.legend.glyph_height = 40
-p.legend.glyph_width = 60
+p.legend.glyph_width = 110
 p.legend.label_standoff = 16
 p.legend.spacing = 12
 p.legend.padding = 20

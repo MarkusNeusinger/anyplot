@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: burndown-sprint
 created: '2026-06-14T22:53:58Z'
-updated: '2026-12-06T17:40:05Z'
+updated: '2027-01-02T10:21:18Z'
 generated_by: claude-sonnet
-workflow_run: 47679751147
+workflow_run: 53283112967
 issue: 8654
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,88 +12,82 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/burndown-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 83
 review:
   strengths:
-  - Native geom_step() draws the actual series as discrete completions, with geom_line()
-    for the dashed ideal guideline
-  - Color and linetype mapped together and merged into one legend with guide_legend(override.aes)
-    and guide_none()
-  - Ideal guideline runs straight from 52 on day 1 to 0 on day 10
-  - Scope-change position and weekend band are derived from the data frame rather
-    than hardcoded
+  - Native geom_step() for the actual series with a geom_ribbon() tint computed with
+    approx(method = 'constant'), so the behind/ahead area follows the same steps as
+    the line
+  - Colour, linetype and fill mapped to constant labels, giving native legends that
+    name both lines and both tints; override.aes merges colour and linetype
+  - Scope day, scope size and weekend band are derived from df, so the marker sits
+    on the jump and the band covers the flat weekend days
   - Theme tokens thread through every chrome element; both renders read cleanly
   weaknesses:
-  - 'SC-02 (both): the ahead/behind reading is not made obvious — no color, fill or
-    annotation tells the reader that above the ideal line is behind schedule → show
-    it through color or annotation as the Notes ask (C5). Likely cause: only the two
-    lines are drawn.'
-  - 'SC-02 (both): the weekend band spans day 5.5–6.5 and contains the day-6 drop
-    from 56 to 50, so it does not line up with a flat segment → make the band cover
-    the non-working days the step stays flat over (C3). Likely cause: weekend_xmin
-    <- median(day) with a band one day wide that does not match the data.'
-  - 'DQ-03 (both): the scope jump on day 5 is +16 points (40→56) while the annotation
-    says +8 points → make the data and the label agree (e.g. 40→48 minus that day''s
-    burn, or label +16). Likely cause: the hardcoded actual vector c(..., 40, 56,
-    ...).'
-  - 'VQ-01 (light): the ''+8 pts scope added'' label in amber #DDCC77 reads at about
-    1.5:1 on #FAF8F1 → a text color with at least 4.5:1 on the light page (e.g. INK
-    or INK_SOFT for the text, amber kept for the line). Likely cause: annotate(''text'',
-    color = ANYPLOT_AMBER).'
-  - 'Suggestion: label the scope-change line on the day the series jumps (x = 5) rather
-    than half a day earlier.'
+  - 'LM-01 (both): the fill legend (Behind/Ahead) and the colour legend (Actual/Ideal)
+    swap places between the renders (fill on top in light, colour on top in dark),
+    so the key jumps when the theme toggles → a fixed order, e.g. colour first. Likely
+    cause: no guides(colour = guide_legend(order = 1), fill = guide_legend(order =
+    2)), which the ggplot2 4.0 notes require for several legends.'
+  - 'Suggestion: a y tick at 60 (or breaks every 10) would let the reader read the
+    52-point start and 48-point plateau off the axis.'
+  - 'Suggestion: horizontal x tick labels would fit the twelve short ''Day N'' labels
+    without the 30° rotation.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'burndown-sprint · r · ggplot2 · anyplot.ai' in dark ink at about 67 % width; 'Sprint Day' and 'Remaining Story Points' axis titles and Day 1–Day 10 (rotated 30°) / 0–60 tick labels all readable; subtle 15 % grid; legend top right ('Actual' solid green, 'Ideal' dashed blue).
-      Data: actual step series in #009E73 with points, 52→40, jump to 56 on day 5, then down to 0 on day 10; ideal dashed blue #4467A3 from 52 to 0; amber dotted vertical line at 4.5 with '+8 pts / scope added' to its left in bold amber (pale, low contrast on this page); light weekend band 5.5–6.5 with a rotated 'weekend' label.
-      Legibility verdict: PASS (amber label low contrast but legible)
+      Chrome: title 'burndown-sprint · r · ggplot2 · anyplot.ai' in dark ink at about 67 % width; 'Sprint Day' / 'Remaining Story Points' axis titles, Day 1-Day 12 ticks (rotated 30°) and 0/20/40 y ticks all readable; subtle grid; two legends top right: 'Behind schedule' (pale red swatch) / 'Ahead of schedule' (pale green swatch) above 'Actual' (solid green) / 'Ideal' (dashed blue).
+      Data: actual step series #009E73 with points 52, 44, 40, 40, jump to 48 on day 5, flat 48 over days 6-7, then 38, 24, 10, 2, 0; dashed blue ideal 52 to 0; translucent red between the lines where actual is above the ideal, green slivers where it is below (days 2-3, 11-12); amber dotted vertical line on day 5 with bold dark '+8 pts / scope added' to its right; light grey weekend band over days 6-7 with a rotated muted 'weekend' label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink; no dark-on-dark; grid subtle.
-      Data: green, blue and amber identical to the light render; weekend band a slightly lighter dark band, visible; amber label reads well here.
+      Chrome: title, axis titles, ticks and legend text in light ink; no dark-on-dark; grid subtle. Legend order differs from the light render: 'Actual' / 'Ideal' on top, the tint legend below.
+      Data: green, blue, red and green tints and amber identical in hue to the light render (tints read as dark maroon / dark teal at the same alpha); weekend band a slightly lighter band, visible; scope label in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes set (title dynamic, axis titles 10 pt, ticks 8 pt); all
-          chrome readable in both themes, but the amber '+8 pts scope added' label
-          sits at about 1.5:1 contrast on the light page (defect line)
+        comment: Font sizes set (title 19 pt for the short mandated title, axis titles
+          10 pt, ticks and legend 8 pt, annotations about 8 pt); the scope label is
+          now INK bold and all text reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the scope label sits left of
-          the marker clear of the day-5 jump
+        comment: No text collides with text or data; the scope label sits right of
+          the day-5 line above the 48-point plateau, the weekend label below the ideal
+          line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 sparse points at size 3 on a 1.2 step line; legend glyphs match
-          the marks in both themes
+        comment: 12 sparse points at size 3 on a 1.2 mm step line; fill swatches and
+          line samples in both legends match their marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs blue plus solid vs dashed linetype; CVD-safe
+        comment: Behind/ahead tint is red vs green but also positional (above/below
+          the dashed ideal) and named in the legend; green vs blue lines also differ
+          by linetype
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); plot fills the canvas, legend inside
-          top right, nothing cut off
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, legends inside
+          top right over empty space, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,10 +100,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Actual #009E73, ideal Imprint blue #4467A3, amber anchor for the
-          warning role; backgrounds #FAF8F1 / #1A1A17; grid INK at 15 %'
+        comment: 'Actual #009E73, ideal #4467A3, behind tint matte red #AE3030 (semantic
+          bad), ahead tint brand green, amber for the scope warning; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -123,17 +118,19 @@ review:
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
-        comment: Spine and grid rules met (minor grid off, subtle grid); nothing beyond
+        passed: true
+        comment: Spine and grid rules met (minor grid off, subtle major grid); nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Scope marker and weekend label are what the Notes ask for; no focal
-          hierarchy chosen beyond them
+        passed: true
+        comment: The translucent behind/ahead area turns the gap to the ideal line
+          into a visible magnitude, so the long behind stretch after the scope addition
+          becomes the focal point, beyond a plain colour cue
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,28 +141,29 @@ review:
         comment: 'Correct burndown chart: step series plus straight ideal line'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: Step series, ideal 52→0 reaching zero on day 10, scope marker, weekend
-          band and legend present; missed C5 (ahead/behind reading not shown by color
-          or annotation) and C3 (weekend band 5.5–6.5 straddles the day-6 drop instead
-          of a flat segment) — defect lines
+        comment: 'All Notes and C1-C5 present: step series from 52 on a zero-based
+          y axis, dashed ideal 52 to 0 in the legend, weekend band over days 6-7 where
+          the step stays flat at 48, scope marker on day 5 at the jump, ahead/behind
+          shown by tint with a legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = sprint day, y = remaining from 0; marks at their values
+        comment: x = sprint day, y = remaining from 0; marks at their values; tint
+          computed with the same step rule as geom_step
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend 'Actual' / 'Ideal' matches the
-          marks
+        comment: Title in the mandated format; legends 'Actual' / 'Ideal' and 'Behind
+          schedule' / 'Ahead of schedule' name every encoding
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -173,7 +171,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows descent, scope jump, crossover above ideal, weekend and completion
+        comment: Shows descent, scope jump, weekend plateau, running above the ideal,
+          a brief ahead stretch and completion
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,11 +182,12 @@ review:
           and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Values plausible, but the day-5 jump is +16 (40→56) while the label
-          says +8 points (defect line); no Check values in the spec
+        comment: 'No Check values in the spec; checked: jump on day 5 is 40 to 48
+          = +8 as labelled, ideal runs 52 to 0 over 12 days, flat 48 over the weekend
+          days 6-7'
     code_quality:
       score: 10
       max: 10
@@ -197,13 +197,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: tokens → columns → data → plot → save; no functions'
+        comment: 'Linear: tokens, columns, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data (set.seed present)
+        comment: Deterministic hardcoded data; set.seed present
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -215,47 +215,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; scope position and weekend band derived from
-          df
+        comment: Appropriate complexity; scope day, scope size and weekend derived
+          from df; the step/ideal grid uses approx() rather than a hand-written loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave to plot-{THEME}.png via ragg; current linewidth/legend.position.inside
+        comment: ggsave to plot-{THEME}.png via ragg; current linewidth / legend.position.inside
           API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic .data[[col]] pronoun with constant column names, color+linetype
-          mapping merged via override.aes and guide_none()
+        comment: Idiomatic .data pronoun, aesthetics mapped to constants for native
+          legends, override.aes; held at the default because the two legends' order
+          is left unfixed and flips between themes (defect line)
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: No distinctive ggplot2 feature beyond the baseline
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T17:36:51Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
+  rendered_at: '2027-01-02T10:17:34Z'
+  last_kept:
+    pr: 27111
+    code: no_defect_improvement
+    note: '#27111 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - custom-legend
   - manual-ticks
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
-  - minimal-chrome
-  - grid-styling
   - alpha-blending
+  - grid-styling
