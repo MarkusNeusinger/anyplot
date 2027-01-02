@@ -2,11 +2,11 @@ library: echarts
 language: javascript
 specification_id: heatmap-loss-triangle
 created: '2026-06-03T10:21:22Z'
-updated: '2026-12-13T18:43:50Z'
+updated: '2027-01-02T12:31:48Z'
 generated_by: claude-sonnet
-workflow_run: 49147930740
+workflow_run: 53296893458
 issue: 4581
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/echarts/plot-dark.png
@@ -15,88 +15,93 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-l
 quality_score: 85
 review:
   strengths:
+  - Projected cells keep the full ramp colour under native ECharts decal hatching,
+    so magnitude reads the same in both regions
+  - Cell label and hatch ink chosen by cell luminance, with a halo in the cell colour
+    under projected labels, readable from the lightest to the darkest cell in both
+    themes
   - Age-to-age factors set as a second line of the x tick labels via an axisLabel
     formatter, each under the period it leads into
-  - One imprint_seq fields ramp across both regions, sampled with rampAt per the library
-    prompt, with the theme's stops; projected cells keep magnitude at 38% opacity
-  - Cell label ink chosen by cell luminance, so labels stay readable from the lightest
-    to the darkest cell in both themes
+  - One imprint_seq fields ramp for all cells, with the theme's stops, and a colour
+    bar with round-amount ticks and a $K unit
   - 'Adaptable structure: role constants, one Data block of records, plot code that
     derives years, periods, factors and the staircase from the data'
-  - HTML output keeps the native ECharts heatmap for interactive inspection
   weaknesses:
+  - 'VQ-01 (both): in the projected cells the 1 px decal hatch strokes run through
+    the 15 px italic digits, so commas read like semicolons (e.g. ''60;074'', ''47;922'')
+    and the numbers look struck through → a clear band behind each projected label
+    (wider halo or a label background in the cell colour). Likely cause: label textBorderWidth
+    4 too thin for the 8 px hatch spacing.'
   - 'Suggestion: tighten the empty band between the subtitle and the top of the grid
     (gridTop 148) so the triangle sits closer to its title.'
-  - 'Suggestion: a few intermediate colorbar values would make the ramp easier to
-    read beyond its two end labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title "heatmap-loss-triangle · javascript · echarts · anyplot.ai", subtitle "General Liability · Cumulative paid claims ($K) · Accident Years 2015–2024", axis names "Development period (years)" and "Accident year", period ticks 1–10 with age-to-age factors ×1.607…×1.010 on a second line, colorbar "$67,400K"/"$10,808K", bottom legend "Actual (Observed)" / "Projected / IBNR" — all dark ink, readable
-      Data: actual upper-left cells on the imprint_seq light fields ramp (pale mint → #009E73 → teal → navy) with labels in near-black or white by cell luminance; projected lower-right cells the same ramp at 38% opacity (pale mint/grey-blue/mauve) with italic grey labels and grey borders; dark staircase stroke along the evaluation diagonal
-      Legibility verdict: PASS
+      Chrome: title 'heatmap-loss-triangle · javascript · echarts · anyplot.ai', subtitle 'General Liability · Cumulative paid claims ($K) · Accident Years 2015–2024', axis names 'Development period (years)' and 'Accident year', period ticks 1–10 with factors ×1.607…×1.010 on a second line, colour bar with '$K' unit and ticks 20,000–60,000, bottom legend 'Actual (Observed)' plain swatch and 'Projected / IBNR' hatched swatch — all dark ink, readable
+      Data: 10x10 grid on the imprint_seq light fields ramp (pale mint → #009E73 → teal → navy → plum); observed upper-left cells plain with page-coloured gutters; projected lower-right cells in the same full colours under thin diagonal hatching with grey borders and italic labels; bold dark staircase along the evaluation diagonal; label ink near-black or white by luminance
+      Legibility verdict: PASS (hatching crosses projected digits, still readable)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: all text light grey/off-white, no dark-on-dark; staircase stroke and projected borders light
-      Data: continuous ramp uses the dark fields stops (olive → green → teal → pale blue); projected cells muted dark slate-green with light italic labels; actual labels white or dark by luminance
-      Legibility verdict: PASS
+      Chrome: all text light grey/off-white, no dark-on-dark; staircase stroke light
+      Data: ramp on the dark fields stops (olive → green → teal → pale blue); projected cells full colour with hatching in black or white by luminance; labels dark on light cells, white on dark cells
+      Legibility verdict: PASS (hatching crosses projected digits, still readable)
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All sizes set explicitly (title 22, subtitle 15, axis names 16, ticks
-          13-14, cell labels 13 CSS px); actual-cell labels switch between page-dark
-          and white by cell luminance, projected labels inkSoft italic; readable in
-          both themes
+        passed: false
+        comment: Sizes set explicitly (title 22, subtitle 15, axis names 16, ticks
+          13-14, cell labels 15 CSS px), label ink chosen per cell by luminance; in
+          projected cells the hatch strokes cross the italic digits and make commas
+          read like semicolons (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: period numbers and factors on separate tick lines,
-          colorbar and legend clear of the grid'
+        comment: 'No text collisions: period numbers and factors on separate tick
+          lines, colour bar ticks, unit and legend clear of the grid'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Every cell visible; the staircase boundary stroke is clear in both
-          themes; legend swatches match the actual and projected cell styles
+        comment: All 100 cells visible, staircase boundary bold in both themes, legend
+          swatches match the plain and hatched cells
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness; actual vs projected told apart
-          by opacity, border and italic labels, not by hue alone
+        comment: Ramp varies in lightness; actual vs projected told apart by hatching,
+          border and italic labels, not by hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400); grid fills the canvas with balanced
+        comment: Canvas gate passed (2400x2400); grid fills the square with balanced
           margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Development period (years)'', ''Accident year'', subtitle names
-          ''Cumulative paid claims ($K)'''
+        comment: '''Development period (years)'', ''Accident year'', ''$K'' over the
+          colour bar, subtitle names ''Cumulative paid claims ($K)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops (t.seqFields) sampled with rampAt at 256
-          steps; dark render uses the dark stops; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq fields stops (t.seqFields) sampled at 256 steps, dark
+          render on the dark stops; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -106,23 +111,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: italic muted labels for estimates vs upright labels
-          for observed values, luminance-chosen label ink per cell, an informative
-          subtitle'
+        comment: 'Beyond baseline: italic labels for estimates vs upright for observed
+          values, luminance-chosen label and hatch ink per cell, an informative subtitle'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Page-colored gutters between observed cells vs ink borders on projected
-          cells, axis ticks removed, factors set as a second tick line
+        comment: Page-coloured gutters between observed cells vs ink borders on projected
+          cells, a text halo in the cell colour under projected labels, factors set
+          as a second tick line, axis ticks removed
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Projected region visually recedes (38% opacity, italic) so the observed
-          history reads first
+        comment: 'Default: the data is displayed as the Notes ask; the bold diagonal
+          and the styling split are required by the spec'
     spec_compliance:
       score: 15
       max: 15
@@ -139,22 +144,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all present: distinct styling, legend, boundary on the evaluation
-          diagonal, thousands-separated amounts, color intensity, age-to-age factors
-          under the column headers'
+        comment: 'C1-C5 all present: hatched full-colour projected cells, legend naming
+          both regions, boundary on the evaluation diagonal, thousands-separated amounts,
+          one ramp, factors under the column headers'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every cell at its year and period; one color scale across both regions
-          and the colorbar spans all amounts ($10,808K-$67,400K)
+        comment: Every cell at its year and period; one colour scale for all cells;
+          colour bar spans 10,808-67,400 with ticks at 20,000…60,000
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Actual (Observed)' / 'Projected / IBNR'
+        comment: Mandated title; legend 'Actual (Observed)' / 'Projected / IBNR' with
+          matching swatches
     data_quality:
       score: 15
       max: 15
@@ -164,20 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 10x10 triangle, 55 observed + 45 projected cells, factors tapering
+        comment: Full 10x10 triangle, 55 observed + 45 projected cells, tapering factors,
+          latest year with one observed cell
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: General liability portfolio, plausible ultimates in $K
+        comment: General liability portfolio with plausible ultimates in $K
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked factors: 0.45/0.28 = x1.607 (render x1.607), 0.99/0.98 =
-          x1.010; amounts reach ultimates at period 10; no Check values in the Notes'
+        comment: 'Checked factors 0.45/0.28 = x1.607 (render x1.607), 0.99/0.98 =
+          x1.010 (render); 2024: 16,744 x 1.607 ≈ 26,910 (render 26,910); no Check
+          values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -187,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants -> Data block -> Plot, small helpers above use, no entry-point
-          function
+        comment: Constants -> Data block -> Plot top to bottom, small helpers above
+          use, no entry-point function
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,17 +214,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: rampAt is the library prompt's helper; per-cell color needed for
-          the projected alpha; no fake UI
+        comment: rampAt is the library prompt's helper; colour bar ticks drawn as
+          graphic because a continuous visualMap has no tick labels; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init on #container without size/DPR, animation false, square
-          directive'
+        comment: 'echarts.init on #container, animation false, square directive'
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -224,29 +231,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Two heatmap series on category axes with inverse y and label formatters;
-          colors set per item instead of through visualMap
+        comment: 'Default: two heatmap series on category axes with inverse y and
+          label formatters; colours set per item rather than through visualMap'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: 'Default: the graphic polyline and legend group are a file-drawn
-          annotation layer and earn no credit'
+        comment: Native ECharts decal patterns for the projected hatching, plus a
+          themed item tooltip in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:40:15Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-0ac379fdea
+  rendered_at: '2027-01-02T12:28:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
   - custom-legend
+  - hover-tooltips
+  - html-export
+  - annotations
   patterns:
   - data-generation
-  - matrix-construction
   dataprep: []
   styling:
-  - alpha-blending
-  - custom-colormap
+  - publication-ready
+  - hatching
