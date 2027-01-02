@@ -17,16 +17,16 @@ const IDEAL = "Ideal Burndown"; // role: ideal
 const SCOPE_CHANGE = "Scope change (story points)"; // role: scope_change
 
 // Data: replace this block with your own records, one object per row.
-// First row is the sprint start (40 points committed); +8 added end of Jun 5.
+// First row is the sprint start (40 points committed); +8 added end of Jun 5 (25 → 31 after 2 burned).
 const data = [
   { [DAY]: "2025-06-01", [REMAINING]: 40, [IDEAL]: 40, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-02", [REMAINING]: 37, [IDEAL]: 36.67, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-03", [REMAINING]: 33, [IDEAL]: 33.33, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-04", [REMAINING]: 30, [IDEAL]: 30, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-05", [REMAINING]: 34, [IDEAL]: 26.67, [SCOPE_CHANGE]: 8 },
-  { [DAY]: "2025-06-06", [REMAINING]: 30, [IDEAL]: 23.33, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-07", [REMAINING]: 30, [IDEAL]: 20, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-08", [REMAINING]: 30, [IDEAL]: 16.67, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-02", [REMAINING]: 34, [IDEAL]: 36.67, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-03", [REMAINING]: 28, [IDEAL]: 33.33, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-04", [REMAINING]: 25, [IDEAL]: 30, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-05", [REMAINING]: 31, [IDEAL]: 26.67, [SCOPE_CHANGE]: 8 },
+  { [DAY]: "2025-06-06", [REMAINING]: 28, [IDEAL]: 23.33, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-07", [REMAINING]: 28, [IDEAL]: 20, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-08", [REMAINING]: 28, [IDEAL]: 16.67, [SCOPE_CHANGE]: null },
   { [DAY]: "2025-06-09", [REMAINING]: 24, [IDEAL]: 13.33, [SCOPE_CHANGE]: null },
   { [DAY]: "2025-06-10", [REMAINING]: 18, [IDEAL]: 10, [SCOPE_CHANGE]: null },
   { [DAY]: "2025-06-11", [REMAINING]: 10, [IDEAL]: 6.67, [SCOPE_CHANGE]: null },
@@ -88,12 +88,23 @@ const plotLines = data.flatMap((d, i) =>
       ]
 );
 
-// Ahead/behind: each step interval is green when remaining is at or below the ideal, ochre when above
+// Ahead/behind: each step holds its value over one interval; split it where it crosses the ideal line
+// (green while on or below the ideal, ochre while above)
 const BEHIND_COLOR = t.palette[3];
-const zones = data.slice(0, -1).map((d, i) => ({
-  value: i + 1,
-  color: d[REMAINING] > d[IDEAL] ? BEHIND_COLOR : t.palette[0],
-}));
+const zones = data.slice(0, -1).flatMap((d, i) => {
+  const v = d[REMAINING];
+  const a = d[IDEAL];
+  const b = data[i + 1][IDEAL];
+  const colorOf = (gap) => (gap > 0 ? BEHIND_COLOR : t.palette[0]);
+  const startGap = v - a !== 0 ? v - a : v - b;
+  const crossing = (v - a) * (v - b) < 0 ? (v - a) / (b - a) : null;
+  return crossing === null
+    ? [{ value: i + 1, color: colorOf(startGap) }]
+    : [
+        { value: i + crossing, color: colorOf(startGap) },
+        { value: i + 1, color: colorOf(-startGap) },
+      ];
+});
 
 Highcharts.chart("container", {
   palette: { colorScheme: THEME },
