@@ -2,103 +2,98 @@ library: letsplot
 language: python
 specification_id: frequency-polygon-basic
 created: '2026-01-09T13:17:54Z'
-updated: '2026-11-22T07:23:46Z'
+updated: '2027-01-02T12:06:18Z'
 generated_by: claude-sonnet
-workflow_run: 44997545625
+workflow_run: 53294046293
 issue: 3418
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/python/letsplot/plot-dark.html
-quality_score: 71
+quality_score: 84
 review:
   strengths:
-  - Native geom_freqpoly computes shared bins, so every group's vertices sit at the
-    same x positions (C3)
+  - Shared bins set through geom_freqpoly's binwidth and boundary, derived from the
+    data, so every group's vertices sit at the same x positions (C3) and each polygon
+    closes on 0 one empty bin beyond the data (C2)
+  - Legend background set to the page color, so the legend reads cleanly in both themes
   - 'Imprint palette in canonical order with #009E73 first, identical data colors
     in both themes'
   - Realistic three-condition response-time data showing unimodal, shifted and bimodal
     shapes
-  - Axis and legend titles come straight from the descriptive column constants, keeping
-    labs() to the title
-  - Interactive HTML export adds hover inspection of the bin counts
+  - layer_tooltips names the condition, the bin's response time and its frequency
+    in the HTML hover
   weaknesses:
-  - 'VQ-01, VQ-07 (dark): the legend box renders pure white (#FFFFFF) on the #1A1A17
-    page, so the near-white legend title ''Condition'' is unreadable and the entry
-    labels read faint → legend background in PAGE_BG with no white fill. Likely cause:
-    legend_background not set in theme(), so theme_minimal''s white legend box remains.'
-  - 'SC-02 (both): polygons do not all close on zero at both ends (C2): Treatment
-    A starts at a count of 1 at ~135 ms and Treatment B ends at 1 at ~525 ms → every
-    line starts and ends at frequency 0, one empty bin beyond the data. Likely cause:
-    geom_freqpoly(bins=25) without padding of the bin range (e.g. a boundary/breaks
-    range one bin wider on each side).'
   - 'Suggestion: the semi-transparent fill the Notes allow beneath each polygon could
-    ease reading the overlap.'
+    ease reading where the three lines cross near 250-350 ms.'
+  - 'Suggestion: the bin-width divisor 22.9 could carry a one-line comment that it
+    keeps the maximum strictly inside the 23rd data bin.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'frequency-polygon-basic · python · letsplot · anyplot.ai' (~55% width) in dark ink, axis titles 'Response time (ms)' and 'Frequency', ticks 150-500 and 0-30 in soft ink, subtle grid. Legend 'Condition' on the right in a white box (slightly off from the page tone but readable).
-      Data: three angular polygons, Control #009E73, Treatment A #C475FD, Treatment B #4467A3 (bimodal ~250 and ~430 ms). Treatment A starts at 1 and Treatment B ends at 1, not 0.
+      Chrome: title 'frequency-polygon-basic · python · letsplot · anyplot.ai' (~58% width) in dark ink; axis titles 'Response time (ms)' and 'Frequency'; ticks 150-550 and 0-30 in soft ink; subtle major and minor grid. Legend 'Condition' on the right on the page background, all readable.
+      Data: three angular frequency polygons, Control #009E73 (first series), Treatment A #C475FD, Treatment B #4467A3 (bimodal near 280 and 400-430 ms). Every line starts at 0 near 130 ms and ends at 0 near 532 ms, with vertices at the same shared bin midpoints.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, readable. The legend box is pure white: the near-white legend title 'Condition' is invisible on it and the gray entry labels read faint.
-      Data: identical colors and shapes to the light render.
-      Legibility verdict: FAIL (legend title light-on-white in the white legend box)
+      Chrome: title, axis titles and ticks in light ink, grid faint but visible; legend on the page background with a light title and light-grey entries. No dark-on-dark text.
+      Data: categorical colors and shapes identical to the light render; #009E73 reads well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 8
         max: 8
-        passed: false
-        comment: 'Dark render: legend title ''Condition'' is near-white on the pure-white
-          legend box and unreadable (defect line); all other text readable'
+        passed: true
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10); all text readable
+          in both themes, legend title now on the page background
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; crossing lines stay traceable
+        comment: No text collisions; crossing lines stay traceable (crossings are
+          expected, C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick lines suit 25 bins; legend line samples match the lines in
-          both themes
+        comment: 1.2-width lines suit 25 bins; legend line samples match the lines
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green, lilac and blue are CVD-distinguishable with good contrast
+          on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, title ~55% width, balanced labels, no overflow
+        comment: 3200x1800, title ~58% width, balanced axis labels, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Response time with unit (ms) and Frequency
+        comment: '''Response time (ms)'' with unit and ''Frequency'''
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Imprint order correct (#009E73 first), page backgrounds correct,
-          but the legend box is pure white in the dark render (wrong-theme chrome,
-          defect line)
+        passed: true
+        comment: 'Imprint in canonical order with #009E73 first; #FAF8F1 / #1A1A17
+          pages; legend background matches the page in both themes'
     design_excellence:
       score: 8
       max: 20
@@ -122,7 +117,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,23 +129,25 @@ review:
           layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C3, C4 met; C2 missed: Treatment A starts at 1 and Treatment
-          B ends at 1, so not every polygon closes on zero at both ends (defect line)'
+        passed: true
+        comment: C1 straight segments at bin midpoints; C2 every line starts and ends
+          at 0 one empty bin beyond the data; C3 shared binwidth/boundary; C4 color
+          + legend; C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = response time, y = count per shared bin, all data visible
+        comment: x = response time, y = count per shared bin, frequency axis from
+          zero, all data visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend titled Condition with matching entries
+        comment: Mandated title format; legend 'Condition' with matching entries
     data_quality:
       score: 15
       max: 15
@@ -160,8 +157,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unimodal, shifted and bimodal distributions show what the plot type
-          compares
+        comment: Unimodal, shifted and bimodal distributions show central tendency,
+          spread and modality differences
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +170,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 200-500 ms with 200 observations per group is realistic; no Check
-          values in the spec
+        comment: About 150-530 ms, 200 observations per group; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -202,7 +199,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Native geom_freqpoly binning, no hand-rolled computation
+        comment: Bin range derived from the data and handed to the native stat (binwidth/boundary),
+          no hand-rolled counting
       - id: CQ-05
         name: Output & API
         score: 1
@@ -210,33 +208,37 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html via ggsave
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: Grammar-of-graphics layering with theme(); standard usage
+        passed: true
+        comment: Shared bins set through geom_freqpoly's own binwidth/boundary parameters
+          and scale limits, so the stat pads and closes the polygons natively
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: layer_tooltips with a group title and ^x/^y lines names the bin and
+          the frequency in the HTML hover
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-c82e6bcb31
-  rendered_at: '2026-11-22T07:20:51Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T12:02:38Z'
 impl_tags:
   dependencies: []
   techniques:
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - binning
   styling:
-  - alpha-blending
+  - minimal-chrome
   - grid-styling
