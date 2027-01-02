@@ -1,328 +1,36 @@
 """ anyplot.ai
 marimekko-basic: Basic Marimekko Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 76/100 | Updated: 2026-11-27
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
-import sys
+import re
 
+import cairosvg
+import numpy as np
 import pandas as pd
+import pygal
+from pygal.style import Style
 
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+DARK_TEXT = "#1A1A17"
+LIGHT_TEXT = "#FFFFFF"
 
 # Imprint palette, all eight positions in canonical order
 IMPRINT = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Temporarily remove current directory from path to avoid name collision with pygal module
-_cwd = sys.path[0] if sys.path[0] else "."
-if _cwd in sys.path:
-    sys.path.remove(_cwd)
-
-from pygal.graph.graph import Graph  # noqa: E402
-from pygal.style import Style  # noqa: E402
-
-
-# Restore path
-sys.path.insert(0, _cwd)
-
-
-# Custom class required: pygal has no native Marimekko/mekko chart type.
-# Variable-width stacked bars require extending the Graph base class.
-class Marimekko(Graph):
-    _serie_margin = 0
-
-    def __init__(self, *args, **kwargs):
-        self.gap = kwargs.pop("gap", 0.015)
-        self.ink = kwargs.pop("ink", INK)
-        self.ink_muted = kwargs.pop("ink_muted", INK_MUTED)
-        self.grid_color = kwargs.pop("grid_color", INK_MUTED)
-        super().__init__(*args, **kwargs)
-
-    def _compute_x_labels(self):
-        pass
-
-    def _compute_y_labels(self):
-        pass
-
-    def _column_layout(self, num_cols, col_totals, grand_total, plot_width):
-        """Single pass computing (x_pos, bar_width, width_pct) per column, shared by
-        the highlight band, the bars and the x-axis labels so the three passes can
-        never drift out of sync with each other."""
-        total_gap = self.gap * plot_width * (num_cols - 1)
-        usable_width = plot_width - total_gap
-        gap_px = self.gap * plot_width
-
-        layout = []
-        x_pos = self.view.x(0)
-        for col_idx in range(num_cols):
-            col_total = col_totals[col_idx]
-            bar_width = (col_total / grand_total) * usable_width if col_total else 0
-            layout.append((x_pos, bar_width, (col_total / grand_total) * 100 if col_total else 0))
-            x_pos += bar_width + gap_px
-        return layout
-
-    def _plot(self):
-        if not self.series:
-            return
-
-        num_cols = len(self.series[0].values) if self.series else 0
-        col_totals = [0] * num_cols
-
-        for serie in self.series:
-            for i, val in enumerate(serie.values):
-                if val is not None:
-                    col_totals[i] += val
-
-        grand_total = sum(col_totals)
-        if grand_total == 0:
-            return
-
-        # pygal's Box.fix() bakes a 2% margin into the value box, so raw
-        # self.view.width/height overshoot the true 0..1 pixel span. Deriving the
-        # usable extents from the actual projected coordinates keeps bars, the
-        # focal-column spotlight and the axes in agreement.
-        x_start = self.view.x(0)
-        y_bottom = self.view.y(0)
-        y_top = self.view.y(1)
-        plot_width = self.view.x(1) - x_start
-        plot_height = y_bottom - y_top
-
-        layout = self._column_layout(num_cols, col_totals, grand_total, plot_width)
-        focal_idx = max(range(num_cols), key=lambda i: col_totals[i])
-
-        plot_node = self.nodes["plot"]
-        mekko_group = self.svg.node(plot_node, class_="marimekko-chart")
-
-        # Focal-column spotlight: a faint tint band behind the largest market, drawn
-        # first so the segment rects composite on top of it. Draws the eye to the
-        # single biggest insight without touching the categorical palette.
-        focal_x, focal_width, focal_pct = layout[focal_idx]
-        if focal_width > 0:
-            self.svg.node(
-                mekko_group,
-                "rect",
-                x=focal_x,
-                y=y_top,
-                width=focal_width,
-                height=plot_height,
-                fill=self.ink,
-                **{"fill-opacity": "0.07", "class": "focal-band"},
-            )
-
-        # Segments
-        for col_idx in range(num_cols):
-            col_total = col_totals[col_idx]
-            if col_total == 0:
-                continue
-
-            x_pos, bar_width, _ = layout[col_idx]
-            y_offset = 0
-
-            for serie_idx, serie in enumerate(self.series):
-                val = serie.values[col_idx] if col_idx < len(serie.values) else None
-                if val is None or val == 0:
-                    continue
-
-                segment_height = (val / col_total) * plot_height
-                color = self.style.colors[serie_idx % len(self.style.colors)]
-                y_pos = y_bottom - y_offset - segment_height
-
-                # Class names avoid pygal's built-in "series"/"reactive" selectors
-                # (pygal/css/style.css targets those exact names with a
-                # fill-opacity rule and a text-fill rule), which would otherwise
-                # silently override the explicit fill colors below.
-                serie_group = self.svg.node(
-                    mekko_group, class_="mekko-serie mekko-serie-%d color-%d" % (serie_idx, serie_idx)
-                )
-
-                self.svg.node(
-                    serie_group,
-                    "rect",
-                    x=x_pos,
-                    y=y_pos,
-                    width=bar_width,
-                    height=segment_height,
-                    fill=color,
-                    stroke=PAGE_BG,
-                    **{"stroke-width": "2", "fill-opacity": "1", "class": "mekko-rect tooltip-trigger"},
-                )
-
-                if segment_height > 0.045 * plot_height and bar_width > 0.035 * plot_width:
-                    pct = (val / col_total) * 100
-                    label_y = y_pos + segment_height / 2
-                    label_x = x_pos + bar_width / 2
-
-                    self.svg.node(
-                        serie_group,
-                        "text",
-                        x=label_x,
-                        y=label_y,
-                        fill="white",
-                        **{
-                            "text-anchor": "middle",
-                            "dominant-baseline": "middle",
-                            "font-size": "36",
-                            "font-weight": "bold",
-                        },
-                    ).text = f"{pct:.0f}%"
-
-                y_offset += segment_height
-
-        # Focal callout: leader line + annotation above the largest market, living in
-        # the top margin so it never competes with the plot area itself.
-        if focal_width > 0:
-            focal_center = focal_x + focal_width / 2
-            callout_group = self.svg.node(mekko_group, class_="focal-callout")
-            self.svg.node(
-                callout_group,
-                "line",
-                x1=focal_center,
-                y1=y_top - 45,
-                x2=focal_center,
-                y2=y_top,
-                stroke=self.ink,
-                **{"stroke-width": "2"},
-            )
-            self.svg.node(
-                callout_group,
-                "text",
-                x=focal_center,
-                y=y_top - 55,
-                fill=self.ink,
-                **{"text-anchor": "middle", "font-size": "38", "font-weight": "bold"},
-            ).text = f"Largest market — {focal_pct:.0f}% of revenue"
-
-        # X-axis category labels + axis title
-        if hasattr(self, "x_labels") and self.x_labels:
-            label_group = self.svg.node(mekko_group, class_="x-labels")
-            for col_idx in range(num_cols):
-                col_total = col_totals[col_idx]
-                if col_total == 0:
-                    continue
-
-                x_pos, bar_width, width_pct = layout[col_idx]
-                label_x = x_pos + bar_width / 2
-                is_focal = col_idx == focal_idx
-
-                self.svg.node(
-                    label_group,
-                    "text",
-                    x=label_x,
-                    y=y_bottom + 46,
-                    fill=self.ink,
-                    **{
-                        "text-anchor": "middle",
-                        "font-size": "48" if is_focal else "44",
-                        "font-weight": "bold" if is_focal else "normal",
-                    },
-                ).text = str(self.x_labels[col_idx]) if col_idx < len(self.x_labels) else ""
-
-                self.svg.node(
-                    label_group,
-                    "text",
-                    x=label_x,
-                    y=y_bottom + 86,
-                    fill=self.ink_muted,
-                    **{"text-anchor": "middle", "font-size": "32", "font-style": "italic"},
-                ).text = f"({width_pct:.0f}%)"
-
-            axis_title_x = self.view.x(0) + plot_width / 2
-            self.svg.node(
-                label_group,
-                "text",
-                x=axis_title_x,
-                y=y_bottom + 150,
-                fill=self.ink,
-                **{"text-anchor": "middle", "font-size": "38", "font-weight": "bold"},
-            ).text = REGION
-
-        # Legend: drawn by hand (show_legend=False) rather than relying on pygal's
-        # built-in bottom legend, which places itself immediately under the bars and
-        # collides with the custom x-axis label stack above — the exact crowding the
-        # previous review flagged. A fixed offset from y_bottom keeps a clean gap.
-        legend_group = self.svg.node(mekko_group, class_="legend")
-        legend_y = y_bottom + 230
-        slot_width = plot_width / len(self.series)
-        for serie_idx, serie in enumerate(self.series):
-            slot_x = x_start + serie_idx * slot_width
-            color = self.style.colors[serie_idx % len(self.style.colors)]
-
-            self.svg.node(legend_group, "rect", x=slot_x, y=legend_y - 20, width=22, height=22, fill=color)
-            self.svg.node(
-                legend_group, "text", x=slot_x + 34, y=legend_y - 2, fill=self.ink, **{"font-size": "40"}
-            ).text = serie.title
-
-        # Y-axis percentage scale
-        y_axis_group = self.svg.node(mekko_group, class_="y-axis-labels")
-        for pct in [0, 25, 50, 75, 100]:
-            y_pos = y_bottom - (pct / 100) * plot_height
-            label_x = x_start - 22
-
-            self.svg.node(
-                y_axis_group,
-                "text",
-                x=label_x,
-                y=y_pos + 5,
-                fill=self.ink_muted,
-                **{"text-anchor": "end", "font-size": "32"},
-            ).text = f"{pct}%"
-
-            if pct > 0:
-                self.svg.node(
-                    y_axis_group,
-                    "line",
-                    x1=x_start,
-                    y1=y_pos,
-                    x2=x_start + plot_width,
-                    y2=y_pos,
-                    stroke=self.grid_color,
-                    **{"stroke-width": "1", "stroke-dasharray": "5,5"},
-                )
-
-        # Y-axis title
-        y_title_x = x_start - 100
-        y_title_y = y_bottom - plot_height / 2
-        self.svg.node(
-            y_axis_group,
-            "text",
-            x=y_title_x,
-            y=y_title_y,
-            fill=self.ink,
-            **{
-                "text-anchor": "middle",
-                "font-size": "40",
-                "font-weight": "normal",
-                "transform": f"rotate(-90, {y_title_x}, {y_title_y})",
-            },
-        ).text = "Share within Region (%)"
-
-    def _compute(self):
-        self._box.xmin = 0
-        self._box.xmax = 1
-        self._box.ymin = 0
-        self._box.ymax = 1
-
-
-# Style
-custom_style = Style(
-    background=PAGE_BG,
-    plot_background=PAGE_BG,
-    foreground=INK,
-    foreground_strong=INK,
-    foreground_subtle=INK_MUTED,
-    guide_stroke_color=INK_MUTED,
-    major_guide_stroke_color=INK_MUTED,
-    colors=IMPRINT,
-    title_font_size=66,
-    font_family="sans-serif",
-)
+# Bars sit on a 0-100 scale in both directions; the gap between bars is not part of any width
+GAP = 1.0
+INSET = 0.25
+LABEL_SIZE = 44
+SEGMENT_SIZE = 40
+DARK_FILL_LUMINANCE = 0.18  # fills below this take white text
 
 REGION = "Region"  # role: x_category
 PRODUCT = "Product line"  # role: y_category
@@ -343,32 +51,127 @@ df = pd.DataFrame(
 
 # Plot
 table = df.pivot_table(index=REGION, columns=PRODUCT, values=REVENUE, sort=False, aggfunc="sum")
+totals = table.sum(axis=1)
+usable = 100 - GAP * (len(table) - 1)
+widths = totals / totals.sum() * usable
+lefts = widths.cumsum() - widths + GAP * pd.Series(range(len(table)), index=table.index)
+shares = totals / totals.sum() * 100
+centers = lefts + widths / 2
 
-chart = Marimekko(
-    width=3200,
-    height=1800,
-    gap=0.015,
-    ink=INK,
-    ink_muted=INK_MUTED,
-    grid_color=INK_MUTED,
-    style=custom_style,
-    title="marimekko-basic · python · pygal · anyplot.ai",
-    show_legend=False,
-    margin=60,
-    margin_top=170,
-    margin_left=150,
-    margin_right=70,
-    margin_bottom=320,
-    show_x_labels=False,
-    show_y_labels=False,
+# One closed rectangle per segment; a dot at its center carries the hover text
+series = {product: [] for product in table.columns}
+segments = []
+for region in table.index:
+    x0, x1 = lefts[region], lefts[region] + widths[region]
+    y_base = 0.0
+    for product in table.columns:
+        value = table.loc[region, product]
+        height = value / totals[region] * 100
+        ya, yb = y_base + INSET, y_base + height - INSET
+        center = ((x0 + x1) / 2, (ya + yb) / 2)
+        tip = f"{region} · {product}: ${value:,.0f}M ({height:.0f}% of the region)"
+        corners = [(x0, ya), (x1, ya), (x1, yb), (x0, yb), (x0, ya)]
+        series[product] += [{"value": c, "formatter": lambda _, t=tip: t, "node": {"r": 0}} for c in corners]
+        series[product] += [{"value": center, "formatter": lambda _, t=tip: t, "node": {"r": 30, "opacity": 0}}, None]
+        segments.append((region, product, x0, x1, y_base, y_base + height))
+        y_base += height
+
+custom_style = Style(
+    background=PAGE_BG,
+    plot_background=PAGE_BG,
+    foreground=INK,
+    foreground_strong=INK,
+    foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=IMPRINT,
+    opacity="1",
+    stroke_width=0,
+    title_font_size=66,
+    label_font_size=LABEL_SIZE,
+    major_label_font_size=LABEL_SIZE,
+    legend_font_size=LABEL_SIZE,
+    value_font_size=36,
+    tooltip_font_size=36,
+    font_family="sans-serif",
 )
 
-chart.x_labels = table.index.tolist()
+chart = pygal.XY(
+    width=3200,
+    height=1800,
+    fill=True,
+    allow_interruptions=True,
+    show_dots=True,
+    style=custom_style,
+    title="marimekko-basic · python · pygal · anyplot.ai",
+    x_title=f"{REGION} (bar width = share of total revenue)",
+    y_title="Share within region (%)",
+    xrange=(0, 100),
+    range=(0, 100),
+    x_labels=[{"label": region, "value": lefts[region] + widths[region] / 2} for region in table.index],
+    y_labels=[{"label": f"{tick}%", "value": tick} for tick in (0, 25, 50, 75, 100)],
+    x_value_formatter=lambda v: min(centers.index, key=lambda r: abs(centers[r] - v)),
+    show_x_guides=False,
+    show_y_guides=True,
+    legend_at_bottom=True,
+    legend_at_bottom_columns=4,
+    legend_box_size=36,
+    margin=40,
+    margin_top=90,
+    margin_bottom=90,
+    spacing=40,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.axis.x text { transform: translate(0, 26px); }",
+        "inline:.axis.y text { transform: translate(-14px, 0); }",
+    ],
+)
+chart._fill = lambda values: values
 for product in table.columns:
-    chart.add(str(product), table[product].tolist())
+    chart.add(str(product), series[product])
+
+svg = chart.render().decode()
+
+# Data to pixel mapping, fitted on the dots pygal placed (their desc tags hold the plot coordinates)
+plot_dx, plot_dy = re.search(r'<g transform="translate\((\d+), (\d+)\)" class="plot">', svg).groups()
+points = [p["value"] if isinstance(p, dict) else p for product in table.columns for p in series[product] if p]
+px = np.array([float(v) for v in re.findall(r'<desc class="x[^"]*">([-\d.]+)</desc>', svg)])
+py = np.array([float(v) for v in re.findall(r'<desc class="y[^"]*">([-\d.]+)</desc>', svg)])
+x_fit = np.polyfit([p[0] for p in points], px, 1)
+y_fit = np.polyfit([p[1] for p in points], py, 1)
+
+
+def text_color(fill):
+    """Dark text on light fills, white on dark ones (relative luminance of the fill)."""
+    r, g, b = (int(fill[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    return LIGHT_TEXT if 0.2126 * r**2.2 + 0.7152 * g**2.2 + 0.0722 * b**2.2 < DARK_FILL_LUMINANCE else DARK_TEXT
+
+
+# Texts pygal cannot place: region shares above the bars and percentages inside the segments
+texts = []
+for region in table.index:
+    cx = np.polyval(x_fit, lefts[region] + widths[region] / 2)
+    texts.append(
+        f'<text x="{cx:.1f}" y="{np.polyval(y_fit, 100) - 24:.1f}" text-anchor="middle" font-size="{LABEL_SIZE}" '
+        f'font-weight="bold" fill="{INK}">{shares[region]:.0f}%</text>'
+    )
+for _region, product, x0, x1, y_a, y_b in segments:
+    width_px, height_px = (x1 - x0) * x_fit[0], (y_a - y_b) * y_fit[0]
+    if height_px < 1.4 * SEGMENT_SIZE or width_px < 2.2 * SEGMENT_SIZE:
+        continue
+    fill = IMPRINT[list(table.columns).index(product)]
+    texts.append(
+        f'<text x="{np.polyval(x_fit, (x0 + x1) / 2):.1f}" '
+        f'y="{np.polyval(y_fit, (y_a + y_b) / 2) + SEGMENT_SIZE * 0.35:.1f}" '
+        f'text-anchor="middle" font-size="{SEGMENT_SIZE}" font-weight="bold" fill="{text_color(fill)}">'
+        f"{(y_b - y_a):.0f}%</text>"
+    )
+extra = f'<g transform="translate({plot_dx}, {plot_dy})" pointer-events="none">{"".join(texts)}</g>'
+svg = svg.replace('<g class="titles"', extra + '<g class="titles"', 1)
 
 # Save
-chart.render_to_png(f"plot-{THEME}.png")
+cairosvg.svg2png(bytestring=svg.encode(), write_to=f"plot-{THEME}.png")
 
 html_content = f"""<!DOCTYPE html>
 <html>
@@ -377,13 +180,12 @@ html_content = f"""<!DOCTYPE html>
     <title>marimekko-basic · python · pygal · anyplot.ai</title>
     <style>
         body {{ margin: 0; padding: 20px; background: {PAGE_BG}; }}
-        .container {{ max-width: 100%; margin: 0 auto; }}
-        svg {{ max-width: 100%; height: auto; }}
+        .container {{ width: 100%; margin: 0 auto; }}
     </style>
 </head>
 <body>
     <div class="container">
-        {chart.render(is_unicode=True)}
+        {svg}
     </div>
 </body>
 </html>"""

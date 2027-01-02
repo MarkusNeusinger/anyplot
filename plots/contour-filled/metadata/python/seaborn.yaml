@@ -245,6 +245,14 @@ review:
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
   rendered_at: '2027-01-02T08:13:28Z'
   drawn_by_file: unused
+  last_kept:
+    pr: 26946
+    code: regression
+    note: '#26946 was kept because the review found it worse than the live version
+      here: Band boundaries are no longer smooth curves (C2): the heatmap cells leave
+      stair steps along the band edges (25-30 °C ellipse edge and 20-25 °C boundary
+      near -180°, both renders, clearest in the dark r. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
