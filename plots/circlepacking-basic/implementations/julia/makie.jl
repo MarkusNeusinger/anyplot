@@ -284,18 +284,45 @@ cat_positions = [
 text!(ax, cat_positions; text = [n.label for n in cat_nodes],
     align = (:center, :center), fontsize = 22, color = INK, font = :bold)
 
-# Leaves that clear a size threshold carry their own name at their center; a
-# subcategory whose leaves are named sits just above its circle instead, so
-# the two labels never stack. A page-colored halo keeps every label readable
-# on its fill and clear of the outlines.
-leaf_nodes = filter(n -> n.depth == 3 && n.r >= 0.055 * root.r, all_nodes)
+# A folder name is drawn only where it fits: inside its own circle, or (for a
+# subcategory) directly above it. Widths are estimated from the font size and
+# converted to data units with the axis scale, so a name wider than its circle
+# never runs across a neighbor's outline. Names that fit nowhere are left out.
+Makie.update_state_before_display!(fig)
+px_per_data = ax.scene.viewport[].widths[1] / ax.finallimits[].widths[1]
+text_width(label, fontsize) = 0.58 * fontsize * length(label) / px_per_data
+fits_inside(n, fontsize) = text_width(n.label, fontsize) <= 1.15 * n.r
+
+# Leaves that clear a size threshold carry their own name at their center.
+leaf_nodes = filter(n -> n.depth == 3 && n.r >= 0.055 * root.r && fits_inside(n, 13), all_nodes)
 leaf_label_xy = Set((n.abs_x, n.abs_y) for n in leaf_nodes)
 function has_named_leaf(sub)
     any(c -> (c.abs_x, c.abs_y) in leaf_label_xy, sub.children)
 end
 sub_all = filter(n -> n.depth == 2 && n.r >= 0.18 * category_r[n.category_idx], all_nodes)
-sub_inside = filter(n -> !has_named_leaf(n), sub_all)
-sub_above = filter(has_named_leaf, sub_all)
+# A subcategory whose leaves are named, or whose name is wider than its circle,
+# sits just above its circle; the rest are named at their center.
+sub_above = filter(n -> has_named_leaf(n) || !fits_inside(n, 15), sub_all)
+sub_inside = filter(n -> !(n in sub_above), sub_all)
+
+# Keep an above-circle name only if its box clears every circle of another
+# branch's siblings and the labels already kept.
+function above_box(n)
+    w = text_width(n.label, 15)
+    y0 = n.abs_y + n.r + 0.025 * root.r
+    return (n.abs_x - w / 2, n.abs_x + w / 2, y0, y0 + 15 / px_per_data * 1.2)
+end
+function boxes_overlap(a, b)
+    a[1] < b[2] && b[1] < a[2] && a[3] < b[4] && b[3] < a[4]
+end
+kept_boxes = NTuple{4,Float64}[]
+sub_above = filter(sub_above) do n
+    box = above_box(n)
+    clash = any(boxes_overlap(box, other) for other in kept_boxes) ||
+            any(o -> o !== n && o.depth == 2 && hypot(o.abs_x - clamp(o.abs_x, box[1], box[2]), o.abs_y - clamp(o.abs_y, box[3], box[4])) < o.r, all_nodes)
+    clash || push!(kept_boxes, box)
+    !clash
+end
 
 # Each label is drawn twice: first a stroke-only halo in the page color (a
 # stroke on a single call is painted over the glyphs), then the plain ink text.
