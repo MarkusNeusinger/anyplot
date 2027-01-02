@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-density: Density Contour Plot
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -21,8 +22,22 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# imprint_seq, the sequential Imprint colormap: brand green (low density) to blue (high density)
-SEQ_LOW, SEQ_HIGH = "#009E73", "#4467A3"
+# imprint_seq (fields), the sequential Imprint colormap: the bands fill the plot, so they take the fields stops
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0] or b[0] == stops[-1][0])
+    share = min(max((t - p0) / (p1 - p0), 0.0), 1.0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Constants: contour levels as shares of the peak density, outermost first
 LEVELS = [0.08, 0.18, 0.3, 0.45, 0.62, 0.8]
@@ -68,23 +83,16 @@ peak = density.max()
 contours = contour_generator(x=gx, y=gy, z=density)
 rings_by_level = [[list(map(tuple, ring.tolist())) for ring in contours.lines(share * peak)] for share in LEVELS]
 
-# One series per level: its rings filled at low opacity, so the bands deepen towards each peak
+# One series per level: its rings filled opaque in the ramp color, drawn outermost first so each band lies on the last
 corner = (gx[0], gy[0])  # a fill path starts and ends on pygal's zero line; anchored here those stubs have no length
-level_colors = []
-for t in np.linspace(0, 1, len(LEVELS)):
-    rgb = [round(int(SEQ_LOW[k : k + 2], 16) * (1 - t) + int(SEQ_HIGH[k : k + 2], 16) * t) for k in (1, 3, 5)]
-    level_colors.append(f"#{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}")
-# Each band lies under the fills of every outer level, so level i shows FILL_OPACITY stacked i + 1 times;
-# the legend boxes get that same strength instead of the single-layer opacity
-FILL_OPACITY = 0.17
-stacked = [1 - (1 - FILL_OPACITY) ** (i + 1) for i in range(len(LEVELS))]
+level_colors = [ramp_color(SEQ_FIELDS, t) for t in np.linspace(0, 1, len(LEVELS))]
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_SOFT,
-    colors=(INK_SOFT, *level_colors),
+    colors=(*level_colors, INK_SOFT),
     guide_stroke_color=RULE,
     major_guide_stroke_color=RULE,
     guide_stroke_dasharray="none",
@@ -94,8 +102,8 @@ custom_style = Style(
     major_label_font_size=46,
     legend_font_size=44,
     value_font_size=36,
-    opacity=FILL_OPACITY,
-    opacity_hover=0.3,
+    opacity=1,
+    opacity_hover=1,
     stroke_opacity=1,
     stroke_opacity_hover=1,
     stroke_width=4,
@@ -126,18 +134,10 @@ chart = pygal.XY(
     css=[
         "file://style.css",
         "file://graph.css",
-        "inline:.serie-0 .dot { fill-opacity: 0.35 !important; }",
-        f"inline:.legends .color-1 {{ fill-opacity: {stacked[0]:.3f} !important; }}",
-        f"inline:.legends .color-2 {{ fill-opacity: {stacked[1]:.3f} !important; }}",
-        f"inline:.legends .color-3 {{ fill-opacity: {stacked[2]:.3f} !important; }}",
-        f"inline:.legends .color-4 {{ fill-opacity: {stacked[3]:.3f} !important; }}",
-        f"inline:.legends .color-5 {{ fill-opacity: {stacked[4]:.3f} !important; }}",
-        f"inline:.legends .color-6 {{ fill-opacity: {stacked[5]:.3f} !important; }}",
+        f"inline:.serie-{len(LEVELS)} .dot {{ fill-opacity: 0.7 !important; stroke: {PAGE_BG}; stroke-width: 1; }}",
     ],
 )
 
-# Scatter overlay: every observation as a small faint point at its exact value
-chart.add(None, list(zip(sample[AREA], sample[PRICE], strict=True)), stroke=False, show_dots=True, dots_size=5)
 for i, (share, rings) in enumerate(zip(LEVELS, rings_by_level, strict=True)):
     values = [corner, (None, None)]
     for ring in rings:
@@ -145,6 +145,8 @@ for i, (share, rings) in enumerate(zip(LEVELS, rings_by_level, strict=True)):
     values.append(corner)
     side = " (outer)" if i == 0 else " (inner)" if i == len(LEVELS) - 1 else ""
     chart.add(f"{share:.0%} of peak density{side}", values, fill=True)
+# Scatter overlay, drawn last so the opaque bands do not hide it: every observation as a small point at its exact value
+chart.add(None, list(zip(sample[AREA], sample[PRICE], strict=True)), stroke=False, show_dots=True, dots_size=5)
 
 # Save
 chart.render_to_file(f"plot-{THEME}.html")
