@@ -30,13 +30,13 @@ const data = [
   { [CITY]: "Berlin", [TEMP]: 9.8, [RAIN]: 570, [CONTINENT]: "Europe" },
   { [CITY]: "Madrid", [TEMP]: 14.8, [RAIN]: 430, [CONTINENT]: "Europe" },
   { [CITY]: "Moscow", [TEMP]: 5.8, [RAIN]: 700, [CONTINENT]: "Europe" },
-  { [CITY]: "Rome", [TEMP]: 13.5, [RAIN]: 990, [CONTINENT]: "Europe" },
+  { [CITY]: "Rome", [TEMP]: 15.8, [RAIN]: 750, [CONTINENT]: "Europe" },
   { [CITY]: "New York", [TEMP]: 12.9, [RAIN]: 1200, [CONTINENT]: "Americas" },
   { [CITY]: "Mexico City", [TEMP]: 16.0, [RAIN]: 800, [CONTINENT]: "Americas" },
   { [CITY]: "Sao Paulo", [TEMP]: 19.2, [RAIN]: 1400, [CONTINENT]: "Americas" },
   { [CITY]: "Toronto", [TEMP]: 9.4, [RAIN]: 830, [CONTINENT]: "Americas" },
   { [CITY]: "Lima", [TEMP]: 18.9, [RAIN]: 15, [CONTINENT]: "Americas" },
-  { [CITY]: "Buenos Aires", [TEMP]: 20.2, [RAIN]: 1050, [CONTINENT]: "Americas" },
+  { [CITY]: "Buenos Aires", [TEMP]: 18.1, [RAIN]: 1260, [CONTINENT]: "Americas" },
   { [CITY]: "Sydney", [TEMP]: 17.9, [RAIN]: 1200, [CONTINENT]: "Oceania" },
   { [CITY]: "Auckland", [TEMP]: 15.5, [RAIN]: 1240, [CONTINENT]: "Oceania" },
   { [CITY]: "Perth", [TEMP]: 18.6, [RAIN]: 730, [CONTINENT]: "Oceania" },
@@ -51,6 +51,14 @@ const chart = echarts.init(document.getElementById("container"));
 // --- Title (fontsize scales down for long titles, see plot-generator.md) ---
 const TITLE = "scatter-text · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.round(22 * Math.min(1, 67 / TITLE.length));
+
+// Vertical label nudges (px) for close neighbours; only the text moves, never the data value
+const LABEL_NUDGE = {
+  "Mexico City": -9, Rome: 9,
+  "Buenos Aires": -9, Sydney: 9,
+  Nairobi: -7, Perth: 9,
+  Paris: -9, London: 7,
+};
 
 // --- Option -----------------------------------------------------------------
 chart.setOption({
@@ -103,21 +111,26 @@ chart.setOption({
     type: "scatter",
     symbol: "circle",
     symbolSize: 0,
+    itemStyle: { opacity: 1 },
     data: data
       .filter((d) => d[CONTINENT] === continent)
-      .map((d) => ({ name: d[CITY], value: [d[TEMP], d[RAIN]] })),
+      .map((d) => ({
+        name: d[CITY],
+        value: [d[TEMP], d[RAIN]],
+        label: { offset: [0, LABEL_NUDGE[d[CITY]] ?? 0] },
+      })),
     label: {
       show: true,
       formatter: "{b}",
       position: "inside",
       color: t.palette[i],
-      fontSize: 16,
+      fontSize: 18,
       fontWeight: 700,
       textBorderColor: t.pageBg,
       textBorderWidth: 1.5,
     },
     emphasis: {
-      label: { fontSize: 19 },
+      label: { fontSize: 21 },
     },
   })),
 });
