@@ -13,7 +13,6 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 RED         <- "#AE3030"  # Imprint matte red: semantic anchor for projected / IBNR
 
 # Imprint sequential ramp for fields (colored cells that fill the plot)
@@ -50,11 +49,22 @@ ay_levels <- c(as.character(sort(unique(df[[ACCIDENT_YEAR]]))), ATA_ROW)
 periods   <- sort(unique(df[[DEV_PERIOD]]))
 
 # Volume-weighted age-to-age factors from the observed cells where both periods are observed
-ata <- sapply(periods[-1], function(p) {
+ata <- vapply(periods[-1], function(p) {
   now  <- df[df[[DEV_PERIOD]] == p & !df[[IS_PROJECTED]], ]
   prev <- df[df[[DEV_PERIOD]] == p - 1 & df[[ACCIDENT_YEAR]] %in% now[[ACCIDENT_YEAR]], ]
-  sum(now[[CUMULATIVE]]) / sum(prev[[CUMULATIVE]])
-})
+  sum(now[[CUMULATIVE]], na.rm = TRUE) / sum(prev[[CUMULATIVE]], na.rm = TRUE)
+}, numeric(1))
+ata <- round(ata, 3)  # the factors as printed in the ATA row
+
+# Projected amounts: the amount one period earlier in the row times the factor of that step
+for (i in seq_along(periods)[-1]) {
+  cur <- which(df[[DEV_PERIOD]] == periods[i] & df[[IS_PROJECTED]])
+  prev_amount <- df[[CUMULATIVE]][match(
+    paste(df[[ACCIDENT_YEAR]][cur], periods[i - 1]),
+    paste(df[[ACCIDENT_YEAR]], df[[DEV_PERIOD]])
+  )]
+  df[[CUMULATIVE]][cur] <- round(prev_amount * ata[i - 1])
+}
 df_ata <- tibble::tibble(
   ay    = factor(ATA_ROW, levels = ay_levels),
   dev   = factor(periods[-1], levels = periods),
@@ -66,6 +76,14 @@ REGION_ACTUAL    <- "Actual (observed)"
 REGION_PROJECTED <- "Projected (IBNR)"
 ramp  <- scales::gradient_n_pal(SEQ_FIELDS$colours, SEQ_FIELDS$values)
 rng   <- range(df[[CUMULATIVE]])
+DARK_INK  <- "#1A1A17"
+LIGHT_INK <- "#FFFFFF"
+# WCAG relative luminance of the columns of an RGB matrix (0-255)
+rel_lum <- function(rgb) {
+  c <- rgb / 255
+  colSums(ifelse(c <= 0.03928, c / 12.92, ((c + 0.055) / 1.055)^2.4) * c(0.2126, 0.7152, 0.0722))
+}
+LUM_DARK <- rel_lum(grDevices::col2rgb(DARK_INK))
 df <- df |>
   mutate(
     ay     = factor(as.character(.data[[ACCIDENT_YEAR]]), levels = ay_levels),
@@ -73,13 +91,9 @@ df <- df |>
     region = factor(ifelse(.data[[IS_PROJECTED]], REGION_PROJECTED, REGION_ACTUAL),
                     levels = c(REGION_ACTUAL, REGION_PROJECTED)),
     label  = format(.data[[CUMULATIVE]], big.mark = ","),
-    # cell text flips between dark and light ink by the luminance of the cell color
-    # the projected tint (25 % red) is blended in before the luminance is taken
-    lum    = colSums((
-      sweep(grDevices::col2rgb(ramp((.data[[CUMULATIVE]] - rng[1]) / diff(rng))), 2, ifelse(.data[[IS_PROJECTED]], 0.75, 1), `*`) +
-        outer(grDevices::col2rgb(RED)[, 1], ifelse(.data[[IS_PROJECTED]], 0.25, 0))
-    ) * c(0.2126, 0.7152, 0.0722)) / 255,
-    ink    = ifelse(lum > 0.45, "#1A1A17", "#FFFFFF")
+    # cell text takes the dark or the light ink, whichever contrasts more with the cell color
+    lum    = rel_lum(grDevices::col2rgb(ramp((.data[[CUMULATIVE]] - rng[1]) / diff(rng)))),
+    ink    = ifelse((lum + 0.05) / (LUM_DARK + 0.05) > 1.05 / (lum + 0.05), DARK_INK, LIGHT_INK)
   )
 
 p <- ggplot(df, aes(x = dev, y = ay)) +
@@ -87,8 +101,6 @@ p <- ggplot(df, aes(x = dev, y = ay)) +
   geom_tile(data = df_ata_bg, fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.1) +
   # Triangle: fill encodes the cumulative amount, border marks the region
   geom_tile(aes(fill = .data[[CUMULATIVE]], color = region, linewidth = region)) +
-  # Projected cells: translucent red tint over the ramp color
-  geom_tile(data = filter(df, .data[[IS_PROJECTED]]), fill = "#AE303040", color = NA) +
   geom_text(aes(label = label, color = NULL), color = df$ink, size = 2.7, fontface = "bold") +
   geom_text(data = df_ata, aes(label = label), color = INK_SOFT, size = 2.5) +
   scale_fill_gradientn(
@@ -101,7 +113,7 @@ p <- ggplot(df, aes(x = dev, y = ay)) +
     drop   = FALSE,
     values = setNames(c(INK_SOFT, RED), c(REGION_ACTUAL, REGION_PROJECTED)),
     guide  = guide_legend(order = 2, nrow = 2, override.aes = list(
-      fill = c(ramp(0.5), scales::col_mix(ramp(0.5), RED, 0.25)), linewidth = c(0.4, 1.0)))
+      fill = ramp(0.5), linewidth = c(0.4, 1.0)))
   ) +
   scale_linewidth_manual(
     values = setNames(c(0.15, 0.7), c(REGION_ACTUAL, REGION_PROJECTED)),
