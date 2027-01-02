@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -40,24 +40,25 @@ sns.set_theme(
 )
 
 # Constants
-GRID_STEP = 20  # radial gridlines every 20 points on the 0-100 scale
-SCALE_MAX = 100
+SCALE_MIN = 1  # the center of the radar: the lowest rating the scale allows
+TESTERS = 40
+AXES_DIAMETER = 0.683  # outermost ring as a share of the square canvas (about 1,640 px of 2,400)
 
 # Columns: set these to your table's column names
 ATTRIBUTE = "Attribute"  # role: category
-SERIES = ["Budget Model", "Premium Model"]  # role: value
+SERIES = ["Daily trainer", "Race shoe"]  # role: value
 
-# Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("ratings.csv")
 df = pd.DataFrame(
     {
-        ATTRIBUTE: ["Price", "Quality", "Durability", "Usability", "Design", "Warranty"],
-        SERIES[0]: [90, 60, 65, 75, 55, 60],
-        SERIES[1]: [45, 92, 85, 80, 90, 88],
+        ATTRIBUTE: ["Cushioning", "Stability", "Grip", "Ventilation", "Lightness", "Durability"],
+        SERIES[0]: [4.5, 3.9, 2.6, 2.2, 1.8, 4.0],
+        SERIES[1]: [2.6, 3.3, 4.4, 4.1, 4.6, 2.7],
     }
 )
 
 # Plot: reads only df and the constants above
-PRODUCT, SCORE, ANGLE = "Product", "Score", "Angle"
+PRODUCT, SCORE, ANGLE = "Shoe", "Rating", "Angle"
 categories = df[ATTRIBUTE].tolist()
 n_vars = len(categories)
 angles = np.linspace(0, 2 * np.pi, n_vars, endpoint=False)
@@ -70,11 +71,21 @@ closed = pd.concat(
 products = SERIES
 colors = IMPRINT_PALETTE[: len(products)]
 
+# Rings at regular steps from the scale minimum up to the first step past the data maximum
+top = df[SERIES].max().max()
+span = top - SCALE_MIN
+step = next(m * 10**e for e in range(-3, 6) for m in (1, 2, 5) if m * 10**e >= span / 4)
+scale_max = SCALE_MIN + np.ceil(span / step) * step
+ring_values = SCALE_MIN + step * np.arange(1, round((scale_max - SCALE_MIN) / step) + 1)
+
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
-ax = fig.add_subplot(projection="polar")
+ax = fig.add_axes(
+    [0.5 - AXES_DIAMETER / 2, 0.505 - AXES_DIAMETER / 2, AXES_DIAMETER, AXES_DIAMETER], projection="polar"
+)
 ax.set_facecolor(PAGE_BG)
 ax.set_theta_offset(np.pi / 2)
 ax.set_theta_direction(-1)
+ax.set_axisbelow(True)  # rings and spokes run behind outlines and dots
 
 sns.lineplot(
     data=closed,
@@ -98,37 +109,63 @@ for color, product in zip(colors, products, strict=True):
 
 ax.set_xlabel("")  # the spokes carry their own labels
 ax.set_ylabel("")  # the ring values are labeled on the rings
-ax.set_axisbelow(False)  # radial value labels are drawn above the polygon edges
 ax.set_xticks(angles, categories, fontsize=13, color=INK, fontweight="medium")
 ax.tick_params(axis="x", pad=14)
-ax.set_ylim(0, SCALE_MAX)
-ring_values = np.arange(GRID_STEP, SCALE_MAX + 1, GRID_STEP)
-ax.set_yticks(ring_values, [str(v) for v in ring_values], fontsize=10, color=INK_SOFT)
-ax.set_rlabel_position(180 / n_vars)  # radial values sit in the gap between two spokes
-for label in ax.get_yticklabels():
-    label.set_bbox({"facecolor": PAGE_BG, "alpha": 0.75, "edgecolor": "none", "pad": 1.5})
-
+ax.set_ylim(SCALE_MIN, scale_max)
+ax.set_yticks(ring_values, [])
 ax.grid(True, alpha=0.25 if THEME == "light" else 0.30, linestyle="-", linewidth=1, color=INK_SOFT)
 ax.spines["polar"].set_color(INK_SOFT)
 ax.spines["polar"].set_alpha(0.4)
 
+# Ring values sit just outside their ring in the gap between the first two spokes
+gap_angle = angles[1] / 2
+for value in ring_values:
+    ax.text(
+        gap_angle,
+        value,
+        f"{value:g}",
+        fontsize=11,
+        color=INK_SOFT,
+        ha="left",
+        va="bottom",
+        zorder=6,
+        bbox={"facecolor": PAGE_BG, "alpha": 0.75, "edgecolor": "none", "pad": 1.0},
+    )
+
 sns.move_legend(
     ax,
-    "upper right",
-    bbox_to_anchor=(1.22, 1.24),
-    fontsize=11,
-    title_fontsize=11,
+    "lower center",
+    bbox_to_anchor=(0.5, 0.005),
+    bbox_transform=fig.transFigure,
+    ncol=len(products),
+    title=None,
+    fontsize=12,
     framealpha=0.95,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
 )
-legend = ax.get_legend()
-for text in legend.get_texts():
+for text in ax.get_legend().get_texts():
     text.set_color(INK)
-legend.get_title().set_color(INK)
 
-ax.set_title("radar-basic · python · seaborn · anyplot.ai", fontsize=14, fontweight="medium", color=INK, pad=34)
+fig.text(
+    0.5,
+    0.99,
+    "radar-basic · python · seaborn · anyplot.ai",
+    ha="center",
+    va="top",
+    fontsize=14,
+    fontweight="medium",
+    color=INK,
+)
+fig.text(
+    0.5,
+    0.955,
+    f"Two running shoes, mean rating by {TESTERS} testers from {SCALE_MIN:g} (bad) to {ring_values[-1]:g} (good)",
+    ha="center",
+    va="top",
+    fontsize=11,
+    color=INK_SOFT,
+)
 
 # Save
-plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
