@@ -320,22 +320,21 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Chart --------------------------------------------------------------
-// The bubble type hosts the canvas, title, and layout; the packed circles
-// are drawn directly against the resolved `chartArea` in a plugin rather
-// than through the dataset — that avoids remapping our already-final pixel
-// radii through Chart.js's data-driven x/y scales. The dataset is used only
-// below to place invisible hover targets on top of the leaf circles.
+// The leaf circles are the points of one bubble dataset (x, y, r in the
+// chart's own scales, per-point color), so Chart.js draws and hovers them. A
+// small plugin adds what a bubble chart lacks: the root ring and category
+// discs under the leaves, and the labels above them.
 const circlePackingPlugin = {
   id: "circlePacking",
-  afterDraw(chart) {
+  // The root ring and the category discs sit under the leaf bubbles, which the
+  // dataset draws between this hook and afterDatasetsDraw.
+  beforeDatasetsDraw(chart) {
     const { ctx } = chart;
     const { cx, cy, scale } = computeTransform(chart);
 
     ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
     const drawNode = (node, depth) => {
+      if (depth > 1) return;
       const x = cx + node.absX * scale;
       const y = cy + node.absY * scale;
       const r = node.radius * scale;
@@ -348,25 +347,28 @@ const circlePackingPlugin = {
         ctx.strokeStyle = t.inkSoft;
         ctx.stroke();
         ctx.setLineDash([]);
-      } else if (depth === 1) {
+      } else {
         ctx.fillStyle = withAlpha(node.color, 0.12);
         ctx.fill();
         ctx.lineWidth = 2;
         ctx.strokeStyle = node.color;
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = node.color;
-        ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = t.pageBg;
         ctx.stroke();
       }
 
       if (node.children) node.children.forEach((c) => drawNode(c, depth + 1));
     };
     drawNode(root, 0);
+    ctx.restore();
+  },
+  // Labels go on top of the leaf bubbles.
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    const { cx, cy, scale } = computeTransform(chart);
 
-    // Labels drawn after every circle so text always sits on top.
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
     const labelNode = (node, depth) => {
       const x = cx + node.absX * scale;
       const y = cy + node.absY * scale;
@@ -409,15 +411,12 @@ const circlePackingPlugin = {
   },
 };
 
-// Leaf circles are hand-drawn pixels with no data points of their own, so
-// hovering them natively needs an invisible bubble dataset placed exactly on
-// top. `data`/`min`/`max` stay empty/[-1,1] for the first render; once the
-// chart has laid out once we know the real chartArea and back-map every
-// leaf's already-drawn pixel center through the live scale (getValueForPixel)
-// so the two coordinate systems line up exactly, then redraw.
+// `data` stays empty for the first render; once the chart has laid out we know
+// the real chartArea, so each leaf's pixel center is back-mapped through the
+// live scale (getValueForPixel) into bubble x/y and the chart redraws.
 const chart = new Chart(canvas, {
   type: "bubble",
-  data: { datasets: [{ data: [], backgroundColor: "transparent", hoverBackgroundColor: "transparent", borderWidth: 0, hoverBorderWidth: 0 }] },
+  data: { datasets: [{ data: [], borderColor: t.pageBg, borderWidth: 1.5, hoverBorderColor: t.pageBg, hoverBorderWidth: 1.5, hoverRadius: 0 }] },
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -455,12 +454,16 @@ const chart = new Chart(canvas, {
 });
 
 const { cx, cy, scale } = computeTransform(chart);
-const leafHoverPoints = collectLeaves(root, 0, []).map((leaf) => ({
+const leaves = collectLeaves(root, 0, []);
+const leafPoints = leaves.map((leaf) => ({
   x: chart.scales.x.getValueForPixel(cx + leaf.absX * scale),
   y: chart.scales.y.getValueForPixel(cy + leaf.absY * scale),
   r: leaf.radius * scale,
   label: leaf.label,
   value: leaf.value,
 }));
-chart.data.datasets[0].data = leafHoverPoints;
+const leafColors = leaves.map((leaf) => leaf.color);
+chart.data.datasets[0].data = leafPoints;
+chart.data.datasets[0].backgroundColor = leafColors;
+chart.data.datasets[0].hoverBackgroundColor = leafColors;
 chart.update("none");
