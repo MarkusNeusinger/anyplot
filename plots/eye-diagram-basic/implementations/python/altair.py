@@ -1,7 +1,7 @@
 """ anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -25,7 +25,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-ANNOTATION_COLOR = "#AE3030"  # Imprint matte-red for measurement indicators
+ANNOTATION_COLOR = INK  # measurement indicators take the theme's text color
 
 # Imprint continuous ramp (fields): cells fill the plot, stops per theme
 SEQ_FIELDS = (
@@ -33,9 +33,6 @@ SEQ_FIELDS = (
     if THEME == "light"
     else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 )
-
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
 TIME = "Time (UI)"  # role: time
@@ -108,8 +105,10 @@ eye_center_t = first_crossing + ui / 2
 
 slab = (df[TIME] - eye_center_t).abs().nsmallest(max(len(df) // 20, 20)).index
 at_center = df.loc[slab, VOLTAGE]
-eye_top = float(at_center[at_center > eye_center_v].quantile(0.05))
-eye_bottom = float(at_center[at_center <= eye_center_v].quantile(0.95))
+upper_level = at_center[at_center > eye_center_v]
+lower_level = at_center[at_center <= eye_center_v]
+eye_top = float(upper_level.mean() - 3 * upper_level.std())
+eye_bottom = float(lower_level.mean() + 3 * lower_level.std())
 eye_height_val = eye_top - eye_bottom
 
 eye_left = float(crossing_times[crossing_times < mid_time].quantile(0.95))
@@ -168,7 +167,7 @@ ann_labels = pd.DataFrame(
         {
             "x": eye_center_t - 0.04 * ui,
             "y": eye_center_v + 0.19 * level_span,
-            "text": f"Height {eye_height_val:.3f} V",
+            "text": f"Height {eye_height_val:.2f} V",
         },
         {"x": eye_center_t - 0.04 * ui, "y": eye_center_v - 0.12 * level_span, "text": f"Width {eye_width_val:.2f} UI"},
     ]
@@ -226,6 +225,7 @@ chart = (
     .configure_legend(
         fillColor=ELEVATED_BG,
         strokeColor=INK_SOFT,
+        padding=8,
         labelColor=INK_SOFT,
         titleColor=INK,
         labelFontSize=12,
