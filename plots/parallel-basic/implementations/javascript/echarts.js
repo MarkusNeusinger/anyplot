@@ -1,7 +1,7 @@
 // anyplot.ai
 // parallel-basic: Basic Parallel Coordinates Plot
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 83/100 | Updated: 2027-01-02
+// Quality: pending | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
