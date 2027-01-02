@@ -181,9 +181,10 @@ g.selectAll("circle.portfolio")
   .attr("class", "portfolio")
   .attr("cx", (d) => x(d[RISK]))
   .attr("cy", (d) => y(d[RETURN]))
-  .attr("r", 6)
+  .attr("r", 4.5)
   .attr("fill", (d) => color(sharpe(d)))
-  .attr("fill-opacity", 0.55)
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 0.8)
   .append("title")
   .text(tipText);
 
