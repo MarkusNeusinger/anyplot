@@ -96,6 +96,8 @@ const biasDataset = {
   fill: false,
   borderColor: t.palette[0],
   borderWidth: 3.5,
+  borderDash: [22, 8],
+  cubicInterpolationMode: "monotone",
   pointRadius: 0,
   tension: 0,
   order: 1,
@@ -106,6 +108,8 @@ const varianceDataset = {
   fill: false,
   borderColor: t.palette[1],
   borderWidth: 3.5,
+  borderDash: [14, 6, 3, 6],
+  cubicInterpolationMode: "monotone",
   pointRadius: 0,
   tension: 0,
   order: 1,
@@ -116,7 +120,7 @@ const irreducibleDataset = {
   fill: false,
   borderColor: t.palette[2],
   borderWidth: 2.5,
-  borderDash: [10, 6],
+  borderDash: [2, 6],
   pointRadius: 0,
   tension: 0,
   order: 1,
@@ -129,6 +133,7 @@ const totalDataset = {
   fill: false,
   borderColor: t.ink,
   borderWidth: 4,
+  cubicInterpolationMode: "monotone",
   pointRadius: 0,
   tension: 0,
   order: 0,
@@ -201,9 +206,27 @@ new Chart(canvas, {
         labels: {
           color: t.ink,
           font: { size: 15 },
-          boxWidth: 30,
+          // zero-height box: the stroked outline is a line sample with the dataset's own dash pattern
+          boxWidth: 64,
+          boxHeight: 0,
           padding: 18,
           filter: (item) => !["Underfitting Zone", "Overfitting Zone"].includes(item.text),
+          // The zero-height box is stroked out and back (2 x boxWidth); a dash pattern
+          // mirrored about the midpoint makes the return pass repeat the outbound one.
+          generateLabels: (chart) =>
+            Chart.defaults.plugins.legend.labels.generateLabels(chart).map((item) => {
+              if (!item.lineDash || item.lineDash.length === 0) return item;
+              const boxWidth = 64;
+              const segs = [];
+              for (let pos = 0, i = 0; pos < boxWidth; i++) {
+                const len = Math.min(item.lineDash[i % item.lineDash.length], boxWidth - pos);
+                segs.push(len);
+                pos += len;
+              }
+              const back = [...segs].reverse();
+              const lineDash = [...segs.slice(0, -1), segs[segs.length - 1] * 2, ...back.slice(1)];
+              return { ...item, lineDash };
+            }),
         },
       },
     },
