@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -31,8 +31,8 @@ COLOR_TSB_POS = IMPRINT_PALETTE[2]  # blue — positive form / fresh
 COLOR_TSB_NEG = IMPRINT_PALETTE[4]  # matte red — negative form / fatigued (semantic)
 
 # Constants
-K_CTL = 2 / (42 + 1)  # chronic load: 42-day exponential average
-K_ATL = 2 / (7 + 1)  # acute load: 7-day exponential average
+K_CTL = 1 / 42  # chronic load: time constant of 42 days
+K_ATL = 1 / 7  # acute load: time constant of 7 days
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
@@ -77,7 +77,8 @@ for i in range(1, n_days):
 tsb = np.zeros(n_days)
 tsb[1:] = ctl[:-1] - atl[:-1]
 
-df = pd.DataFrame({DATE: dates, TSS: tss, CTL: ctl, ATL: atl, TSB: tsb})
+# One decimal, as the hover boxes show the values
+df = pd.DataFrame({DATE: dates, TSS: tss, CTL: ctl.round(1), ATL: atl.round(1), TSB: tsb.round(1)})
 
 # Plot: reads only df and the constants above
 label_pos = f"Positive {TSB}"
@@ -89,6 +90,20 @@ df_form = df.assign(
     pos_label=label_pos,
     neg_label=label_neg,
     tss_label=TSS,
+    hover_low=df[TSB].min() * 1.15,
+    hover_high=df[[CTL, ATL]].max().max() * 1.3,
+    hover_tss_high=df[TSS].max() * 1.4,
+)
+
+# One hover box per day, the same in both panels; the drawn layers show none of their own
+day_tooltip = (
+    layer_tooltips()
+    .title("^x")
+    .format("^x", "%d %b %Y")
+    .line(f"{CTL}|@{{{CTL}}}")
+    .line(f"{ATL}|@{{{ATL}}}")
+    .line(f"{TSB}|@{{{TSB}}}")
+    .line(f"{TSS}|@{{{TSS}}}")
 )
 
 # Long format for CTL/ATL drives the color legend
@@ -100,7 +115,7 @@ title_str = "line-training-load-pmc · python · letsplot · anyplot.ai"
 # Shared theme (applied to both panels)
 base_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major=element_line(color=GRID, size=0.3),
     panel_grid_minor=element_line(color=GRID_MINOR, size=0.2),
     axis_title=element_text(color=INK, size=12),
@@ -116,12 +131,35 @@ base_theme = theme(
 # Main panel: TSB ribbon (two-toned) + CTL/ATL lines + zero reference
 plot_main = (
     ggplot()
-    + geom_ribbon(data=df_form, mapping=aes(x=DATE, ymin="zero", ymax="tsb_pos", fill="pos_label"), alpha=0.45, size=0)
-    + geom_ribbon(data=df_form, mapping=aes(x=DATE, ymin="tsb_neg", ymax="zero", fill="neg_label"), alpha=0.45, size=0)
-    + geom_hline(yintercept=0, color=INK_SOFT, size=0.5, linetype="dashed")
-    + geom_line(data=df_lines, mapping=aes(x=DATE, y="value", color="metric"), size=1.5)
+    + geom_ribbon(
+        data=df_form,
+        mapping=aes(x=DATE, ymin="zero", ymax="tsb_pos", fill="pos_label"),
+        alpha=0.45,
+        size=0,
+        tooltips="none",
+    )
+    + geom_ribbon(
+        data=df_form,
+        mapping=aes(x=DATE, ymin="tsb_neg", ymax="zero", fill="neg_label"),
+        alpha=0.45,
+        size=0,
+        tooltips="none",
+    )
+    + geom_hline(yintercept=0, color=INK_SOFT, size=0.5, linetype="dashed", tooltips="none")
+    + geom_line(data=df_lines, mapping=aes(x=DATE, y="value", color="metric"), size=1.5, tooltips="none")
     + scale_color_manual(values={CTL: COLOR_CTL, ATL: COLOR_ATL})
-    + scale_fill_manual(values={label_pos: COLOR_TSB_POS, label_neg: COLOR_TSB_NEG})
+    + geom_linerange(
+        data=df_form,
+        mapping=aes(x=DATE, ymin="hover_low", ymax="hover_high"),
+        alpha=0,
+        size=2.5,
+        show_legend=False,
+        tooltips=day_tooltip,
+    )
+    + scale_fill_manual(
+        values={label_pos: COLOR_TSB_POS, label_neg: COLOR_TSB_NEG},
+        guide=guide_legend(override_aes={"alpha": 0.26, "size": 0}),
+    )
     + scale_x_datetime(format="%b")
     + scale_y_continuous(limits=[df[TSB].min() * 1.15, df[[CTL, ATL]].max().max() * 1.3])
     + labs(title=title_str, x="", y=f"Training load / form ({CTL[-4:-1]}, {ATL[-4:-1]}, {TSB[-4:-1]})")
@@ -139,10 +177,18 @@ plot_main = (
 # TSS panel: daily training stress scores as bars
 plot_tss = (
     ggplot(df_form, aes(x=DATE, y=TSS))
-    + geom_bar(stat="identity", mapping=aes(fill="tss_label"), color=INK_MUTED, alpha=0.65, size=0)
+    + geom_bar(stat="identity", mapping=aes(fill="tss_label"), color=INK_MUTED, alpha=0.65, size=0, tooltips="none")
+    + geom_linerange(
+        data=df_form,
+        mapping=aes(x=DATE, ymin="zero", ymax="hover_tss_high"),
+        alpha=0,
+        size=2.5,
+        show_legend=False,
+        tooltips=day_tooltip,
+    )
     + scale_fill_manual(values={TSS: INK_MUTED})
     + scale_x_datetime(format="%b")
-    + scale_y_continuous(limits=[0, df[TSS].max() * 1.4])
+    + scale_y_continuous(limits=[0, df[TSS].max() * 1.4], breaks=list(range(0, int(df[TSS].max() * 1.4) + 1, 50)))
     + labs(x=f"Month ({df[DATE].dt.year.iloc[0]})", y=TSS)
     + base_theme
     + theme(

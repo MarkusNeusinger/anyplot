@@ -252,6 +252,13 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-088727901d
   rendered_at: '2027-01-02T03:56:29Z'
+  last_kept:
+    pr: 26593
+    code: regression
+    note: '#26593 was kept because the review found it worse than the live version
+      here: Title separator lost its trailing space: ''2024 ·stock-event-flags'' instead
+      of ''2024 · stock-event-flags'', breaking the required title format (SC-04 3
+      -> 2) (title, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
