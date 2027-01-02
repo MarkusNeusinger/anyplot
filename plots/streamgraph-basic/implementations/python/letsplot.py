@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 streamgraph-basic: Basic Stream Graph
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -86,6 +86,7 @@ anyplot_theme = theme(  # noqa: F405
     axis_text=element_text(color=INK_SOFT, size=10),  # noqa: F405
     axis_text_y=element_blank(),  # noqa: F405
     axis_ticks_y=element_blank(),  # noqa: F405
+    axis_tooltip=element_blank(),  # noqa: F405
     axis_line=element_line(color=INK_SOFT),  # noqa: F405
     plot_title=element_text(color=INK, size=16, face="bold"),  # noqa: F405
     plot_subtitle=element_text(color=INK_SOFT, size=11),  # noqa: F405
@@ -97,9 +98,8 @@ anyplot_theme = theme(  # noqa: F405
 # Hover tooltips (HTML export): genre, month and hours per ribbon slice
 tooltips = (  # noqa: F405
     layer_tooltips()  # noqa: F405
-    .line(f"{GENRE}|@{{{GENRE}}}")
-    .line(f"{MONTH}|@{{{MONTH}}}")
-    .line(f"Hours|@{{{HOURS}}}")
+    .disable_splitting()
+    .line(f"@{{{GENRE}}}, @{{{MONTH}}}, @{{{HOURS}}}")
 )
 
 plot = (
