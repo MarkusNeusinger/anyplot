@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ternary-density: Ternary Density Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-27
@@ -105,11 +105,11 @@ density = gaussian_kde(kde[["x", "y"]].to_numpy().T)(np.vstack([X.ravel(), Y.rav
 # and the outline covers the sliver that pokes out
 margin = 2 * SQRT3_2 / GRID_RESOLUTION
 inside = (Y <= 2 * SQRT3_2 * X + margin) & (Y <= 2 * SQRT3_2 * (1 - X) + margin)
-density = np.where(inside, density, 0.0)
-peak = density.max()
+peak = density[(Y <= 2 * SQRT3_2 * X) & (Y <= 2 * SQRT3_2 * (1 - X))].max()
 cells = pd.DataFrame({"x": X[inside], "y": Y[inside], "density": density[inside] / peak})
 
-# Contour lines at shares of the peak density come from lets-plot on the same surface
+# Contour lines at shares of the peak density come from lets-plot on the whole surface; the page-colored
+# frame hides what lies outside the triangle, so the lines end cleanly at the outline
 surface = pd.DataFrame({"x": X.ravel(), "y": Y.ravel(), "density": (density / peak).ravel()})
 
 # Ternary grid: three sets of lines parallel to the triangle's sides
@@ -134,6 +134,20 @@ frame = pd.DataFrame(
         "y": [-PAD, -PAD, SQRT3_2 + PAD, SQRT3_2 + PAD, -PAD, 0, SQRT3_2, 0, 0, -PAD],
     }
 )
+
+# Percentage labels for the grid lines, outside the outline: sand up the left edge, silt along the base, clay down the right edge
+OFFSET = 0.04
+ticks = pd.DataFrame(
+    [
+        tick
+        for s in GRID_SHARES
+        for tick in (
+            {"x": (1 - s) / 2 - OFFSET, "y": (1 - s) * SQRT3_2 + OFFSET / 4, "label": f"{round(s * 100)}%"},  # sand
+            {"x": s, "y": -OFFSET, "label": f"{round(s * 100)}%"},  # silt
+            {"x": 1 - (1 - s) / 2 + OFFSET, "y": (1 - s) * SQRT3_2 + OFFSET / 4, "label": f"{round((1 - s) * 100)}%"},
+        )
+    ]
+)
 vertices = pd.DataFrame({"x": [-0.05, 1.05, 0.5], "y": [-0.05, -0.05, SQRT3_2 + 0.06], "label": [SAND, SILT, CLAY]})
 
 plot = (
@@ -142,9 +156,9 @@ plot = (
     + scale_fill_gradientn(
         colors=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)], name="Relative density (peak = 1)"
     )
-    + geom_polygon(aes(x="x", y="y"), data=frame, fill=PAGE_BG, color=PAGE_BG, size=0)
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=grid, color="white", size=0.5, alpha=0.4)
-    + geom_contour(aes(x="x", y="y", z="density"), data=surface, binwidth=CONTOUR_STEP, color="white", size=1.2)
+    + geom_contour(aes(x="x", y="y", z="density"), data=surface, binwidth=CONTOUR_STEP, color="white", size=0.8)
+    + geom_polygon(aes(x="x", y="y"), data=frame, fill=PAGE_BG, color=PAGE_BG, size=0)
     + geom_path(aes(x="x", y="y"), data=triangle, color=INK, size=1.6)
     + geom_point(
         aes(x="x", y="y"),
@@ -153,6 +167,7 @@ plot = (
         alpha=0.01,
         tooltips=layer_tooltips().line(f"{SAND}: @{SAND}%").line(f"{SILT}: @{SILT}%").line(f"{CLAY}: @{CLAY}%"),
     )
+    + geom_text(aes(x="x", y="y", label="label"), data=ticks, color=INK_SOFT, size=5)
     + geom_text(aes(x="x", y="y", label="label"), data=vertices, color=INK, size=9, fontface="bold")
     + labs(title="Sediment Composition · ternary-density · python · letsplot · anyplot.ai", x="", y="")
     + guides(fill=guide_colorbar(barwidth=260, barheight=14))
