@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: pending | Updated: 2027-01-02
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
