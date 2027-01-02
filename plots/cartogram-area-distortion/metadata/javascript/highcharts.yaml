@@ -2,127 +2,110 @@ library: highcharts
 language: javascript
 specification_id: cartogram-area-distortion
 created: '2026-08-20T18:26:08Z'
-updated: '2026-11-08T23:00:09Z'
-generated_by: claude-opus-5-5
-adopted_from: 0a8ab9db5e7d36bda98987ebd21c9555562e6ed4 (0a8ab9db5e7d36bda98987ebd21c9555562e6ed4)
-workflow_run: 42528510399
+updated: '2027-01-02T02:44:45Z'
+generated_by: claude-sonnet
+workflow_run: 53236683710
 issue: 4671
-language_version: 22.23.4
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 89
 review:
   strengths:
-  - Circle radius scales with sqrt(population) and has no additive minimum, so area
-    is truly proportional to value (CA at 39M against WY at 0.6M reads correctly).
-  - Equal-area tile grid keeps every state near its true position and next to its
-    neighbours. Dorling-style circles never overlap, which the spec's Notes accept.
-  - Undistorted inset uses the same grid with square area proportional to land area,
-    placed in the empty south-east corner. AK, TX and MT read large there and tiny
-    or modest in the main grid, which makes the distortion obvious.
-  - Labels switch between inside the circle (with an ink chosen for contrast against
-    the fill) and below small circles, so every abbreviation stays legible in both
-    themes.
-  - GDP-per-capita tiers are ordered steps of imprint_seq built with Highcharts.color().tweenTo,
-    and each tier has a native legend entry. The floating legend sits in empty grid
-    space.
-  - 'Highcharts-native techniques: SVGRenderer tiles redrawn in chart.events.render
-    through axis.toPixels, per-point marker radius and dataLabels, and a tooltip built
-    from point.custom for the HTML view.'
-  - Theme tokens are used throughout, the colour scheme is pinned with palette.colorScheme,
-    and animations are disabled.
+  - Circle radius scales with sqrt(population) and has no additive minimum, so a state
+    with twice the population covers twice the area. The size key uses the same radiusFor
+    scale (30M / 10M / 1M).
+  - Equal-area tile grid keeps every state near its true position, and the circles
+    never overlap. Each circle against its tile reads directly as that state's distortion.
+  - Undistorted inset on the same grid with square area proportional to land area,
+    balanced with a 48 px right margin by shifting the main grid.
+  - GDP tiers are ordered steps of the imprint_seq marks ramp (t.seqMarks via rampAt),
+    so they take each theme's own stops. Each tier has a native legend entry, and
+    the in-circle label ink is chosen by WCAG contrast against each fill.
+  - 'Highcharts-native techniques: SVGRenderer tiles, inset and size key redrawn in
+    chart.events.render through axis.toPixels, per-point marker radius and dataLabels,
+    and a point.custom tooltip for the HTML view.'
   weaknesses:
-  - 'VQ-05 (both): the land-area inset is pushed to 16 px from the right canvas edge
-    while the main grid keeps about 346 px of left margin, so the composition is lopsided
-    and the inset looks cramped → keep a right margin of at least 40 px for the inset,
-    or shift the main grid left so both sides are balanced. Likely cause: INSET_RIGHT
-    = window.ANYPLOT_SIZE.width - 16, with marginSide centring the main grid on its
-    own.'
-  - 'VQ-01 (both): the inset title and state abbreviations are set at 13px and the
-    caption at 14px. These are the smallest text on the canvas and blur in the 400
-    px thumbnail → about 14–15px for labels and the inset title (+1 to +2 px). Likely
-    cause: dataLabels fontSize "13px" and the inset r.text fontSize "13px".'
-  - 'SC-02 (both): the legend has no key for circle area, so the reader cannot turn
-    a circle size into a population value. Only the caption text says that area ∝
-    population → add a population reference (for example legend entries or reference
-    circles for 1M / 10M / 30M at the same sqrt scale). Likely cause: the legend lists
-    only the GDP tiers and the tile swatch.'
-  - 'Suggestion: small state abbreviations in the inset (or a hover tooltip) would
-    make it easier to match inset squares to states without counting grid positions.'
+  - 'Suggestion: small state abbreviations in the inset would make it easier to match
+    inset squares to states without counting grid positions.'
   - 'Suggestion: the data could follow the adaptable-code data block, with role constants
-    and a `const data` array read through d[...], so the ''Use with my data'' agent
-    can swap it.'
+    and a `const data` array, so the ''Use with my data'' agent can swap it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: the title "cartogram-area-distortion · javascript · highcharts · anyplot.ai" is dark, bold and centred. The subtitle and the bottom caption are in soft ink. The legend at the top left has three GDP tiers (green, teal, blue dots) and a grey "Equal-area tile" swatch. The inset title "Undistorted: square area ∝ land area" is in soft ink. All text is readable.
-      Data: 51 light-grey equal-area tiles in a statebins layout with page-coloured hairline gaps. Each tile holds a circle sized by population: CA, TX, FL and NY are large, while VT, WY and DC are tiny dots. Circles are filled by tier: #009E73-like green (low), mid teal, blue (high). White or dark labels sit inside large circles, and ink labels sit below small ones. The bottom-right inset repeats the grid with dark squares sized by land area (AK and TX large, RI and DC near-invisible). The inset sits within about 16 px of the right edge.
+      Chrome: the dark bold title "cartogram-area-distortion · javascript · highcharts · anyplot.ai" is centred, with a soft-ink subtitle below it and a soft-ink caption at the bottom. The legend at the top left has three GDP tiers and an "Equal-area tile" swatch. The size key heading "Circle area = population" sits above three outlined reference circles labelled 30M, 10M and 1M. The inset heading reads "Undistorted: square area ∝ land area". All text is readable.
+      Data: 51 light-grey equal-area tiles in a statebins layout with hairline gaps. Each tile holds an opaque circle sized by population (CA, TX, FL and NY large; VT, WY, DC and AK tiny). Fills are brand green #009E73 (GDP per capita < $60k), teal ($60–74k) and deep navy (≥ $75k). White labels sit on navy and teal, dark labels on green, and ink labels sit below small circles. The bottom-right inset repeats the grid with dark squares sized by land area (AK and TX large, RI and DC near-invisible). It has a 48 px right margin.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: the title, subtitle, legend text, inset title and caption are all light ink, with no dark-on-dark text. Tiles are a dark grey (the grid token) with page-coloured gaps. Inset squares are light grey.
-      Data: circle colours are identical to the light render (green, teal, blue tiers). Labels inside circles keep their fill-contrast ink, and labels below circles flip to light ink and stay readable.
+      Chrome: the title, subtitle, legend, size-key heading and labels, inset heading and caption are all light ink. There is no dark-on-dark text. Tiles are dark grey with page-coloured gaps. Size-key circles are light outlines, and inset squares are light grey.
+      Data: the tiers are ordered steps and take the dark stops of the imprint_seq marks ramp: olive (low), teal (mid) and pale blue (high), as the style guide prescribes for ordered categories. Labels inside circles take dark ink on pale blue, teal and olive. Labels below circles are light ink. All are readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Font sizes are set explicitly and readable in both themes. The 13px
-          labels, inset title and 14px caption blur in the thumbnail (defect line).
+        passed: true
+        comment: Explicit sizes at or above the library prompt's references (title
+          22px, labels, caption and inset title 15px, legend 14px). Labels inside
+          circles take the ink that contrasts more with their fill, computed per theme.
+          Readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. Labels sit inside or below circles within their
-          tiles.
+        comment: No text collisions. Labels sit inside large circles or below small
+          ones within their tile. The legend and the size key float over empty grid
+          cells.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circles are visible against the tiles in both themes. Tiny circles
-          and squares are the true values, which the spec permits. Legend glyphs match
-          the marks.
+        comment: Circles are opaque and visible on the tiles in both themes. The tiny
+          VT, WY and DC circles are their true values. Size-key circles are outlined
+          in soft ink and visible on both pages. Legend dots match the tier fills.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-teal-blue tiers with no red-green signal. Label
-          inks are chosen per fill for contrast.
+        comment: Three ramp steps differ in lightness as well as hue (green, teal,
+          navy on light; olive, teal, pale blue on dark). No red-green signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: The inset is crammed 16 px from the right edge while the main grid
-          has a wide left margin (defect line).
+        passed: true
+        comment: The grid fills the height. The inset keeps a 48 px right margin and
+          the grid is shifted to balance it. Nothing is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes. The subtitle and caption describe the encodings with
-          units (millions, 2023).
+        comment: N/A for axes (hidden by design). The subtitle and caption name the
+          variables with units (millions, 2023).
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered tiers are steps of imprint_seq (seq[0], midpoint, seq[1]).
-          Backgrounds are #FAF8F1 and #1A1A17, and the chrome is theme-correct.'
-      score: 28
+        comment: 'GDP tiers are ordered steps of the imprint_seq marks ramp (t.seqMarks
+          at 0, 0.4, 0.8), which take the theme''s own stops. The lowest tier is #009E73
+          on light. Backgrounds and chrome are theme-correct.'
     design_excellence:
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -130,25 +113,27 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Raised by a deliberate typographic hierarchy (title, subtitle, caption,
-          inset title) and fill-dependent label inks.
+        comment: Raised for a deliberate hierarchy of title, subtitle, key headings
+          and caption, and label inks computed from WCAG contrast against each fill.
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Raised by page-coloured hairline tile gaps, the inside/below label-placement
-          rule, the legend floated into empty grid tiles and the inset placed in the
-          empty corner.
+        comment: Raised for page-coloured hairline gaps between tiles, the rule that
+          puts each label inside or below its circle, the legend and the size key
+          placed in empty grid cells, and the grid shifted so the inset's right margin
+          matches the left one.
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: The data is displayed. The land-area against population contrast
-          is the spec-required inset, and no further hierarchy is chosen.
-      score: 11
+        passed: true
+        comment: 'Raised one point: each circle sits inside an equal-area tile, so
+          the circle against its tile reads directly as that state''s distortion.
+          This baseline is a device the implementation chose itself.'
     spec_compliance:
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -156,31 +141,36 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Non-contiguous Dorling-style circles on an equal-area tile grid,
-          near true positions, with no overlap. The Notes accept this form.
+        comment: Non-contiguous, Dorling-style circles on a statebins grid near each
+          state's true position. The circles don't overlap. The Notes accept this
+          form.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: The inset, colour scale and abbreviations are present. The legend
-          does not say what circle area represents in readable units, only the caption
-          does (defect line).
+        passed: true
+        comment: 'All present: area proportional to value (C1), a non-overlapping
+          layout with neighbours kept close (C2), a land-area inset (C3), a colour
+          scale with a legend plus a size key on the same scale (C4), and abbreviations
+          (C5).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radius ∝ sqrt(population) with no minimum. Grid positions are layout
-          positions.
+        comment: radius = MAX_RADIUS·sqrt(pop/max) with no additive minimum. Tile
+          positions are layout positions. Inset square side is proportional to sqrt(land
+          area).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title format is correct. Legend labels are reader text.
-      score: 14
+        comment: The title format is correct. Legend entries are reader text. The
+          size key has the heading 'Circle area = population' and labels 30M, 10M
+          and 1M.
     data_quality:
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -188,23 +178,26 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows strong distortion: large sparse states shrink and dense ones
-          swell. The undistorted comparison is present.'
+        comment: 'Strong distortion is visible: AK, MT and WY shrink while CA, TX,
+          FL and NY swell. The undistorted comparison is present.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real US state population, GDP per capita and land area. Neutral.
+        comment: Real US states with real 2023 population estimates, GDP per capita
+          and land areas. Neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked the populations (CA 39.0M, TX 30.5M, FL 22.6M) and the land
-          areas (AK 571k, TX 261k sq mi). All are plausible 2023 values.
-      score: 15
+        comment: Checked populations (CA 39.0M, TX 30.5M, FL 22.6M, NY 19.6M, WY 0.6M)
+          and land areas (AK 571k, TX 261.2k, RI 1.0k sq mi). All match 2023 figures.
+          GDP per capita values are plausible and only set the tier. The spec has
+          no Check values.
     code_quality:
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -212,36 +205,38 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script. The only function is the render event callback that
-          Highcharts needs.
+        comment: A flat script. rampAt, luminance and inkOn are short helpers above
+          their first use. The chart.events.render callback is the library's callback
+          and draws only a part (tiles, inset and key), not the data.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data.
+        comment: Hard-coded, deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports. Uses only the globals the harness provides.
+        comment: No imports. Uses only the harness globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. The core bundle has no tilemap, so drawing
-          tiles with the renderer is justified.
+        comment: Appropriate complexity. The core bundle has no tilemap or colorAxis
+          module, so the renderer tiles and the tier series are justified. rampAt
+          is the library prompt's helper.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract met, animation disabled, current Highcharts 13
-          API.
-      score: 10
+        comment: 'Renders into #container, animation is disabled, and it uses the
+          current Highcharts 13 API.'
     library_mastery:
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -249,32 +244,35 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Raised by per-point marker and dataLabels options, axis.toPixels
+        comment: Raised for per-point marker radius and dataLabels options, axis.toPixels
           inside chart.events.render, and palette.colorScheme.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Raised by SVGRenderer groups redrawn on render, Highcharts.color().tweenTo
-          for the middle tier, and a point.custom tooltip.
-      score: 7
+        comment: Raised for an SVGRenderer group redrawn on every render, for the
+          tiles, inset and size key, and a point.custom tooltip for the HTML view.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-24d0f11364
-  rendered_at: '2026-11-08T22:57:12Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-664d4020b6
+  rendered_at: '2027-01-02T02:40:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - annotations
+  - inset-axes
   - html-export
   - hover-tooltips
+  - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - binning
+  - normalization
   styling:
   - minimal-chrome
   - custom-colormap
+  - grid-styling
