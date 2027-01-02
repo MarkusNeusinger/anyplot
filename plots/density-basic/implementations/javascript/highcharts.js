@@ -121,15 +121,7 @@ Highcharts.chart("container", {
           return `${REACTION_TIME}: <b>${Math.round(this.x)} ms</b><br/>Probability Density: <b>${this.y < 0.001 ? this.y.toExponential(2) : this.y.toPrecision(3)}</b>`;
         },
       },
-      fillColor: {
-        linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },
-        stops: [
-          [0, Highcharts.color(t.palette[0]).setOpacity(0).get("rgba")],
-          [0.45, Highcharts.color(t.palette[0]).setOpacity(0.35).get("rgba")],
-          [0.55, Highcharts.color(t.palette[0]).setOpacity(0.35).get("rgba")],
-          [1, Highcharts.color(t.palette[0]).setOpacity(0).get("rgba")],
-        ],
-      },
+      fillColor: Highcharts.color(t.palette[0]).setOpacity(0.3).get("rgba"),
     },
     {
       type: "scatter",
