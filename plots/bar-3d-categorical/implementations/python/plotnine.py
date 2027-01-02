@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -9,7 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import to_hex, to_rgb
+from matplotlib.colors import LinearSegmentedColormap, to_hex, to_rgb
 from matplotlib.path import Path
 from matplotlib.ticker import MaxNLocator
 from matplotlib.transforms import Bbox
@@ -23,9 +23,9 @@ from plotnine import (
     geom_polygon,
     geom_text,
     ggplot,
-    guide_legend,
+    guide_colorbar,
     labs,
-    scale_color_manual,
+    scale_color_gradientn,
     scale_fill_identity,
     scale_size_identity,
     theme,
@@ -40,8 +40,13 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — 8 hues, theme-independent, hybrid-v3 sort
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp (marks stops): the bars are colored by their value
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Constants — isometric view (elevation ~30 deg, azimuth ~45 deg, see specification.md "Notes")
 COS30 = np.cos(np.radians(30))
@@ -76,7 +81,7 @@ df = pd.DataFrame(records)
 # Plot: reads only df and the constants above
 regions = df[REGION].unique().tolist()
 quarters = df[QUARTER].unique().tolist()
-region_color_map = {region: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, region in enumerate(regions)}
+rev_min, rev_max = df[REVENUE].min(), df[REVENUE].max()
 
 
 def shade(hex_color, amount):
@@ -106,7 +111,7 @@ for bar in bars:
     x0, x1 = i + MARGIN, i + MARGIN + BAR_W
     y0, y1 = j + MARGIN, j + MARGIN + BAR_D
     h = bar["revenue"] * HEIGHT_SCALE
-    base_color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
+    base_color = to_hex(imprint_seq((bar["revenue"] - rev_min) / (rev_max - rev_min))).upper()
     top_color = shade(base_color, 0.35)
     left_color = shade(base_color, -0.10)
     right_color = shade(base_color, -0.35)
@@ -129,7 +134,7 @@ for bar in bars:
 
     # Value label goes on the bar's own lid, see below
     lid_px, lid_py = project((x0 + x1) / 2, (y0 + y1) / 2, h)
-    lid_centers.append((lid_px, lid_py, f"{bar['revenue']:.0f}"))
+    lid_centers.append((lid_px, lid_py, f"{bar['revenue']:.0f}", top_color, bar["revenue"]))
 
 faces_df = pd.DataFrame(faces)
 
@@ -189,17 +194,10 @@ quarter_title_df = pd.DataFrame(
     [dict(zip(("px", "py"), project(-0.95, len(quarters) / 2, 0), strict=True), label=QUARTER)]
 )
 
-# Invisible legend-proxy layer — a real geom on the 'color' aesthetic (independent of the
-# 'fill' aesthetic used by the shaded faces) so the legend swatch shows the true region color
+# Invisible proxy layer — a real geom on the 'color' aesthetic (independent of the 'fill'
+# aesthetic used by the shaded faces) so the color bar shows the value ramp
 legend_proxy_df = pd.DataFrame(
-    [
-        {
-            "px": project(i + 0.5, MARGIN + BAR_D / 2, 0.05)[0],
-            "py": project(i + 0.5, MARGIN + BAR_D / 2, 0.05)[1],
-            REGION: region,
-        }
-        for i, region in enumerate(regions)
-    ]
+    [{"px": lid_px, "py": lid_py, REVENUE: value} for lid_px, lid_py, _, _, value in lid_centers]
 )
 
 # Theme-adaptive chrome — bespoke isometric canvas (no meaningful cartesian axes)
@@ -208,6 +206,8 @@ anyplot_theme = theme_void() + theme(
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     legend_text=element_text(color=INK_SOFT, size=8),
     legend_title=element_text(color=INK, size=10),
+    legend_key_height=90,
+    legend_key_width=16,
     plot_title=element_text(color=INK, size=12, weight="bold", ha="center"),
     plot_margin_top=0.05,
     legend_margin=8,
@@ -223,7 +223,7 @@ plot = (
     )
     + geom_path(axis_df, aes(x="px", y="py", group="line_id"), color=INK_SOFT, size=0.5)
     + geom_path(tick_marks_df, aes(x="px", y="py", group="line_id"), color=INK_SOFT, size=0.5)
-    + geom_point(legend_proxy_df, aes(x="px", y="py", color=REGION), size=0.001, alpha=0)
+    + geom_point(legend_proxy_df, aes(x="px", y="py", color=REVENUE), size=0.001, alpha=0)
     + geom_text(tick_labels_df, aes(x="px", y="py", label="label"), color=INK_SOFT, size=8, ha="right")
     + geom_text(axis_title_df, aes(x="px", y="py", label="label"), color=INK, size=10, angle=90)
     + geom_text(region_ticks_df, aes(x="px", y="py", label="label"), color=INK_SOFT, size=8, angle=30)
@@ -231,11 +231,11 @@ plot = (
     + geom_text(region_title_df, aes(x="px", y="py", label="label"), color=INK, size=10, angle=30, fontstyle="italic")
     + geom_text(quarter_title_df, aes(x="px", y="py", label="label"), color=INK, size=10, angle=-30, fontstyle="italic")
     + scale_fill_identity()
-    + scale_color_manual(
-        values=region_color_map,
-        name=REGION,
-        breaks=regions,
-        guide=guide_legend(override_aes={"size": 5, "alpha": 1, "shape": "s"}),
+    + scale_color_gradientn(
+        colors=[c for _, c in SEQ_MARKS],
+        values=[p for p, _ in SEQ_MARKS],
+        name=REVENUE.replace(" (", "\n("),
+        guide=guide_colorbar(),
     )
     + coord_fixed(ratio=1)
     + labs(title="bar-3d-categorical · python · plotnine · anyplot.ai")
@@ -249,7 +249,17 @@ ax = fig.axes[0]
 units_per_inch = fig.dpi / (ax.transData.transform((1, 0))[0] - ax.transData.transform((0, 0))[0])
 plt.close(fig)
 
-LABEL_INK = "#1A1A17"
+
+def contrast(hex_a, hex_b):
+    def lum(h):
+        c = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in to_rgb(h)]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    hi, lo = sorted((lum(hex_a), lum(hex_b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+DARK_INK, LIGHT_INK = "#1A1A17", "#F0EFE8"
 LABEL_SIZES = (8, 7.5, 7, 6.5, 6)  # pt, largest first; a label that fits at none of them is left out
 LID_HALF_W = (BAR_W + BAR_D) / 2 * COS30
 LID_HALF_H = (BAR_W + BAR_D) / 2 * SIN30
@@ -257,7 +267,7 @@ BEHIND = 0.04  # lift of the text above the lid's center
 PAD = 0.03
 
 value_labels = []
-for n, (lid_px, lid_py, text) in enumerate(lid_centers):
+for n, (lid_px, lid_py, text, lid_color, _) in enumerate(lid_centers):
     nearer = [path for bar_outlines in outlines[n + 1 :] for path in bar_outlines]
     for size in LABEL_SIZES:
         half_w = len(text) * 0.62 * size / 72 * units_per_inch / 2 + PAD
@@ -270,16 +280,17 @@ for n, (lid_px, lid_py, text) in enumerate(lid_centers):
         )
         box = Bbox([[lid_px - half_w, cy - half_h], [lid_px + half_w, cy + half_h]])
         if on_lid and not any(path.intersects_bbox(box, filled=True) for path in nearer):
-            value_labels.append({"px": lid_px, "py": cy, "label": text, "size": size})
+            ink = DARK_INK if contrast(lid_color, DARK_INK) >= contrast(lid_color, LIGHT_INK) else LIGHT_INK
+            value_labels.append({"px": lid_px, "py": cy, "label": text, "size": size, "ink": ink})
             break
 
-plot = plot + geom_text(
-    pd.DataFrame(value_labels, columns=["px", "py", "label", "size"]),
-    aes(x="px", y="py", label="label", size="size"),
-    color=LABEL_INK,
-    fontweight="bold",
-    show_legend=False,
-)
+labels_df = pd.DataFrame(value_labels, columns=["px", "py", "label", "size", "ink"])
+for ink in (DARK_INK, LIGHT_INK):
+    subset = labels_df[labels_df["ink"] == ink]
+    if len(subset):
+        plot = plot + geom_text(
+            subset, aes(x="px", y="py", label="label", size="size"), color=ink, fontweight="bold", show_legend=False
+        )
 plot = plot + scale_size_identity()
 
 plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in")
