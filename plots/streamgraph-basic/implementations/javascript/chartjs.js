@@ -52,6 +52,26 @@ const layerTops = series.map((s) => {
   return cumulative.slice();
 });
 
+// Each band's lower edge is the previous band's top (the first band's is the baseline)
+const layerBottoms = [baseline, ...layerTops.slice(0, -1)];
+
+// Hover picks the band under the pointer, not the nearest line: the month comes
+// from the pointer's x, the band from where its y falls between the band edges.
+Chart.Interaction.modes.layer = (chart, e) => {
+  const x = chart.scales.x.getValueForPixel(e.x);
+  const value = chart.scales.y.getValueForPixel(e.y);
+  const pos = Math.min(Math.max(x, 0), months.length - 1);
+  const lo = Math.floor(pos);
+  const hi = Math.min(lo + 1, months.length - 1);
+  const f = pos - lo;
+  const at = (edge) => edge[lo] * (1 - f) + edge[hi] * f;
+  const i = genres.findIndex((_, k) => value >= at(layerBottoms[k]) && value <= at(layerTops[k]));
+  if (i < 0) return [];
+  const index = Math.round(pos);
+  return [{ element: chart.getDatasetMeta(i + 1).data[index], datasetIndex: i + 1, index }];
+};
+Chart.Tooltip.positioners.pointer = (items, eventPosition) => eventPosition;
+
 // Some palette colors fall below 3:1 contrast on the page — a thin ink stroke
 // on every band keeps all band edges legible.
 
@@ -86,7 +106,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    interaction: { mode: "nearest", intersect: false },
+    interaction: { mode: "layer", intersect: false },
     plugins: {
       title: {
         display: true,
@@ -96,6 +116,7 @@ new Chart(canvas, {
         padding: { bottom: 14 },
       },
       legend: {
+        onClick: () => {},
         labels: {
           color: t.ink,
           font: { size: 20 },
@@ -104,6 +125,9 @@ new Chart(canvas, {
       },
       tooltip: {
         // the stacked tops are drawing positions; report each genre's own value
+        mode: "layer",
+        intersect: false,
+        position: "pointer",
         filter: (item) => item.datasetIndex > 0,
         callbacks: {
           label: (item) => `${item.dataset.label}: ${series[item.datasetIndex - 1][item.dataIndex]}`,
