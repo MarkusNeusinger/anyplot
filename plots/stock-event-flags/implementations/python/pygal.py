@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stock-event-flags: Stock Chart with Event Flags
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -93,6 +93,8 @@ custom_style = Style(
     value_font_size=46,
     value_label_font_size=46,
     stroke_width=3,
+    opacity="1",
+    opacity_hover="1",
 )
 
 # Ticks at the first trading day of each month
