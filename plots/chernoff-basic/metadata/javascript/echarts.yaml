@@ -2,11 +2,11 @@ library: echarts
 language: javascript
 specification_id: chernoff-basic
 created: '2026-09-02T15:09:25Z'
-updated: '2026-12-16T11:40:18Z'
+updated: '2027-01-02T10:34:21Z'
 generated_by: claude-sonnet
-workflow_run: 49787052064
+workflow_run: 53284502777
 issue: 3003
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/echarts/plot-dark.png
@@ -15,16 +15,20 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-
 quality_score: 87
 review:
   strengths:
-  - Custom series with a renderItem that returns a group of zrender primitives (ellipse
-    via scaleY, lines, open-triangle polyline nose, bezierCurve mouth) builds a genuine
-    Chernoff glyph per observation, placed by api.coord
+  - Custom series with a renderItem that returns a group of zrender primitives (true
+    ellipse outline, circle eyes, line brows, open-triangle polyline nose, bezierCurve
+    mouth) builds a genuine Chernoff glyph per observation, positioned through api.coord
+    on hidden value axes
   - All 8 metrics normalized to 0–1 across companies before mapping, each driving
-    exactly one facial feature, so faces range from smiling to frowning and narrow
-    to wide
+    exactly one facial feature; brows now sit above the eyes with a clear gap at every
+    slant and tilt both ways (raised, level, lowered inner ends), so every feature
+    reads on its own
   - Feature key laid out on the face grid's own four columns names every feature ←
     metric pair and states the normalization
-  - Sector color uses Imprint positions 1–3 in canonical order, identical in both
-    themes, with every stroke threaded through the ink tokens
+  - 'Sector color uses Imprint positions 1–3 in canonical order (Tech = #009E73),
+    identical in both themes, with every stroke and text threaded through the ink
+    tokens'
+  - Item tooltip formatter lists each company's raw metric values in the HTML view
   - Columns block with a METRICS list and a seeded generator keeps the snippet adaptable
     and deterministic; animation disabled
   weaknesses:
@@ -36,8 +40,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'chernoff-basic · javascript · echarts · anyplot.ai' with a soft grey subtitle at top center; sector legend top right (green, lavender, blue dots with dark 16 px text); bold key heading 'Key: facial feature ← metric (each normalized to 0–1)' and eight key entries in two rows aligned to the four grid columns at the bottom. All readable.
-      Data: 12 Chernoff faces in a 4x3 grid, one row per sector; outlines #009E73 (Tech, first series), #C475FD (Retail), #4467A3 (Finance); elevated off-white fills with dark-ink eyes, eyebrows, open-triangle noses and bezier mouths. Faces differ visibly in width and height (tall Pulsewave Robotics, wide Harborline Goods), eye size, eye spacing, brow slant, nose length, mouth width and curvature (Meridian Mart smiles, Compass Holdings frowns). Company name below each face.
+      Chrome: bold dark title 'chernoff-basic · javascript · echarts · anyplot.ai' with a soft grey subtitle at top center; sector legend top right (green, lavender, blue dots with dark text); bold key heading 'Key: facial feature ← metric (each normalized to 0–1)' and eight key entries in two rows on the four grid columns at the bottom. All readable, nothing clipped.
+      Data: 12 Chernoff faces in a 4x3 grid, one row per sector; outlines #009E73 (Tech, first series), #C475FD (Retail), #4467A3 (Finance) drawn as true ellipses with even stroke; elevated off-white fills with dark-ink eyes, eyebrows, open-triangle noses and bezier mouths. Brows sit clearly above the eyes on every face and tilt both ways (Vertex Cloud / Ombrel Capital inner ends lowered, Arclight AI / Silverline Bank inner ends raised, Meridian Mart level). Faces differ in width and height (tall Pulsewave Robotics, wide Harborline Goods), eye size, spacing, nose length, mouth width and curve (Meridian Mart smiles, Compass Holdings frowns). Company name below each face (Quenlo Systems, Ombrel Capital, Tallowick Trust among them).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,13 +60,14 @@ review:
         max: 8
         passed: true
         comment: Title 24 px, subtitle, legend, face labels and key at 16 px, explicitly
-          set; readable in both themes
+          set per the library prompt; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with faces, labels, legend or key in either render
+        comment: No text collides with faces, labels, legend or key; brows sit clear
+          of the eyes on every face
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -139,8 +144,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 0–1 normalization, 8 feature mappings, grid layout, group color,
-          feature key (C1–C5 shown)
+        comment: 0–1 normalization, 8 feature mappings, grid layout, group color with
+          legend, feature key (C1–C5)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -164,14 +169,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Faces differ in every feature, smile through frown, narrow through
-          wide
+        comment: 'Faces differ in every feature: smile through frown, narrow through
+          wide, brows raised through lowered'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral fictional companies in three sectors with financial-health
+        comment: Neutral invented companies in three sectors with financial-health
           metrics
       - id: DQ-03
         name: Appropriate Scale
@@ -233,24 +238,24 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: renderItem returning a group of zrender primitives (circle with scaleY
-          ellipse, line, polyline, bezierCurve)
+        comment: renderItem returning a group of zrender primitives (ellipse, circle,
+          line, polyline, bezierCurve); item tooltip formatter with the raw metrics
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-16T11:37:17Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-0ac379fdea
+  rendered_at: '2027-01-02T10:30:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
   - bezier-curves
   - patches
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep:
   - normalization
   styling:
+  - publication-ready
   - minimal-chrome
-  - edge-highlighting

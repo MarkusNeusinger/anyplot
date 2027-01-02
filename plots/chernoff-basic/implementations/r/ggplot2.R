@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' chernoff-basic: Chernoff Faces for Multivariate Data
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 87/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
@@ -36,7 +36,7 @@ cars <- c(
 df <- tibble::rownames_to_column(mtcars, CAR) |>
   dplyr::filter(.data[[CAR]] %in% cars) |>
   dplyr::select(all_of(c(CAR, "cyl", "mpg", "qsec", "hp", "wt", "disp", "drat", "carb"))) |>
-  rlang::set_names(c(CAR, CYL, VARIABLES)) |>
+  setNames(c(CAR, CYL, VARIABLES)) |>
   tibble::as_tibble()
 
 # Plot: reads only df and the constants above
