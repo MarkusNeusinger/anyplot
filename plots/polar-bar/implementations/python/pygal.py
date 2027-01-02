@@ -1,13 +1,15 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-bar: Polar Bar Chart (Wind Rose)
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-09
 """
 
-import copy
 import math
 import os
+import re
+from itertools import pairwise
 
+import cairosvg
 import pandas as pd
 import pygal
 from pygal.style import Style
@@ -19,9 +21,13 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions; the ordered speed classes use imprint_seq steps instead
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
-SEQ_START, SEQ_END = "#009E73", "#4467A3"  # imprint_seq endpoints
+# Imprint palette: the ordered speed classes use imprint_seq steps, not the categorical positions
+# imprint_seq, marks stops (colored bars sitting on the page): green to dark violet on light, olive to pale blue on dark
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
 STEPS_PER_SECTOR = 16  # angular samples per direction; pygal's Radar draws wedges as dense polygons
@@ -71,12 +77,19 @@ in_bar = in_bar[:1] + in_bar[:0:-1]
 
 top = float(cumulative.max().max())
 
-# Ordered speed classes: imprint_seq steps from the first class to the last
-seq_colors = []
-for i in range(len(groups)):
-    t = i / max(len(groups) - 1, 1)
-    rgb = [round(int(SEQ_START[k : k + 2], 16) * (1 - t) + int(SEQ_END[k : k + 2], 16) * t) for k in (1, 3, 5)]
-    seq_colors.append("#{:02X}{:02X}{:02X}".format(*rgb))
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# Ordered speed classes: evenly spaced steps along the imprint_seq marks ramp
+seq_colors = [ramp_color(SEQ_MARKS, i / max(len(groups) - 1, 1)) for i in range(len(groups))]
 
 custom_style = Style(
     background=PAGE_BG,
@@ -91,6 +104,7 @@ custom_style = Style(
     major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
+    tooltip_font_size=40,
     stroke_width=1,
     opacity=1,
     opacity_hover=0.85,
@@ -110,9 +124,10 @@ chart = pygal.Radar(
     legend_box_size=36,
     fill=True,
     stroke=True,
-    show_dots=False,
+    show_dots=True,
     range=(0, top * 1.08),
     value_formatter=lambda v: f"{v:g}%",
+    x_value_formatter=lambda v: "",
     show_minor_x_labels=False,
     margin=MARGIN,
     spacing=40,
@@ -121,52 +136,68 @@ chart = pygal.Radar(
 chart.x_labels = [str(table.index[d]) if i % STEPS_PER_SECTOR == 0 else "" for i, d in enumerate(sample_dir)]
 chart.x_labels_major = [str(label) for label in table.index]
 
-# Outer (cumulative) segments first so each inner class paints over its share
+# Outer (cumulative) segments first so each inner class paints over its share; the invisible
+# dots on each wedge carry the hover text: direction, class and the segment's own percentage
 for group in reversed(groups):
-    radii = [
-        float(cumulative[group].iloc[d]) if bar and pd.notna(cumulative[group].iloc[d]) else 0
-        for d, bar in zip(sample_dir, in_bar, strict=True)
-    ]
-    chart.add(str(group), radii)
+    points = []
+    for d, bar in zip(sample_dir, in_bar, strict=True):
+        own = table[group].iloc[d]
+        if bar and pd.notna(own):
+            points.append(
+                {
+                    "value": float(cumulative[group].iloc[d]),
+                    "label": f"{table.index[d]} · {group}",
+                    "formatter": lambda _, v=float(own): f"{v:g}%",
+                    "node": {"r": 16, "opacity": 0},
+                }
+            )
+        else:
+            points.append({"value": 0, "node": {"r": 0, "opacity": 0}})
+    chart.add(str(group), points)
 
 # Radar stretches its polar box to the plot box; widen the side margins until the box is square
-plot_box = chart.render_tree().find(".//*[@class='plot']/*[@class='background']")
-excess = float(plot_box.get("width")) - float(plot_box.get("height"))
-chart.margin_left = chart.margin_right = MARGIN + max(excess, 0) / 2
-chart.margin_top = chart.margin_bottom = MARGIN + max(-excess, 0) / 2
+PLOT_BOX = r'<g transform="translate\(([\d.]+), ([\d.]+)\)" class="plot">\s*<rect x="0" y="0" width="([\d.]+)" height="([\d.]+)" class="background"'
+tx, ty, box_w, box_h = map(float, re.search(PLOT_BOX, chart.render().decode()).groups())
+chart.margin_left = chart.margin_right = MARGIN + max(box_w - box_h, 0) / 2
+chart.margin_top = chart.margin_bottom = MARGIN + max(box_h - box_w, 0) / 2
 
-# Radar puts the ring labels on the N spoke, under the N bar; turn them into the gap
-# before N and drop the centre label, which the wedge tips cover
-gap = math.pi / n_dirs
+svg = chart.render().decode()
+tx, ty, box_w, box_h = map(float, re.search(PLOT_BOX, svg).groups())
+cx, cy = box_w / 2, box_h / 2
 
+# Compass letters stand upright: pygal rotates the diagonal ones along their spoke
+x_axis = re.search(r'<g class="axis x web">.*?(?=<g class="series)', svg, re.S).group(0)
+svg = svg.replace(x_axis, re.sub(r' transform="rotate\([^"]*\)"', "", x_axis), 1)
 
-def move_ring_labels(svg):
-    plot = svg.find(".//*[@class='plot']")
-    box = plot.find("*[@class='background']")
-    cx, cy = float(box.get("width")) / 2, float(box.get("height")) / 2
-    axis = plot.find("*[@class='axis y web']")
-    for guides in axis.findall("*"):
-        for text in guides.findall("{*}text"):
-            dx, dy = float(text.get("x")) - cx, float(text.get("y")) - cy
-            guides.remove(text)
-            if math.hypot(dx, dy) < 10:
-                continue
-            text.set("x", f"{cx + dy * math.sin(gap):.1f}")
-            text.set("y", f"{cy + dy * math.cos(gap):.1f}")
-            text.set("style", "text-anchor: middle")
-            # A page-coloured halo keeps each label legible where it crosses a bar
-            halo = copy.deepcopy(text)
-            halo.set("style", f"text-anchor: middle; fill: {PAGE_BG}; stroke: {PAGE_BG}; stroke-width: 12px")
-            guides.extend([halo, text])
-    # Draw the axis after the series so the labels sit on top of the bars
-    plot.remove(axis)
-    plot.append(axis)
-    return svg
+# The line under the rose is a caption: as large as the compass letters, not as the title
+svg = svg.replace('class="title">Rings', 'class="title" style="font-size: 48px">Rings', 1)
+
+# Ring numbers pygal writes on the N spoke, under the tallest bar: move them into the gap between the
+# two neighbouring directions with the shortest bars, where no bar reaches, and drop the centre label
+totals = cumulative.iloc[:, -1].tolist()
+quiet = min(range(n_dirs), key=lambda i: max(totals[i], totals[(i + 1) % n_dirs]))
+gap = math.radians((quiet + 0.5) * 360 / n_dirs)
+axis = re.search(r'<g class="axis y web">(?:<g class="guides">.*?</g>)+</g>', svg, re.S).group(0)
+svg = svg.replace(axis, "", 1)
 
 
-chart.add_xml_filter(move_ring_labels)
+def ring_label(m):
+    radius = cy - float(m["y"])
+    if radius < 10:
+        return ""
+    x, y = f"{cx + radius * math.sin(gap):.1f}", f"{cy - radius * math.cos(gap):.1f}"
+    # The pale outline is the same text written twice, so a number stays legible where it crosses a bar
+    halo = f'<text x="{x}" y="{y}" class="{m["cls"]}" style="text-anchor: middle; fill: {PAGE_BG}; stroke: {PAGE_BG}; stroke-width: 12px">{m["num"]}</text>'
+    return halo + f'<text x="{x}" y="{y}" class="{m["cls"]}" style="text-anchor: middle">{m["num"]}</text>'
 
-# Save
-chart.render_to_png(f"plot-{THEME}.png")
-with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(chart.render())
+
+axis = re.sub(r'<text x="[\d.]+" y="(?P<y>[\d.]+)" class="(?P<cls>[^"]*)">(?P<num>[^<]*)</text>', ring_label, axis)
+
+# Rings and numbers go back above the bars, before the title group; the hover box stays above them
+overlay = f'<g class="plot" pointer-events="none" transform="translate({tx:g}, {ty:g})">{axis}</g>'
+svg = svg.replace('<g class="titles"', overlay + '<g class="titles"', 1)
+
+# Save: the PNG and the page come from the same SVG text
+cairosvg.svg2png(bytestring=svg.encode(), write_to=f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(svg)
