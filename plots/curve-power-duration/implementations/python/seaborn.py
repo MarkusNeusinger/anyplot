@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -114,10 +114,20 @@ ax.annotate(
     va="bottom",
 )
 
-# Reference duration markers, labelled in a row above the plot area
+# Reference duration markers, labelled inside the plot at the top of their lines
 for t, label in REFERENCE_DURATIONS.items():
     ax.axvline(t, color=INK_SOFT, linewidth=0.9, linestyle="--", alpha=0.5, zorder=1)
-    ax.text(t, 1.01, label, transform=ax.get_xaxis_transform(), color=INK_SOFT, fontsize=8, ha="center", va="bottom")
+    ax.text(
+        t,
+        0.985,
+        label,
+        transform=ax.get_xaxis_transform(),
+        color=INK_SOFT,
+        fontsize=8,
+        ha="center",
+        va="top",
+        bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
+    )
 
 # X-axis: log scale with human-readable duration labels
 ax.set_xscale("log")
@@ -141,8 +151,8 @@ ax.spines["bottom"].set_color(INK_SOFT)
 
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 
-# Legend: the upper right is empty because the curve falls away
-legend = ax.legend(fontsize=8, loc="upper right", facecolor=ELEVATED_BG, edgecolor=INK_SOFT, framealpha=0.9)
+# Legend: mid-right, below the reference labels, where the curve has fallen away
+legend = ax.legend(fontsize=8, loc="center right", facecolor=ELEVATED_BG, edgecolor=INK_SOFT, framealpha=0.9)
 for text in legend.get_texts():
     text.set_color(INK)
 
