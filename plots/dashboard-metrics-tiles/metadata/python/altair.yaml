@@ -2,52 +2,48 @@ library: altair
 language: python
 specification_id: dashboard-metrics-tiles
 created: '2026-01-19T13:16:03Z'
-updated: '2026-11-26T12:26:24Z'
+updated: '2027-01-02T04:07:44Z'
 generated_by: claude-sonnet
-workflow_run: 45818620715
+workflow_run: 53245239257
 issue: 3791
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/python/altair/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Clear tile hierarchy via alt.Title text + subtitle: 36 pt bold value over a 16
     pt INK_SOFT metric label'
+  - Every sparkline is computed in the metric's own unit and ends exactly at the printed
+    value, moving with its arrow over the whole line (CPU 47.5->45, Requests 2,533->2,847)
   - alt.Gradient with GradientStop gives each sparkline a fading area fill in its
-    status color - a Vega-Lite-native mark feature
-  - 'Dashboard grid composed declaratively from nested hconcat/vconcat with configure_view(cornerRadius,
-    fill=ELEVATED_BG): equal-width tiles aligned in a 3x2 grid in both themes'
-  - 'Change indicators follow the spec exactly: arrow by sign, color by favorability,
-    so the Memory and Error Rate rises are red while the Requests/sec rise is green'
-  - Theme tokens threaded through title, tile text, view fill and stroke - both renders
+    status color, a Vega-Lite-native mark feature
+  - 'Change indicators follow the spec: arrow by sign, color by favorability, so the
+    Memory and Error Rate rises are red while the Requests/sec rise is green'
+  - Layered invisible point mark gives per-point tooltips (metric, period, actual
+    value) in the HTML output
+  - Theme tokens threaded through title, tile text, view fill and stroke; both renders
     fully readable
   weaknesses:
-  - 'DQ-03 (both): the generated histories run against their change indicators - CPU
-    Usage (▼ 5.2%) and Response Time (▼ 15.3%) climb steadily to their highs at the
-    right end, and Error Rate (▲ 0.3%) ends near its low, so trend and change contradict
-    each other → each history ending in the direction of its change_percent. Likely
-    cause: np.linspace((-15 if change < 0 else 15), 0, ...) adds a ramp that rises
-    for negative changes; the sign is inverted.'
-  - 'Suggestion: clip the gradient area to the view (mark_area(clip=True)) so the
-    fill does not show square corners past the rounded tile border.'
+  - 'Suggestion: clip the gradient area to the rounded view (mark_area(clip=True))
+    so the fill''s square corners no longer show past the card bottoms.'
   - 'Suggestion: draw value, label, sparkline and change indicator inside one card
     so each tile reads as a single unit rather than a sparkline box and a separate
     change box.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; sparkline and change-row views on #FFFDF6 rounded cards with a thin INK_SOFT border.
-      Chrome: title 'dashboard-metrics-tiles · python · altair · anyplot.ai' bold dark ink centered at the top, about half the width. Each tile shows a 36 pt bold value (45%, 72%, 120ms, 2,847, 0.8%, 156MB/s) over a 16 pt grey metric label (CPU Usage, Memory, Response Time, Requests/sec, Error Rate, Disk I/O); change rows (▼ 5.2%, ▲ 8.1%, ▼ 15.3%, ▲ 12.4%, ▲ 0.3%, ▼ 2.1%) in bold green or red. All text dark and readable.
-      Data: 3x2 grid of equal-width, column-aligned tiles; sparklines with 2 px stroke and gradient fill spanning the full card width, green #009E73 for good tiles and amber #DDCC77 for the warning tiles Memory and Error Rate. Small square fill corners show past the rounded card bottoms.
+      Chrome: title 'dashboard-metrics-tiles · python · altair · anyplot.ai' bold dark ink centered at the top, about half the width. Each tile shows a 36 pt bold value (45%, 72%, 120ms, 2,847, 0.8%, 156MB/s) over a grey metric label (CPU Usage, Memory, Response Time, Requests/sec, Error Rate, Disk I/O); change rows (▼ 5.2%, ▲ 8.1%, ▼ 15.3%, ▲ 12.4%, ▲ 0.3%, ▼ 2.1%) in bold green or red. All text dark and readable.
+      Data: 3x2 grid of equal-width tiles; sparklines with 2 px stroke and gradient fill across the full card width, green #009e73 for good tiles, amber #DDCC77 for the warning tiles Memory and Error Rate. CPU, Response Time and Disk I/O lines fall to the right, Memory, Requests/sec and Error Rate rise, matching their arrows. Small square fill corners show past the rounded card bottoms.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; cards #242420 with a light grey border.
-      Chrome: title, values in cream and labels in light grey, all clearly readable; no dark-on-dark text.
-      Data: sparkline and change colors identical to the light render (green good, amber warning, red/green change); amber fills read olive on the dark card, strokes stay distinct. Same layout.
+      Chrome: title and values in cream, labels in light grey, all clearly readable; no dark-on-dark text.
+      Data: sparkline and change colors identical to the light render (green good, amber warning, red/green change); amber fills read olive on the dark card, strokes stay distinct. Same layout and line shapes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,34 +56,35 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 16, value 36 bold, label 16, change
-          16); every text reads clearly in both themes.
+          16 at scale 4); every text reads clearly in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or sparkline views in either render.
+        comment: No text collides with text or with the sparkline views in either
+          render.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 2 px sparkline strokes with gradient fills read clearly in both themes;
-          amber stroke still distinct on the light card.
+          the amber stroke stays visible on the light card.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, amber and red differ strongly in lightness; arrows carry direction
-          independently of color.
+        comment: Green, amber and red differ strongly in lightness; the arrows carry
+          direction independently of color.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3x2 grid fills the canvas with balanced margins; every label fits
-          within its tile width, nothing overflows.
+        comment: 3x2 grid uses the canvas with balanced margins; nothing overflows
+          or is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,8 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Good #009E73, warning Imprint amber #DDCC77, unfavorable #AE3030;
-          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes.'
+        comment: 'Good #009E73, warning = Imprint amber anchor #DDCC77, unfavorable
+          #AE3030; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
       score: 10
       max: 20
@@ -111,21 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Raised by the clear value/label hierarchy (36 pt bold value over
-          a 16 pt INK_SOFT label) and the alt.Gradient fills fading to transparency
-          on rounded elevated cards.
+        comment: 'Raised: a deliberate value/label hierarchy (36 pt bold value over
+          a 16 pt INK_SOFT label) and gradient fills fading to transparency on rounded
+          elevated cards.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Raised by the column-aligned grid with equal tile widths and consistent
-          internal arrangement in every tile.
+        comment: 'Raised: equal tile widths, column-aligned grid and the same internal
+          arrangement in every tile; small square fill corners at the card bottoms
+          keep it from more.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: 'Default: status and favorability colors are what the Notes ask for;
           no further focal point chosen.'
     spec_compliance:
@@ -144,16 +142,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: value most prominent, label, sparkline below value, arrow
-          by sign colored by favorability, status color on every sparkline; 6 tiles
-          in a 3x2 grid.'
+        comment: 'Notes and C1, C2, C4, C5 met: value most prominent, label, sparkline
+          below the value, arrow by sign colored by favorability, status color on
+          every sparkline, 6 tiles in a 3x2 grid.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sparklines join the history in order and span the full tile width
-          (x domain fitted to the indices).
+        comment: Sparklines join the history in order, scaled to their own range,
+          spanning the full tile width (x domain fitted to the indices).
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,7 +160,7 @@ review:
         comment: Title matches 'dashboard-metrics-tiles · python · altair · anyplot.ai';
           no legend needed (C6).
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,21 +170,23 @@ review:
         passed: true
         comment: Rising and falling metrics, favorable and unfavorable changes (lower-is-better
           rises in red, a higher-is-better rise in green), two status levels, mixed
-          units. Status is optional; no critical level needed.
+          units; every history in its metric's unit, ending at the printed value.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral server-operations dashboard with real metric names.
+        comment: Neutral server-operations dashboard with generic metric names.
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Headline values plausible (45% CPU, 120 ms, 2,847 req/s, 0.8% errors);
-          no Check values in the Notes. But the histories contradict the change indicators
-          (defect line).
+        passed: true
+        comment: 'Checked in code (lines 56-62) and render: each history starts at
+          current/(1+change/100) and ends exactly at current_value (wobble pinned
+          to 0 at both ends), so CPU 47.5->45, Memory 66.6->72, Response 141.7->120,
+          Requests 2,533->2,847, Error 0.798->0.8, Disk 159.3->156; every sparkline
+          moves with its arrow. Headline values plausible.'
     code_quality:
       score: 10
       max: 10
@@ -196,13 +196,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: 'Flat script: imports, theme, data, one loop building the tiles,
+          save; no functions or classes.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Per-tile np.random.seed makes the histories deterministic.
+        comment: Seeded per tile, deterministic histories.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,13 +215,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI.
+        comment: Appropriate complexity; the invisible hover layer is the standard
+          Vega-Lite tooltip idiom; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with the fit block and plot-{THEME}.html,
+        comment: Saves plot-{THEME}.png (with the canvas fit block) and plot-{THEME}.html;
           Altair 6 API.
     library_mastery:
       score: 6
@@ -231,25 +233,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Raised for composing the dashboard from nested hconcat/vconcat and
-          using alt.Title with subtitle for the value/label pair.
+        comment: 'Raised: dashboard composed from nested hconcat/vconcat, alt.Title
+          with subtitle for the value/label pair, a layered invisible point mark carrying
+          per-point tooltips.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Raised for alt.Gradient with GradientStop area fills, a Vega-Lite-native
-          gradient mark.
+        passed: true
+        comment: 'Raised: alt.Gradient with GradientStop area fills, a Vega-Lite-native
+          gradient mark.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-7008ecd1e0
-  rendered_at: '2026-11-26T12:22:36Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T04:04:03Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - subplots
-  - annotations
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -259,4 +263,5 @@ impl_tags:
   - cumulative-sum
   styling:
   - gradient-fill
+  - alpha-blending
   - minimal-chrome

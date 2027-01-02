@@ -2,47 +2,53 @@ library: letsplot
 language: python
 specification_id: line-training-load-pmc
 created: '2026-06-13T20:55:36Z'
-updated: '2026-11-26T09:35:06Z'
+updated: '2027-01-02T04:14:24Z'
 generated_by: claude-sonnet
-workflow_run: 45792176408
+workflow_run: 53245708087
 issue: 8646
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - Correct EWMA computation (k=2/(n+1)) with TSB from previous-day CTL minus ATL,
-    so CTL visibly lags and smooths ATL
-  - Two-toned geom_ribbon split at zero with a dashed zero reference, recognizable
+  - CTL and ATL use the time constants 1/42 and 1/7 the Notes ask for, with TSB from
+    previous-day CTL minus ATL, so CTL visibly smooths and lags ATL
+  - Two-toned geom_ribbon split at zero with a dashed zero reference, both fills recognizable
     in both themes
-  - gggrid composite painted in the page color with legends placed in reserved headroom,
-    clear of the data
-  - Interactive HTML export alongside the PNG
+  - 'gggrid composite painted in the page color: load/form panel above a Daily TSS
+    strip on one date axis, no panel box, legends in reserved headroom clear of the
+    data'
+  - layer_tooltips() gives one hover box per day with the full date and all four named
+    values, shared by both panels in the HTML export
   weaknesses:
-  - 'VQ-03 (both): the Positive/Negative Form legend swatches are drawn fully opaque
-    while the ribbons they explain render at alpha 0.45, so the strong blue/red keys
-    do not match the pale fills → swatches at the ribbons'' alpha. Likely cause: legend
-    keys of geom_ribbon not overridden (guide_legend(override_aes={''alpha'': 0.45})
-    on the fill guide).'
-  - 'Suggestion: a secondary-axis style split (own label for form) would make it even
-    harder to read TSB against the load scale.'
-  - 'Suggestion: the two legend boxes could merge into one row to free headroom above
-    the lines.'
+  - 'VQ-03 (both): the Positive/Negative Form legend swatches render darker than the
+    ribbons they explain (light: swatch about rgb(123,147,187) against the area''s
+    rgb(168,183,206)) and carry a thick INK_SOFT outline the ribbons lack → swatches
+    at the areas'' single alpha 0.45 with no outline. Likely cause: override_aes alpha
+    applied on top of the layer alpha in the legend key, plus the key''s default border;
+    set the key fill/alpha so it matches the drawn ribbon.'
+  - 'SC-03 (both): the Daily TSS axis labels only 0 and 200 on a 0-240 range, so a
+    bar''s value cannot be read off it → breaks every 50 (0, 50, 100, 150, 200). Likely
+    cause: scale_y_continuous on the TSS panel without breaks.'
+  - 'Suggestion: the positive-form blue at alpha 0.45 reads dim on the #1A1A17 page;
+    a slightly higher alpha in the dark theme would give the taper more presence.'
+  - 'Suggestion: the two legend boxes in the main panel could merge into one row to
+    free headroom above the lines.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, including between the panels
-      Chrome: title 'line-training-load-pmc · python · letsplot · anyplot.ai' top left, y titles 'Training load / form (CTL, ATL, TSB)' and 'Daily TSS', x 'Month (2024)', month ticks Jan-Jul, dark text, subtle grid; two horizontal legend boxes top left in the headroom (Positive/Negative Form (TSB); Fitness (CTL), Fatigue (ATL)), 'Daily TSS' legend top left of the lower panel
-      Data: green #009E73 CTL rising ~20 to ~72 then easing, spiky lavender ATL peaking ~98 in May, pale blue/red TSB ribbon around a dashed zero line, gray TSS bars in the lower panel
+      Background: warm off-white #FAF8F1 across the whole canvas, including between the two stacked panels
+      Chrome: title 'line-training-load-pmc · python · letsplot · anyplot.ai' top left; y titles 'Training load / form (CTL, ATL, TSB)' and 'Daily TSS', x 'Month (2024)', month ticks Jan-Jul on the lower panel; dark text, subtle grid, no panel box, bottom axis lines only; legend boxes top left (Positive/Negative Form (TSB); Fitness (CTL), Fatigue (ATL); Daily TSS in the lower panel)
+      Data: green #009E73 CTL rising from ~20 to ~65 in mid May and easing to ~58; spiky lavender ATL peaking ~88 in early May; pale red TSB ribbon below the dashed zero line through most of the build (to ~-23), pale blue positive form in the June taper (to ~14); gray TSS bars 0 to ~160 in the lower strip. Form legend swatches are darker than the ribbons.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the whole canvas
-      Chrome: same text in light ink, all readable, no dark-on-dark; legend boxes on the elevated #242420 surface
-      Data: identical CTL green and ATL lavender; form fills darker blue/red, both still recognizable; light gray TSS bars; dashed zero line in light ink
+      Chrome: the same text in light ink, all readable, no dark-on-dark; legend boxes on the elevated #242420 surface; dashed zero line in light ink
+      Data: identical CTL green and ATL lavender; form fills darker maroon and navy, both still recognizable, positive blue rather dim; light gray TSS bars
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,67 +60,66 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, axis titles 12 pt, ticks and legend 10 pt at the library
-          prompt's sizes; all text readable in both themes
+        comment: Title 16, axis titles 12, ticks and legend 10 at the library prompt's
+          sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legends sit in reserved headroom above the lines; no text collides
-          with data
+        comment: Legends sit in reserved headroom above the lines and in the TSS strip;
+          no text collides with data
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Lines and bars well visible; the form legend swatches are opaque
-          while the ribbons are at alpha 0.45 (defect line)
+        comment: Lines, ribbon and bars well visible; form legend swatches render
+          darker than the ribbons they explain (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender lines and blue/red form fills differ in lightness
-          and hue; the red-blue split is backed by position above/below the zero line
+        comment: Green/lavender lines differ in hue and lightness; the blue/red form
+          split is backed by position above/below zero
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, stacked panels fill the canvas, nothing cut
-          off
+        comment: 3200x1800, stacked panels fill the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y axes 'Training load / form (CTL, ATL, TSB)' and 'Daily TSS', x
-          'Month (2024)'
+        comment: '''Training load / form (CTL, ATL, TSB)'', ''Daily TSS'', ''Month
+          (2024)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'CTL #009E73 first, ATL #C475FD, blue/red semantic form fills; whole
-          canvas painted #FAF8F1 / #1A1A17'
+        comment: 'CTL #009E73 first, ATL #C475FD, semantic blue/red form fills, neutral
+          ink TSS; page #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes;
-          nothing decided beyond it'
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Subtle grid, no ticks; nothing beyond the spine and grid rules
+        comment: No panel box, only the bottom axis line; top panel's x text dropped
+          so the stacked panels share one date axis; legends set in reserved headroom
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -123,7 +128,7 @@ review:
         comment: Data displayed as the Notes prescribe; no focal point chosen beyond
           them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,29 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct PMC: CTL/ATL lines, two-toned TSB ribbon, daily TSS bars,
-          zero line'
+        comment: 'Correct PMC: CTL/ATL lines, two-toned TSB ribbon with zero line,
+          daily TSS bars in a strip below'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: lines, two-toned ribbon, zero line, light
-          TSS bars at the bottom, legend, labeled axis'
+        comment: All Notes and C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Shared date x axis, CTL/ATL/TSB on one axis as the Notes allow, TSS
-          at its values in the lower panel; limits from the data
+        passed: false
+        comment: Shared date axis, marks at their values; TSS axis labels only 0 and
+          200 on a 0-240 range (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries Fitness (CTL), Fatigue
-          (ATL), Positive/Negative Form (TSB), Daily TSS
+        comment: Mandated title; legend entries Fitness (CTL), Fatigue (ATL), Positive/Negative
+          Form (TSB), Daily TSS
     data_quality:
       score: 15
       max: 15
@@ -164,7 +168,7 @@ review:
         max: 6
         passed: true
         comment: Build blocks with recovery weeks, CTL lag, ATL spikes, positive form
-          in recovery/taper, rest-day zeros
+          in the June taper, rest-day lows
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,9 +180,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: CTL rises ~20 to ~72, ATL peaks ~98, TSB about -28..+20,
-          TSS 0..~160; EWMA k=2/(n+1) and TSB from previous-day CTL-ATL computed in
-          code'
+        comment: 'Checked: time constants 1/42 and 1/7 (lines 34-35) as the Notes
+          ask; render shows CTL peak ~65 in mid May, ATL peak ~88 in early May, TSB
+          ~-23 to ~14; TSB from previous-day CTL-ATL (line 78)'
     code_quality:
       score: 10
       max: 10
@@ -206,48 +210,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Straightforward; melt for the color legend; no hand-rolled replacements
-          for available calls
+        comment: melt for the color legend; invisible hover lineranges use lets-plot's
+          own tooltip API
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png scale=4 and plot-{THEME}.html, current API
+        comment: ggsave plot-{THEME}.png scale=4 and plot-{THEME}.html
     library_mastery:
-      score: 4
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: Grammar-of-graphics layering, manual scales, scale_x_datetime, gggrid
-          composite as the prompt describes
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 4
         max: 5
         passed: false
-        comment: gggrid with relative heights is what the prompt prescribes for composites;
-          nothing beyond
+        comment: Grammar-of-graphics layering, manual scales with guide_legend(override_aes),
+          scale_x_datetime, gggrid composite
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: layer_tooltips() with title, date format and named lines gives one
+          unified hover box per day shared across both gggrid panels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T09:31:39Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T04:09:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - layer-composition
-  - custom-legend
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - wide-to-long
   dataprep:
+  - rolling-window
   - time-series
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
