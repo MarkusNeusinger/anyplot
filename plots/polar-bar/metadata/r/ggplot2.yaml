@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: polar-bar
 created: '2026-09-05T11:29:16Z'
-updated: '2026-12-06T22:09:44Z'
+updated: '2027-01-02T09:20:43Z'
 generated_by: claude-sonnet
-workflow_run: 47707576466
+workflow_run: 53276796432
 issue: 2693
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,127 +12,121 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 87
 review:
   strengths:
-  - 'Correct wind rose: geom_col + coord_polar(theta = "x", start = -pi / n) centres
-    each of the 16 equal-width wedges on its compass direction, with a zero-anchored
-    radius via expansion(mult = c(0, 0.03)).'
-  - position_stack(reverse = TRUE) keeps calm winds innermost and the thin high-speed
-    bins on the outer rim in the same order in every bar.
-  - Page-coloured segment outlines flip with the theme and separate the stacked bins
-    cleanly in both renders.
-  - 'Theme-adaptive chrome is correct in both renders: no dark-on-dark or light-on-light
-    text.'
+  - 'Correct wind rose: geom_col + coord_polar(theta = ''x'', start = -pi / n) centres
+    each of the 16 equal-width wedges on its compass direction, on a radius that starts
+    at zero.'
+  - The five ordered speed classes are discrete steps of the imprint_seq marks ramp,
+    computed with scales::pal_gradient_n at the ramp's own stop positions and the
+    render's theme stops; position_stack(reverse = TRUE) keeps calm winds innermost
+    in every bar.
+  - Direction names sit outside the outermost ring with hjust/vjust derived from each
+    angle, so no grid line crosses any label in either render.
+  - Rings at 5/10/15 % and spokes in the INK 15 % grid tone stop at the outermost
+    ring, lighter than the bars in both themes; the radial scale is titled 'Frequency
+    (%)' with 9 pt values.
   - Realistic, neutral prevailing-westerly wind scenario with frequencies as percent
     of all observations.
   weaknesses:
-  - 'VQ-07 (both): the five wind-speed bins 0-5 kt … 20+ kt are ordered categories
-    but are drawn in five unrelated Imprint hues (green, purple, blue, ochre, red)
-    → discrete steps of the imprint_seq marks ramp of the render''s theme, low speed
-    to high, kept in that order in the legend. Likely cause: scale_fill_manual(values
-    = IMPRINT_PALETTE) on an ordered factor.'
-  - 'VQ-01 (both): the radial value labels 0 % / 5 % / 10 % render at 7 pt, below
-    the 8 pt tick reference, and read small beside the 9 pt compass labels → 8 pt
-    (+1 pt). Likely cause: axis.text.y = element_text(size = 7).'
-  - 'VQ-06 (both): the radial scale shows bare percentages and never says what they
-    measure → a radial title such as "Frequency (%)". Likely cause: labs(y = NULL).'
-  - 'Suggestion: the 0 % / 5 % / 10 % labels stand off to the left of the circle and
-    the 0 % label sits right beside the W compass label; placing them along a spoke
-    inside the rose would tie them closer to their rings.'
-  - 'Suggestion: the 15 % ring position is unlabelled; a break at 15 % would let the
-    longest SW bar be read against a labelled ring.'
+  - 'Suggestion: ggplot2 4''s coord_radial(r.axis.inside = TRUE) could place the 0-15
+    % ring labels along a spoke next to their rings instead of in the left margin.'
+  - 'Suggestion: the outermost ring is the typed R_RING <- 15; deriving it from the
+    tallest stacked bar (rounded up to the next 5 %) would keep the rings valid when
+    the table is swapped.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: title "polar-bar · r · ggplot2 · anyplot.ai" in dark ink, centred, about 46 % of the width. All 16 compass labels (N … NNW) sit at the rim in INK_SOFT grey and are readable. Concentric rings at 5 % and 10 % plus the outer boundary ring and 16 radial spokes in thin grey; the radial value labels 0 % / 5 % / 10 % stand to the left of the circle at the heights of their rings, at 7 pt, visibly smaller than the 9 pt compass labels. The radial scale has no title. Bottom legend "Wind speed" with five swatches 0-5 kt … 20+ kt.
-      Data: 16 stacked wedges of one angular width radiating from the centre, 0-5 kt innermost in #009E73, then #C475FD, #4467A3, #BD8233, #AE3030 outward, separated by thin page-coloured outlines. Prevailing south-westerly pattern: SW longest (~13 %), N/NNE shortest with thin segments.
+      Chrome: title "polar-bar · r · ggplot2 · anyplot.ai" in dark ink, centred, about 46 % of the width. 16 compass labels (N … NNW) in INK_SOFT stand clear outside the outermost ring; no line crosses them. Light grey rings at 5/10/15 % and 16 spokes end at the 15 % ring. Radial values 0 %-15 % at 9 pt in the left margin at the heights of their rings, with the radial title "Frequency (%)" rotated beside them. Bottom legend "Wind speed" with five swatches 0-5 kt … 20+ kt.
+      Data: 16 stacked wedges from the centre, 0-5 kt innermost in #009E73, then teal, steel blue, navy and dark violet #351E45 outward (imprint_seq marks ramp, light stops), separated by thin page-coloured outlines. SW longest (about 13 %), N/NNE shortest.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17, not pure black.
-      Chrome: title in light ink, compass labels, radial labels, rings, spokes and legend text all flip to light grey; no dark-on-dark text anywhere.
-      Data: identical segment colours and stacking order to the light render; segment outlines flip to the dark page colour. Brand green stays clearly visible.
+      Chrome: title in light ink; compass labels, ring values, radial title and legend text in light grey; rings and spokes faint grey; no dark-on-dark text anywhere.
+      Data: same stacking and geometry; the ordered speed steps take the dark-theme ramp stops (olive #6F7E20, green, sea green, pale teal, pale blue #CDD9FF), as ordered categories should; outlines flip to the dark page colour. Brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes set explicitly; the radial value labels at 7 pt sit below the
-          8 pt tick reference and read small beside the 9 pt compass labels (defect
-          line)
+        passed: true
+        comment: 'Sizes set explicitly: 12 pt title, 10 pt radial title, 9 pt compass
+          and ring labels, 8 pt legend text; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; segments separated by page-coloured outlines
+        comment: 'No collisions: the 16 direction names stand clear outside the 15
+          % ring, and no grid line crosses any text'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five stacked segments visible; thin outer segments on N/NNE are
-          permitted by the spec
+        comment: All five stacked segments visible, page-coloured outlines separate
+          them; thin N/NNE segments are permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring segments separated by outlines and fixed radial order,
-          not hue alone
+        comment: 'Neighbouring ramp steps read as distinct colours in both renders
+          (light: green, teal, steel blue, navy, dark violet; dark: olive, green,
+          sea green, pale teal, pale blue), plus outlines'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rose fills the square canvas; legend close below
+        comment: 'Square canvas used well: the rose with its labels fills the width,
+          legend close below; 10 % ring about 1,116 px across'
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Compass labels self-explanatory, but the radial % scale is not named
-          anywhere (defect line)
+        passed: true
+        comment: Radial scale titled 'Frequency (%)'; compass labels self-explanatory
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds and chrome theme-correct, first colour #009E73, but
-          the five ordered speed bins use unrelated Imprint hues instead of steps
-          of one ramp (defect line)'
+        passed: true
+        comment: 'Ordered speed classes take five steps of the imprint_seq marks ramp
+          with the render''s theme stops; grid at INK 15 %; backgrounds #FAF8F1 /
+          #1A1A17'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: compact title, INK/INK_SOFT hierarchy, bottom
-          legend; nothing beyond it'
+        comment: 'Beyond the baseline: direction names placed outside the ring with
+          angle-dependent justification, a clear INK / INK_SOFT / grid hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Page-coloured segment outlines that flip with the theme separate
-          the stacked bins cleanly - a refinement beyond the spine/grid rules
+        comment: 'Grid density chosen for this chart: rings only at 5/10/15 %, spokes
+          ending at the outermost ring, nothing drawn beyond it; labels clear of every
+          line'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the westerly focus comes from the data alone, no
-          hierarchy chosen beyond the spec
+        comment: Data displayed; the south-westerly focus comes from the data alone
     spec_compliance:
       score: 15
       max: 15
@@ -142,21 +136,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: True polar stacked bar / wind rose
+        comment: True stacked polar bar chart / wind rose
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 zero-based radial bars, C2 equal width compass order with rim
-          labels, C3 rings with value labels, C4 consistent stack order with legend,
-          C5 colour explained - all met
+        comment: 'C1 zero-based radial bars, C2 equal-width compass order labelled
+          at the rim, C3 light rings with value labels, C4 consistent stack order
+          with ramp steps and legend, C5 colour explained: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angle = direction, radius = frequency, scale starts at zero
+        comment: Angle = direction, radius = frequency from zero; readable 0-15 %
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,20 +167,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16 directions x 5 stacked speed bins, long and short bars
+        comment: 16 directions x 5 stacked speed classes, long and short bars
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral meteorological wind rose with knots bins
+        comment: Plausible, neutral prevailing-westerly wind climatology in knots
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Percent frequencies sum to 100 %, max about 13 %; no Check values
-          in the spec
+        comment: Frequencies as percent of all observations, summing to 100 %, longest
+          bar about 13 %; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -208,13 +203,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every loaded package is used
+        comment: Every loaded package is used (dplyr mutate/across, scales pal_gradient_n/label_percent/oob_keep/alpha,
+          ragg device)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; rings and spokes drawn as layers for a documented
+          reason (the theme grid adds a circle past the last ring)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,7 +219,7 @@ review:
         passed: true
         comment: ggsave plot-{THEME}.png via ragg, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,28 +227,32 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: geom_col + coord_polar with position_stack(reverse = TRUE), expansion(mult
-          = c(0, ...)) for a zero-anchored radius and scales::label_percent(scale
-          = 1)
+        comment: geom_col + coord_polar with position_stack(reverse = TRUE), aesthetics
+          mapped through .data[[...]], labels through a second data layer
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: coord_polar is the call every ggplot2 wind rose uses; nothing beyond
-          it
+        comment: scales::pal_gradient_n steps the ramp at its own stop positions;
+          oob_keep with fixed limits; beyond coord_polar itself
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T22:06:23Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
+  rendered_at: '2027-01-02T09:16:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - layer-composition
+  - manual-ticks
+  - annotations
   patterns:
   - data-generation
   dataprep:
   - normalization
   styling:
+  - custom-colormap
+  - grid-styling
   - edge-highlighting
   - minimal-chrome
