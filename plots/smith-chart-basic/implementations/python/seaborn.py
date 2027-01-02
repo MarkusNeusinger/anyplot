@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -100,7 +100,16 @@ ax.plot([-1, 1], [0, 0], color=INK_SOFT, linewidth=1.0, alpha=0.6, zorder=1)
 # VSWR circle: constant |Γ| = (VSWR - 1) / (VSWR + 1)
 vswr_r = (VSWR - 1) / (VSWR + 1)
 ax.plot(vswr_r * np.cos(theta), vswr_r * np.sin(theta), "--", color=VSWR_COLOR, linewidth=1.5, zorder=2)
-ax.text(0.36, 0.38, f"VSWR {VSWR}:1", fontsize=8, color=VSWR_COLOR, fontweight="bold")
+ax.text(
+    0.36,
+    0.38,
+    f"VSWR {VSWR}:1",
+    fontsize=8,
+    color=VSWR_COLOR,
+    fontweight="bold",
+    zorder=3,
+    bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
+)
 
 # Impedance locus in frequency order: one connected curve, solid color
 sns.lineplot(data=locus, x=GAMMA_REAL, y=GAMMA_IMAG, sort=False, color=LOCUS_COLOR, linewidth=2.5, ax=ax, zorder=5)
@@ -122,7 +131,7 @@ sns.scatterplot(
 )
 
 # Frequency annotations: offsets in points, taken in order along the sweep
-label_offsets = [(9, -2), (-9, 7), (-10, 0), (9, -8), (6, -12)]
+label_offsets = [(9, -2), (-9, 7), (-10, 0), (9, -8), (-4, -15)]
 for i, (_, row) in enumerate(markers.iterrows()):
     ox, oy = label_offsets[i]
     ax.annotate(
