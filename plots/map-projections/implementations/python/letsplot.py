@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-projections: World Map with Different Projections
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-11-08
@@ -17,11 +17,13 @@ from lets_plot import (
     element_text,
     geom_path,
     geom_polygon,
+    gggrid,
     ggplot,
     ggsize,
     guide_legend,
     guides,
     labs,
+    layer_tooltips,
     scale_color_manual,
     scale_fill_manual,
     scale_x_continuous,
@@ -30,7 +32,6 @@ from lets_plot import (
     theme_minimal,
 )
 from lets_plot.export import ggsave
-from PIL import Image as PILImage
 
 
 LetsPlot.setup_html()
@@ -454,7 +455,7 @@ plot = (
         mapping=aes(x="lon", y="lat", group="circle", fill="layer", color="layer"),
         size=0.5,
         alpha=FILL_ALPHA,
-        tooltips="none",
+        tooltips=layer_tooltips().title("@layer").line("Centre (lat, lon)|@circle"),
     )
     # Land outlined in the page color; Tissot circles outlined in their own hue
     + scale_fill_manual(values={land_label: ANYPLOT_MUTED, tissot_label: BRAND}, breaks=[land_label, tissot_label])
@@ -488,16 +489,11 @@ plot = (
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=INK_SOFT, size=0.5),
     )
-    + ggsize(600, 600)
 )
+
+# A fixed-aspect map leaves the canvas outside its plot box transparent; the one-panel grid paints it
+plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 # Save
 ggsave(plot, filename=f"plot-{THEME}.png", path=".", scale=4)
 ggsave(plot, filename=f"plot-{THEME}.html", path=".")
-
-# Flatten transparent margins to solid PAGE_BG: with the map's fixed aspect, lets-plot leaves
-# the canvas outside the plot transparent
-img = PILImage.open(f"plot-{THEME}.png").convert("RGBA")
-bg = PILImage.new("RGBA", img.size, PAGE_BG)
-bg.paste(img, mask=img.split()[3])
-bg.convert("RGB").save(f"plot-{THEME}.png")
