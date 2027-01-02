@@ -12,15 +12,17 @@ const HEADER_H = 122;
 const FOOTER_H = 64;
 const FACE_H_SHARE = 0.315; // base face half-height as a share of the cell height
 const FACE_W_SHARE = 0.4; // cap on the base face half-height as a share of the cell width
-// Facial features as shares of the base face half-height
-const FACE_RX_SHARE = 0.806;
-const EYE_R_SHARE = 0.125;
-const EYE_DX_SHARE = 0.306;
-const BROW_LEN_SHARE = 0.361;
-const BROW_GAP_SHARE = 0.111;
-const NOSE_LEN_SHARE = 0.306;
-const MOUTH_HALF_W_SHARE = 0.361;
-const MOUTH_CURVE_SHARE = 0.347;
+const FACE_RX_SHARE = 0.806; // base face half-width as a share of the base half-height
+// Facial features as shares of each face's own half-width (rx), half-height (ry)
+// or the smaller of the two (base), so they stay inside narrow and short faces
+const EYE_R_SHARE = 0.17; // of base
+const EYE_DX_SHARE = 0.36; // of rx
+const BROW_LEN_SHARE = 0.4; // of rx
+const BROW_GAP_SHARE = 0.08; // of ry
+const NOSE_LEN_SHARE = 0.26; // of ry
+const MOUTH_HALF_W_SHARE = 0.3; // of rx
+const MOUTH_CURVE_SHARE = 0.24; // of ry
+const MOUTH_Y_SHARE = 0.66; // of ry, below the face centre
 // Features in mapping order; variable i drives feature i
 const FEATURES = [
   "Face width",
@@ -49,7 +51,7 @@ const VARIABLES = [
 // Data: replace this block with your own records, one object per row
 const data = [
   {
-    [OBSERVATION]: "Nova Systems",
+    [OBSERVATION]: "Lumtrik Systems",
     [GROUP]: "Technology",
     [VARIABLES[0]]: 28.4,
     [VARIABLES[1]]: 24.1,
@@ -242,19 +244,19 @@ function FaceMarker({ x: cx, y: cy, seriesId, dataIndex }) {
   const f = face.f;
   const rx = unit * FACE_RX_SHARE * (0.72 + 0.54 * f[0]);
   const ry = unit * (0.74 + 0.48 * f[1]);
-  const eyeR = unit * EYE_R_SHARE * (0.62 + 0.78 * f[2]);
-  const eyeDx = unit * EYE_DX_SHARE * (0.72 + 0.58 * f[3]);
+  const eyeR = Math.min(rx, ry) * EYE_R_SHARE * (0.62 + 0.78 * f[2]);
+  const eyeDx = rx * EYE_DX_SHARE * (0.72 + 0.58 * f[3]);
   const browAngle = -10 + 38 * f[4];
-  const noseLen = unit * NOSE_LEN_SHARE * (0.62 + 0.78 * f[5]);
-  const mouthCurve = (f[6] - 0.5) * 2 * unit * MOUTH_CURVE_SHARE;
-  const browLen = unit * BROW_LEN_SHARE;
-  const mouthHalfW = unit * MOUTH_HALF_W_SHARE;
+  const noseLen = ry * NOSE_LEN_SHARE * (0.62 + 0.78 * f[5]);
+  const mouthCurve = (f[6] - 0.5) * 2 * ry * MOUTH_CURVE_SHARE;
+  const browLen = rx * BROW_LEN_SHARE;
+  const mouthHalfW = rx * MOUTH_HALF_W_SHARE;
 
   const eyeY = cy - ry * 0.14;
-  const browY = eyeY - eyeR - unit * BROW_GAP_SHARE;
+  const browY = eyeY - eyeR - ry * BROW_GAP_SHARE;
   const noseY0 = cy + ry * 0.04;
   const noseY1 = noseY0 + noseLen;
-  const mouthY = cy + ry * 0.48;
+  const mouthY = cy + ry * MOUTH_Y_SHARE;
 
   return (
     <g>
