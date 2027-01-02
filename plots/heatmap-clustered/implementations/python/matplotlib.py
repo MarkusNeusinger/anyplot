@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-02
@@ -30,21 +30,21 @@ EXPRESSION = "Expression (z-score per gene)"  # role: value
 # Data: replace this block with your own long table, for example df = pd.read_csv("expression.csv")
 np.random.seed(42)
 genes = [
-    "Cycle A",
-    "Cycle B",
-    "Cycle C",
-    "Cycle D",
-    "Cycle E",  # Cell cycle group
-    "Energy A",
-    "Energy B",
-    "Energy C",
-    "Energy D",
-    "Energy E",  # Metabolism group
-    "Defense A",
-    "Defense B",
-    "Defense C",
-    "Defense D",
-    "Defense E",  # Immune response group
+    "CYX1",
+    "CYX4",
+    "MKD2",
+    "PLR3",
+    "CDN7",  # Cell cycle group
+    "MTB3",
+    "GLQ1",
+    "ATP9X",
+    "LPD5",
+    "NDR2",  # Metabolism group
+    "IMR2",
+    "CXL8",
+    "TNK4",
+    "IFD1",
+    "HLB6",  # Immune response group
 ]
 samples = ["T1_A", "T1_B", "T1_C", "T2_A", "T2_B", "T2_C", "N1_A", "N1_B", "N1_C", "N2_A", "N2_B", "N2_C"]
 values = np.random.randn(len(genes), len(samples)) * 0.5
