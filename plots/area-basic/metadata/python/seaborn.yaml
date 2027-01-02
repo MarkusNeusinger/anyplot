@@ -2,45 +2,40 @@ library: seaborn
 language: python
 specification_id: area-basic
 created: '2025-12-23T00:47:02Z'
-updated: '2026-11-26T17:59:52Z'
+updated: '2027-01-02T07:10:31Z'
 generated_by: claude-sonnet
-workflow_run: 45871624248
+workflow_run: 53263916620
 issue: 711
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - 'Theme tokens threaded through sns.set_theme rc: chrome readable in both renders,
     brand green identical in both'
+  - 'One even translucent fill (alpha 0.35) under a solid 2.5 pt #009E73 edge: the
+    top edge stays distinct and gridlines show through the area'
   - Weekly Monday major ticks with daily minor ticks suit a 30-day daily series
-  - 'Value axis starts at zero and the solid #009E73 edge stays distinct above the
-    fill'
+  - Value axis starts at zero, so fill height stays proportional to visitors
   - Column constants and a single df block keep the data swappable
   weaknesses:
-  - 'SC-02 (both): the ''gradient'' is three hard-edged fill_between bands at 1/3,
-    2/3 and 1x of each value, so two inner contours trace the series'' shape at fractions
-    of it and read like a stacked area of extra series, and the opacity accumulates
-    to about 0.63 at the baseline, above the 0.3-0.5 the Notes ask → one fill at alpha
-    0.3-0.5 under the line, or a smooth gradient whose inner steps are invisible (C3).
-    Likely cause: the for i in range(3) loop of scaled fill_between calls.'
   - 'Suggestion: drop the default x margin so the area starts at the y axis on Mar
     01.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: title 'area-basic · python · seaborn · anyplot.ai' in dark ink, axis titles 'Date' and 'Visitors / day', comma-formatted y ticks 0-12,000, x ticks Mar 04/11/18/25 rotated 30 degrees with daily minor ticks; subtle y gridlines visible through the fill. All readable.
-      Data: solid #009E73 line over 30 days (weekly cycle, dip to about 2,000 on Mar 10-12, up to about 11,400), filled to zero with three stepped green tint bands whose inner edges follow the line at 1/3 and 2/3 height.
+      Data: solid #009E73 line over 30 days (weekly cycle, dip to about 2,100 on Mar 10-12, peak about 11,400 on Mar 25), filled to zero with one even translucent green fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles and grey ticks, all readable; no dark-on-dark text. Gridlines subtle and visible.
-      Data: identical #009E73 line; the bands appear as darker-to-lighter green steps toward the baseline, same geometry as the light render.
+      Chrome: light title and axis titles, grey tick labels, all readable; no dark-on-dark text. Gridlines subtle and visible through the fill.
+      Data: identical #009E73 line; the same translucent fill reads as a deep green over the dark page, same geometry as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,8 +47,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, all readable in both
-          themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, all set explicitly and
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -65,20 +60,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 30 daily points joined by a 2.5 pt line; fill clearly visible on
-          both surfaces
+        comment: 30 daily values joined by a 2.5 pt solid line; the fill is clearly
+          visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series, strong contrast on both backgrounds
+        comment: Single green series with strong contrast on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; ylim 1.08x max leaves modest headroom
+        comment: Plot uses the 3200x1800 canvas well; ylim 1.08x max leaves modest
+          headroom; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -90,7 +86,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Line #009E73, fills are tints of it; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Line and fill #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
+          in both renders'
     design_excellence:
       score: 9
       max: 20
@@ -99,7 +96,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
@@ -113,10 +110,10 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the weekly rhythm and dip come from the data, no
-          hierarchy chosen
+        comment: Data displayed; the weekly rhythm and the dip come from the data,
+          no hierarchy chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -124,26 +121,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single filled area, no extra layers
+        comment: Single filled area series, no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Stepped bands: the three fill_between layers at 1/3, 2/3 and 1x
-          of the values draw hard inner edges (defect line)'
+        passed: true
+        comment: One even fill at alpha 0.35 under a solid edge (C1, C3); y from zero
+          (C2); gridlines visible through the fill in both themes; axis labels with
+          units
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dates on x, visitors on y, y from zero, ticks comma-formatted
+        comment: Dates on x, visitors on y, y axis from zero, comma-formatted ticks;
+          linear joins without overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; no legend for a single series (C5)
+        comment: Title in mandated format; no legend for a single series (permitted)
     data_quality:
       score: 15
       max: 15
@@ -153,7 +152,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Filled area, trend, weekly cycle and a dip all shown
+        comment: 'Filled area with trend, weekly cycle and a dip: all aspects of an
+          area chart shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -194,42 +194,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Concise; column constants keep the data block swappable
+        comment: Concise; a single fill_between plus sns.lineplot, column constants
+          keep the data swappable
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800
+        comment: Saves plot-{THEME}.png at 3200x1800 with current API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: sns.set_theme(style='ticks', rc=...) for the theme, sns.lineplot
-          for the edge, sns.despine
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: sns.light_palette(BRAND) derives the fill tints
+        comment: 'sns.set_theme(style=''ticks'', rc=...) for theming, sns.lineplot
+          for the edge, sns.despine: the expected baseline'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-daeae5c713
-  rendered_at: '2026-11-26T17:56:42Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T07:07:12Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - layer-composition
+  techniques: []
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
-  - gradient-fill
   - alpha-blending
+  - minimal-chrome

@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-11-30
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 90/100 | Updated: 2027-01-02
 """
 
 import os
@@ -22,6 +22,7 @@ from plotnine import (
     labs,
     scale_alpha_identity,
     scale_fill_manual,
+    scale_x_discrete,
     scale_y_continuous,
     theme,
     theme_minimal,
@@ -36,10 +37,9 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic exception applies:
-# High Scenario (positive/gain) → brand green; Low Scenario (negative/loss) → matte red
-CLR_HIGH = "#009E73"  # Imprint position 1 — brand green, gain
-CLR_LOW = "#AE3030"  # Imprint semantic anchor — matte red, loss
+# Imprint palette — the scenarios are a plain pair, not gain and loss: a low input can raise the NPV
+CLR_HIGH = "#009E73"  # Imprint position 1 — brand green
+CLR_LOW = "#C475FD"  # Imprint position 2 — lavender
 
 # Constants
 LOW_NAME = "Low Scenario"
@@ -74,8 +74,9 @@ df = pd.DataFrame(
             "Operating Margin",
             "Terminal Value",
         ],
-        LOW_VALUE: [95.0, 98.0, 102.0, 105.0, 108.0, 110.0, 112.0, 113.0, 115.0, 116.0],
-        HIGH_VALUE: [148.0, 145.0, 140.0, 137.0, 134.0, 131.0, 129.0, 127.0, 126.0, 124.5],
+        # A low discount rate, material cost, labor cost, tax rate or capex raises the NPV, so those low cases lie right
+        LOW_VALUE: [148.0, 98.0, 140.0, 137.0, 134.0, 110.0, 112.0, 127.0, 115.0, 116.0],
+        HIGH_VALUE: [95.0, 145.0, 102.0, 105.0, 108.0, 131.0, 129.0, 113.0, 126.0, 124.5],
         BASE_VALUE: [120.0] * 10,
     }
 )
@@ -105,8 +106,9 @@ bars = pd.concat(bar_ends, ignore_index=True)
 bars[PARAMETER] = pd.Categorical(bars[PARAMETER], categories=sort_order, ordered=True)
 bars[BAR_ALPHA] = bars[PARAMETER].map(lambda p: 1.0 if p in top3 else MUTED_ALPHA).astype(float)
 
-bars_low = bars[bars[SCENARIO] == LOW_NAME]
-bars_high = bars[bars[SCENARIO] == HIGH_NAME]
+# End labels sit outward of their bar, whichever side of the base case the bar falls on
+bars_left = bars[bars[DEVIATION] < 0]
+bars_right = bars[bars[DEVIATION] >= 0]
 
 # Title — scale fontsize if title exceeds 67-char baseline
 title = "bar-tornado-sensitivity · python · plotnine · anyplot.ai"
@@ -116,19 +118,20 @@ plot = (
     ggplot(bars, aes(x=PARAMETER, y=DEVIATION, fill=SCENARIO))
     + geom_col(aes(alpha=BAR_ALPHA), position="identity", width=0.7)
     + geom_hline(yintercept=0, linetype="dashed", color=INK_SOFT, size=0.8)
-    + geom_text(aes(label=RESULT_LABEL, y=DEVIATION), data=bars_low, ha="right", nudge_y=-1.2, size=8, color=INK_MUTED)
-    + geom_text(aes(label=RESULT_LABEL, y=DEVIATION), data=bars_high, ha="left", nudge_y=1.2, size=8, color=INK_MUTED)
+    + geom_text(aes(label=RESULT_LABEL, y=DEVIATION), data=bars_left, ha="right", nudge_y=-1.2, size=8, color=INK_MUTED)
+    + geom_text(aes(label=RESULT_LABEL, y=DEVIATION), data=bars_right, ha="left", nudge_y=1.2, size=8, color=INK_MUTED)
     + annotate(
         "text",
-        x=len(sort_order) + 0.35,
-        y=bars_high[DEVIATION].max() * 1.07,
+        x=len(sort_order) + 0.8,
+        y=bars[DEVIATION].min() * 0.5,
         label=f"Primary driver: ${top_range:.0f}M NPV range",
-        size=3.4,
+        size=8,
         color=INK_MUTED,
-        ha="left",
+        ha="right",
         va="center",
     )
     + coord_flip()
+    + scale_x_discrete(expand=(0, 0.6, 0, 1.1))
     + scale_fill_manual(values={LOW_NAME: CLR_LOW, HIGH_NAME: CLR_HIGH})
     + scale_alpha_identity(guide=None)
     + scale_y_continuous(labels=lambda vals: [f"${base_npv + v:.0f}M" for v in vals], expand=(0.15, 0.15))
