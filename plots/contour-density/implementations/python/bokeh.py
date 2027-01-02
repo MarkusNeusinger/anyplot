@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-density: Density Contour Plot
-Library: bokeh 3.10.1 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-09
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, PrintfTickFormatter
+from bokeh.models import ColumnDataSource, HoverTool, PrintfTickFormatter
 from bokeh.plotting import figure
 from scipy import stats
 from selenium import webdriver
@@ -21,22 +21,14 @@ from selenium.webdriver.chrome.options import Options
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint sequential ramp (imprint_seq): brand green (low density) → blue (high density)
-SEQ_LOW, SEQ_HIGH = "#009E73", "#4467A3"
-ANYPLOT_SEQ256 = [
-    "#{:02X}{:02X}{:02X}".format(
-        *(
-            round(int(SEQ_LOW[k : k + 2], 16) * (1 - t / 255) + int(SEQ_HIGH[k : k + 2], 16) * t / 255)
-            for k in (1, 3, 5)
-        )
-    )
-    for t in range(256)
-]
+SEQ_LOW, SEQ_HIGH = [0x00, 0x9E, 0x73], [0x44, 0x67, 0xA3]
+seq_rgb = np.linspace(SEQ_LOW, SEQ_HIGH, 256).round().astype(int)
+ANYPLOT_SEQ256 = [f"#{r:02X}{g:02X}{b:02X}" for r, g, b in seq_rgb]
 
 # Constants
 N_LEVELS = 8  # number of density contour levels
@@ -88,7 +80,10 @@ p = figure(
 
 # Scatter overlay: small faint points behind the contours, for context only
 source = ColumnDataSource(points)
-p.scatter(x=HEIGHT, y=WEIGHT, source=source, size=9, color=INK_MUTED, alpha=0.35, line_color=None)
+dots = p.scatter(x=HEIGHT, y=WEIGHT, source=source, size=9, color=INK_MUTED, alpha=0.35, line_color=None)
+p.add_tools(
+    HoverTool(renderers=[dots], tooltips=[(HEIGHT, f"@{{{HEIGHT}}}{{0.0}}"), (WEIGHT, f"@{{{WEIGHT}}}{{0.0}}")])
+)
 
 # Density contours (native bokeh contour renderer), inner rings = higher density
 contours = p.contour(xx, yy, density, levels, line_color=level_colors, line_width=4.5, line_alpha=0.95)
