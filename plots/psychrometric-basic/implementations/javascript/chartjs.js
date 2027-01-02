@@ -1,7 +1,7 @@
 // anyplot.ai
 // psychrometric-basic: Psychrometric Chart for HVAC
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2027-01-02
+// Quality: 89/100 | Updated: 2027-01-02
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -211,6 +211,7 @@ datasets.push({
   backgroundColor: C_PROCESS,
   borderWidth: 4.5,
   pointRadius: [7, 7],
+  pointHoverRadius: 7,
   pointBackgroundColor: C_PROCESS,
   pointBorderColor: t.pageBg,
   pointBorderWidth: 2,
@@ -304,12 +305,12 @@ document.getElementById("container").appendChild(canvas);
 
 // --- Chart ------------------------------------------------------------------
 const legendFamilies = [
-  { text: "Comfort zone", color: C_COMFORT },
-  { text: "Relative humidity", color: C_RH },
-  { text: "Wet-bulb temp (°C)", color: C_WETBULB },
-  { text: "Enthalpy (kJ/kg)", color: C_ENTHALPY },
-  { text: "Specific volume (m³/kg)", color: C_VOLUME },
-  { text: "Process path", color: C_PROCESS },
+  { text: "Comfort zone", color: C_COMFORT, fill: "rgba(0,158,115,0.35)", dash: [] },
+  { text: "Relative humidity", color: C_RH, dash: [] },
+  { text: "Wet-bulb temp (°C)", color: C_WETBULB, dash: [10, 6] },
+  { text: "Enthalpy (kJ/kg)", color: C_ENTHALPY, dash: [3, 4] },
+  { text: "Specific volume (m³/kg)", color: C_VOLUME, dash: [12, 4, 3, 4] },
+  { text: "Process path", color: C_PROCESS, dash: [] },
 ];
 
 new Chart(canvas, {
@@ -340,17 +341,17 @@ new Chart(canvas, {
       },
       legend: {
         position: "top",
-        onClick: () => {},
+        onClick: null,
         labels: {
           color: t.ink,
           font: { size: 15 },
           boxWidth: 28,
-          usePointStyle: false,
           generateLabels: () =>
             legendFamilies.map((f) => ({
               text: f.text,
-              fillStyle: f.color,
+              fillStyle: f.fill || "rgba(0,0,0,0)",
               strokeStyle: f.color,
+              lineDash: f.dash,
               lineWidth: 3,
               fontColor: t.ink,
               hidden: false,
