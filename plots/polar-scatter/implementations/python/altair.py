@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-scatter: Polar Scatter Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -89,14 +89,19 @@ spokes_df = pd.DataFrame(
 
 angle_labels_df = pd.DataFrame(
     {
-        "x": 1.16 * rim * np.sin(np.deg2rad(spoke_bearings)),
+        "x": 1.22 * rim * np.sin(np.deg2rad(spoke_bearings)),
         "y": 1.13 * rim * np.cos(np.deg2rad(spoke_bearings)),
         "label": [f"{COMPASS[i]} ({b}°)" for i, b in enumerate(spoke_bearings)],
     }
 )
-label_bearing = np.deg2rad(ANGULAR_STEP * 1.5)  # a ray between two spokes, clear of the compass labels
+label_bearing = np.deg2rad(247.5)  # bearing halfway between SW and W, a sparse sector clear of the markers
+label_radii = radii + 0.05 * rim  # just outside each ring
 radius_labels_df = pd.DataFrame(
-    {"x": radii * np.sin(label_bearing), "y": radii * np.cos(label_bearing), "label": [f"{r:g}" for r in radii]}
+    {
+        "x": label_radii * np.sin(label_bearing),
+        "y": label_radii * np.cos(label_bearing),
+        "label": [f"{r:g}" for r in radii],
+    }
 )
 
 CANVAS = 600  # whole chart, title and legend included; the 4x save makes 2400 px
@@ -134,7 +139,7 @@ angle_text = (
 )
 radius_text = (
     alt.Chart(radius_labels_df)
-    .mark_text(fontSize=12, align="left", dx=3, dy=-6, color=INK_SOFT)
+    .mark_text(fontSize=12, color=INK_SOFT)
     .encode(x=alt.X("x:Q", axis=None, scale=domain), y=alt.Y("y:Q", axis=None, scale=domain_y), text="label:N")
 )
 

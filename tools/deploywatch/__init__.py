@@ -90,6 +90,8 @@ SERVICES: Mapping[str, Service] = {
             "agents/anyplot/render/convert.py",
             "agents/anyplot/render/text_probe.R",
             "agents/anyplot/render/text_probe.jl",
+            "core/__init__.py",
+            "core/service_logs.py",
             "automation/js-render",
             "pyproject.toml",
             "uv.lock",
