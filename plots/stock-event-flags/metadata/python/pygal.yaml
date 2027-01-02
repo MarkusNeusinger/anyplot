@@ -2,55 +2,54 @@ library: pygal
 language: python
 specification_id: stock-event-flags
 created: '2026-01-21T13:15:13Z'
-updated: '2026-12-04T21:13:01Z'
+updated: '2027-01-02T04:00:55Z'
 generated_by: claude-sonnet
-workflow_run: 47424508051
+workflow_run: 53244293180
 issue: 3749
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
   - 'Imprint palette: price #009E73, event types in positions 2-5, identical in both
-    themes; chrome theme-adaptive incl. value label colors and grid'
+    themes; chrome, grid and flag labels theme-adaptive'
   - pygal.DateTimeLine with datetime x_labels at month starts and an x_value_formatter
     places every tick and flag on its real date
-  - Per-point dict values with labels feed both print_labels in the PNG and pygal's
-    native HTML tooltips
-  - Dashed connectors in each event's color run from the close on the event date to
-    its flag
-  - Legend swatches at 36 px match the 44 px legend text and are visible in both themes
+  - One series per event type carries connector, flag and label, split by allow_interruptions,
+    so pygal's interactive legend toggles a whole type at once
+  - Per-point formatters give each flag a native HTML tooltip with event, full date
+    and close
+  - Flags alternate between two heights with labels centered above their dots; no
+    label touches a connector, grid line or neighbor
+  - Y ticks and grid stop at the top of the price range, leaving the flag zone clean
   weaknesses:
-  - 'VQ-02 (both): the dividend connectors run vertically through the neighbouring
-    earnings labels ''Q2 Beat'', ''Q3 Miss'' and ''Q4 Beat'' (the dashed line crosses
-    the word ''Beat''/''Miss''), and ''$0.24'' ends against the news connector → every
-    label clear of all connectors by at least 8 px. Likely cause: the per-type bands
-    (0.12 + 0.08*i of the span) put earnings labels, printed right of their dot, at
-    the height of the next dividend connector; change the band order or step so labels
-    sit above the shorter neighbouring connectors, or shorten the labels'' offset.'
-  - 'Suggestion: the 380 and 400 grid lines run through the ''$0.2x'' and ''2:1 Split''
-    labels; offset the flag bands from the tick values.'
+  - 'VQ-03 (both): the legend swatches of the event types are drawn at pygal''s default
+    70 % fill opacity and read visibly paler than the opaque flag dots they explain
+    (Earnings pale lavender against the saturated #C475FD dots) → swatches at full
+    opacity, matching the marks. Likely cause: Style() without opacity="1".'
   - 'Suggestion: a shaded earnings blackout period (allowed by the Notes) would add
     context.'
+  - 'Suggestion: an axis title or label noting that prices are split-adjusted would
+    explain the absent jump at the 2:1 split.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Tech Stock 2023 · stock-event-flags · python · pygal · anyplot.ai' in dark ink at ~80 % of the width; axis titles 'Date' and 'Stock Price ($)'; y ticks 240-400; x ticks Jul '23 to Apr '24; dotted y grid in INK_MUTED; bottom legend Price/Earnings/Dividend/News/Split in one row with 36 px colored squares. All readable.
-      Data: #009E73 close line over 200 trading days ($236-$363); nine round flag dots above the price in per-type bands (earnings #C475FD, dividend #4467A3, news #BD8233, split #AE3030), each with a dashed connector in its color down to the close on its date and a short label in dark ink beside it. Dividend connectors cross the 'Q2 Beat', 'Q3 Miss' and 'Q4 Beat' labels.
+      Chrome: title 'Tech Stock 2023 · stock-event-flags · python · pygal · anyplot.ai' in dark ink at ~80 % of the width; axis titles 'Date' and 'Stock Price ($)'; y ticks 240-360 in steps of 20 ending at the top of the price range; x ticks Jul '23 to Apr '24; dotted y grid in INK_MUTED only within the price range; bottom legend Price/Earnings/Dividend/News/Split in one row. All readable.
+      Data: #009E73 close line over 200 trading days ($236-$363); nine round flag dots above the price at two alternating heights (earnings #C475FD, dividend #4467A3, news #BD8233, split #AE3030), each with a dashed connector in its color down to the close on its date and its short label centered above the dot in dark ink. No label touches a connector or grid line. Legend swatches of the event types read paler than the dots.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, legend and flag labels in light ink, all readable; grid subtle but visible. No dark-on-dark text.
-      Data: price and event colors identical to the light render; legend swatches visible.
+      Data: price and event colors identical to the light render; connectors and dots visible; legend swatches visible but darker than the dots.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -62,32 +61,32 @@ review:
           in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: false
-        comment: Dividend connectors run through the 'Q2 Beat', 'Q3 Miss' and 'Q4
-          Beat' labels (defect line)
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
+        comment: Every flag label stands centered above its own dot; no connector,
+          grid line or other label touches it
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: false
         comment: Price line, 18 px flag dots and dashed connectors visible; legend
-          swatches 36 px in each series' color, visible in both themes
+          swatches drawn at pygal's default 70 % opacity read paler than the opaque
+          flag dots (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues, colors backed by labels; no red-green sole
-          signal
+        comment: Distinct Imprint hues backed by text labels; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced margins; bottom legend
-          in one row; nothing clipped
+        comment: Plot uses the 3200x1800 canvas with balanced margins; legend in one
+          row; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,24 +98,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Price #009E73, event types Imprint positions 2-5, identical across
-          themes; backgrounds #FAF8F1/#1A1A17; grid from INK_MUTED'
+        comment: 'Price #009E73, event types Imprint positions 2-5, identical in both
+          themes; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: The style-guide baseline, nothing beyond it
+        comment: Two-tier label rhythm with labels centered over their flags gives
+          a calm, typographically ordered flag zone beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: The spine and grid rules met, nothing beyond
+        comment: Y ticks and grid stop at the top of the price range so the flag zone
+          stays clean; labels aligned over dots; no label meets a line
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,23 +139,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 price line, C2 flags above the price in per-type height bands,
-          C3 dashed connectors to the close, C4 colors per type with short labels;
-          hover via pygal tooltips. C5 optional, not drawn
+        comment: C1 price line, C2 flags above the price at alternating heights and
+          clear of each other, C3 dashed connectors to the close, C4 colors per type
+          with short labels; hover details in HTML. C5 optional, not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: DateTimeLine with real dates; ticks at the first trading day of each
-          month; connectors start at the close on each event date
+        comment: DateTimeLine with real dates; connectors start at the close on each
+          event date; y axis fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; legend Price/Earnings/Dividend/News/Split,
-          connectors unlisted
+        comment: Mandated title with descriptive prefix; legend Price/Earnings/Dividend/News/Split
     data_quality:
       score: 15
       max: 15
@@ -164,21 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four event types, nine events, 200 trading days; OHLC and blackout
+        comment: Four event types, nine events over 200 trading days; OHLC and blackout
           regions are optional
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible tech-company earnings, dividends, news and split; neutral
+        comment: Plausible invented tech stock with earnings, dividends, news and
+          a split; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices $236-$363, dividends $0.22-$0.26, plausible; no Check values
-          in the Notes
+        comment: Closes $236-$363, dividends $0.22-$0.26; all event dates are weekdays;
+          results 4 weeks after each quarter end, about 3 months apart; split-adjusted
+          prices show no jump at the split. No Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -206,15 +208,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; one series per type holds connector, flag
+          and label
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html, current API
+        comment: plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -223,27 +226,32 @@ review:
         max: 5
         passed: false
         comment: pygal.DateTimeLine with datetime x_labels and x_value_formatter,
-          Style tokens incl. value_colors and guide stroke colors, stroke_style dasharray
+          per-point dicts with node/label/formatter, allow_interruptions to split
+          one series into separate connectors, stroke_style dasharray
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Per-point dict values with 'label' drive both print_labels in the
-          PNG and native HTML tooltips
+        comment: Per-point formatters give each flag a native HTML tooltip ('Q2 Beat,
+          27 Jul 2023, $253.97'), and one series per type lets pygal's interactive
+          legend toggle a type's dots, labels and connectors together
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-04T21:09:48Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T03:57:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
-  styling: []
+  - cumulative-sum
+  styling:
+  - grid-styling
