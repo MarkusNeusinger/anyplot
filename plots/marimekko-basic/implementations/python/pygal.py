@@ -1,6 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 marimekko-basic: Basic Marimekko Chart
-Library: pygal 3.1.3 | Python 3.14.10
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
