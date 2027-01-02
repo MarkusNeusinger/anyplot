@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-03
@@ -10,7 +10,7 @@ import altair as alt
 import numpy as np
 import pandas as pd
 from PIL import Image
-from scipy.spatial import ConvexHull
+from scipy.optimize import minimize
 
 
 # Theme tokens (see prompts/default-style-guide.md)
@@ -31,16 +31,9 @@ SEQ_MARKS = (
 
 # Constants
 RISK_FREE = 0.02  # annualized risk-free rate for the Sharpe ratio and the capital market line
-
-# Columns: set these to your table's column names
-RISK = "Risk (standard deviation)"  # role: risk
-RETURN = "Expected return"  # role: return
-
-# Data: replace this block with your own table, for example df = pd.read_csv("portfolios.csv")
-# One row per random portfolio: its annualized risk and expected return.
-rng = np.random.default_rng(42)
-asset_returns = np.array([0.08, 0.10, 0.12, 0.15, 0.18])
-asset_cov = np.array(
+# Five-asset universe: expected returns and covariance matrix, the inputs of the frontier optimization
+ASSET_RETURNS = np.array([0.08, 0.10, 0.12, 0.15, 0.18])
+ASSET_COV = np.array(
     [
         [0.04, 0.01, 0.02, 0.01, 0.02],
         [0.01, 0.06, 0.02, 0.03, 0.02],
@@ -49,10 +42,18 @@ asset_cov = np.array(
         [0.02, 0.02, 0.03, 0.05, 0.16],
     ]
 )
-weights = rng.random((300, len(asset_returns)))
+
+# Columns: set these to your table's column names
+RISK = "Risk (standard deviation)"  # role: risk
+RETURN = "Expected return"  # role: return
+
+# Data: replace this block with your own table, for example df = pd.read_csv("portfolios.csv")
+# One row per random portfolio: its annualized risk and expected return.
+rng = np.random.default_rng(42)
+weights = rng.random((300, len(ASSET_RETURNS)))
 weights /= weights.sum(axis=1, keepdims=True)
 df = pd.DataFrame(
-    {RISK: np.sqrt(np.einsum("ij,jk,ik->i", weights, asset_cov, weights)), RETURN: weights @ asset_returns}
+    {RISK: np.sqrt(np.einsum("ij,jk,ik->i", weights, ASSET_COV, weights)), RETURN: weights @ ASSET_RETURNS}
 )
 
 # Plot: reads only df and the constants above
@@ -64,15 +65,34 @@ ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 cloud_df = df.dropna(subset=[RISK, RETURN]).copy()
 cloud_df[SHARPE] = (cloud_df[RETURN] - RISK_FREE) / cloud_df[RISK]
 
-# Efficient frontier: the upper convex hull of the cloud, from its lowest-risk portfolio
-# up to its highest-return portfolio (no portfolio of the sample lies above it)
-points = cloud_df[[RISK, RETURN]].to_numpy()
-hull_df = cloud_df.iloc[ConvexHull(points).vertices].sort_values(RISK)
-top_risk = hull_df.loc[hull_df[RETURN].idxmax(), RISK]
-left = hull_df.iloc[0]
-top = hull_df.loc[hull_df[RETURN].idxmax()]
-chord = left[RETURN] + (hull_df[RISK] - left[RISK]) * (top[RETURN] - left[RETURN]) / (top[RISK] - left[RISK])
-frontier_df = hull_df[(hull_df[RISK] <= top_risk) & (hull_df[RETURN] >= chord)][[RISK, RETURN]].reset_index(drop=True)
+# Efficient frontier: the lowest variance for each target return (long-only, weights sum to 1),
+# from the minimum variance portfolio up to the asset with the highest return
+n_assets = len(ASSET_RETURNS)
+bounds = [(0.0, 1.0)] * n_assets
+x0 = np.full(n_assets, 1.0 / n_assets)
+min_var = minimize(
+    lambda w: w @ ASSET_COV @ w,
+    x0,
+    method="SLSQP",
+    bounds=bounds,
+    constraints=[{"type": "eq", "fun": lambda w: w.sum() - 1.0}],
+)
+frontier_rows = []
+w_prev = min_var.x
+for target in np.linspace(min_var.x @ ASSET_RETURNS, ASSET_RETURNS.max(), 80):
+    res = minimize(
+        lambda w: w @ ASSET_COV @ w,
+        w_prev,
+        method="SLSQP",
+        bounds=bounds,
+        constraints=[
+            {"type": "eq", "fun": lambda w: w.sum() - 1.0},
+            {"type": "eq", "fun": lambda w, t=target: w @ ASSET_RETURNS - t},
+        ],
+    )
+    w_prev = res.x
+    frontier_rows.append((np.sqrt(res.x @ ASSET_COV @ res.x), res.x @ ASSET_RETURNS))
+frontier_df = pd.DataFrame(frontier_rows, columns=[RISK, RETURN])
 
 min_risk_point = frontier_df.iloc[0]
 tangent_idx = ((frontier_df[RETURN] - RISK_FREE) / frontier_df[RISK]).idxmax()
