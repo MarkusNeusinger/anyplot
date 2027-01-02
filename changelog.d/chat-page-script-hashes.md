@@ -1,9 +1,9 @@
 ### Changed
 
 - **The interactive page of a JavaScript chart runs only its own scripts.**
-  The page that the chat shows and offers as `plot.html` allowed every inline
-  script. Its content security policy now names each script of the page by a
-  hash, so nothing that a label or a tooltip brings along as markup can run.
-  The page also gives up the browser's peer connections, which a chart never
-  needs and a policy can't rule out. All five JavaScript libraries draw and
-  answer a hover as before, and the catalogue's own pages don't change.
+  The content security policy of the page that the chat shows and offers as
+  `plot.html` now names each of its scripts by a hash instead of allowing any
+  inline script, so nothing that a label or a tooltip brings along as markup
+  runs. The page also gives up browser functions that a chart never needs. All
+  five JavaScript libraries draw and answer a hover as before, and the
+  catalogue's own pages don't change.
