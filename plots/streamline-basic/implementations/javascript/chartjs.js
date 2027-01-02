@@ -1,7 +1,7 @@
 // anyplot.ai
 // streamline-basic: Basic Streamline Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-16
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -83,7 +83,7 @@ function traceStreamline(y0) {
   let x = xMin;
   let y = y0;
   const points = [{ x, y }];
-  const speeds = [];
+  const speeds = [Math.hypot(...velocity(x, y))];
   for (let step = 0; step < 4000; step += 1) {
     const next = rk4Step(x, y, DS);
     x = next.x;
@@ -92,15 +92,17 @@ function traceStreamline(y0) {
     speeds.push(Math.hypot(...velocity(x, y)));
     if (x >= xMax || y <= yMin || y >= yMax) break;
   }
-  return { points, avgSpeed: speeds.reduce((a, b) => a + b, 0) / speeds.length };
+  return { points, speeds };
 }
 
 // Seeds spread evenly across the domain height, never on y = 0 (the stagnation streamline)
 const N_SEEDS = 18;
 const seeds = Array.from({ length: N_SEEDS }, (_, i) => yMin + ((i + 0.5) * (yMax - yMin)) / N_SEEDS);
 const streamlines = seeds.map(traceStreamline);
-const lo = Math.min(...streamlines.map((s) => s.avgSpeed));
-const hi = Math.max(...streamlines.map((s) => s.avgSpeed));
+const allSpeeds = streamlines.flatMap((s) => s.speeds);
+const lo = Math.min(...allSpeeds);
+const hi = Math.max(...allSpeeds);
+const share = (v) => (hi > lo ? (v - lo) / (hi - lo) : 0);
 
 // Color at v (0..1) along [position, hex] stops, blended linearly in sRGB
 const rampAt = (stops, v) => {
@@ -113,18 +115,25 @@ const rampAt = (stops, v) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
-const datasets = streamlines.map(({ points, avgSpeed }) => {
-  const ratio = hi > lo ? (avgSpeed - lo) / (hi - lo) : 0;
-  return {
-    label: "Streamline",
-    data: points,
-    borderColor: rampAt(t.seqMarks, ratio),
-    borderWidth: 2 + 1.5 * ratio,
-    pointRadius: 0,
-    fill: false,
-    tension: 0,
-  };
-});
+// Each short segment takes the mean speed of its two end points: color and width follow the same value
+const segmentShare = (ctx, speeds) => share((speeds[ctx.p0DataIndex] + speeds[ctx.p1DataIndex]) / 2);
+const datasets = streamlines.map(({ points, speeds }) => ({
+  label: "Streamline",
+  data: points,
+  speeds,
+  borderColor: rampAt(t.seqMarks, share(speeds[0])),
+  borderWidth: 2,
+  borderCapStyle: "round",
+  borderJoinStyle: "round",
+  segment: {
+    borderColor: (ctx) => rampAt(t.seqMarks, segmentShare(ctx, speeds)),
+    borderWidth: (ctx) => 2 + 2 * segmentShare(ctx, speeds),
+  },
+  pointRadius: 0,
+  pointHoverRadius: 3,
+  fill: false,
+  tension: 0,
+}));
 
 // Color bar to the right of the plot, naming the encoded speed
 const colorBar = {
@@ -147,20 +156,20 @@ const colorBar = {
     ctx.font = "14px sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    const tickStep = 0.02;
+    const tickStep = 0.2;
     const firstTick = Math.ceil(lo / tickStep - 1e-9);
     const lastTick = Math.floor(hi / tickStep + 1e-9);
     for (let n = firstTick; n <= lastTick; n += 1) {
       const value = n * tickStep;
       const y = y0 + barH - ((value - lo) / (hi - lo)) * barH;
       ctx.fillRect(x0 + barW, y - 0.5, 5, 1);
-      ctx.fillText(value.toFixed(2), x0 + barW + 9, y);
+      ctx.fillText(value.toFixed(1), x0 + barW + 9, y);
     }
     ctx.fillStyle = t.ink;
     ctx.font = "16px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
-    ctx.fillText("Mean speed", x0 + barW / 2 + 10, y0 - 26);
+    ctx.fillText("Speed",x0 + barW / 2 + 10, y0 - 26);
     ctx.fillText("(free stream = 1)", x0 + barW / 2 + 10, y0 - 6);
     ctx.restore();
   },
@@ -184,8 +193,14 @@ new Chart(canvas, {
     plugins: {
       title: { display: true, text: title, color: t.ink, font: { size: titleFontSize } },
       legend: { display: false },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          title: () => "",
+          label: (c) => `Speed ${c.dataset.speeds[c.dataIndex].toFixed(2)} (free stream = 1)`,
+        },
+      },
     },
+    interaction: { mode: "nearest", intersect: false },
     scales: {
       x: {
         type: "linear",
