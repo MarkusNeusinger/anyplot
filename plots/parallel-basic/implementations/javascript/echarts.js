@@ -49,7 +49,7 @@ const data = [["Adam", 4.5], ["RMSprop", 2], ["SGD", 0]].flatMap(([optimizer, bo
 const optimizers = [...new Set(data.map((d) => d[OPTIMIZER]))];
 const column = (name) => data.map((d) => d[name]).filter((v) => v != null);
 const axisNameStyle = { color: t.ink, fontSize: 16 };
-const axisLabelStyle = { color: t.inkSoft, fontSize: 14 };
+const axisLabelStyle = { color: t.inkSoft, fontSize: 14, textBorderColor: t.pageBg, textBorderWidth: 5 };
 const axisLineStyle = { lineStyle: { color: t.inkSoft } };
 
 // A dimension spanning two or more decades gets a log axis; the others fit their own data
