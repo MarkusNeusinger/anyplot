@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-decision-boundary: Decision Boundary Classifier Visualization
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -25,18 +25,22 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-MESH_SIZE = 150  # grid points per axis for the predicted-region background
-MARGIN = 0.5  # padding of the feature plane around the training points
+MESH_SIZE = 320  # grid points per axis; fine enough that the boundary shows no stair-steps
+MARGIN_FRACTION = 0.16  # share of each feature's range, as # padding of the feature plane around the training points
 
 # Columns: set these to your table's column names
-X1 = "Feature X1"  # role: X1
-X2 = "Feature X2"  # role: X2
-CLASS = "Class"  # role: y
+X1 = "Soil moisture (%)"  # role: X1
+X2 = "Soil temperature (°C)"  # role: X2
+CLASS = "Seed outcome"  # role: y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("points.csv")
 _features, _labels = make_moons(n_samples=150, noise=0.25, random_state=42)
 df = pd.DataFrame(
-    {X1: _features[:, 0], X2: _features[:, 1], CLASS: ["Class A" if label == 0 else "Class B" for label in _labels]}
+    {
+        X1: 30 + 12 * _features[:, 0],
+        X2: 18 + 5 * _features[:, 1],
+        CLASS: ["Germinated" if label == 0 else "Failed" for label in _labels],
+    }
 )
 
 # Plot: reads only df and the constants above
@@ -51,8 +55,16 @@ clf = KNeighborsClassifier(n_neighbors=5).fit(train[[X1, X2]].to_numpy(), train[
 
 # Predicted class on a regular mesh covering the feature plane
 xx, yy = np.meshgrid(
-    np.linspace(train[X1].min() - MARGIN, train[X1].max() + MARGIN, MESH_SIZE),
-    np.linspace(train[X2].min() - MARGIN, train[X2].max() + MARGIN, MESH_SIZE),
+    np.linspace(
+        train[X1].min() - MARGIN_FRACTION * np.ptp(train[X1]),
+        train[X1].max() + MARGIN_FRACTION * np.ptp(train[X1]),
+        MESH_SIZE,
+    ),
+    np.linspace(
+        train[X2].min() - MARGIN_FRACTION * np.ptp(train[X2]),
+        train[X2].max() + MARGIN_FRACTION * np.ptp(train[X2]),
+        MESH_SIZE,
+    ),
 )
 mesh = pd.DataFrame({X1: xx.ravel(), X2: yy.ravel()})
 mesh[CLASS] = clf.predict(mesh.to_numpy())
@@ -99,8 +111,8 @@ points = (
             legend=alt.Legend(titleFontSize=12, labelFontSize=11, orient="right", symbolFillColor=INK_SOFT),
         ),
         tooltip=[
-            alt.Tooltip(X1.translate(ESCAPE), type="quantitative", title=X1),
-            alt.Tooltip(X2.translate(ESCAPE), type="quantitative", title=X2),
+            alt.Tooltip(X1.translate(ESCAPE), type="quantitative", title=X1, format=".1f"),
+            alt.Tooltip(X2.translate(ESCAPE), type="quantitative", title=X2, format=".1f"),
             alt.Tooltip(CLASS.translate(ESCAPE), type="nominal", title=CLASS),
             alt.Tooltip(STATUS, type="nominal"),
         ],
@@ -111,8 +123,10 @@ chart = (
     alt.layer(background, points)
     .resolve_scale(color="independent", shape="independent")
     .properties(
-        width=560,
-        height=360,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title("contour-decision-boundary · python · altair · anyplot.ai", fontSize=16, color=INK),
     )
@@ -137,8 +151,9 @@ chart.save(f"plot-{THEME}.html")
 # Pad (never crop) to the exact 3200 x 1800 canvas
 TW, TH = 3200, 1800
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-if img.width > TW or img.height > TH:
-    raise SystemExit(f"vl-convert produced {img.width}x{img.height}, exceeds {TW}x{TH}; shrink width/height")
-canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
-canvas.save(f"plot-{THEME}.png")
+if img.size != (TW, TH):
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
