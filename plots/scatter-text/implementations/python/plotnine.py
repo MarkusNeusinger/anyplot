@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -19,6 +19,7 @@ from plotnine import (
     guides,
     labs,
     scale_color_manual,
+    scale_x_continuous,
     theme,
     theme_minimal,
 )
@@ -35,47 +36,47 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-X = "Dimension 1 (Paradigm Similarity)"  # role: x
-Y = "Dimension 2 (Abstraction Level)"  # role: y
-LABEL = "Language"  # role: label
-CATEGORY = "Category"  # role: extra
+X = "Dimension 1"  # role: x
+Y = "Dimension 2"  # role: y
+LABEL = "Word"  # role: label
+CATEGORY = "Topic"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("embedding.csv")
-# Simulated 2D projection of programming language embeddings
+# Simulated 2D projection of word embeddings
 np.random.seed(42)
-languages = [
-    # Object-oriented / General purpose
-    ("Python", -1.2, 2.1, "General"),
-    ("Java", -0.8, 1.5, "General"),
-    ("C#", -0.5, 1.3, "General"),
-    ("Ruby", -1.5, 1.8, "General"),
-    ("Kotlin", -0.3, 1.6, "General"),
-    # Systems / Low-level
-    ("C", 2.0, -0.5, "Systems"),
-    ("C++", 1.8, 0.2, "Systems"),
-    ("Rust", 1.5, 0.8, "Systems"),
-    ("Go", 1.2, 1.0, "Systems"),
-    ("Zig", 2.2, -0.2, "Systems"),
-    # Functional
-    ("Haskell", -2.0, -1.5, "Functional"),
-    ("Scala", -1.0, -0.5, "Functional"),
-    ("Clojure", -1.8, -1.0, "Functional"),
-    ("F#", -0.7, -0.8, "Functional"),
-    ("Erlang", -2.2, -1.2, "Functional"),
-    # Web / Scripting
-    ("JavaScript", 0.5, 2.5, "Web"),
-    ("TypeScript", 0.3, 2.2, "Web"),
-    ("PHP", 0.8, 1.8, "Web"),
-    ("Perl", 1.0, 1.2, "Web"),
-    ("Lua", 1.5, 1.5, "Web"),
-    # Data / Scientific (SQL is declarative, so it sits high on abstraction)
-    ("R", -1.8, 0.5, "Data"),
-    ("Julia", -0.2, 0.3, "Data"),
-    ("MATLAB", -1.5, 0.2, "Data"),
-    ("SQL", 0.2, 1.1, "Data"),
-    ("SAS", -1.2, -0.3, "Data"),
+words = [
+    # Beach
+    ("sandcastle", -1.2, 2.1, "Beach"),
+    ("sunscreen", -0.8, 1.5, "Beach"),
+    ("parasol", -0.5, 1.3, "Beach"),
+    ("seashell", -1.5, 1.8, "Beach"),
+    ("lifeguard", -0.3, 1.6, "Beach"),
+    # Library
+    ("novel", 2.0, -0.5, "Library"),
+    ("atlas", 1.8, 0.2, "Library"),
+    ("catalog", 1.5, 0.8, "Library"),
+    ("librarian", 1.2, 1.0, "Library"),
+    ("bookshelf", 2.2, -0.2, "Library"),
+    # Castle
+    ("drawbridge", -2.0, -1.5, "Castle"),
+    ("knight", -1.0, -0.5, "Castle"),
+    ("moat", -1.8, -1.0, "Castle"),
+    ("dungeon", -0.7, -0.8, "Castle"),
+    ("banner", -2.2, -1.2, "Castle"),
+    # Camping
+    ("tent", 0.5, 2.5, "Camping"),
+    ("campfire", 0.3, 2.2, "Camping"),
+    ("lantern", 0.8, 1.8, "Camping"),
+    ("hammock", 1.0, 1.2, "Camping"),
+    ("sleeping bag", 1.5, 1.5, "Camping"),
+    # Bakery
+    ("flour", -1.8, 0.5, "Bakery"),
+    ("dough", -0.2, 0.3, "Bakery"),
+    ("croissant", -1.5, 0.2, "Bakery"),
+    ("rye loaf", 0.2, 1.1, "Bakery"),
+    ("cinnamon", -1.2, -0.3, "Bakery"),
 ]
-df = pd.DataFrame(languages, columns=[LABEL, X, Y, CATEGORY])
+df = pd.DataFrame(words, columns=[LABEL, X, Y, CATEGORY])
 df[X] = df[X] + np.random.normal(0, 0.1, len(df))
 df[Y] = df[Y] + np.random.normal(0, 0.1, len(df))
 
@@ -85,6 +86,7 @@ plot = (
     ggplot(df, aes(x=X, y=Y, label=LABEL, color=CATEGORY))
     + geom_text(size=8, alpha=0.9, fontweight="bold")
     + scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
+    + scale_x_continuous(expand=(0.08, 0))
     + guides(color=guide_legend(override_aes={"size": 16, "alpha": 1}))
     + labs(title="scatter-text · python · plotnine · anyplot.ai")
     + theme_minimal()
