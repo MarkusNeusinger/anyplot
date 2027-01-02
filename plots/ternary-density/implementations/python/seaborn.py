@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ternary-density: Ternary Density Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-22
@@ -22,17 +22,20 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Imprint sequential colormap for density (single polarity)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint sequential colormap (fields stops of each theme): the density colors the whole triangle
+FIELD_STOPS = (
+    [(0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1, "#351E45")]
+    if THEME == "light"
+    else [(0, "#404C02"), (0.487, "#009E73"), (1, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", FIELD_STOPS)
 
 sns.set_theme(style="ticks", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK})
 
 # Constants
 GRID_STEP = 0.1  # ternary grid every 10 %
 N_PEAKS = 3  # density peaks that get a label
+LABEL_OFFSET = 0.17  # distance of a peak's name box from the peak, toward the triangle's middle
 
 # Columns: set these to your table's column names
 SAND = "Sand (%)"  # role: component_a
@@ -79,15 +82,12 @@ ax.set_facecolor(PAGE_BG)
 ax.set_position([0.02, 0.03, 0.80, 0.86])
 triangle_clip = Polygon(vertices, transform=ax.transData)
 
-# Ternary grid under the density: three families parallel to the sides
-for frac in np.arange(GRID_STEP, 1 - GRID_STEP / 2, GRID_STEP):
-    gkw = {"color": INK_SOFT, "alpha": 0.25, "linewidth": 0.5, "zorder": 1}
-    ax.plot([0.5 * frac, 1 - 0.5 * frac], [H * frac, H * frac], **gkw)
-    ax.plot([frac, 0.5 * (1 + frac)], [0, H * (1 - frac)], **gkw)
-    ax.plot([1 - frac, 0.5 * (1 - frac)], [0, H * (1 - frac)], **gkw)
+# Base of the lowest density color, so the whole triangle is filled up to its corners
+base = Polygon(vertices, facecolor=imprint_seq(0.0), edgecolor="none", zorder=2)
+ax.add_patch(base)
 
-# KDE density fill, clipped to the triangle
-sns.kdeplot(x=x, y=y, fill=True, cmap=imprint_seq, levels=20, alpha=0.85, ax=ax, thresh=0.02, zorder=5)
+# KDE density fill, opaque and clipped to the triangle
+sns.kdeplot(x=x, y=y, fill=True, cmap=imprint_seq, levels=20, alpha=1, ax=ax, thresh=0, cut=4, zorder=5)
 for collection in ax.collections:
     collection.set_clip_path(triangle_clip)
 
@@ -96,6 +96,18 @@ n_fill = len(ax.collections)
 sns.kdeplot(x=x, y=y, levels=10, color=INK, linewidths=0.9, alpha=0.8, ax=ax, zorder=6)
 for collection in ax.collections[n_fill:]:
     collection.set_clip_path(triangle_clip)
+
+# Ternary grid on top of the density: three families parallel to the sides.
+# A page-colored halo under a thin ink line keeps it visible on light and dark fills.
+for frac in np.arange(GRID_STEP, 1 - GRID_STEP / 2, GRID_STEP):
+    lines = [
+        ([0.5 * frac, 1 - 0.5 * frac], [H * frac, H * frac]),
+        ([frac, 0.5 * (1 + frac)], [0, H * (1 - frac)]),
+        ([1 - frac, 0.5 * (1 - frac)], [0, H * (1 - frac)]),
+    ]
+    for gx_, gy_ in lines:
+        ax.plot(gx_, gy_, color=PAGE_BG, alpha=0.45, linewidth=0.8, zorder=7)
+        ax.plot(gx_, gy_, color=INK_SOFT, alpha=0.7, linewidth=0.3, zorder=8)
 
 # Triangle boundary
 ax.add_patch(Polygon(vertices, fill=False, edgecolor=INK, linewidth=1.6, zorder=15))
@@ -122,7 +134,11 @@ ax.text(0.5, H + 0.05, CLAY, ha="center", va="bottom", fontsize=12, fontweight="
 for frac in np.arange(2 * GRID_STEP, 1 - GRID_STEP / 2, 2 * GRID_STEP):
     label = f"{round(frac * 100)}"
     ax.text(frac, -0.025, label, ha="center", va="top", fontsize=8, color=INK_SOFT)
-    ax.text(0.5 * frac - 0.025, H * frac, label, ha="right", va="center", fontsize=8, color=INK_SOFT)
+    # left side: sand share, 100 at the Sand corner falling to 0 at the top
+    ax.text(
+        0.5 * frac - 0.025, H * frac, f"{round((1 - frac) * 100)}", ha="right", va="center", fontsize=8, color=INK_SOFT
+    )
+    # right side: clay share, rising with height
     ax.text(1 - 0.5 * frac + 0.025, H * frac, label, ha="left", va="center", fontsize=8, color=INK_SOFT)
 
 # Label the strongest density peaks, named by their dominant component
@@ -139,9 +155,14 @@ for r, c in peak_idx:
     clay_s = gy[r, c] / H
     silt_s = gx[r, c] - 0.5 * clay_s
     dominant = max({SAND: 1 - silt_s - clay_s, SILT: silt_s, CLAY: clay_s}.items(), key=lambda kv: kv[1])[0]
+    px, py = gx[r, c], gy[r, c]
+    toward = np.array([0.5 - px, H / 3 - py])
+    bx, by = np.array([px, py]) + LABEL_OFFSET * toward / np.hypot(*toward)
+    for lw, col, z in [(1.6, PAGE_BG, 18), (0.6, INK, 19)]:
+        ax.plot([px, bx], [py, by], color=col, linewidth=lw, zorder=z, solid_capstyle="round")
     ax.text(
-        gx[r, c],
-        gy[r, c],
+        bx,
+        by,
         names[dominant].replace(" ", "\n", 1),
         ha="center",
         va="center",
@@ -149,7 +170,7 @@ for r, c in peak_idx:
         fontweight="bold",
         color=INK,
         zorder=20,
-        bbox={"boxstyle": "round,pad=0.3", "facecolor": PAGE_BG, "edgecolor": INK_SOFT, "alpha": 0.8},
+        bbox={"boxstyle": "round,pad=0.3", "facecolor": PAGE_BG, "edgecolor": INK_SOFT, "alpha": 1.0},
     )
 
 # Style
