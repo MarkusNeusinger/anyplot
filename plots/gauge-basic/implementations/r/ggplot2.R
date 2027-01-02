@@ -39,12 +39,13 @@ THRESHOLDS  <- c("Lower limit (bpm)", "Upper limit (bpm)")  # role: threshold_
 # Data: replace this block with your own table, for example df <- read.csv("gauge.csv", check.names = FALSE)
 # Invented reading; the 60 and 100 bpm limits are the adult resting range of the American Heart Association
 df <- tibble::tibble(
-  !!VALUE       := 68,
-  !!MIN_VALUE   := 40,
-  !!MAX_VALUE   := 140,
-  !!THRESHOLDS[1] := 60,
-  !!THRESHOLDS[2] := 100
+  value   = 68,
+  minimum = 40,
+  maximum = 140,
+  lower   = 60,
+  upper   = 100
 )
+names(df) <- c(VALUE, MIN_VALUE, MAX_VALUE, THRESHOLDS)
 
 # Plot: reads only df and the constants above
 current_value <- df[[VALUE]][1]
