@@ -111,9 +111,9 @@ text!(ax, opt_complexity + 0.3, maximum(total_err) * 0.78;
     color = INK_MUTED, fontsize = 13, align = (:left, :center))
 
 # Optimal label
-text!(ax, opt_complexity, opt_total + 0.03;
+text!(ax, opt_complexity + 0.15, opt_total + 0.03;
     text = "Optimal",
-    color = INK, fontsize = 11, align = (:center, :bottom), font = :bold)
+    color = INK, fontsize = 11, align = (:left, :bottom), font = :bold)
 
 # Direct curve labels (spec requirement: annotate each curve directly on the plot)
 lbl_bias_x   = 2.0
@@ -138,9 +138,11 @@ text!(ax, lbl_irr_x, 0.15 + 0.03;
     color = IMPRINT_PALETTE[4], fontsize = 14, align = (:center, :bottom), font = :bold)
 
 # Formula annotation
-text!(ax, complexity[end], irreducible_err[1] + 0.01;
+max_total = maximum(total_err)
+ylims!(ax, nothing, max_total * 1.16)
+text!(ax, (complexity[1] + complexity[end]) / 2, max_total * 1.06;
     text = "Total Error = Bias² + Variance + Irreducible Error",
-    color = INK_MUTED, fontsize = 14, align = (:right, :bottom))
+    color = INK_MUTED, fontsize = 15, align = (:center, :bottom))
 
 # Legend
 axislegend(ax;
