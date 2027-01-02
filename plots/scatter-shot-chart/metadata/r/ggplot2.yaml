@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: scatter-shot-chart
 created: '2026-06-21T08:11:32Z'
-updated: '2026-12-06T23:03:13Z'
+updated: '2027-01-02T00:48:35Z'
 generated_by: claude-sonnet
-workflow_run: 47713071032
+workflow_run: 53224429719
 issue: 4416
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,14 +12,13 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Accurate NBA half-court: 47 ft deep with the rim 5.25 ft from the baseline and
-    the backboard 1.25 ft behind it, 23.75 ft arc meeting 22 ft corner lines at the
-    computed junction, 16 ft paint, free-throw line 15 ft from the backboard, restricted
-    arc and dashed lower free-throw half, drawn as layered geom_path in a soft theme-adaptive
-    gray'
+    the 6 ft backboard 1.25 ft behind it, 23.75 ft arc meeting the 22 ft corner lines
+    at the computed junction, 16 ft paint, free-throw line 15 ft from the backboard,
+    4 ft restricted arc, drawn as layered geom_path in a soft theme-adaptive gray'
   - 'Made = #009E73 filled circles, Missed = #AE3030 X crosses: semantic Imprint colors
     with a redundant shape encoding, merged into one ''Outcome'' legend by sharing
     the scale name'
@@ -27,13 +26,10 @@ review:
     the court filling the panel
   - Legend placed inside the empty backcourt with legend.position.inside; theme tokens
     flip every chrome element between light and dark
+  - 'Printed percentages are computed from the drawn shots: FG counts 2- and 3-pointers
+    only, FT gets its own percentage, and each zone callout counts the shots inside
+    its zone'
   weaknesses:
-  - 'DQ-03 (both): the ''Corner 3'' callout reads 62% beside ''3-Pt Arc'' 28%, a 34-point
-    gap; NBA corner threes fall near 39% and above-the-break threes near 35% → both
-    within about 10 points of each other in the 33-42% band (corner about -20 points,
-    arc about +7). Likely cause: only ~22 corner attempts drawn at a flat 0.37 make
-    rate under set.seed(42), so sampling noise dominates; more corner attempts or
-    a seed/probability that lands near the real rates.'
   - 'Suggestion: the four zone callouts sit in one row above the arc, so ''Paint''
     and ''Corner 3'' are read far from the zones they describe; a callout on empty
     floor of its own zone would tie number and place together.'
@@ -42,7 +38,7 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'scatter-shot-chart · r · ggplot2 · anyplot.ai' and INK_SOFT subtitle '53% FG overall | 300 shots | Hypothetical Season'; no axes (permitted); 'Outcome' legend (Made green circle, Missed red X) in an elevated box at the top right of the backcourt; four bordered callouts in one row above the arc: 'Paint 59%', 'Mid-Range 49%', '3-Pt Arc 28%', 'Corner 3 62%'. Court lines in soft gray: 50x47 ft boundary, arc with corner straights, paint, free-throw circle (solid top, dashed bottom), restricted arc, rim with the backboard just behind it. All text readable.
+      Chrome: bold dark title 'scatter-shot-chart · r · ggplot2 · anyplot.ai' and INK_SOFT subtitle '47% FG (126/267) | 76% FT (25/33) | 300 shots | Hypothetical Season'; no axes (permitted); 'Outcome' legend (Made green circle, Missed red X) in an elevated box at the top right of the backcourt; four bordered callouts in one row above the arc: 'Paint 59%', 'Mid-Range 45%', '3-Pt Arc 35%', 'Corner 3 38%'. Court lines in soft gray: 50x47 ft boundary, arc with corner straights, paint, free-throw circle (solid top, dashed bottom), restricted arc, rim with the backboard just behind it. All text readable.
       Data: 300 shots; made = #009E73 filled circles, missed = #AE3030 X crosses at alpha 0.75; free throws stacked on the free-throw line; no callout covers any shot.
       Legibility verdict: PASS
 
@@ -61,44 +57,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Sizes explicit: title 12 pt bold, subtitle 8 pt, legend 8/9 pt,
-          callouts size 3.4 (~9.7 pt); all readable in both themes.'
+        comment: 'Sizes set explicitly: title 12 pt bold, subtitle 8 pt, legend 8/9
+          pt, callouts size 3.4 (~9.7 pt); all text readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides with text or shots: the four callouts sit in one
-          row on empty backcourt floor above the arc, the legend in the top-right
-          corner.'
+        comment: 'No text collides with text or shots: the four callouts and the legend
+          sit on empty backcourt floor; shot overlap near the rim is permitted (C6).'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: '300 shots at size 2.5, alpha 0.75: filled circles and X crosses
-          visible in both themes; merged color+shape legend glyphs match the marks.'
+          visible in both themes; the merged color+shape legend glyphs match the marks.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red outcome pair carries a redundant shape encoding (circle
-          vs X), so red-green is not the sole signal.
+        comment: The green/red outcome pair carries a redundant shape encoding (circle
+          vs X), so red-green is never the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas for the near-square court; court fills the
-          panel under coord_fixed; nothing clipped.
+        comment: Square 2400x2400 canvas for the near-square court; the court fills
+          the panel under coord_fixed; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title present; axis titles/ticks omitted as the spec permits
-          (court geometry is the reference).
+        comment: Mandated title present; axis titles and ticks left out, as the spec
+          permits.
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -117,23 +112,22 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: a dedicated theme-adaptive COURT_LINE token softer
-          than INK_SOFT so the court recedes behind the shots, elevated-fill callout
-          boxes, title/subtitle hierarchy carrying the overall FG% summary.'
+          than INK_SOFT so the court recedes behind the shots; elevated-fill callout
+          boxes with a thin court-line border.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Legend placed on empty backcourt floor instead of a margin; solid
-          upper / dashed lower free-throw circle as on a real court; all axis chrome
-          dropped in favour of the court.
+          upper and dashed lower free-throw circle as on a real court.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Own reading layer: per-zone FG% callouts and the overall FG% subtitle,
-          made shots drawn on top of misses.'
+        comment: Made shots drawn on top of misses so the scoring pattern reads first;
+          zone callouts are what the Notes allow, so only a small raise.
     spec_compliance:
       score: 15
       max: 15
@@ -149,17 +143,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1 met: 47 ft deep (baseline -5.25 to 41.75), 50 ft wide, arc 23.75
-          ft with 22 ft corners, 16 ft paint, free-throw line 15 ft from the backboard,
-          restricted arc 4 ft, backboard 1.25 ft behind the rim; C2-C4 met; C5 legend
-          for outcome present.'
+        comment: 'C1 met: 50x47 ft, arc 23.75 ft meeting 22 ft corners at the computed
+          junction, 16 ft paint, free-throw line 15 ft from the backboard, 4 ft restricted
+          arc, backboard 6 ft wide 1.25 ft behind the rim; C2-C4 met; C3 percentages:
+          FG counts 2- and 3-pointers only (126/267), FT its own (25/33), zone callouts
+          count only 2-/3-pointers in their zone; C5 outcome legend present.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y feet from basket mapped directly; coord_fixed limits fit the
-          court; no marks displaced.
+        comment: x/y feet from the basket mapped directly; coord_fixed limits fit
+          the court; no marks displaced.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,7 +163,7 @@ review:
         comment: Title 'scatter-shot-chart · r · ggplot2 · anyplot.ai'; 'Outcome'
           legend with Made/Missed matching the marks.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -186,12 +181,13 @@ review:
         comment: Hypothetical player season; neutral sports context, no real person.
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: court dimensions above; overall 53% FG plausible; Paint
-          59% > Mid-Range 49% realistic. Corner 3 reads 62% beside 3-Pt Arc 28% (defect
-          line).'
+        passed: true
+        comment: 'Checked: court dimensions above; subtitle 47% FG (126/267) and 76%
+          FT (25/33); zones 61/104=59%, 35/78=45%, 24/69=35%, 6/16=38% agree with
+          the callouts and the change request; corner and arc threes both in the plausible
+          33-42% band.'
     code_quality:
       score: 10
       max: 10
@@ -201,8 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens -> columns -> data -> geometry -> plot ->
-          save; zone_fg() is a one-line helper above its use.'
+        comment: 'Top to bottom: tokens -> geometry constants -> columns -> data ->
+          plot -> save; only short helpers above their use.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -237,21 +233,20 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Above default: grammar layering of geom_path court layers under
-          geom_point shots, .data[[...]] pronoun over column constants, coord_fixed(ratio
-          = 1, xlim, ylim), color and shape scales sharing one name to merge into
-          one legend.'
+        comment: 'Above default: geom_path court layers under geom_point shots, .data[[...]]
+          pronoun over column constants, coord_fixed(ratio = 1, xlim, ylim), color
+          and shape scales sharing one name so they merge into one legend.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: 'Above default: legend.position = ''inside'' with legend.position.inside
-          / justification (ggplot2 >= 3.5) placing the key on the empty floor.'
+          / justification (ggplot2 >= 3.5) placing the key on empty floor.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T22:59:20Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
+  rendered_at: '2027-01-02T00:45:00Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -259,8 +254,7 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  dataprep:
-  - groupby-aggregation
+  dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
