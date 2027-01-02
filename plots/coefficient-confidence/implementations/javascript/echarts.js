@@ -1,7 +1,7 @@
 // anyplot.ai
 // coefficient-confidence: Coefficient Plot with Confidence Intervals
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2027-01-02
+// Quality: 88/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -120,7 +120,7 @@ chart.setOption({
       name: SIGNIFICANT_LABEL,
       type: "scatter",
       symbolSize: 18,
-      itemStyle: { color: t.palette[0] },
+      itemStyle: { color: t.palette[0], opacity: 1 },
       data: significantRows.map((r) => [r.estimate, r.idx]),
       z: 3,
     },
@@ -137,7 +137,7 @@ chart.setOption({
       name: NOT_SIGNIFICANT_LABEL,
       type: "scatter",
       symbolSize: 18,
-      itemStyle: { color: t.inkSoft },
+      itemStyle: { color: t.inkSoft, opacity: 1 },
       data: notSignificantRows.map((r) => [r.estimate, r.idx]),
       z: 3,
     },
