@@ -1,7 +1,7 @@
 """ anyplot.ai
 crossword-basic: Crossword Puzzle Grid
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -30,7 +30,7 @@ CELL = "Cell type"  # role: extra
 DIRECTION = "Direction"  # role: extra
 
 # Data: replace this block with your own table, one row per grid cell, for example df = pd.read_csv("grid.csv")
-# 15x15 crossword with 180-degree rotational symmetry; clue numbers follow the across/down word starts
+# 15x15 crossword with 180-degree rotational symmetry, one connected entry area and words of 3+ cells; clue numbers follow the word starts
 grid_size = 15
 grid = np.zeros((grid_size, grid_size), dtype=int)
 black_positions = [
@@ -38,22 +38,20 @@ black_positions = [
     (0, 10),
     (1, 4),
     (1, 10),
-    (2, 7),
     (3, 0),
     (3, 1),
     (3, 6),
     (3, 11),
-    (3, 12),
     (4, 5),
     (4, 9),
     (5, 3),
     (5, 8),
     (5, 13),
     (5, 14),
-    (6, 2),
     (6, 7),
-    (6, 12),
+    (6, 8),
     (7, 6),
+    (7, 7),
     (7, 8),
 ]
 for r, c in black_positions:
@@ -104,7 +102,7 @@ grid_plot = (
     + geom_text(
         data=numbered,
         mapping=aes(x=COLUMN, y=ROW, label="label"),
-        position=position_nudge(x=-0.44, y=0.44),
+        position=position_nudge(x=-0.407, y=0.353),
         size=4.2,
         color="#1A1A17",
         hjust=0,
@@ -120,7 +118,7 @@ grid_plot = (
     + theme(
         plot_title=element_text(size=16, hjust=0.5, face="bold", color=INK),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         legend_position="none",
     )
 )
