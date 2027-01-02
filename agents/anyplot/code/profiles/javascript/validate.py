@@ -100,7 +100,9 @@ SECURITY rules (rule ids in parentheses):
   (`el["hr" + "ef"] = url`). An object literal's computed key is often a column of the
   data (`{ [PLACE]: d[PLACE] }` with `const PLACE = "location"`). Where literals decide all
   its texts, it is judged like the same key written plainly (`check_written_source`), and
-  in any other case, such as a name declared with `let`, like a written key. A key that
+  in any other case, such as a name declared with `let`, like a written key. The name of a
+  getter, setter or method is such a key (`KEYED`), and literals decide it where the object
+  writes onto an element (no catalogue file computes one). A key that
   only the run knows is called on an array or an object that the file makes, and on nothing
   else (`_Scan.may_call`). Names, literals, numbers and lookups (`d[QUARTER]`,
   `arr[Math.floor(i)]`) stay.
@@ -138,7 +140,9 @@ SECURITY rules (rule ids in parentheses):
   only with a data URL the code drew (`canvas.toDataURL()` or a `const` declared with one:
   the catalogue's raster heatmaps), and the attribute `href` also with a text written in
   place that begins with `#`, a reference inside the same picture (`own_reference`: a text
-  along a path). `location`, `action`, `cookie`, `srcdoc`, `formAction`, `ping` and the
+  along a path). The other attributes that name a picture (`PICTURE_ATTRIBUTES`) take only
+  such a data URL from a setter too, while the style and the option `background` stay free.
+  `location`, `action`, `cookie`, `srcdoc`, `formAction`, `ping` and the
   attribute `xml:base` are never written, nor is a member of a `location` (a data field of
   that name is only read). A setter's attribute name is checked for every text it can be
   (`flag ? "x" : "href"`) and without its namespace prefix (`_plain_attribute`), a
@@ -604,6 +608,9 @@ URL_MEMBERS = frozenset({"src", "href"})
 NAVIGATION_MEMBERS = frozenset({"location", "action", "cookie", "srcdoc", "formAction", "ping"})
 """Members never written: a navigation, a form's target, a cookie, a frame's document, the addresses a link reports to."""
 URL_ATTRIBUTES = frozenset({"src", "href", "xlink:href"})
+PICTURE_ATTRIBUTES = frozenset({"srcset", "imagesrcset", "poster", "background"})
+"""The other attributes that name a picture to load, with the rule of `URL_ATTRIBUTES` where a setter writes an attribute
+and nowhere else: `background` is also a style's property and an option of the libraries."""
 XML_BASE = "xml:base"
 NAVIGATION_ATTRIBUTES = frozenset({"action", "formaction", "srcdoc", "ping", XML_BASE})
 """Attributes never set: those of `NAVIGATION_MEMBERS`, and the address that the links below an element start from."""
@@ -782,6 +789,8 @@ _TARGET_FIELDS = {
     "pair_pattern": "value",
 }
 """The nodes that write to one of their children → the field that holds it."""
+KEYED = {"pair": "key", "method_definition": "name"}
+"""The parts of an object that hold a value under a key (`k: v`, `get k() {}`, `k() {}`) → the field that holds the key."""
 _WILDCARD = "(?s:.*)"
 """What the run puts into a key, any text of any length (`key_pattern`)."""
 
@@ -1158,8 +1167,8 @@ class _Scan:
                 self.check_jsx_attribute(node)
             elif kind in ("pair_pattern", "shorthand_property_identifier_pattern"):
                 self.check_destructured_key(node)
-            elif kind == "pair":
-                self.check_pair(node)
+            elif kind in KEYED:
+                self.check_object_key(node)
             if kind.endswith("identifier") or kind == "shorthand_property_identifier_pattern":
                 if "\\" in self.source.text(node):
                     self.add("banned-name", "a name written with a \\u escape is not allowed; write its letters", node)
@@ -1750,7 +1759,7 @@ class _Scan:
         ):
             message = f"'{key}' is never set: it navigates, sends a request, sets a cookie or holds a document"
             self.add("banned-call", message, node)
-        elif folded in URL_ATTRIBUTES or key in URL_MEMBERS:
+        elif folded in URL_ATTRIBUTES or key in URL_MEMBERS or (attribute and folded in PICTURE_ATTRIBUTES):
             reference = attribute and folded == "href"
             if value is None or not (self.drawn_url(value) or (reference and self.own_reference(value))):
                 message = f"'{key}' takes only a data URL the code drew (canvas.toDataURL())"
@@ -1787,34 +1796,35 @@ class _Scan:
                     stack += js_named(part)[:1]
                 elif part.type == "shorthand_property_identifier":
                     self.check_written_name(self.source.text(part), part, node, attribute=attribute)
-                elif part.type == "method_definition":
-                    method_name = part.child_by_field_name("name")
-                    if method_name is not None and method_name.type == "property_identifier":
-                        self.check_written_name(self.source.text(method_name), part, node, attribute=attribute)
-                elif part.type == "pair":
-                    key, value = part.child_by_field_name("key"), part.child_by_field_name("value")
-                    if key is None:
-                        continue
-                    if key.type == "computed_property_name":
-                        inner = js_named(key)
-                        names = self.texts_of(inner[0]) if inner else []
-                    elif key.type == "property_identifier":
-                        names = [self.source.text(key)]
-                    else:
-                        names = [text] if (text := js_string(self.source, key)) is not None else []
+                elif part.type in KEYED and (key := part.child_by_field_name(KEYED[part.type])) is not None:
+                    method = part.type == "method_definition"
+                    names = self.key_names(key)
                     for name in names:
+                        value = part if method else part.child_by_field_name("value")
                         self.check_written_name(name, value, node, attribute=attribute)
+                    if method and not names and key.type == "computed_property_name":
+                        message = "a getter, setter or method that is written onto an element has a literal name"
+                        self.add("banned-call", message, node)
+
+    def key_names(self, key: Node) -> list[str]:
+        """Every name that an object's key can be (`name`, `"name"`, `[name]`), when literals decide each; [] when the
+        run decides one, and for a number."""
+        if key.type == "computed_property_name":
+            inner = js_named(key)
+            return self.texts_of(inner[0]) if inner else []
+        text = self.source.text(key) if key.type == "property_identifier" else js_string(self.source, key)
+        return [] if text is None else [text]
 
     def check_computed_key(self, index: Node, node: Node) -> None:
         """No spelling of a key that code computes is a member of `DENIED_MEMBERS` or could be one of
         `DENIED_MEMBER_STRINGS` or React's `dangerouslySetInnerHTML`, and one that the scan can't read is refused. A
         written key (`el[k] = v`) must not be able to spell a name of `WRITE_CHECKED` or an inline handler either, and
-        so must an object literal's (`{ [k]: v }`) unless literals decide all its texts: then it is the name of a field,
-        such as a column's, and `check_written_source` judges it like a key written plainly. A key that is called has a
-        rule of its own (`may_call`)."""
+        so must an object literal's (`{ [k]: v }`, `{ get [k]() {} }`) unless literals decide all its texts: then it is
+        the name of a field, such as a column's, and `check_written_source` judges it like a key written plainly. A key
+        that is called has a rule of its own (`may_call`)."""
         spellings = self.spellings(index)
         kinds = [self.key_kind(spelling) for spelling in spellings]
-        writes = not self.texts_of(index) if node.type == "pair" else self.writer(node) is not None
+        writes = not self.texts_of(index) if node.type in KEYED else self.writer(node) is not None
         if any(kind.member for kind in kinds):
             message = "a key built from strings could name a member that leads to code; name the key"
             self.add("banned-name", message, node)
@@ -1997,17 +2007,16 @@ class _Scan:
             return False
         return True
 
-    def check_pair(self, node: Node) -> None:
-        key = node.child_by_field_name("key")
-        text = None
-        if key is not None and key.type == "computed_property_name":
+    def check_object_key(self, node: Node) -> None:
+        """The key of a pair, or the name of a getter, setter or method, which an object holds under that key too."""
+        key = node.child_by_field_name(KEYED[node.type])
+        if key is None:
+            return
+        if key.type == "computed_property_name":
             inner = js_named(key)
             if inner:  # `{ ["dangerously" + "SetInnerHTML"]: ... }` (Copilot review of #12473)
                 self.check_computed_key(inner[0], node)
-            return
-        if key is not None:
-            text = self.source.text(key) if key.type == "property_identifier" else js_string(self.source, key)
-        if text == REACT_MARKUP:
+        elif REACT_MARKUP in self.key_names(key):
             self.add("banned-call", "dangerouslySetInnerHTML runs markup from a string; write the elements", node)
 
     def check_jsx_element(self, node: Node) -> None:

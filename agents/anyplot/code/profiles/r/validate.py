@@ -42,7 +42,12 @@ SECURITY rules (rule ids in parentheses):
   - a string equal to a denied name is refused where a string becomes a function, as a
     callee, as a function-valued argument, and inside a code string (below), and where it
     names what an assignment binds (`"x" <- 1` is `x <- 1`). Everywhere else a string is
-    data, so a user's column called `source`, `file`, `load`, `options` or `body` passes.
+    data, so a user's column called `source`, `file`, `load`, `options` or `body` passes;
+  - an operator of R's own syntax (`SYNTAX_OPERATORS`, `SYNTAX_WORDS`) may be read as a value
+    (`` Reduce(`+`, x) ``) but is never bound, by an assignment in any direction, as a
+    parameter or as a loop's name (`redefines_syntax`), because the rules below read the
+    code with R's meaning of it. A file's own `%op%` is free (no catalogue file binds one of
+    R's).
   What still passes, honestly (review of 2026-10-29): inside a data mask a denied function
   can still be held as a value, as in `mutate(d, g = list(system))`, because a bare name
   there is read as a column. Every call shape the walk can see that would then run it is
@@ -227,6 +232,16 @@ only for the font lookup, the glyph outlines of a plot that draws letters as sha
 registrations)."""
 NAMESPACE_OPERATORS = frozenset({"::", ":::"})
 """The functions that R calls for `pkg::name` and `pkg:::name`, which a file may neither hold nor give a new meaning."""
+PART_OPERATORS = frozenset({"$", "@", "[", "[["})
+"""The functions that R calls where the code reads a part of a value; with `<-` after it, each is the one that writes
+the part."""
+SYNTAX_OPERATORS = PART_OPERATORS | frozenset(
+    {"(", "{", "<-", "<<-", "=", ":=", "+", "-", "*", "/", "^", ":", "~", "?"}
+    | {"!", "&", "&&", "|", "||", "==", "!=", "<", ">", "<=", ">="}
+)
+SYNTAX_WORDS = frozenset({"if", "for", "while", "repeat", "break", "next", "function"})
+"""The other functions that R calls for what the code writes as syntax. A file may hold them (`` Reduce(`+`, x) ``,
+`` sapply(x, `[[`, 1) ``), but not bind them (`redefines_syntax`): every rule here reads the syntax with R's meaning."""
 FONT_FINDER = "systemfonts::match_fonts"
 """The call whose result alone may name the font file a glyph reader opens."""
 GLYPH_FONT_FIELDS = ("path", "index")
@@ -386,6 +401,8 @@ DENIED_NAMES = frozenset(
         "remove.packages",
         "update.packages",
         # bindings, function internals, debugging, options
+        "registerS3method",
+        ".S3method",
         "makeActiveBinding",
         "lockBinding",
         "unlockBinding",
@@ -777,6 +794,14 @@ def denied(name: str) -> bool:
     return DENIED_PATTERN.match(name) is not None
 
 
+def redefines_syntax(name: str) -> bool:
+    """Whether binding `name` gives an operator of R's own syntax a new meaning: the operator itself, the form that
+    writes a part (`[<-`), or either one's method for a class (`[.myclass`). `%op%` is the form R keeps for a file's own
+    operators, and a word followed by a dot (`for.plot`) is an ordinary name."""
+    operator = name.partition(".")[0]
+    return name in SYNTAX_WORDS or operator in SYNTAX_OPERATORS or operator.removesuffix("<-") in PART_OPERATORS
+
+
 def validate_security(code: str) -> list[Finding]:
     """The SECURITY profile (module docstring); never raises."""
     source, findings = _parse(code)
@@ -980,6 +1005,7 @@ class _Scan:
                 self.check_binary(node)
             elif node.type == "unary_operator":
                 self.check_injection(visit)
+        self.check_syntax_bindings()
         if self.depth == 0:
             self.check_save()
             self.check_bindings()
@@ -1479,6 +1505,15 @@ class _Scan:
             self.add("savefig-target", 'the final ggsave writes filename = sprintf("plot-%s.png", THEME)', line_node)
         if save.device != SAVE_DEVICE:
             self.add("savefig-target", f"the final ggsave renders through device = {SAVE_DEVICE}", line_node)
+
+    def check_syntax_bindings(self) -> None:
+        """No binding of an operator of R's own syntax (`redefines_syntax`), in any scope, a data mask and a code
+        string included: it is an assignment there too, and no column."""
+        for name, bindings in self.bindings.items():
+            if redefines_syntax(name):
+                for binding in bindings:
+                    message = f"'{name}' is R's own operator and keeps its meaning; name your own one %like_this%"
+                    self.add("banned-name", message, binding.node)
 
     def check_bindings(self) -> None:
         """THEME and each token bound by their own statement alone, the save's names never; by node, not by line.

@@ -631,6 +631,12 @@ def test_a_column_of_any_name_is_a_key_of_an_object(name: str) -> None:
         ("d3", "d3.select(el).attr({ KEY: name });"),
         ("highcharts", "const c = Highcharts.chart(el, {});\nc.title.attr({ KEY: name });"),
         ("highcharts", "const c = Highcharts.chart(el, {});\nconst p = { KEY: name };\nc.title.attr(p);"),
+        ("chartjs", "Object.assign(el, { get KEY() { return name; } });"),
+        ("chartjs", "Object.assign(el, { set KEY(v) {} });"),
+        ("chartjs", "Object.assign(el, { KEY() { return 1; } });"),
+        ("chartjs", "Object.assign(el, { async *KEY() { yield 1; } });"),
+        ("chartjs", "const p = { get KEY() { return name; } };\nObject.assign(el, { ...p });"),
+        ("highcharts", "const c = Highcharts.chart(el, {});\nc.title.attr({ get KEY() { return name; } });"),
     ],
 )
 def test_a_decided_key_is_refused_like_the_plain_one_where_an_element_takes_it(
@@ -642,6 +648,61 @@ def test_a_decided_key_is_refused_like_the_plain_one_where_an_element_takes_it(
     assert plain
     for line, key in spelled(name):
         assert security(f"{line}\n{write.replace('KEY', key)}", library) == plain, key
+
+
+METHODS = ("get KEY() { return 1; }", "set KEY(v) {}", "KEY() { return 1; }", "async KEY() { return 1; }")
+"""The ways to write a getter, a setter and a method of an object."""
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_literals_decide_the_name_of_a_method_that_an_element_takes(method: str) -> None:
+    for key in ("[key]", "[`a${key}`]", "[x.a]"):
+        assert "banned-call" in rules(security(f"Object.assign(el, {{ {method.replace('KEY', key)} }});")), key
+    for key in ("total", '"total"', '["total"]', '["to" + "tal"]', "0"):
+        assert security(f"Object.assign(el, {{ {method.replace('KEY', key)} }});") == [], key
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_a_method_of_an_object_that_no_element_takes_has_any_name(method: str) -> None:
+    for key in (*COLUMNS, "total", "[key]", "[x.a]", "[Symbol.iterator]", '["location"]', '["to" + "tal"]'):
+        assert security(f"const own = {{ {method.replace('KEY', key)} }};") == [], key
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("library", ["chartjs", "muix"])
+def test_a_method_named_like_reacts_markup_is_refused_like_a_pair(library: str, method: str) -> None:
+    name = "dangerouslySetInnerHTML"
+    for line, key in [("", name), ("", f'"{name}"'), *spelled(name)]:
+        pair, own = (
+            security(f"{line}\nconst own = {{ {part.replace('KEY', key)} }};", library) for part in ("KEY: 1", method)
+        )
+        assert own == pair != [], key
+
+
+@pytest.mark.parametrize("name", ["srcset", "imagesrcset", "poster", "background"])
+def test_an_attribute_that_names_a_picture_takes_only_what_the_code_drew(name: str) -> None:
+    """From a setter of attributes; a style's property, a member of an own object and an option may have the name."""
+    setters = [
+        ("chartjs", "el.setAttribute(NAME, VALUE);"),
+        ("chartjs", "el.setAttributeNS(null, NAME, VALUE);"),
+        ("d3", "d3.select(el).attr(NAME, VALUE);"),
+        ("highcharts", "const c = Highcharts.chart(el, {});\nc.title.attr({ [NAME]: VALUE });"),
+    ]
+    half = len(name) // 2
+    for library, write in setters:
+        for written in (f'"{name}"', f'"{name.upper()}"', f'"{name[:half]}" + "{name[half:]}"'):
+            if "[NAME]" in write and written.isupper():
+                continue
+            body = write.replace("NAME", written)
+            assert rules(security(body.replace("VALUE", "x.a"), library)) == {"banned-call"}, body
+            assert security(body.replace("VALUE", 'document.createElement("canvas").toDataURL()'), library) == [], body
+    for library, body in [
+        ("d3", f'd3.select(el).style("{name}", x.a);'),
+        ("chartjs", f'Object.assign(el.style, {{ {name}: "#fff" }});'),
+        ("chartjs", f'el.style.{name} = "#fff";'),
+        ("echarts", f'const option = {{ {name}: "#fff", ["{name}"]: x.a }};'),
+    ]:
+        assert security(body, library) == [], body
 
 
 @pytest.mark.parametrize(

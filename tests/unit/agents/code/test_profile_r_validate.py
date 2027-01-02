@@ -456,6 +456,62 @@ def test_a_text_that_is_data_or_an_ordinary_name_stays_allowed(body: str) -> Non
     assert validate_security(program(body)) == []
 
 
+BINDINGS = (
+    "{} <- function(a, b) 1",
+    "{} = function(a, b) 1",
+    "function(a, b) 1 -> {}",
+    "{} <- min",
+    "({}) <- 1",
+    "names({}) <- 'a'",
+    "f <- function() {{ {} <- 1; 2 }}",
+    "d <- with(df, {{ {} <- 1; 2 }})",
+    "d <- mutate(df, a = {{ {} <- 1; 2 }})",
+    "p <- p + facet_wrap(~x, nrow = {{ {} <- 1; 2 }})",
+)
+"""The assignments that bind a name, which each may write as a name or as a text."""
+NAME_BINDINGS = ("f <- function({}) 1", "f <- \\({} = min) 1", "for ({} in list(1)) 2")
+"""The other forms that bind a name, which R takes only as a name."""
+
+
+@pytest.mark.parametrize("form", [*BINDINGS, *NAME_BINDINGS])
+def test_an_operator_of_rs_own_syntax_keeps_its_meaning(form: str) -> None:
+    own = ("$", "@", "[", "[[", "$<-", "@<-", "[<-", "[[<-", "(", "{", "<-", "=", "+", "-", "==", "&&", "!", ":", "~")
+    for name in (*own, "if", "for", "function", "$.data.frame", "[<-.myclass", "+.myclass"):
+        built = "".join(f"\\x{ord(letter):02x}" for letter in name)
+        marks = ["`{}`", '"{}"', "'{}'"] if form in BINDINGS else ["`{}`"]
+        for written in [mark.format(text) for mark in marks for text in (name, built)]:
+            assert "banned-name" in rules(validate_security(program(form.format(written)))), written
+
+
+@pytest.mark.parametrize("form", [*BINDINGS, *NAME_BINDINGS])
+def test_a_files_own_operator_and_an_ordinary_name_are_free(form: str) -> None:
+    for name in ("%op%", "%+%", "%||%", "second<-", "for.plot", "if_else_own", "return", "my name", "print.myclass"):
+        assert validate_security(program(form.format(f"`{name}`"))) == [], name
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'x <- sapply(list(list(a = 1)), `[[`, "a")',
+        'x <- sapply(list(list(a = 1)), "[[", "a")',
+        "x <- Reduce(`+`, 1:3)",
+        'x <- c("+" = "red", "-" = "blue", "$" = "green")',
+        "d <- mutate(df, `+` = 1)",
+        'd <- mutate(df, "$" := 1)',
+        'names(x) <- c("+", "$")',
+        "x$a <- 1\nx[1] <- 2\nx[['a']] <- 3",
+    ],
+)
+def test_an_operator_of_rs_own_syntax_is_read_as_a_value_and_as_data(body: str) -> None:
+    assert validate_security(program(body)) == []
+
+
+def test_no_method_is_registered_by_a_text() -> None:
+    for name in ("registerS3method", ".S3method"):
+        body = f'{name}("print", "myclass", function(x, ...) x)'
+        assert rules(validate_security(program(body))) == {"banned-name"}, name
+
+
 def test_dataset_packages_are_adaptation_findings_not_security() -> None:
     """gapminder and palmerpenguins are in the toolchain image: their sample data is for the adapter to replace
     (owner decision of 2026-10-29), so SECURITY passes them and ADAPTATION names them (`dataset-package`)."""
