@@ -1,7 +1,7 @@
 """ anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 # Remove the script's own directory from sys.path so that `import bokeh` resolves
@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -55,8 +55,21 @@ BRANCH = "Branch"  # role: branch
 # Data: replace this block with your own table, for example df = pd.read_csv("locus.csv")
 # Closed-loop poles of G(s) = 1 / (s(s+1)(s+3)) under unity feedback: s³ + 4s² + 3s + K = 0
 open_loop_denominator = [1, 4, 3, 0]
-gains = np.concatenate(
-    [np.linspace(0, 0.5, 200), np.linspace(0.5, 5, 600), np.linspace(5, 20, 600), np.linspace(20, 30, 400)]
+# Breakaway point: a real stationary point of K(s) between the two poles nearest the origin
+stationary = np.roots(np.polyder(open_loop_denominator))
+breakaway_s = max(s.real for s in stationary if abs(s.imag) < 1e-9 and s.real < 0)
+breakaway_k = -np.polyval(open_loop_denominator, breakaway_s)  # a sample, so both branches share the point
+gains = np.unique(
+    np.concatenate(
+        [
+            np.linspace(0, 0.5, 200),
+            np.linspace(0.5, 5, 600),
+            np.linspace(5, 20, 600),
+            np.linspace(20, 30, 400),
+            np.linspace(breakaway_k - 0.05, breakaway_k + 0.05, 201),  # dense around the split
+            [breakaway_k],
+        ]
+    )
 )
 roots = np.array([np.sort_complex(np.roots(open_loop_denominator[:-1] + [k])) for k in gains])
 df = pd.DataFrame(
@@ -126,7 +139,7 @@ for zeta in DAMPING_RATIOS:
             x=x_end,
             y=y_end,
             text=f"ζ={zeta}",
-            text_font_size="24pt",
+            text_font_size="28pt",
             text_color=INK_MUTED,
             text_baseline="top",
             y_offset=-4,
@@ -150,11 +163,24 @@ for wn in [w for w in NATURAL_FREQUENCIES if w * np.sin(np.radians(135)) < y_hi 
             x=wn * np.cos(np.radians(135)),
             y=wn * np.sin(np.radians(135)),
             text=f"ωn={wn}",
-            text_font_size="22pt",
+            text_font_size="28pt",
             text_color=INK_MUTED,
             text_align="right",
             x_offset=-8,
         )
+    )
+
+# Real-axis locus segments, under the branches so the breakaway split stays visible
+for x0, x1 in real_segments:
+    p.segment(
+        x0=[x0],
+        y0=[0],
+        x1=[x1],
+        y1=[0],
+        line_color=REAL_COLOR,
+        line_width=10,
+        line_alpha=0.55,
+        legend_label="Real-axis locus",
     )
 
 # Locus branches: the ones that stay real take the brand color, complex ones share the second position
@@ -162,14 +188,14 @@ hover_targets = []
 for rows in branches.values():
     is_complex = rows[IMAG].abs().max() > COMPLEX_TOL
     hover_targets.append(
-        p.scatter(
+        p.line(
             x=REAL,
             y=IMAG,
             source=ColumnDataSource(rows),
-            size=10,
+            line_width=10,
+            line_cap="round",
+            line_join="round",
             color=COMPLEX_COLOR if is_complex else REAL_COLOR,
-            alpha=0.75,
-            line_color=None,
             legend_label="Complex branches" if is_complex else "Real-axis locus",
         )
     )
@@ -186,19 +212,6 @@ for rows in branches.values():
         color=COMPLEX_COLOR if is_complex else REAL_COLOR,
         angle=[np.arctan2(dy, dx) - np.pi / 2],
         alpha=0.9,
-    )
-
-# Real-axis locus segments
-for x0, x1 in real_segments:
-    p.segment(
-        x0=[x0],
-        y0=[0],
-        x1=[x1],
-        y1=[0],
-        line_color=REAL_COLOR,
-        line_width=6,
-        line_alpha=0.55,
-        legend_label="Real-axis locus",
     )
 
 # Open-loop poles (× markers)
@@ -225,11 +238,6 @@ p.scatter(
     line_width=3,
     legend_label="Imaginary-axis crossing",
 )
-p.add_layout(
-    Span(
-        location=0, dimension="height", line_color=STABILITY_COLOR, line_width=2.5, line_alpha=0.25, line_dash="dashed"
-    )
-)
 if len(crossings):
     top = crossings.loc[crossings[IMAG].idxmax()]
     p.add_layout(
@@ -250,12 +258,13 @@ if len(crossings):
 p.add_tools(
     HoverTool(
         renderers=hover_targets,
-        tooltips=[
-            ("Pole", f"@{{{REAL}}}{{0.00}} + @{{{IMAG}}}{{0.00}}j"),
-            (GAIN, f"@{{{GAIN}}}{{0.00}}"),
-            (BRANCH, f"@{{{BRANCH}}}"),
-        ],
+        tooltips=(
+            f'<div style="font-size:30px; line-height:1.35; padding:6px 10px; color:{INK}; background:{ELEVATED_BG}">'
+            f"<b>@{{{BRANCH}}}</b><br>Real part: @{{{REAL}}}{{0.000}}<br>Imaginary part: @{{{IMAG}}}{{0.000}}"
+            f"<br>{GAIN}: @{{{GAIN}}}{{0.000}}</div>"
+        ),
         point_policy="snap_to_data",
+        line_policy="nearest",
         mode="mouse",
     )
 )

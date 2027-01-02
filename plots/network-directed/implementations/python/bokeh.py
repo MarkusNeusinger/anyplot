@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-directed: Directed Network Graph
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import Arrow, ColumnDataSource, LabelSet, NormalHead
+from bokeh.models import Arrow, ColumnDataSource, HoverTool, LabelSet, NormalHead
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -105,6 +105,20 @@ pos = {n: center + radii * np.array([np.cos(a), np.sin(a)]) for n, a in zip(node
 NODE_SIZE = 200
 NODE_R = NODE_SIZE / 2 + 2  # border included: arrowheads stop exactly at the node edge
 
+# A node that an edge would run through steps outward from the ring center by a fixed 11 %,
+# so that edge passes it in full view; a node is crossed when an edge comes closer than 1.5 node radii
+STEP_OUT = 1.11
+crossed = set()
+for src, dst in zip(df[SOURCE], df[TARGET], strict=True):
+    a, b = pos[src], pos[dst]
+    for n in node_ids:
+        if n in (src, dst):
+            continue
+        t = np.clip((pos[n] - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+        if np.hypot(*(pos[n] - (a + t * (b - a)))) < 1.5 * NODE_R:
+            crossed.add(n)
+pos = {n: center + (xy - center) * STEP_OUT if n in crossed else xy for n, xy in pos.items()}
+
 p = figure(
     width=W,
     height=H,
@@ -150,8 +164,17 @@ for src, dst in zip(df[SOURCE], df[TARGET], strict=True):
 # Nodes: one scatter per group so the legend comes from the data
 for i, group in enumerate(groups):
     members = [n for n in node_ids if node_group[n] == group]
-    source = ColumnDataSource({"x": [pos[n][0] for n in members], "y": [pos[n][1] for n in members], "label": members})
-    p.scatter(
+    source = ColumnDataSource(
+        {
+            "x": [pos[n][0] for n in members],
+            "y": [pos[n][1] for n in members],
+            "label": members,
+            "group": [group] * len(members),
+            "imports": [int((df[SOURCE] == n).sum()) for n in members],
+            "imported_by": [int((df[TARGET] == n).sum()) for n in members],
+        }
+    )
+    nodes = p.scatter(
         x="x",
         y="y",
         source=source,
@@ -160,6 +183,17 @@ for i, group in enumerate(groups):
         line_color=INK_SOFT,
         line_width=4,
         legend_label=group,
+    )
+    p.add_tools(
+        HoverTool(
+            renderers=[nodes],
+            tooltips=[
+                ("Module", "@label"),
+                ("Group", "@group"),
+                ("Imports", "@imports"),
+                ("Imported by", "@imported_by"),
+            ],
+        )
     )
     p.add_layout(
         LabelSet(

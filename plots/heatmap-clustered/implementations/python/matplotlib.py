@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 84/100 | Updated: 2026-12-19
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -19,32 +19,32 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint diverging colormap: matte red ↔ theme surface ↔ blue
-imprint_div = LinearSegmentedColormap.from_list("imprint_div", ["#AE3030", PAGE_BG, "#4467A3"])
+# Imprint diverging colormap: blue ↔ theme surface ↔ matte red (high is red)
+imprint_div = LinearSegmentedColormap.from_list("imprint_div", ["#4467A3", PAGE_BG, "#AE3030"])
 
 # Columns: set these to the columns of your long table, one row per gene and sample cell
 GENE = "gene"  # role: y
 SAMPLE = "sample"  # role: x
-EXPRESSION = "Expression (z-score)"  # role: value
+EXPRESSION = "Expression (z-score per gene)"  # role: value
 
 # Data: replace this block with your own long table, for example df = pd.read_csv("expression.csv")
 np.random.seed(42)
 genes = [
-    "CDK1",
-    "CCNB1",
-    "PLK1",
-    "AURKA",
-    "BUB1",  # Cell cycle genes
-    "GAPDH",
-    "LDHA",
-    "PKM",
-    "HK2",
-    "ENO1",  # Metabolism genes
-    "IL6",
-    "TNF",
-    "IFNG",
-    "IL1B",
-    "CXCL8",  # Immune response genes
+    "CYX1",
+    "CYX4",
+    "MKD2",
+    "PLR3",
+    "CDN7",  # Cell cycle group
+    "MTB3",
+    "GLQ1",
+    "ATP9X",
+    "LPD5",
+    "NDR2",  # Metabolism group
+    "IMR2",
+    "CXL8",
+    "TNK4",
+    "IFD1",
+    "HLB6",  # Immune response group
 ]
 samples = ["T1_A", "T1_B", "T1_C", "T2_A", "T2_B", "T2_C", "N1_A", "N1_B", "N1_C", "N2_A", "N2_B", "N2_C"]
 values = np.random.randn(len(genes), len(samples)) * 0.5
@@ -56,6 +56,7 @@ values[10:15, 0:3] += 1.5  # Immune genes show a mixed pattern
 values[10:15, 3:6] -= 0.5
 values[10:15, 6:9] += 0.8
 values[10:15, 9:12] -= 1.0
+values = (values - values.mean(axis=1, keepdims=True)) / values.std(axis=1, keepdims=True)  # z-score per gene
 df = pd.DataFrame(
     {GENE: np.repeat(genes, len(samples)), SAMPLE: np.tile(samples, len(genes)), EXPRESSION: values.ravel()}
 )
@@ -124,6 +125,8 @@ heat_box = ax_heat.get_position()
 ax_cbar = fig.add_axes([0.89, heat_box.y0, 0.025, heat_box.height])
 cbar = fig.colorbar(im, cax=ax_cbar)
 cbar.set_label(EXPRESSION, fontsize=10, color=INK)
+cbar.set_ticks([-2, -1, 0, 1, 2])
+cbar.ax.set_yticklabels(["-2", "-1", "0", "1", "2"])
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT, length=0)
 cbar.outline.set_visible(False)
 

@@ -2,106 +2,100 @@ library: pygal
 language: python
 specification_id: errorbar-asymmetric
 created: '2025-12-30T17:48:43Z'
-updated: '2026-11-21T09:08:59Z'
+updated: '2027-01-02T01:29:29Z'
 generated_by: claude-sonnet
-workflow_run: 44887743595
+workflow_run: 53229058497
 issue: 2781
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/python/pygal/plot-dark.html
-quality_score: 78
+quality_score: 83
 review:
   strengths:
-  - 'Correct asymmetric error bars on pygal.XY: each arm built from its own error
-    value, caps at both ends, round markers distinct from the bars'
-  - Legend states the bounds ('Median (10th-90th percentile)') and the title follows
+  - Asymmetric error bars on pygal.XY with each arm built from its own error value,
+    caps at both ends and round markers distinct from the arms
+  - Arms and caps at 9 px with stroke_opacity 1 and opacity 1 read as full brand green
+    in both themes, the legend glyph included
+  - Legend states the bounds ('Median (10th-90th percentile)'); the title follows
     the mandated format
-  - 'Theme tokens threaded through Style: correct backgrounds and readable chrome
-    in both renders, one brand green for every mark'
-  - Value range computed from the bounds, so every error bar fits with padding
+  - 'Theme tokens threaded through Style, guides from INK_MUTED: correct backgrounds
+    and readable chrome in both renders'
+  - Per-series formatter gives the HTML hover box the material, the median and the
+    10th-90th percentile bounds in MPa
   weaknesses:
-  - 'VQ-03 (both): whiskers and caps render at about 2.5 px on the 3200 px canvas,
-    thin beside the 16 px markers, and the caps are not thicker than the bars as intended
-    → about 5 px bars and 7-8 px caps (+3 to +5 px). Likely cause: the per-series
-    stroke_style widths lose to the Style stroke_width=2.5 rule on the .line.reactive
-    paths; raise Style stroke_width or set the widths where they take effect.'
-  - 'VQ-03 (both): the legend glyph is a tiny square about 10 px wide that does not
-    match the round 16 px markers → a glyph sized and shaped like the marks. Likely
-    cause: pygal''s default legend box size with legend_font_size=44; set legend_box_size.'
-  - 'VQ-01 (both): the 500 y tick is drawn smaller (44 px) than 400/300/200 (56 px),
-    so the tick column reads uneven → one size for all y ticks. Likely cause: pygal
-    treats 500 as a major label; label_font_size=56 vs major_label_font_size=44.'
-  - 'VQ-05 (both): the single legend entry at the bottom leaves an empty band of about
-    10 % of the canvas height below it → reclaim the band for the plot area. Likely
-    cause: legend_at_bottom=True with the default legend row height.'
-  - 'Suggestion: a subtitle or annotation naming the test standard would anchor the
-    10th-90th percentile claim.'
+  - 'VQ-05 (both): the single bottom legend row leaves an empty band of about 15 %
+    of the canvas height (about 270 px) below it → give that band to the plot area.
+    Likely cause: legend_at_bottom=True reserving pygal''s legend block height with
+    margin=40; place the legend at the top right (legend_at_bottom=False) or shrink
+    the reserved bottom space.'
+  - 'Suggestion: a subtitle naming the test basis (for example annealed sheet, room
+    temperature) would anchor the percentile claim.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800
-      Chrome: title 'errorbar-asymmetric · python · pygal · anyplot.ai' in dark ink at the top; y title 'Tensile Strength (MPa)' rotated, x title 'Material'; y ticks 200-500 with dotted guides (500 drawn smaller than the others); x ticks Steel, Aluminum, Titanium, Copper, Brass, Bronze; legend 'Median (10th-90th percentile)' bottom left with a tiny green square. All text readable.
-      Data: six #009E73 round markers at the medians, thin green vertical whiskers and caps at both bounds; arms visibly unequal (Steel longer below, Titanium longer above).
+      Chrome: title 'errorbar-asymmetric · python · pygal · anyplot.ai' in dark ink at top (about 61 % of the width); rotated y title 'Tensile Strength (MPa)', x title 'Material'; y ticks 200-500 at one size; material names under their slots; thin faded dotted y guides; legend 'Median (10th-90th percentile)' bottom left with a solid green round glyph; empty band of about 15 % below the legend. All text readable.
+      Data: six solid #009E73 round markers at the medians (Steel 450, Aluminum 150, Titanium 450, Copper 220, Brass 330, Bronze 240) with thick green arms and caps at both bounds; arms visibly unequal.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: same layout with light ink text; ticks, titles, legend all readable; no dark-on-dark text. Guides faint but visible.
-      Data: identical #009E73 markers, whiskers and caps; only chrome flipped.
+      Chrome: same layout with light ink; title, axis titles, ticks and legend clearly readable; guides faint gray but visible; no dark-on-dark text.
+      Data: identical #009E73 markers, arms, caps and a solid green legend glyph; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Fonts explicitly sized and readable in both themes; the 500 y tick
-          is drawn smaller than 400/300/200 (major vs minor label size) (defect line)
+        passed: true
+        comment: All font sizes set explicitly (title 66, ticks and legend 44, axis
+          titles larger); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; markers, whiskers and caps clear of all labels
+        comment: No text collisions; markers, arms and caps clear of all labels
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Whiskers and caps render at the 2.5 px style stroke, thin on the
-          3200 px canvas; legend glyph is a tiny square unlike the round markers (defect
-          line)
+        passed: true
+        comment: 'Arms and caps at 9 px with 16 px markers; the legend glyph is a
+          solid #009E73 fill matching the markers in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single CVD-safe brand green with good contrast on both surfaces
+        comment: Single CVD-safe brand green with strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: Canvas 3200x1800 correct; legend at the bottom leaves an empty band
-          of about 10% of the height below it (defect line)
+        comment: 3200x1800 canvas; the single bottom legend row leaves an empty band
+          of about 15 % of the height below it (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles 'Material' and 'Tensile Strength (MPa)' with units
+        comment: '''Material'' and ''Tensile Strength (MPa)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'All marks #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
+        comment: 'All marks #009E73 at stroke_opacity 1; backgrounds #FAF8F1 / #1A1A17;
+          guides from INK_MUTED at half opacity'
     design_excellence:
       score: 8
       max: 20
@@ -111,20 +105,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit font sizes, nothing
-          beyond'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, one brand green;
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met (y guides only), nothing beyond
+        comment: Thin faded y guides and no x guides per the style guide; nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with no chosen focal point beyond the Notes
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,22 +135,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Caps at both ends, markers distinct from bars (C2), legend names
-          the 10th-90th percentile bounds (C3)
+        comment: Caps at both ends of every bar (C2), round markers distinct from
+          the arms, legend names the 10th-90th percentile bounds (C3); C4 N/A (one
+          series)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Materials on x, strength on y, arms from own error values; range
-          spans every bar (C1)
+        comment: Materials at their slots, medians on y at their values; each arm
+          from its own error; range spans every bar with padding (C1)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'errorbar-asymmetric · python · pygal · anyplot.ai' correct;
-          legend entry readable
+          single legend entry 'Median (10th-90th percentile)'
     data_quality:
       score: 15
       max: 15
@@ -165,20 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unequal arms in differing ratios, near-symmetric Bronze/Copper, Brass
-          point near one end
+        comment: Unequal arms in differing ratios (Steel longer below, Titanium and
+          Brass longer above), Copper nearly symmetric
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Material tensile strength testing, plausible and neutral
+        comment: Tensile strength by metal, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: MPa values sensible for these metals; no Check values in the spec
+        comment: 'Checked medians read off the axis: Steel 450, Aluminum 150, Titanium
+          450, Copper 220, Brass 330, Bronze 240 MPa, all plausible for the metals;
+          no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat Imports -> Data -> Plot -> Save; only a formatter lambda passed
+          to add
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,42 +205,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; pygal has no native error bars, so line series
-          per bar is the available route
+        comment: Appropriate complexity; pygal has no error-bar type, so one XY line
+          series per bar and cap is the available route
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
+          3 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: pygal.XY with Style and per-series options; default level
+        comment: pygal.XY with Style; per-point dict values carrying a label and x_labels
+          as value/label dicts that pin names under their slots
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Native HTML tooltips only; nothing beyond the library prompt
+        comment: Per-series formatter writes a readable HTML hover box (name, median,
+          bounds); nothing else distinctive
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-21T09:05:40Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T01:26:39Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - error-bars
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - grid-styling
+  - minimal-chrome

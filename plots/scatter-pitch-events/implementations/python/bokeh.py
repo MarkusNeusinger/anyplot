@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-02
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 90/100 | Updated: 2027-01-02
 """
 
 import os
@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import Arrow, ColumnDataSource, Label, NormalHead, Range1d
+from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -44,21 +44,22 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 PITCH_L, PITCH_W = 105.0, 68.0  # FIFA pitch in meters
 SUCCESS = "successful"  # outcome label that counts as a completed event
 SHOT = "shot"  # the event type the danger-zone callout counts, drawn last
-# Semantic event styling (Imprint palette: passes brand green, shots matte red = danger/goal);
+# Event styling: Imprint positions 1-4 in canonical order;
 # unknown event types fall back to palette position and marker cycle.
 EVENT_COLOR = {
     "pass": IMPRINT_PALETTE[0],
-    "shot": IMPRINT_PALETTE[4],
+    "shot": IMPRINT_PALETTE[1],
     "tackle": IMPRINT_PALETTE[2],
     "interception": IMPRINT_PALETTE[3],
 }
 EVENT_MARKER = {"pass": "circle", "shot": "star", "tackle": "triangle", "interception": "diamond"}
 MARKER_CYCLE = ["circle", "star", "triangle", "diamond", "square", "inverted_triangle", "hex", "plus"]
 MARKER_SIZE = {"star": 28, "diamond": 22, "triangle": 20}  # circle and others: 18
-# Arrow style per event type: (line width, head size, alpha successful, alpha unsuccessful)
-ARROW_STYLE = {"pass": (1.3, 10, 0.35, 0.20), "shot": (2.5, 14, 0.55, 0.25)}
-ARROW_DEFAULT = (1.3, 10, 0.35, 0.20)
-ARROW_BOOST = 1.0 if THEME == "light" else 1.8  # keep thin arrows visible on the dark pitch
+# Arrow style: line width and head size in px on the 3200 px canvas, opacity for successful and missed events
+ARROW_WIDTH, ARROW_HEAD = 4, 22
+ARROW_ALPHA_OK, ARROW_ALPHA_MISS = 0.7, 0.45
+POST_HALF = 3.66  # half the 7.32 m goal width
+MISS_CLEARANCE = 2.0  # missed shots end at least this far outside a post
 
 # Columns: set these to your table's column names
 X = "Pitch length (m)"  # role: x
@@ -90,8 +91,16 @@ for i, etype in enumerate(event_types):
         x_start[i] = np.random.uniform(70, 100)
         y_start[i] = np.random.uniform(15, 53)
         x_end[i] = 105
-        y_end[i] = np.random.uniform(28, 40)
+        aim = np.random.uniform(28, 40)
         outcomes.append(np.random.choice(["successful", "unsuccessful"], p=[0.30, 0.70]))
+        if outcomes[-1] == "successful":  # between the posts
+            y_end[i] = 34 + (aim - 34) * (POST_HALF - 0.5) / 6
+        else:  # wide of a post, beyond the miss clearance
+            y_end[i] = (
+                34 - POST_HALF - MISS_CLEARANCE - (34 - aim)
+                if aim < 34
+                else 34 + POST_HALF + MISS_CLEARANCE + (aim - 34)
+            )
     elif etype == "tackle":
         x_start[i] = np.random.uniform(15, 75)
         y_start[i] = np.random.uniform(5, 63)
@@ -192,27 +201,12 @@ for cx, cy, a0 in [(0, 0, 0), (PITCH_L, 0, np.pi / 2), (PITCH_L, PITCH_W, np.pi)
     ca = np.linspace(a0, a0 + np.pi / 2, 25)
     p.line(cx + np.cos(ca), cy + np.sin(ca), line_color=PITCH_LINE, line_width=3)
 
-# Directional arrows: one Arrow per event type and outcome, fed by the rows that have an end position
-for (event, outcome), rows in df[df[END_X].notna() & df[END_Y].notna()].groupby([EVENT, OUTCOME]):
-    lw, head, alpha_ok, alpha_miss = ARROW_STYLE.get(event, ARROW_DEFAULT)
-    alpha = min(1.0, (alpha_ok if outcome == SUCCESS else alpha_miss) * ARROW_BOOST)
-    color = EVENT_COLOR.get(event, IMPRINT_PALETTE[0])
-    p.add_layout(
-        Arrow(
-            end=NormalHead(size=head, fill_color=color, fill_alpha=alpha, line_color=color, line_alpha=alpha),
-            source=ColumnDataSource(rows),
-            x_start=X,
-            y_start=Y,
-            x_end=END_X,
-            y_end=END_Y,
-            line_color=color,
-            line_alpha=alpha,
-            line_width=lw,
-        )
-    )
-
-# Event markers: one glyph call per event type and outcome, the shot type last for emphasis
+# Event markers plus directional arrows: one group per event type and outcome, the shot type last for emphasis.
+# An arrow is a segment glyph plus a rotated triangle head sharing its marker's legend label, so one legend
+# click hides marker and arrows together.
 events = sorted(df[EVENT].unique(), key=lambda e: e == SHOT)
+head_len = ARROW_HEAD * 0.75 / px_per_m  # triangle height in meters
+marker_renderers = []
 for i, event in enumerate(events):
     color = EVENT_COLOR.get(event, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)])
     marker = EVENT_MARKER.get(event, MARKER_CYCLE[i % len(MARKER_CYCLE)])
@@ -221,7 +215,52 @@ for i, event in enumerate(events):
         subset = df[(df[EVENT] == event) & ((df[OUTCOME] == SUCCESS) == ok)]
         if subset.empty:
             continue
+        alpha = ARROW_ALPHA_OK if ok else ARROW_ALPHA_MISS
+        moves = subset[subset[END_X].notna() & subset[END_Y].notna()]
+        dx, dy = moves[END_X] - moves[X], moves[END_Y] - moves[Y]
+        length = np.hypot(dx, dy)
+        ux, uy = dx / length, dy / length
+        shaft = ColumnDataSource(
+            {
+                "x0": moves[X],
+                "y0": moves[Y],
+                "x1": moves[END_X] - ux * head_len * 0.9,
+                "y1": moves[END_Y] - uy * head_len * 0.9,
+            }
+        )
+        heads = ColumnDataSource(
+            {
+                "x": moves[END_X] - ux * head_len / 2,
+                "y": moves[END_Y] - uy * head_len / 2,
+                "angle": np.arctan2(dy, dx) - np.pi / 2,
+            }
+        )
+        label = f"{str(event).capitalize()} ({'success' if ok else 'miss'})"
+        p.segment(
+            "x0",
+            "y0",
+            "x1",
+            "y1",
+            source=shaft,
+            line_color=color,
+            line_alpha=alpha,
+            line_width=ARROW_WIDTH,
+            legend_label=label,
+        )
         p.scatter(
+            "x",
+            "y",
+            source=heads,
+            marker="triangle",
+            angle="angle",
+            size=ARROW_HEAD,
+            fill_color=color,
+            fill_alpha=alpha,
+            line_color=color,
+            line_alpha=alpha,
+            legend_label=label,
+        )
+        marker_r = p.scatter(
             x=X,
             y=Y,
             source=ColumnDataSource(subset),
@@ -232,8 +271,16 @@ for i, event in enumerate(events):
             line_color=INK if is_shot else color,
             line_width=2 if is_shot else 2.5,
             line_alpha=0.95,
-            legend_label=f"{str(event).capitalize()} ({'success' if ok else 'miss'})",
+            legend_label=label,
         )
+        marker_renderers.append(marker_r)
+
+p.add_tools(
+    HoverTool(
+        renderers=marker_renderers,
+        tooltips=[("Event", f"@{{{EVENT}}} (@{{{OUTCOME}}})"), ("Position (m)", f"@{{{X}}}{{0.0}}, @{{{Y}}}{{0.0}}")],
+    )
+)
 
 # Storytelling annotation: shot summary in the danger zone
 shots = df[df[EVENT] == SHOT]
@@ -244,9 +291,8 @@ p.add_layout(
         text_align="right",
         text=f"{len(shots)} shots · {int((shots[OUTCOME] == SUCCESS).sum())} on target",
         text_font_size="26pt",
-        text_color=EVENT_COLOR[SHOT],
+        text_color=INK,
         text_font_style="bold",
-        text_alpha=0.9,
     )
 )
 

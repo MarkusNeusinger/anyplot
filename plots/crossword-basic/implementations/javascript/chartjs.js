@@ -1,7 +1,7 @@
 // anyplot.ai
 // crossword-basic: Crossword Puzzle Grid
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 77/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -73,6 +73,7 @@ const numberedCells = data.filter((cell) => cell.number !== null);
 const PAPER_ENTRY = "#FAF8F1";
 const PAPER_BLOCK = "#1A1A17";
 const PAPER_GRID = "rgba(26, 26, 23, 0.18)";
+const FRAME_DARK = "#B8B7B0";
 
 // --- Square-aspect layout + grid-drawing plugin -----------------------------
 // The title block eats vertical space the axis area doesn't eat horizontally,
@@ -104,23 +105,6 @@ const crosswordGrid = {
     const { ctx, chartArea: area, scales } = chart;
     const { x, y } = scales;
     if (!x || !y) return;
-
-    // Cell fills — drawn here directly (not left to Chart.js's own point
-    // renderer) so every element in this plugin — fills, grid lines, and
-    // numbers — shares one pixel mapping computed in the same pass. Letting
-    // Chart.js draw the points separately risked them reading a stale scale
-    // state from before the afterLayout square-crop above, which desynced
-    // the fills from the grid lines drawn here.
-    ctx.save();
-    data.forEach((cell) => {
-      const left = x.getPixelForValue(cell.x - 0.5);
-      const right = x.getPixelForValue(cell.x + 0.5);
-      const top = y.getPixelForValue(cell.y + 0.5);
-      const bottom = y.getPixelForValue(cell.y - 0.5);
-      ctx.fillStyle = cell.isBlocked ? PAPER_BLOCK : PAPER_ENTRY;
-      ctx.fillRect(left, top, right - left, bottom - top);
-    });
-    ctx.restore();
 
     // Uniform grid lines separating every cell (spec: "Clean, uniform grid
     // lines separating all cells").
@@ -159,8 +143,12 @@ const crosswordGrid = {
 
     // Outer frame so the board reads as one solid block.
     ctx.save();
-    ctx.strokeStyle = PAPER_BLOCK;
-    ctx.lineWidth = 3;
+    // Dark theme: a light grey, thicker frame keeps the edge blocking cells
+    // visible against the page-coloured surround.
+    const isDark = window.ANYPLOT_THEME === "dark";
+    ctx.strokeStyle = isDark ? FRAME_DARK : PAPER_BLOCK;
+    ctx.lineWidth = isDark ? 6 : 3;
+    ctx.lineJoin = "miter";
     ctx.strokeRect(area.left, area.top, area.right - area.left, area.bottom - area.top);
     ctx.restore();
   },
@@ -180,19 +168,19 @@ new Chart(canvas, {
         data,
         showLine: false,
         pointStyle: "rect",
-        // Invisible — the crosswordGrid plugin draws the actual cell fills
-        // (see afterDatasetsDraw) so fills and grid lines share one pixel
-        // mapping. These points exist only to give the tooltip a hit target.
-        backgroundColor: "transparent",
+        // Each point is one square cell: the scatter dataset draws the fills,
+        // the crosswordGrid plugin adds grid lines, numbers and the frame.
+        backgroundColor: (ctx) => (ctx.raw?.isBlocked ? PAPER_BLOCK : PAPER_ENTRY),
         pointBorderWidth: 0,
         pointRadius: (ctx) => {
           const { x, y } = ctx.chart.scales;
           if (!x || !y) return 8;
           const pxPerCol = Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0));
           const pxPerRow = Math.abs(y.getPixelForValue(1) - y.getPixelForValue(0));
-          return Math.min(pxPerCol, pxPerRow) / 2;
+          // a "rect" point has a side of radius * sqrt(2)
+          return Math.min(pxPerCol, pxPerRow) * Math.SQRT1_2;
         },
-        pointHoverBackgroundColor: "transparent",
+        pointHoverBackgroundColor: (ctx) => (ctx.raw?.isBlocked ? PAPER_BLOCK : PAPER_ENTRY),
         pointHoverBorderColor: t.palette[0],
         pointHoverBorderWidth: 2,
       },

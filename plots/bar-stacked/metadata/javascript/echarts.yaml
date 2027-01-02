@@ -2,89 +2,85 @@ library: echarts
 language: javascript
 specification_id: bar-stacked
 created: '2026-09-02T13:30:48Z'
-updated: '2026-12-13T16:21:20Z'
+updated: '2027-01-01T22:49:10Z'
 generated_by: claude-sonnet
-workflow_run: 49132787925
+workflow_run: 53211058118
 issue: 1947
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
   - Totals drawn with the ECharts idiom of a zero-valued stacked series whose top
     labels show the sums, so every total sits exactly above its stack and equals the
     sum of its segments
   - 'Imprint palette in canonical order with #009E73 on the base series; categorical
-    colors identical in both themes and all chrome threaded through ink/inkSoft/grid
+    colors identical in both themes and all chrome threaded through ink/inkSoft/grid/pageBg
     tokens'
-  - 'Clear type hierarchy: medium-weight ink title and totals over inkSoft axis text;
-    rounded top corners on the top segment only'
+  - Growth note in bold near-black on the green base segment of June and the average-total
+    line give the chart two clear focal points, both computed from the data
   - Axis-trigger tooltip with shadow pointer lists each segment's value and share
-    plus the month total in the HTML view
+    plus the month total in the HTML view, skipping missing values
   weaknesses:
-  - 'VQ-01 (both): the ''Avg total: $181K'' markLine label and the ''+150%'' callout
-    render at 12 px, below the 14 px tick-label reference, and read small beside the
-    15 px total labels → 14 px (+2 px). Likely cause: markLine.label.fontSize = 12
-    and the Subscriptions series label fontSize = 12.'
   - 'Suggestion: format the total labels with the unit ($150K) so they match the tooltip
     and the average label.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centred title 'Monthly SaaS Revenue by Product Line · bar-stacked · javascript · echarts · anyplot.ai' in dark ink; legend (Subscriptions, Software, Services, Hardware) under it; y-axis name 'Revenue ($K)' and ticks 0-250 in soft ink; month ticks Jan-Jun; subtle horizontal grid only. Total labels 150, 164, 170, 187, 198, 218 above the stacks in dark ink. A dashed soft-ink line at 181 with the label 'Avg total: $181K' at its left start, above the January stack, clear of all bars. All text readable.
-      Data: six stacks, bottom to top green #009E73 (Subscriptions), purple (Software), blue (Services), ochre (Hardware, rounded top corners); white '+150%' inside the June green segment.
+      Chrome: centred title 'Monthly SaaS Revenue by Product Line · bar-stacked · javascript · echarts · anyplot.ai' in dark ink; legend (Subscriptions, Software, Services, Hardware) below it; y-axis name 'Revenue ($K)' and ticks 0-250 in soft ink; months Jan-Jun; subtle horizontal grid only. Totals 150, 164, 170, 187, 198, 218 above the stacks in dark ink. Dashed soft-ink line at 181 with 'Avg total: $181K' at 16 px on a page-colored box above the January stack. All text readable.
+      Data: six stacks, bottom to top #009E73 (Subscriptions), purple (Software), blue (Services), ochre (Hardware, rounded top corners); bold near-black '+150%' over 'vs Jan' inside the June green segment, whole and easy to read.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend, totals in light ink; ticks, axis name and the avg-line label in light soft ink; grid subtle dark grey. No dark-on-dark text.
+      Chrome: title, legend and totals in light ink; ticks, axis name and the avg label in light soft ink; grid subtle dark grey; dashed line light grey. No dark-on-dark text (the near-black growth note sits on the green fill, not on the page).
       Data: segment colors identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set and readable in both themes; the 'Avg total'
-          label and '+150%' callout at 12 px sit below the 14 px tick reference and
-          read small beside the 15 px totals (defect line)
+        comment: All sizes explicitly set; the 16 px growth note in bold near-black
+          reads easily on the green fill and the 16 px avg label on its page-color
+          box reads in both themes; title shrunk to fit the long text
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the 'Avg total' label sits at the line's start
-          above the shorter January stack, clear of all bars
+        comment: No text collisions; the avg label sits above the shorter January
+          stack, clear of bars and total labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six 55%-wide stacks with four clearly sized segments; legend swatches
+        comment: Six 55%-wide stacks, four clearly sized segments; legend swatches
           match the bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / purple / blue / ochre are distinct in hue and lightness;
-          no red-green signal
+        comment: Green / purple / blue / ochre differ in hue and lightness; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas, legend under the title, axis headroom
-          to 250 for a 218 max, nothing cut off
+        comment: Plot fills the 3200x1800 canvas with legend under the title and headroom
+          to 250 for a 218 max; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,10 +92,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, then Imprint positions 2-4 in canonical order;
+        comment: 'First series #009E73, then Imprint positions 2-4 in canonical order,
           identical in both renders; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -107,24 +103,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: medium-weight title and total labels in ink over
-          inkSoft ticks form a clear type hierarchy; rounded top corners on the top
-          segment only'
+        comment: 'Beyond baseline: medium-weight ink title and totals over inkSoft
+          axis text form a clear type hierarchy; rounded top corners on the top segment
+          only'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: legend centred under the title, totals sitting
-          as a clean row above the stacks, no tick marks on either axis'
+        comment: 'Beyond baseline: legend centred under the title, totals as a clean
+          row above the stacks, no tick marks, grid kept to horizontal lines'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: The fastest-growing line (Subscriptions) sits on the shared baseline
-          in brand green, so its growth reads directly off the axis; rising totals
-          give a clear upward story
+        comment: 'Chosen focal points: the average-total reference line shows which
+          months beat the mean, and the growth note on the brand-green base segment
+          of June points at the fastest-growing line'
     spec_compliance:
       score: 15
       max: 15
@@ -172,14 +168,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral SaaS revenue by product line with plausible names
+        comment: Neutral SaaS revenue by product line with plausible names and values
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked totals against segment sums: Jan 20+58+30+42=150, Jun 50+78+40+50=218
-          match the labels; +150% = (50-20)/20'
+        comment: 'Checked totals against segment sums: Jan 150, Feb 164, Mar 170,
+          Apr 187, May 198, Jun 218 match the labels; avg 1087/6 = 181; growth (50-20)/20
+          = +150% computed in code'
     code_quality:
       score: 10
       max: 10
@@ -190,7 +187,7 @@ review:
         max: 3
         passed: true
         comment: Top-to-bottom tokens -> data -> derived values -> setOption; the
-          short valueAt lookup helper costs nothing
+          short valueAt helper and the tooltip/label formatter callbacks cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,29 +222,31 @@ review:
         max: 5
         passed: true
         comment: 'series.stack, color: t.palette, axis-trigger tooltip with shadow
-          pointer, and a zero-valued stacked series whose top labels carry the totals
-          - the ECharts idiom for stack totals'
+          pointer, and a zero-valued stacked series whose top labels carry the totals,
+          the ECharts idiom for stack totals'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-datum label formatter and markLine on a series are ECharts-specific;
-          nothing hard to replicate elsewhere
+        comment: series markLine with a page-colored label box (backgroundColor) and
+          per-datum label formatters are ECharts-specific, but nothing hard to replicate
+          elsewhere
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T16:17:54Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-0ac379fdea
+  rendered_at: '2027-01-01T22:45:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
+  dataprep:
   - long-to-wide
-  dataprep: []
   styling:
-  - grid-styling
+  - publication-ready
+  - minimal-chrome

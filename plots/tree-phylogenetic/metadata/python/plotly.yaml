@@ -2,45 +2,44 @@ library: plotly
 language: python
 specification_id: tree-phylogenetic
 created: '2025-12-31T13:53:32Z'
-updated: '2026-11-21T18:32:43Z'
+updated: '2027-01-02T00:45:54Z'
 generated_by: claude-sonnet
-workflow_run: 44935477502
+workflow_run: 53224239226
 issue: 3070
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Branch geometry is computed from an edge list with cumulative branch lengths,
-    so every tip sits at its true distance from the root and the right-angled phylogram
-    is exact
-  - 'Clades colour-coded in Imprint order (Papionini #009E73, Cercopithecini, Colobinae)
-    with the neutral backbone in INK_SOFT and a native legend from one trace per clade'
-  - Both a 0.1 substitutions/site scale bar and a labeled distance axis, drawn in
-    branch units
-  - Theme tokens threaded through every text and line element; both renders read cleanly
-  - Hover on tips and internal nodes shows the node name and its distance in the HTML
-    view
+  - Branch geometry computed from the edge list with cumulative branch lengths, so
+    every tip sits at its true distance from the root in an exact right-angled phylogram
+  - 'Tree joined as accepted taxonomy has it: Colobinae sister to Cercopithecinae,
+    macaque then mandrill off before the baboon + gelada pair, patas + guenon as the
+    nearest pair with talapoin splitting off first'
+  - 'Clades colour-coded in Imprint order (Papionini #009E73, Cercopithecini #C475FD,
+    Colobinae #4467A3) with a neutral INK_SOFT backbone and a native legend'
+  - One legendgroup per clade ties branches, inner dots, tip dots and names together,
+    so one legend click hides or shows the whole clade in the HTML view
+  - Both a 0.1 substitutions/site scale bar and a labelled distance axis in branch
+    units; theme tokens threaded through every text and line
   weaknesses:
-  - 'Suggestion: label the clades at their stems (or bracket them beside the tips)
-    so the colour key sits on the tree instead of only in the top legend.'
-  - 'Suggestion: drop the x-axis range to about 1.12 × the deepest tip; the band between
-    0.55 and 0.65 is empty beside the labels.'
+  - 'Suggestion: label the clades at their stems so the colour key sits on the tree
+    as well as in the top legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across paper and plot area
-      Chrome: title 'Old World Monkeys · tree-phylogenetic · python · plotly · anyplot.ai' in dark ink, centered at about 59 % width; frameless horizontal legend (Papionini, Cercopithecini, Colobinae) under it; x axis 'Distance from root (substitutions per site)' with ticks 0-0.6 in INK_SOFT; no y axis; scale bar 0.1 substitutions/site in dark ink below the tree. All readable
-      Data: rectangular phylogram, Papionini branches #009E73 (Macaque, Baboon, Mandrill, Gelada), Cercopithecini #C475FD (Patas, Guenon, Talapoin), Colobinae #4467A3 (Langur), backbone root->Cercopithecinae in dark grey; tip markers in clade colours with grey outline, small grey internal-node dots; tip labels in dark ink right of each marker
+      Chrome: title 'Old World Monkeys · tree-phylogenetic · python · plotly · anyplot.ai' in dark ink, centred at about 60 % width; frameless horizontal legend (Papionini, Cercopithecini, Colobinae) under it in INK_SOFT; x axis 'Distance from root (substitutions per site)' with ticks 0-0.6; no y axis; dark 0.1 substitutions/site scale bar with grey label in the band below the tree. All readable
+      Data: rectangular phylogram; Papionini #009E73 (Macaque off the 0.28 node, Mandrill off 0.34, Baboon and Gelada off 0.40), Cercopithecini #C475FD (node at 0.25: Talapoin splits off first to 0.42, Patas 0.51 and Guenon 0.49 joined at 0.30), Colobinae #4467A3 (Langur 0.48 straight from the root); backbone root->Cercopithecinae dark grey; tip markers in clade colours with grey outline, small grey internal-node dots; tip names in dark ink right of each marker
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis title and tip labels in light ink; ticks, legend text and scale-bar label in light grey; scale bar and axis line in light ink; no dark-on-dark text
-      Data: clade colours identical to the light render (#009E73, #C475FD, #4467A3); backbone and internal-node dots flip to light grey; brand green clearly visible
+      Chrome: title, axis title and tip names in light ink; ticks, legend text and scale-bar label in light grey; scale bar and axis line light; no dark-on-dark text
+      Data: clade colours identical to the light render (#009E73, #C475FD, #4467A3); backbone, internal dots and tip outlines flip to light grey; brand green clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,75 +52,77 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 16, axis title 12, ticks 10, tip
-          labels 12, legend 11, scale-bar label 11 px at scale 4); all readable in
-          both themes
+          names 12, legend and scale label 11 px at scale 4); every text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: tip labels sit right of their markers, legend clear
-          of the tree, scale bar clear of the Langur branch'
+        comment: 'No collisions: tip names right of their markers, legend clear of
+          the tree, scale bar and its label in the empty band under Langur'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '8 tips at 10 px with outline, internal nodes at 6 px, branches 2.5
-          px: right for a sparse tree'
+        comment: 8 sparse tips at 10 px with an outline, internal nodes 6 px, branches
+          2.5 px; legend line samples match the clade colours in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and blue clades are CVD-distinguishable; neutral backbone
-          in INK_SOFT
+        comment: Green, purple and blue clades CVD-distinguishable; neutral grey backbone;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, title about 59 % of width, balanced margins, nothing cut
-          off
+        comment: 3200x1800 canvas, tree fills the width, balanced margins, nothing
+          cut off; empty space right of short tips is permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Distance from root (substitutions per site)'' with units'
+        comment: '''Distance from root (substitutions per site)'' names the quantity
+          and unit; y axis carries no value and is hidden'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Clades in Imprint order starting #009E73; backgrounds #FAF8F1 /
-          #1A1A17; chrome flips correctly'
+        comment: 'Clades in Imprint order from #009E73 (Papionini), #C475FD, #4467A3;
+          backgrounds #FAF8F1 / #1A1A17; chrome flips, clade colours identical'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: Imprint, theme tokens, explicit sizes; nothing
-          decided clearly beyond it'
+        comment: 'Beyond baseline: clear three-level type hierarchy (title ink, tip
+          names ink, legend and scale label INK_SOFT), neutral backbone that lets
+          clade colour carry the structure'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: y axis removed entirely because it carries no value,
-          frameless horizontal legend centered under the title, scale bar placed in
-          the empty band below the last tip'
+        comment: 'Beyond baseline: value-less y axis removed entirely, frameless legend
+          centred under the title, scale bar placed in the empty band under the last
+          tip'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Clade colouring is what the Notes ask; no focal point chosen beyond
-          it
+        comment: Neutral grey backbone versus coloured clades makes the three clades
+          the focal structure; internal-node dots mark each split
     spec_compliance:
       score: 15
       max: 15
@@ -137,22 +138,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Proportional branches (C1), right-angled layout (C2), every tip labeled
-          (C3), scale bar plus labeled axis (C4), clades coloured with a legend (C5)
+        comment: 'C1 proportional branches, C2 right-angled layout, C3 every tip labelled
+          at its branch end with accepted topology, C4 scale bar plus axis in substitutions
+          per site, C5 clades coloured with a legend: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Tip x positions are cumulative branch lengths computed from the edge
-          list; topology drawn correctly
+        comment: Tip x positions are cumulative branch lengths from the edge list;
+          axis starts at 0 at the root, ticks every 0.1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''Old World Monkeys · tree-phylogenetic · python · plotly · anyplot.ai'';
-          legend entries are clade names'
+        comment: Title 'Old World Monkeys · tree-phylogenetic · python · plotly ·
+          anyplot.ai'; legend entries are the clade names, each used only for its
+          members
     data_quality:
       score: 15
       max: 15
@@ -162,23 +165,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Nested splits, a polytomy, one long branch (Langur) and unequal tip
-          depths
+        comment: Nested splits, unequal tip depths, short internal branches, one long
+          branch (Langur), ladder-like Papionini
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Old World monkeys from mitochondrial DNA; real, neutral scientific
-          scenario
+        comment: 'Old World monkeys from mitochondrial DNA: real, neutral science
+          scenario with rounded distances typical of mtDNA phylograms; no synthetic
+          generator'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Colobinae (Langur) sister to Cercopithecinae, Papionini and Cercopithecini
-          as tribes; tip depths 0.42-0.54 subs/site plausible for mtDNA; read off
-          the axis: Langur 0.48, Talapoin 0.42, Mandrill 0.54'
+        comment: 'No Check values in the spec; checked off the axis against the data
+          block: Papionini nodes 0.28/0.34/0.40, Cercopithecini node 0.25, tips Macaque
+          0.50, Mandrill 0.54, Langur 0.48; Colobinae sister to Cercopithecinae'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat Imports -> Data -> Plot -> Save script; in_group is a short
+          helper in the clade loop, no entry-point function or class
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,7 +218,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: write_image plot-{THEME}.png at 800x450 scale 4 plus plot-{THEME}.html
+        comment: write_image plot-{THEME}.png 800x450 scale 4 plus plot-{THEME}.html;
+          current API
     library_mastery:
       score: 6
       max: 10
@@ -223,27 +229,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Idiomatic go.Scatter with None-separated segments so each clade is
-          one trace and the legend is native; hovertemplate
+        comment: go.Scatter with None-separated segments so each clade is one line
+          trace; markers+text for tips with textposition; hovertemplate
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Hover on tips and internal nodes reports node name and distance in
-          the HTML view; legend toggles whole clades
+        comment: legendgroup ties a clade's branches, node dots, tips and names so
+          one legend click toggles the whole clade in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
-  rendered_at: '2026-11-21T18:28:50Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-02T00:42:35Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
-  - explicit-figure
   - iteration-over-groups
   dataprep:
   - cumulative-sum

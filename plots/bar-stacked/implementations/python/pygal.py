@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-stacked: Stacked Bar Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-20
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -53,19 +53,43 @@ df = pd.DataFrame(
 table = df.pivot_table(index=SPRINT, columns=TASK_TYPE, values=HOURS, sort=False)
 table = table.reindex(columns=df[TASK_TYPE].dropna().unique())
 
+
+def luminance(hex_color):
+    """WCAG relative luminance of a #RRGGBB color."""
+    channels = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def label_color(fill):
+    """Near-black or off-white, whichever contrasts more with the fill."""
+    dark, light = "#1A1A17", "#F0EFE8"
+    lum = luminance(fill) + 0.05
+    # contrast ratio against each candidate: (lighter + 0.05) / (darker + 0.05)
+    against_dark = lum / (luminance(dark) + 0.05)
+    against_light = (luminance(light) + 0.05) / lum
+    return dark if against_dark >= against_light else light
+
+
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
+    opacity="1",
+    opacity_hover="1",
+    stroke_opacity="1",
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
-    value_font_size=36,
-    value_colors=("#FFFFFF",) * len(table.columns),
+    value_font_size=44,
+    tooltip_font_size=28,
+    value_colors=tuple(label_color(IMPRINT_PALETTE[i]) for i in range(len(table.columns))),
     stroke_width=2.5,
 )
 
@@ -82,15 +106,17 @@ chart = pygal.StackedBar(
     legend_box_size=36,
     spacing=40,
     margin=50,
+    margin_bottom=100,
     print_values=True,
     print_values_position="center",
-    value_formatter=lambda x: f"{x:.0f}",
     truncate_legend=-1,
+    css=["file://style.css", "file://graph.css", "inline:.text-overlay text { pointer-events: none; }"],
 )
 
 chart.x_labels = table.index.tolist()
 for task in table.columns:
-    chart.add(str(task), table[task].tolist())
+    values = [None if pd.isna(v) else v for v in table[task].tolist()]
+    chart.add(str(task), values, formatter=lambda v: f"{v:.0f}" if v else "")
 
 os.chdir(script_dir)
 chart.render_to_png(f"plot-{THEME}.png")

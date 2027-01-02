@@ -1,7 +1,7 @@
 """ anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -53,17 +53,13 @@ GROUP = "group"  # role: extra
 LABEL = "label"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("s11.csv")
-# Patch antenna S11 measurement, 1-6 GHz
-np.random.seed(42)
-n_points = 50
-freq_ghz = np.linspace(1, 6, n_points)
-df = pd.DataFrame(
-    {
-        FREQUENCY: freq_ghz,
-        Z_REAL: 50 + 30 * np.sin(2 * np.pi * freq_ghz / 2.5) + np.random.randn(n_points) * 0.5,
-        Z_IMAG: 20 * np.cos(2 * np.pi * freq_ghz / 3) + 15 * (freq_ghz - 3) + np.random.randn(n_points) * 0.4,
-    }
-)
+# Patch antenna (120 ohm, 4 nH and 0.6 pF in parallel) seen through 10 mm of 50 ohm air line, 1-6 GHz
+freq_ghz = np.linspace(1, 6, 76)
+omega = 2 * np.pi * freq_ghz * 1e9
+z_patch = 1 / (1 / 120 + 1 / (1j * omega * 4e-9) + 1j * omega * 0.6e-12)
+t = np.tan(2 * np.pi * freq_ghz * 1e9 * 0.010 / 299792458)
+z_in = 50 * (z_patch + 50j * t) / (50 + 1j * z_patch * t)
+df = pd.DataFrame({FREQUENCY: freq_ghz, Z_REAL: z_in.real, Z_IMAG: z_in.imag})
 
 # Plot: reads only df and the constants above
 # Reflection coefficient of the normalized impedance Z/Z0
@@ -79,14 +75,16 @@ r_frames = [
 ]
 r_circles = pd.concat(r_frames, ignore_index=True)
 
-# Constant-reactance arcs: circles centered at (1, 1/x) with radius 1/|x|, kept inside the unit disc
+# Constant-reactance arcs: the image of Z = r + jx for r from 0 to infinity, so each arc runs from the
+# boundary circle (r = 0) all the way to the right-hand point Γ = 1 (r -> infinity)
+r_sweep = np.concatenate([np.linspace(0, 2, 300), np.geomspace(2, 1e6, 300)[1:]])
 x_frames = []
 for xv in X_VALUES:
     for sign in (1, -1):
-        arc_re = 1 + np.cos(theta) / xv
-        arc_im = sign / xv + np.sin(theta) / xv
-        inside = arc_re**2 + arc_im**2 <= 1 + 1e-9
-        x_frames.append(pd.DataFrame({GAMMA_RE: arc_re[inside], GAMMA_IM: arc_im[inside], GROUP: f"x_{sign}_{xv}"}))
+        z_arc = r_sweep + 1j * sign * xv
+        arc = (z_arc - 1) / (z_arc + 1)
+        arc = np.append(arc, 1 + 0j)
+        x_frames.append(pd.DataFrame({GAMMA_RE: arc.real, GAMMA_IM: arc.imag, GROUP: f"x_{sign}_{xv}"}))
 x_arcs = pd.concat(x_frames, ignore_index=True)
 
 boundary = pd.DataFrame({GAMMA_RE: np.cos(theta), GAMMA_IM: np.sin(theta)})

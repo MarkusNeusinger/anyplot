@@ -1,7 +1,7 @@
 """ anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-05
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -148,9 +148,17 @@ frames["label_ink"] = np.where(contrast_dark >= contrast_light, LABEL_INK_ON_LIG
 TITLE = "flamegraph-basic · python · altair · anyplot.ai"
 ratio = 67 / len(TITLE) if len(TITLE) > 67 else 1.0
 TITLE_PX = max(11, round(16 * ratio))
-VIEW_W, VIEW_H = 620, 320
+CHART_W, CHART_H = 800, 450  # whole chart incl. title and axes (autosize fit)
+VIEW_W = 720  # estimated plotting-area width after the y axis and padding, for label fitting
 
 alt.data_transformers.disable_max_rows()
+
+tooltip = [
+    alt.Tooltip("function:N", title=FUNCTION),
+    alt.Tooltip("samples:Q", title="Samples"),
+    alt.Tooltip("pct:Q", title="% Total", format=".1f"),
+    alt.Tooltip("stack:N", title=STACK),
+]
 
 hover = alt.selection_point(on="pointerover", fields=["stack"], empty=False, clear="pointerout")
 
@@ -170,15 +178,19 @@ bars = base.mark_rect(stroke=PAGE_BG, strokeWidth=0.6, cornerRadius=2).encode(
     color=alt.Color(
         "depth:Q", scale=alt.Scale(domain=[0, max_depth], range=WARM_STOPS, interpolate="rgb"), legend=None
     ),
-    tooltip=[
-        alt.Tooltip("function:N", title=FUNCTION),
-        alt.Tooltip("samples:Q", title="Samples"),
-        alt.Tooltip("pct:Q", title="% Total", format=".1f"),
-        alt.Tooltip("stack:N", title=STACK),
-    ],
+    tooltip=tooltip,
 )
 
-# Hover overlay: an ink outline that lights up only the bar under the pointer.
+labels = base.mark_text(fontSize=LABEL_FONT_PX, fontWeight="bold", align="center", baseline="middle").encode(
+    x="mid:Q",
+    y=alt.Y("depth:O", sort="descending"),
+    text="label:N",
+    color=alt.Color("label_ink:N", scale=None),
+    tooltip=tooltip,
+)
+
+# Hover overlay, drawn last so it catches the pointer over bars and names alike: an ink
+# outline that lights up only the frame under the pointer, with the same tooltip.
 highlight = (
     base.mark_rect(stroke=INK, strokeWidth=2.5, fill="transparent", cornerRadius=2)
     .encode(
@@ -186,22 +198,20 @@ highlight = (
         x2="x2:Q",
         y=alt.Y("depth:O", sort="descending"),
         opacity=alt.condition(hover, alt.value(1.0), alt.value(0.0)),
+        tooltip=tooltip,
     )
     .add_params(hover)
 )
 
-labels = base.mark_text(fontSize=LABEL_FONT_PX, fontWeight="bold", align="center", baseline="middle").encode(
-    x="mid:Q", y=alt.Y("depth:O", sort="descending"), text="label:N", color=alt.Color("label_ink:N", scale=None)
-)
-
 chart = (
-    (bars + highlight + labels)
+    (bars + labels + highlight)
     .interactive()
     .properties(
-        width=VIEW_W,
-        height=VIEW_H,
+        width=CHART_W,
+        height=CHART_H,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        padding={"left": 16, "right": 16, "top": 16, "bottom": 16},
+        padding=10,
         title=alt.Title(
             TITLE,
             subtitle="Hover bars to highlight · drag to pan · scroll to zoom",
@@ -231,15 +241,11 @@ chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}x{_h}, exceeds target {TW}x{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
