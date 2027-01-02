@@ -2,12 +2,11 @@ library: pygal
 language: python
 specification_id: contour-density
 created: '2026-01-01T21:29:18Z'
-updated: '2026-11-09T00:15:53Z'
-generated_by: claude-opus-5-5
-adopted_from: 68ddebdc0340d846bc99a02c34862976a9d328b5 (68ddebdc0340d846bc99a02c34862976a9d328b5)
-workflow_run: 42538359638
+updated: '2027-01-02T11:08:25Z'
+generated_by: claude-sonnet
+workflow_run: 53287899292
 issue: 2552
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-density/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-density/python/pygal/plot-dark.png
@@ -16,52 +15,48 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-d
 quality_score: 85
 review:
   strengths:
-  - Gaussian KDE on per-axis standardised scales with a narrow bandwidth (bw_method=0.32)
-    keeps the three housing segments as separate peaks with their own inner rings,
-    while the outer rings still show how the starter and mid-range segments connect
-  - 'Six iso-density levels drawn as stacked translucent fills in discrete imprint_seq
-    steps (#009E73 to #4467A3), so the bands deepen toward each peak and the innermost
-    rings carry the strongest color'
+  - Gaussian KDE on per-axis standardised scales with bw_method=0.32 keeps the three
+    housing segments as separate peaks with their own inner rings, while the outer
+    rings show where starter and mid-range connect
+  - Six iso-density levels from contourpy on a grid padded 12% past the data, so every
+    ring closes inside the plot
   - Scatter overlay of all 400 sales as small faint INK_SOFT points at their exact
-    values keeps the contours the main signal and lets the reader check them against
-    the data
+    values keeps the contours the main signal
   - Legend labels give each level as a share of peak density and mark the outer and
     inner ends, so the direction density rises is stated
-  - Uses pygal's allow_interruptions with (None, None) breaks to draw every ring of
-    a level in one series, plus value_formatter / x_value_formatter for $k / $M and
-    thousands-separated ticks
+  - pygal's allow_interruptions with (None, None) breaks draws every ring of a level
+    in one series; value_formatter / x_value_formatter give $k/$M and thousands-separated
+    ticks
   - 'Theme tokens threaded through Style: warm page backgrounds, INK/INK_SOFT chrome
     and 15% rule guides read cleanly in both renders'
-  - Contours come from contourpy on a grid padded 12% past the data, so every ring
-    closes inside the plot
-  - 'Library-native interactivity: the HTML version gives hover tooltips on each observation
+  - 'Library-native interactivity: the HTML version has hover tooltips on each observation
     and each level'
+  - Legend boxes take the stacked strength of their band (1-(1-0.17)^(i+1)), computed
+    from the same opacity constant, so they step from pale to strong like the bands
+    in both themes
   weaknesses:
-  - 'VQ-03 (both): the six legend swatches all carry the single-layer 17% fill, so
-    they read as near-identical pale tints (and in the dark render the 62% and 80%
-    boxes nearly vanish into #1A1A17, only their outline visible), while the plot
-    shows the stacked bands deepening to dark teal/blue → swatches whose fill steps
-    visibly from light to strong like the bands they explain (for example a higher
-    fill-opacity on the legend boxes only). Likely cause: Style opacity=0.17 applied
-    unchanged to the legend rects.'
-  - 'CQ-04 (code): lines 81-83 interpolate the imprint_seq hex stops by hand (parsing
-    hex pairs and mixing RGB channels) → `matplotlib.colors.LinearSegmentedColormap.from_list("imprint_seq",
-    [SEQ_LOW, SEQ_HIGH])` with `matplotlib.colors.to_hex(cmap(t))` per level. Likely
-    cause: the gradient written out instead of using matplotlib''s non-plotting color
-    utilities.'
-  - 'Suggestion: a little more space between each legend swatch and its label text
-    would make the bottom legend read less cramped.'
+  - 'VQ-07 (both): the bands use a two-stop blend #009E73 → #4467A3 in both themes
+    at 17% fill opacity, so the dark render''s innermost level reads darker, not brighter,
+    and neither theme uses the imprint_seq fields stops → the theme''s fields stops
+    (light #66E2B2 → #009E73 → #024582 → #351E45, dark #404C02 → #009E73 → #CDD9FF)
+    drawn opaque per band. Likely cause: SEQ_LOW/SEQ_HIGH constants and Style opacity=FILL_OPACITY.'
+  - 'CQ-04 (code): lines 130-135 repeat the same legend fill-opacity f-string six
+    times, once per level → one comprehension, `*[f"inline:.legends .color-{i} {{
+    fill-opacity: {s:.3f} !important; }}" for i, s in enumerate(stacked, 1)]` (−5
+    lines). Likely cause: the rule written out per level.'
+  - 'Suggestion: a little more space between each legend box and its label text would
+    make the bottom legend read less cramped.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: title "contour-density · python · pygal · anyplot.ai" centered in dark ink (~56% of width); y-axis "Sale price (USD)" with $100k–$1.1M ticks, x-axis "Living area (sq ft)" with 800–4,000 ticks; subtle light grid on both axes; 6-entry legend in 3 columns at the bottom. All text dark and readable.
-      Data: three density clusters (starter ~1,200 sq ft/$250k, mid ~2,000/$450k, premium ~3,200/$750k) shown as nested filled contours stepping from brand green #009E73 outlines (outer 8% level) to blue #4467A3 (inner 80% level); stacked translucent fills deepen toward each peak. 400 small faint grey points overlay at their exact values. The starter and mid clusters share the outer rings and have separate inner rings; the premium cluster has its own 8%/18% rings.
+      Chrome: title "contour-density · python · pygal · anyplot.ai" centered in dark ink (~56% of width); y-axis "Sale price (USD)" with $100k-$1.1M ticks, x-axis "Living area (sq ft)" with 800-4,000 ticks; subtle grid; six-entry legend in three columns at the bottom. All text dark and readable.
+      Data: three clusters (~1,200 sq ft/$250k, ~2,000/$450k, ~3,200/$750k) as nested filled contours, outlines stepping from #009E73 (8% level) to #4467A3 (80% level); stacked translucent fills deepen toward each peak. 400 small faint grey points at their exact values. Legend boxes now step from pale mint to a strong blue-grey, matching the bands.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and tick labels in light ink, all clearly readable; grid subtle; legend text light. No dark-on-dark text.
-      Data: same contour line colors and level steps as the light render (green to blue), fills translucent over the dark page so the bands read as dark green-teal deepening inward; scatter points light grey and faint. Data colors identical to light; only chrome flips. Legend swatches for the 62%/80% levels are nearly the page color, visible mainly by their outline.
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; subtle grid. No dark-on-dark text.
+      Data: same outline colors as the light render; translucent fills read as dark teal deepening inward; points light grey and faint. Legend boxes step from dark green to a visible blue, none vanishing into the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -73,46 +68,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (66/46/44); all text readable in both themes
-          and at thumbnail size
+        comment: Explicit sizes (title 66, labels 46, legend 44); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; points overlap contours by design
+        comment: No text collisions; points under the contours are the allowed overlay
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Contours and faint points well sized; legend swatches all near-identical
-          pale tints and the inner ones nearly vanish in dark (defect line)
+        comment: Contours, faint points and legend boxes visible in both themes; boxes
+          step in strength like the bands
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential steps plus outlines; no red-green reliance
+        comment: Green-to-blue steps plus outlined rings; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced axis labels, nothing cut off
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (sq ft, USD)
+        comment: Living area (sq ft) and Sale price (USD) with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq steps #009E73 to #4467A3; backgrounds #FAF8F1 / #1A1A17;
-          theme-correct chrome'
+        passed: false
+        comment: 'imprint_seq is drawn as a two-stop #009E73 to #4467A3 blend in both
+          themes, not the style guide''s theme stops, with translucent fills (defect
+          line)'
     design_excellence:
       score: 10
       max: 20
@@ -121,23 +117,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Stacked translucent fills that deepen into the peaks, $k/$M and thousands-separated
-          tick formatting, contour outlines over fills
+        passed: false
+        comment: Stacked translucent bands that deepen into each peak, $k/$M and thousands-separated
+          tick formatting
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Grid padded so every ring closes inside the plot, three-column bottom
-          legend, faint points subordinate to the contours
+        passed: false
+        comment: Grid padded 12% so every ring closes inside the plot; faint points
+          kept subordinate to the contours
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Shows the three market segments; no hierarchy chosen beyond what
-          the spec asks
+        comment: Three segments shown; no hierarchy chosen beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -147,26 +142,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled density contour plot with optional scatter overlay
+        comment: Filled KDE density contours with the optional scatter overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: KDE, multiple nested levels, legend stating outer/inner, faint scatter
-          overlay, sequential fills; all good-version bullets met
+        comment: KDE, six nested levels, legend states outer/inner, faint overlay;
+          C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Area on x, price on y; points at exact values; full data range shown
+        comment: Area on x, price on y, points at exact values, axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend labels as share of peak density
+        comment: Correct title; legend names each level as a share of peak density
     data_quality:
       score: 15
       max: 15
@@ -176,21 +171,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multiple peaks, merged outer rings, separate inner rings, sparse
-          tails
+        comment: Three peaks, merged outer rings, separate inner rings, sparse tails
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral housing-market segments
+        comment: Neutral housing-market segments with invented but plausible values
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible areas (800-3,800 sq ft) and prices ($150k-$1M); no Check
-          values in spec
+        comment: Areas 800-3,800 sq ft, prices $150k-$1M plausible; spec has no Check
+          values
     code_quality:
       score: 9
       max: 10
@@ -217,15 +211,14 @@ review:
         name: Code Elegance
         score: 1
         max: 2
-        passed: true
-        comment: Lines 81-83 hand-roll the hex gradient that matplotlib.colors computes
-          (defect line)
+        passed: false
+        comment: Lines 130-135 repeat one f-string six times (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal 3 API
+        comment: Saves plot-{THEME}.png and .html; current pygal 3 API
     library_mastery:
       score: 7
       max: 10
@@ -234,35 +227,33 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: XY chart with Style object, per-series kwargs (stroke=False, dots_size,
+        passed: false
+        comment: XY chart with a Style object, per-series kwargs (stroke=False, dots_size,
           fill=True), value formatters
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: allow_interruptions with None breaks for multi-ring series, inline
-          CSS injection, native hover tooltips in HTML
+          CSS injection, native HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-9afec7eaef
-  rendered_at: '2026-11-09T00:12:43Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T11:04:48Z'
 impl_tags:
   dependencies:
   - scipy
   - contourpy
   techniques:
-  - custom-legend
   - layer-composition
+  - custom-legend
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep:
   - kde
   styling:
   - alpha-blending
   - custom-colormap
-  - grid-styling
