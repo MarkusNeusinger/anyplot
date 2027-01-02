@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-timeseries: Time Series Line Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-11-20
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -14,7 +14,6 @@ from plotnine import (
     element_rect,
     element_text,
     geom_line,
-    geom_point,
     ggplot,
     labs,
     scale_x_datetime,
@@ -25,38 +24,39 @@ from plotnine import (
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"
 
+
+def month_label(breaks):
+    """Month names, with the year where a year begins."""
+    return [b.strftime("%b %Y") if b.month == 1 else b.strftime("%b") for b in breaks]
+
+
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
-PRICE = "Bitcoin price (USD)"  # role: value
+FLOW = "River flow (m³/s)"  # role: value
 
-# Data: replace this block with your own table, for example df = pd.read_csv("prices.csv", parse_dates=["Date"])
-np.random.seed(42)
+# Data: replace this block with your own table, for example df = pd.read_csv("flow.csv", parse_dates=["Date"])
+rng = np.random.default_rng(42)
 n_days = 365
 dates = pd.date_range(start="2023-01-01", periods=n_days, freq="D")
-price = 16500.0
-prices = []
-for i in range(n_days):
-    # Trend component: upward over the year, with mid-year dip
-    trend = 20000 + 15000 * np.sin(i / n_days * np.pi * 2) + i * 5
-    # Volatility: crypto is more volatile than stocks
-    volatility = price * (1 + np.random.randn() * 0.035)
-    # Mix trend and volatility
-    price = 0.7 * trend + 0.3 * volatility
-    prices.append(price)
+day = np.arange(n_days)
+# Seasonal base flow: low in late summer, a winter shoulder, the snow melt peak in May
+flow = 20 + 128 * np.exp(-(((day - 135) / 55) ** 2)) + 18 * np.exp(-(((day - 15) / 40) ** 2))
+# Rain events: a sharp rise that falls back over several days
+for start in np.sort(rng.choice(np.arange(10, n_days - 10), size=16, replace=False)):
+    flow = flow + rng.uniform(12, 40) * np.exp(-(day - start).clip(min=0) / 3.5) * (day >= start)
+flow = flow + rng.normal(0, 1.2, n_days)
 
-df = pd.DataFrame({DATE: dates, PRICE: prices})
+df = pd.DataFrame({DATE: dates, FLOW: flow})
 
 # Plot: reads only df and the constants above
 plot = (
-    ggplot(df, aes(x=DATE, y=PRICE))
+    ggplot(df, aes(x=DATE, y=FLOW))
     + geom_line(color=BRAND, size=1.0, alpha=0.9)
-    + geom_point(color=BRAND, size=0.6, alpha=0.5)
-    + scale_x_datetime(date_breaks="1 month", date_labels="%b")
+    + scale_x_datetime(date_breaks="1 month", labels=month_label)
     + labs(title="line-timeseries · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
@@ -65,7 +65,7 @@ plot = (
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
         panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
-        panel_border=element_rect(color=INK_SOFT, fill=None),
+        axis_line=element_line(color=INK_SOFT),
         text=element_text(size=7, color=INK),
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
