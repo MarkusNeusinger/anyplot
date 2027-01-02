@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 violin-grouped-swarm: Grouped Violin Plot with Swarm Overlay
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-22
@@ -50,61 +50,40 @@ df = pd.concat(rows, ignore_index=True)
 categories = list(df[COMPLEXITY].unique())
 groups = list(df[EXPERTISE].unique())
 width = 0.7 / len(groups)
-step = 0.015 * 0.5 * width / 0.35  # sideways swarm step, scaled to the violin slot
-
-
-def group_offset(j):
-    return (j - (len(groups) - 1) / 2) * width
-
+offsets = (np.arange(len(groups)) - (len(groups) - 1) / 2) * width
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Translucent violins with median lines, one dodged set per group
+outline = {}  # (category index, group index) -> (values, half-widths) of the violin outline
 for j, grp in enumerate(groups):
     sub = df[df[EXPERTISE] == grp]
-    pos, series = [], []
+    idx, series = [], []
     for i, cat in enumerate(categories):
         vals = sub.loc[sub[COMPLEXITY] == cat, RESPONSE].dropna().to_numpy()
         if len(vals) > 1:
-            pos.append(i + group_offset(j))
+            idx.append(i)
             series.append(vals)
     parts = ax.violinplot(
-        series, positions=pos, widths=width * 0.9, showmeans=False, showmedians=True, showextrema=False
+        series,
+        positions=[i + offsets[j] for i in idx],
+        widths=width * 0.9,
+        showmeans=False,
+        showmedians=True,
+        showextrema=False,
     )
-    for body in parts["bodies"]:
+    for i, body in zip(idx, parts["bodies"], strict=True):
         body.set_facecolor(IMPRINT_PALETTE[j])
         body.set_edgecolor(INK_SOFT)
         body.set_alpha(0.5)
         body.set_linewidth(0.8)
+        verts = body.get_paths()[0].vertices
+        right = verts[verts[:, 0] >= i + offsets[j] - 1e-9]
+        right = right[np.argsort(right[:, 1])]
+        outline[(i, j)] = (right[:, 1], right[:, 0] - (i + offsets[j]))
     parts["cmedians"].set_color(INK)
     parts["cmedians"].set_linewidth(1.2)
-
-# Swarm points: sideways offsets only, every point stays at its value
-for i, cat in enumerate(categories):
-    for j, grp in enumerate(groups):
-        vals = df.loc[(df[COMPLEXITY] == cat) & (df[EXPERTISE] == grp), RESPONSE].dropna().to_numpy()
-        if len(vals) == 0:
-            continue
-        bin_width = (vals.max() - vals.min()) / 20
-        jitter = np.zeros(len(vals))
-        for idx in np.argsort(vals):
-            nearby = np.abs(vals - vals[idx]) < bin_width
-            count = np.sum(nearby & (np.arange(len(vals)) <= idx))
-            if count % 2 == 0:
-                jitter[idx] = (count // 2) * step
-            else:
-                jitter[idx] = -((count + 1) // 2) * step
-        ax.scatter(
-            i + group_offset(j) + jitter,
-            vals,
-            s=14,
-            color=IMPRINT_PALETTE[j],
-            edgecolors=PAGE_BG,
-            linewidths=0.3,
-            alpha=0.9,
-            zorder=3,
-        )
 
 # Style
 ax.set_xticks(range(len(categories)), categories)
@@ -130,4 +109,50 @@ plt.setp(leg.get_texts(), color=INK_SOFT)
 plt.setp(leg.get_title(), color=INK)
 
 fig.tight_layout()
+
+# Swarm points: sideways offsets only, every point stays at its value
+MARKER_AREA = 14
+ax.set_ylim(ax.get_ylim())  # freeze the limits so pixel geometry stays valid
+px_per_x = ax.transData.transform([(1, 0)])[0][0] - ax.transData.transform([(0, 0)])[0][0]
+dot = np.sqrt(MARKER_AREA) * fig.dpi / 72 * 1.08  # dot diameter in pixels, edge included
+for i, cat in enumerate(categories):
+    for j, grp in enumerate(groups):
+        vals = df.loc[(df[COMPLEXITY] == cat) & (df[EXPERTISE] == grp), RESPONSE].dropna().to_numpy()
+        if len(vals) == 0:
+            continue
+        y_px = ax.transData.transform(np.column_stack([np.zeros(len(vals)), vals]))[:, 1]
+        if (i, j) in outline:
+            ys, hws = outline[(i, j)]
+            limit = np.interp(vals, ys, hws) * px_per_x - dot / 2
+        else:
+            limit = np.full(len(vals), width * 0.45 * px_per_x)
+        placed_x = np.zeros(len(vals))
+        done = []
+        for n in np.argsort(vals):
+            best, best_gap = 0.0, -1.0
+            for k in range(0, 2 * len(vals)):
+                dx = ((k + 1) // 2) * dot * (1 if k % 2 else -1) * (1 if k else 0)
+                if abs(dx) > max(limit[n], 0):
+                    continue
+                gap = np.inf
+                if done:
+                    gap = np.min(np.hypot(placed_x[done] - dx, y_px[done] - y_px[n]))
+                if gap >= dot:
+                    best, best_gap = dx, gap
+                    break
+                if gap > best_gap:
+                    best, best_gap = dx, gap
+            placed_x[n] = best
+            done.append(n)
+        ax.scatter(
+            i + offsets[j] + placed_x / px_per_x,
+            vals,
+            s=MARKER_AREA,
+            color=IMPRINT_PALETTE[j],
+            edgecolors=PAGE_BG,
+            linewidths=0.3,
+            alpha=0.9,
+            zorder=3,
+        )
+
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
