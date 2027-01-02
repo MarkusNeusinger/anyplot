@@ -8,24 +8,26 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const RISK_FREE_RATE = 2; // percent per year, the origin of the capital market line
 
+// Asset universe: expected returns, volatilities and correlations
+const mu = [0.1, 0.085, 0.045, 0.03, 0.075, 0.05];
+const sigma = [0.16, 0.19, 0.07, 0.05, 0.2, 0.22];
+const correlation = [
+  [1.0, 0.75, 0.15, 0.05, 0.55, 0.25],
+  [0.75, 1.0, 0.1, 0.0, 0.5, 0.3],
+  [0.15, 0.1, 1.0, 0.8, 0.2, 0.05],
+  [0.05, 0.0, 0.8, 1.0, 0.1, 0.0],
+  [0.55, 0.5, 0.2, 0.1, 1.0, 0.35],
+  [0.25, 0.3, 0.05, 0.0, 0.35, 1.0],
+];
+
 // Columns: set these to your data's column names
 const RISK = "Risk (Annualized Std. Dev., %)"; // role: risk
 const RETURN = "Expected Return (Annualized, %)"; // role: return
 
 // Data: replace this block with your own portfolios, one object per row
-// (simulated long-only portfolios of a 6-asset universe)
+// (simulated long-only portfolios of the 6-asset universe above)
 const data = (() => {
   const rows = [];
-  const mu = [0.1, 0.085, 0.045, 0.03, 0.075, 0.05];
-  const sigma = [0.16, 0.19, 0.07, 0.05, 0.2, 0.22];
-  const correlation = [
-    [1.0, 0.75, 0.15, 0.05, 0.55, 0.25],
-    [0.75, 1.0, 0.1, 0.0, 0.5, 0.3],
-    [0.15, 0.1, 1.0, 0.8, 0.2, 0.05],
-    [0.05, 0.0, 0.8, 1.0, 0.1, 0.0],
-    [0.55, 0.5, 0.2, 0.1, 1.0, 0.35],
-    [0.25, 0.3, 0.05, 0.0, 0.35, 1.0],
-  ];
   // Deterministic LCG (the browser has no seeded RNG)
   let seed = 42;
   const rand = () => {
@@ -61,21 +63,76 @@ const portfolios = data
     sharpe: (d[RETURN] - RISK_FREE_RATE) / d[RISK],
   }));
 
-// Efficient frontier: the upper concave hull of the cloud, from the leftmost
-// portfolio up to the highest return
-const hull = [];
-for (const p of [...portfolios].sort((a, b) => a.x - b.x || b.y - a.y)) {
-  while (hull.length > 1) {
-    const [o, q] = hull.slice(-2);
-    if ((q.x - o.x) * (p.y - o.y) - (q.y - o.y) * (p.x - o.x) >= 0) hull.pop();
-    else break;
+// Efficient frontier: for each target return, the long-only portfolio of the six
+// assets with the lowest risk. The optimum has some support set S of assets;
+// on S it solves the equality-constrained problem (KKT system), so trying every
+// support set and keeping the lowest feasible variance is exact.
+const covariance = correlation.map((row, i) =>
+  row.map((c, j) => c * sigma[i] * sigma[j]),
+);
+const solveLinear = (A, b) => {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let pivot = c;
+    for (let r = c + 1; r < n; r++) {
+      if (Math.abs(M[r][c]) > Math.abs(M[pivot][c])) pivot = r;
+    }
+    if (Math.abs(M[pivot][c]) < 1e-12) return null;
+    [M[c], M[pivot]] = [M[pivot], M[c]];
+    for (let r = c + 1; r < n; r++) {
+      const f = M[r][c] / M[c][c];
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
   }
-  hull.push(p);
-}
-const peak = hull.reduce((a, p, i) => (p.y > hull[a].y ? i : a), 0);
-const frontier = hull.slice(0, peak + 1);
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) {
+    let acc = M[r][n];
+    for (let k = r + 1; k < n; k++) acc -= M[r][k] * x[k];
+    x[r] = acc / M[r][r];
+  }
+  return x;
+};
+const efficientRisk = (target) => {
+  let best = Infinity;
+  for (let mask = 1; mask < 1 << mu.length; mask++) {
+    const S = mu.map((_, i) => i).filter((i) => mask & (1 << i));
+    const k = S.length;
+    if (k < 2) continue;
+    const A = Array.from({ length: k + 2 }, () => new Array(k + 2).fill(0));
+    S.forEach((i, a) => {
+      S.forEach((j, b) => (A[a][b] = covariance[i][j]));
+      A[a][k] = A[k][a] = 1;
+      A[a][k + 1] = A[k + 1][a] = mu[i];
+    });
+    const x = solveLinear(A, [...new Array(k).fill(0), 1, target]);
+    if (!x || x.slice(0, k).some((v) => v < -1e-9)) continue;
+    let variance = 0;
+    S.forEach((i, a) =>
+      S.forEach((j, b) => (variance += x[a] * x[b] * covariance[i][j])),
+    );
+    best = Math.min(best, variance);
+  }
+  return Math.sqrt(best) * 100;
+};
+const maxMu = Math.max(...mu);
+const STEPS = 300;
+const curve = Array.from({ length: STEPS }, (_, s) => {
+  const r = Math.min(...mu) + ((maxMu - Math.min(...mu)) * s) / STEPS;
+  return { x: efficientRisk(r), y: r * 100 };
+});
+// The most return-heavy asset alone closes the curve at its top end
+curve.push({ x: sigma[mu.indexOf(maxMu)] * 100, y: maxMu * 100 });
+// The frontier starts at the minimum variance portfolio
+const startIdx = curve.reduce((a, p, i) => (p.x < curve[a].x ? i : a), 0);
+const frontier = curve.slice(startIdx);
 const minVariance = frontier[0];
-const maxSharpe = portfolios.reduce((a, p) => (p.sharpe > a.sharpe ? p : a));
+// Tangency portfolio: the frontier point with the highest Sharpe ratio
+const maxSharpe = frontier.reduce(
+  (a, p) =>
+    (p.y - RISK_FREE_RATE) / p.x > (a.y - RISK_FREE_RATE) / a.x ? p : a,
+  frontier[0],
+);
 
 // Capital market line: from the risk-free rate through the tangency portfolio
 const cmlSlope = (maxSharpe.y - RISK_FREE_RATE) / maxSharpe.x;
