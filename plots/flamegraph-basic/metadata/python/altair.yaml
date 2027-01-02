@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:27:47Z'
-updated: '2027-01-02T00:24:26Z'
+updated: '2027-01-02T00:33:04Z'
 generated_by: claude-sonnet
-workflow_run: 53221792890
+workflow_run: 53222681406
 issue: 4665
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegrap
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Native icicle layout: frames are mark_rect with x/x2 from a packed span per frame,
@@ -29,24 +29,18 @@ review:
   - Plausible, internally consistent web-request profile (57 stacks, children always
     within their parents' samples)
   - 'Library-native interactivity in the HTML: one shared tooltip list on bars, labels
-    and the hover outline, so hovering a frame or its printed name shows function,
-    samples, % of total and stack while a pointerover selection_point lights the frame''s
-    outline; .interactive() adds pan and zoom'
+    and the hover outline (function, samples, % of total, stack), a pointerover selection_point
+    lighting the frame outline, and .interactive() pan and zoom'
+  - Autosize fit at 800x450 with padding=10 lets the chart fill the 3200x1800 canvas
   weaknesses:
-  - 'VQ-05 (both): the chart is sized as a 620x320 view without autosize and then
-    padded to 3200x1800, leaving an empty page-colored frame of roughly 9 % on the
-    left and right and about 6 % top and bottom around the drawing -> let the chart
-    fill the canvas with width=800, height=450, autosize=alt.AutoSizeParams(type="fit",
-    contains="padding"), padding=10 on the layered chart, as the altair library prompt
-    prescribes. Likely cause: VIEW_W, VIEW_H = 620, 320 and the manual pad block in
-    place of the fit sizing.'
-  - 'Suggestion: once the chart fills the canvas, the in-bar labels (8 px) grow with
-    it; a 9 px label could then fit a few more mid-width frames such as render_html.'
+  - 'Suggestion: the subtitle ''Hover bars to highlight · drag to pan · scroll to
+    zoom'' describes controls the static PNG does not have; a subtitle about the profile
+    (total samples, workload) would serve both outputs.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, including the padded frame around the chart.
-      Chrome: left-anchored bold title "flamegraph-basic · python · altair · anyplot.ai" with a soft-grey subtitle "Hover bars to highlight · drag to pan · scroll to zoom"; y-axis "Stack Depth (level)" with ticks 0-6, x-axis "Samples (count)" with ticks 0-1,000; dark ink and soft-grey ticks, all readable. No grid.
-      Data: 57 frames as rounded rects in 7 depth rows, root "main" at the bottom spanning 0-1,000; fills run from pale amber (#DDCC77, depth 0) through ochre to matte red (#AE3030, depth 6). Thin page-colored separators between siblings. Labels inside the wide frames: main, request_handler, gc_collect, process_request, parse_headers, db_query, template_render, execute_sql (dark ink) and fetch_rows (light ink). Many narrow frames unlabeled, ragged top edge - expected. The drawing sits inside an empty margin of roughly 9 % left and right.
+      Background: warm off-white #FAF8F1 across the whole canvas; the chart fills the 3200x1800 canvas with a narrow margin.
+      Chrome: left-anchored bold title "flamegraph-basic · python · altair · anyplot.ai" with a soft-grey subtitle "Hover bars to highlight · drag to pan · scroll to zoom"; y-axis "Stack Depth (level)" with ticks 0-6, x-axis "Samples (count)" with ticks every 50 from 0 to 1,000; dark ink and soft-grey ticks, all readable. No grid.
+      Data: 57 frames as rounded rects in 7 depth rows, root "main" at the bottom spanning 0-1,000; fills run from pale amber (#DDCC77, depth 0) through ochre to matte red (#AE3030, depth 6). Thin page-colored separators between siblings. Labels inside the wide frames: main, request_handler, gc_collect, logger, process_request, parse_headers, db_query, template_render, execute_sql, render_html (dark ink) and fetch_rows (light ink). Many narrow frames unlabeled, ragged top edge - expected. (Single warm ramp by depth; no categorical series, so #009E73 does not apply.)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,7 +50,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,8 +58,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, axis titles, ticks and bold in-bar labels readable
-          in both themes; label ink chosen per fill by WCAG contrast
+        comment: Title 16 px, axis titles 12 px, ticks 10 px, bold 8 px in-bar labels;
+          all text readable in both themes, label ink chosen per fill by WCAG contrast
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -78,7 +72,7 @@ review:
         max: 6
         passed: true
         comment: All 57 frames visible; page-colored separators distinguish siblings
-          in both themes; ~10 labels on 57 frames do not crowd
+          in both themes; about 11 labels on 57 frames do not crowd
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,11 +81,11 @@ review:
         comment: Lightness ramp by depth plus separators; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: '620x320 view without autosize fit, padded to 3200x1800: an empty
-          page-colored frame surrounds the drawing (defect line)'
+        comment: 'Autosize fit at 800x450: the chart fills the 3200x1800 canvas with
+          a 40 px margin; nothing cut off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,7 +98,8 @@ review:
         max: 2
         passed: true
         comment: 'Spec-requested warm ramp from Imprint members (amber #DDCC77, ochre
-          #BD8233, matte red #AE3030); #FAF8F1 / #1A1A17 backgrounds correct'
+          #BD8233, matte red #AE3030), identical in both themes; #FAF8F1 / #1A1A17
+          backgrounds correct'
     design_excellence:
       score: 10
       max: 20
@@ -114,15 +109,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Left-anchored title with soft-grey subtitle hierarchy; bold in-bar
-          labels with per-fill contrast ink
+        comment: Left-anchored title over a soft-grey subtitle gives a clear text
+          hierarchy; bold in-bar labels
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Small corner radius and a grid left off to keep the frames clean,
-          chosen for this chart
+        comment: Small corner radius chosen for the frames; otherwise the spine and
+          grid rules met
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -152,7 +147,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Width = samples on a 0-1,000 axis, depth as rows; readable ticks
+        comment: Width = samples on a 0-1,000 axis starting at zero, depth as rows;
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -182,8 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 57 stacks within 50-500; checked children sums <= parents (request_handler
-          790 <= 820, main 990 <= 1000, execute_sql 165 <= 170)
+        comment: No Check values in the spec; checked children sums <= parents (main
+          990 <= 1000, request_handler 790 <= 820, execute_sql 165 <= 170); 57 stacks
+          within 50-500
     code_quality:
       score: 10
       max: 10
@@ -206,19 +203,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (os, altair, numpy, pandas, PIL)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; the span packing has no Vega-Lite transform
+          equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html
+        comment: plot-{THEME}.png and plot-{THEME}.html, Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -229,8 +227,8 @@ review:
         max: 5
         passed: true
         comment: Layered mark_rect/mark_text with x/x2, transform_calculate for midpoints
-          and label gating, color scale=None for label ink, one shared tooltip on
-          every data layer
+          and label gating, color scale=None for per-row label ink, one shared tooltip
+          on every data layer
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -241,7 +239,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
-  rendered_at: '2027-01-02T00:21:03Z'
+  rendered_at: '2027-01-02T00:29:16Z'
 impl_tags:
   dependencies:
   - pillow
@@ -251,8 +249,7 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - cumulative-sum
+  dataprep: []
   styling:
   - custom-colormap
   - edge-highlighting
