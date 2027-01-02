@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-projections: World Map with Different Projections
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-02
@@ -37,7 +37,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-LAND_COLOR = "#009E73"
+LAND_COLOR = "#B5B1A2" if THEME == "light" else "#5A5952"  # neutral land: the map is not colored by data
 OCEAN_BG = "#D0E8F5" if THEME == "light" else "#0F1F2D"
 
 # Constants
