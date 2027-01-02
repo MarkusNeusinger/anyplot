@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: contour-density
 created: '2026-09-04T23:11:40Z'
-updated: '2026-12-06T18:24:20Z'
+updated: '2027-01-02T11:08:48Z'
 generated_by: claude-sonnet
-workflow_run: 47684343910
+workflow_run: 53288252890
 issue: 2552
 language_version: 4.6.1
 library_version: 4.0.3
@@ -15,31 +15,33 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - 'Filled density contours use the Imprint imprint_seq fields stops of each theme
-    (light #66E2B2 -> #009E73 -> #024582 -> #351E45, dark #404C02 -> #009E73 -> #CDD9FF),
+  - Filled density contours use the Imprint imprint_seq fields stops of each theme,
     so the eight bands are told apart and the strongest color marks the densest core
-    in both renders'
+    in both renders
   - 'Idiomatic stat_density_2d(geom = "polygon", contour_var = "density") with fill
     mapped through after_stat(level): ggplot2''s stat layer computes the KDE and the
     levels, and the Density color bar states which way density rises'
+  - Scale limits 25 % beyond the data feed the KDE grid while coord_cartesian zooms
+    the view, so the outer bands close as round shapes or meet the panel edge instead
+    of ending in straight lines inside the panel
   - 'Real, neutral Old Faithful data (faithful$eruptions vs faithful$waiting): two
     separate clusters, each inside its own nested rings, with sparse tail points between
     them'
   - Scatter overlay drawn as small faint INK points (size 1, alpha 0.25) at their
     exact values, so the contours stay the main signal and can be checked against
     the points
-  - 'Adaptable structure: column constants with role comments above one Data block,
-    columns read through .data[[...]] and axis titles set from the constants'
-  - 'Clear typographic hierarchy: bold title over a soft INK_SOFT subtitle stating
-    the two eruption modes; ticks and minor grid removed'
+  - Subtitle states the relationship the data show (a short wait follows a short eruption,
+    a long wait a long one) under a bold title, a clear typographic hierarchy
   weaknesses:
   - 'Suggestion: a slightly lower point alpha in the plum #351E45 core of the long-eruption
     cluster would keep individual points easier to read in the light render.'
+  - 'Suggestion: the view window''s two steps (8 % padding, then another 2 %) could
+    be folded into one factor for easier reading.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Bold dark title "Old Faithful Eruptions · contour-density · r · ggplot2 · anyplot.ai" (about 75 % of the width) over a soft gray subtitle "Two distinct eruption modes: short/frequent and long/rare bursts". Dark axis titles "Eruption Duration (min)" and "Waiting Time to Next Eruption (min)", gray tick labels (x 2-5, y 40-100), subtle major grid, no ticks. "Density" color bar at the right (0.005-0.020). Nothing clipped or overlapping.
-      Data: Two filled density-contour islands in the imprint_seq light fields ramp: mint #66E2B2 outer band through brand green #009E73 and blue #024582 to a plum #351E45 core in the long-eruption cluster (about 4.4 min / 80 min); the short-eruption cluster (about 2 min / 54 min) reaches the teal mid levels. Axes now fit the data tightly (about 8 % padding): the clusters fill the plot area; the outer mint band of the short cluster meets the left edge and the long cluster's outer band meets the right edge (permitted by the spec). Small faint dark points (alpha 0.25) overlay the clusters, tail points between them.
+      Chrome: Bold dark title "Old Faithful Eruptions · contour-density · r · ggplot2 · anyplot.ai" (about 75 % of the width) over a soft gray subtitle "Two eruption modes: a short wait follows a short eruption, a long wait a long one". Dark axis titles "Eruption Duration (min)" and "Waiting Time to Next Eruption (min)", gray tick labels (x 2-5, y 40-100), subtle major grid, no ticks. "Density" color bar at the right (0.005-0.020). Nothing clipped or overlapping.
+      Data: Two filled density-contour islands in the imprint_seq light fields ramp: mint #66E2B2 outer band through brand green #009E73 and blue #024582 to a plum #351E45 core in the long-eruption cluster (about 4.4 min / 80 min); the short-eruption cluster (about 2 min / 54 min) reaches the teal mid levels. The long cluster's outer band now closes as a round shape at about 5.4 min; the short cluster's outer band rounds off and meets the left panel edge (permitted). Small faint dark points (alpha 0.25) overlay the clusters, tail points between them.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -57,34 +59,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, subtitle 9, axis titles 10, ticks 8); all
-          text readable in both themes
+        comment: Explicit sizes (title 12 bold, subtitle 9, axis titles 10, ticks
+          and color-bar labels 8); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the faint point overlay over the bands hides
-          nothing
+        comment: No text collisions; the faint point overlay hides no band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Eight bands distinct in both themes; size-1 alpha-0.25 points suit
-          272 observations; color bar visible
+        comment: Eight filled bands distinct in both themes; size-1 alpha-0.25 points
+          suit 272 observations; color bar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-monotone Imprint ramp, CVD-safe
+        comment: Lightness-monotone Imprint ramp, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area filled by the two clusters; legend close; balanced margins;
+        comment: Two clusters fill the plot area, color bar close, balanced margins,
           nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
@@ -97,8 +98,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq with the fields stops of each theme; #FAF8F1 / #1A1A17
-          backgrounds; theme-correct chrome'
+        comment: 'imprint_seq with the fields stops of each theme (light #66E2B2→#009E73→#024582→#351E45,
+          dark #404C02→#009E73→#CDD9FF); #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -107,23 +108,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Bold title over a soft INK_SOFT subtitle: a deliberate typographic
+        passed: true
+        comment: 'Bold INK title over a soft INK_SOFT subtitle: a deliberate typographic
           hierarchy one step beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Borderless bands (color = NA) so the fills meet cleanly, frameless
-          legend, minor grid and ticks dropped
+          legend, ticks and minor grid dropped
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Subtitle names the two eruption modes the contours reveal; bimodal
-          data chosen for that story
+        passed: true
+        comment: Subtitle states the relationship the two rings reveal (a short wait
+          follows a short eruption, a long wait a long one), which is what the data
+          show; bimodal data chosen for that story
     spec_compliance:
       score: 15
       max: 15
@@ -139,22 +141,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: nested rings per cluster, eight levels with a Density
-          color bar, fitting smoothing, faint overlay, sequential fill with distinct
-          bands'
+        comment: 'C1–C5 met: nested rings per cluster, eight levels with a Density
+          color bar, smoothing that keeps the clusters apart, faint overlay, sequential
+          fill with distinct bands'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes fitted to the data with about 8 % padding (x about 1.3-5.5 vs
-          1.6-5.1, y about 38-101 vs 43-96); outer bands cut at the edge are permitted
+        comment: Axes fitted to the data; the KDE is evaluated on scale limits 25
+          % beyond the data while coord_cartesian shows a window about 10 % beyond
+          it, so the outer bands close round or end at the panel edge, never in a
+          straight line inside the panel
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; 'Density' color bar
+        comment: Mandated title with descriptive prefix; 'Density' color bar title
     data_quality:
       score: 15
       max: 15
@@ -164,21 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two separate peaks, density gradient, sparse tail points between
+        comment: Two separate peaks, a density gradient, sparse tail points between
           the clusters
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral Old Faithful dataset
+        comment: Real, neutral Old Faithful dataset (faithful)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Durations 1.6-5.1 min and waits 43-96 min read off the axes match
-          faithful; no Check values in the Notes
+        comment: Durations about 1.6–5.1 min and waits about 43–96 min read off the
+          axes match faithful; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -200,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, ragg, scales (alpha) all used
+        comment: ggplot2, ragg, scales (alpha) all used; tibble called by namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -221,20 +225,21 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: stat_density_2d with contour_var = 'density' and after_stat(level),
-          .data[[...]] pronoun, gradientn with stop values
+        passed: true
+        comment: stat_density_2d(contour_var = 'density') with after_stat(level),
+          .data[[...]] pronoun, gradientn with stop values, coord_cartesian zoom that
+          keeps the KDE grid wider than the view
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: after_stat() mapping of a stat-computed level to fill, a grammar-of-graphics
-          idiom specific to ggplot2
+        passed: true
+        comment: after_stat(level) mapping of a stat-computed density level to fill,
+          a grammar-of-graphics idiom specific to ggplot2
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T18:21:19Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
+  rendered_at: '2027-01-02T11:05:22Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,5 +251,3 @@ impl_tags:
   - kde
   styling:
   - alpha-blending
-  - custom-colormap
-  - minimal-chrome
