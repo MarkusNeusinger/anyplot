@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-03
@@ -10,9 +10,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from bokeh.events import MouseMove
 from bokeh.io import output_file, save
-from bokeh.models import Band, BoxAnnotation, ColumnDataSource, CustomJS, HoverTool, Label, Range1d, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -71,20 +70,18 @@ y_upper = y_smooth + 1.96 * residual_std
 a, b, c = coeffs
 equation = f"y = {a:.4f}x\u00b2 + {b:.2f}x + {c:.2f}"
 
-# Marginal gain dy/dx = 2ax + b - the story this curve is telling. Mark where
-# the marginal gain has fallen to half its value at np.nanmin(x): everything past
-# that point is the "diminishing returns" regime the spec's domain is about.
 x_span = np.nanmax(x) - np.nanmin(x)
 y_pad = 0.06 * (y_upper.max() - y_lower.min())
 y_bottom = y_lower.min() - y_pad
 y_top = y_upper.max() + y_pad
 y_height = y_top - y_bottom
-marginal_at_xmin = 2 * a * np.nanmin(x) + b
-zone_start = (0.5 * marginal_at_xmin - b) / (2 * a)
+
+# Marginal gain dy/dx = 2ax + b along the curve, shown in the curve's hover box
+marginal = 2 * a * x_smooth + b
 
 # Data sources
 scatter_source = ColumnDataSource(df)
-line_source = ColumnDataSource(data={"x": x_smooth, "y": y_smooth})
+line_source = ColumnDataSource(data={"x": x_smooth, "y": y_smooth, "marginal": marginal})
 band_source = ColumnDataSource(data={"x": x_smooth, "lower": y_lower, "upper": y_upper})
 
 # Create figure — canvas is the hard 3200x1800 contract; min_border reserves
@@ -103,47 +100,33 @@ p = figure(
     min_border_right=50,
 )
 
-# Shade the diminishing-returns regime (past zone_start) so the curve's own
-# story — gains flattening out — reads at a glance, not just from the equation
-box = BoxAnnotation(left=zone_start, fill_color=MUTED, fill_alpha=0.07, line_color=None, level="underlay")
-p.add_layout(box)
-zone_label = Label(
-    x=zone_start + 0.015 * x_span,
-    y=y_top - 0.07 * y_height,
-    text="Diminishing returns",
-    text_font_size="28pt",
-    text_font_style="italic",
-    text_color=INK_MUTED,
-)
-p.add_layout(zone_label)
-
-# Confidence band first so scatter + curve render on top of it. A faint
-# dashed edge (vs. no line) gives the band a defined silhouette instead of
-# just a flat fill — a small but deliberate refinement over the bare default.
-band = Band(
-    base="x",
-    lower="lower",
-    upper="upper",
+# Prediction band first so scatter + curve render on top of it; varea takes a
+# legend entry, which names the band for the reader
+p.varea(
+    x="x",
+    y1="lower",
+    y2="upper",
     source=band_source,
     fill_color=MUTED,
     fill_alpha=0.18,
-    line_color=ACCENT,
-    line_alpha=0.3,
-    line_dash="dashed",
-    line_width=1.5,
+    legend_label="95% prediction band",
 )
-band.level = "underlay"
-p.add_layout(band)
 
 # Plot scatter points
-p.scatter(x=INVESTMENT, y=GAIN, source=scatter_source, size=12, color=BRAND, alpha=0.65, legend_label="Data Points")
+points = p.scatter(
+    x=INVESTMENT, y=GAIN, source=scatter_source, size=12, color=BRAND, alpha=0.65, legend_label="Data Points"
+)
 
 # Plot polynomial regression curve
-p.line(x="x", y="y", source=line_source, line_width=3.5, color=ACCENT, legend_label="Polynomial Fit (degree 2)")
+curve = p.line(x="x", y="y", source=line_source, line_width=3.5, color=ACCENT, legend_label="Polynomial Fit (degree 2)")
 
-# Add HoverTool for interactivity
-hover = HoverTool(tooltips=[(INVESTMENT, f"@{{{INVESTMENT}}}{{0.0}}"), (GAIN, f"@{{{GAIN}}}{{0.0}}")])
-p.add_tools(hover)
+# One hover tool per layer, each showing only the fields that layer has
+p.add_tools(
+    HoverTool(renderers=[points], tooltips=[(INVESTMENT, f"@{{{INVESTMENT}}}{{0.0}}"), (GAIN, f"@{{{GAIN}}}{{0.0}}")]),
+    HoverTool(
+        renderers=[curve], tooltips=[(INVESTMENT, "@x{0.0}"), ("Marginal gain (%/$k)", "@marginal{0.00}")], mode="vline"
+    ),
+)
 
 # Add R² and equation annotation
 annotation_text = f"R² = {r_squared:.4f}\n{equation}"
@@ -160,11 +143,7 @@ annotation = Label(
 )
 p.add_layout(annotation)
 
-# Bokeh-distinctive touch: a live marginal-gain readout. CustomJS recomputes
-# dy/dx = 2ax + b from the mouse's data-space x on every move, so the HTML
-# detail view lets a reader probe exactly where the curve is still climbing
-# vs. already flattening — a live derivative isn't something a static-image
-# library can offer.
+# Marked marginal gain at one investment level; the curve's hover box gives it everywhere
 crosshair_x = np.nanmin(x) + 0.28 * x_span
 marginal_initial = 2 * a * crosshair_x + b
 crosshair = Span(location=crosshair_x, dimension="height", line_color=INK_SOFT, line_dash="dashed", line_width=2)
@@ -179,27 +158,6 @@ marginal_label = Label(
     text_color=INK_SOFT,
 )
 p.add_layout(marginal_label)
-p.js_on_event(
-    MouseMove,
-    CustomJS(
-        args={
-            "span": crosshair,
-            "label": marginal_label,
-            "a": float(a),
-            "b": float(b),
-            "xmin": float(np.nanmin(x)),
-            "xmax": float(np.nanmax(x)),
-        },
-        code="""
-        const px = cb_obj.x
-        if (px < xmin || px > xmax) { return }
-        span.location = px
-        const marginal = 2 * a * px + b
-        label.x = px < (xmin + xmax) / 2 ? px + 0.011 * (xmax - xmin) : px - 0.27 * (xmax - xmin)
-        label.text = `Marginal gain: ${marginal.toFixed(2)}%/$k at $${px.toFixed(0)}k (hover to probe)`
-        """,
-    ),
-)
 
 # Styling - text sizes for the 3200x1800 canonical canvas
 p.title.text_font_size = "50pt"
