@@ -2,79 +2,78 @@ library: matplotlib
 language: python
 specification_id: violin-grouped-swarm
 created: '2026-01-09T16:46:04Z'
-updated: '2026-11-22T09:38:35Z'
+updated: '2027-01-02T05:59:17Z'
 generated_by: claude-sonnet
-workflow_run: 45008075020
+workflow_run: 53256666417
 issue: 3529
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - 'Every C bullet met: dodged side-by-side violins with clear gaps, Imprint green/lilac
-    consistent per group, alpha 0.5 fills with hue-matched s=14 swarm points centered
-    on their own violin'
+  - 'Swarm fitted to each violin: every point keeps its value and is placed sideways
+    in pixel space with at least one dot width between centers, limited by the violin''s
+    own half-width read from the PolyCollection path, so all 240 observations stand
+    side by side inside their outlines'
+  - 'Every characteristic bullet met: dodged side-by-side violins with clear gaps,
+    Imprint green/lilac consistent per group with a titled legend, alpha 0.5 fills,
+    hue-matched single-size s=14 swarm points on their own violin'
   - 'Theme threading is complete: INK title, axis titles, median lines and legend
-    title; INK_SOFT ticks, spines and legend entries; ELEVATED_BG legend frame — readable
-    in both renders'
-  - Uses the violinplot return dict (bodies, cmedians) for styling, the idiomatic
-    matplotlib path
-  - Exact 3200x1800 canvas with style-guide font sizes (12/10/8 pt) and no bbox_inches
-    trimming
-  - 'Adaptable layout: column constants, one tidy df, groups and categories derived
-    from the data'
+    title; INK_SOFT ticks, spines and legend entries; ELEVATED_BG legend frame; page-colored
+    point edges; readable in both renders'
+  - 'Idiomatic matplotlib: styles the dict returned by ax.violinplot (bodies, cmedians)
+    and uses ax.transData to work in display coordinates for the swarm layout'
+  - 'Adaptable layout: column constants, one tidy df, categories, groups and dodge
+    offsets derived from the data; exact 3200x1800 canvas with 12/10/8 pt text'
   weaknesses:
-  - 'CQ-01 (code): a helper function group_offset() (lines 56-57) adds a function
-    where the rubric asks for none → compute the offsets inline, e.g. offsets = (np.arange(len(groups))
-    - (len(groups) - 1) / 2) * width, and index offsets[j]. Likely cause: def group_offset(j).'
-  - 'Suggestion: the swarm uses only a narrow band of each violin; a slightly larger
-    sideways step would spread dense ranges (Simple/Expert near 0.8 s) more evenly.'
-  - 'Suggestion: guard the violin call so a column with missing values in one group
-    cannot hand violinplot empty statistics (the adaptability smoke advisory missing_nullable
-    fails at line 72).'
+  - 'Suggestion: in the densest rows (Simple/Expert near 0.8 s, Moderate/Expert near
+    1.6 s) the points sit on the median line and hide much of it; drawing the medians
+    above the points or a little thicker would keep the center mark readable.'
+  - 'Suggestion: guard the violin call so a group whose values are all missing in
+    one category cannot desynchronize the violin statistics and positions (the adaptability
+    smoke advisory missing_nullable fails at line 68).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'violin-grouped-swarm · python · matplotlib · anyplot.ai' in dark ink at top center; y-axis 'Response time (seconds)' 0-6, x-axis 'Task complexity' with Simple/Moderate/Complex; dark-gray ticks and left/bottom spines; subtle horizontal grid; legend upper left titled 'Expertise' with Novice/Expert swatches on an elevated frame. All readable.
-      Data: per category two side-by-side violins, Novice #009E73 green on the left, Expert #C475FD lilac on the right, alpha 0.5 fills with thin gray outlines and black median lines; 40 small hue-matched swarm points per violin with off-white edges. Novice is slower and wider everywhere, gap grows with complexity (medians ~1.1/0.8, 2.5/1.55, 4.6/2.65 s).
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: title 'violin-grouped-swarm · python · matplotlib · anyplot.ai' in dark ink centered at top (~57% of width); y-axis 'Response time (seconds)' 0-6.7, x-axis 'Task complexity' with Simple / Moderate / Complex; dark-gray ticks and left/bottom spines, top/right removed; subtle horizontal grid; legend upper left titled 'Expertise' with Novice / Expert swatches on an elevated frame. All text readable.
+      Data: per category two dodged violins, Novice #009E73 on the left, Expert #C475FD on the right, alpha 0.5 fills, thin gray outlines, dark median lines. 40 hue-matched s=14 points per violin with page-colored edges, now spread sideways across the width of their violin in rows (e.g. ~13 points across Simple/Expert at 0.8 s), side by side without covering each other and inside the outlines. Novice slower and more spread everywhere, the gap growing with complexity (medians ~1.1/0.8, 2.5/1.55, 4.6/2.65 s).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and legend title in light ink; ticks, spines and legend entries in light gray; legend frame #242420; grid subtle. No dark-on-dark text.
-      Data: identical green and lilac data colors; fills read darker through alpha over the dark page; median lines flip to light ink; point edges flip to the page color.
+      Chrome: title, axis titles and legend title in light ink; ticks, spines and legend entries light gray; legend frame #242420; grid subtle. No dark-on-dark text.
+      Data: identical #009E73 / #C475FD points and fills (fills read darker through alpha over the dark page); median lines flip to light ink; point edges flip to the dark page color. Same swarm layout as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
       max: 30
+      score: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, all set explicitly;
-          readable in both themes, legend title in INK on both
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, all explicit;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the empty upper-left area clear
-          of all violins
+        comment: No text collisions; swarm points stand side by side without covering
+          each other; legend clear of the violins
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=14 points with page-colored edges fit the narrow grouped violins
-          and stay visible on the alpha 0.5 fills; legend swatches match violin fills
-          in both themes
+        comment: s=14 points with page-colored edges fit the narrow violins; legend
+          swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,8 +85,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; title about 57% of width; balanced axis and tick
-          labels; no overflow
+        comment: 3200x1800; drawing fills the canvas; balanced margins; legend near
+          the data
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,35 +98,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Novice #009E73, Expert #C475FD (Imprint positions 1-2); backgrounds
-          #FAF8F1 / #1A1A17; chrome flips correctly'
+        comment: 'Novice #009E73, Expert #C475FD (Imprint 1-2); #FAF8F1 / #1A1A17
+          backgrounds; chrome flips correctly'
     design_excellence:
-      score: 9
       max: 20
+      score: 8
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Style-guide baseline, nothing beyond it
+        passed: true
+        comment: Style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: false
-        comment: Median lines drawn in theme INK at 1.2 lw read as a clear center
-          mark over the translucent fills; thin 0.8 lw INK_SOFT violin outlines and
-          page-colored point edges separate packed points
+        passed: true
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
       max: 15
+      score: 15
       items:
       - id: SC-01
         name: Plot Type
@@ -140,58 +137,57 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: side-by-side violins with gaps, consistent colors
-          + legend, alpha 0.5 fills, hue-matched single-size small points, points
-          dodged onto their own violin'
+        comment: 'C1-C5 met: side-by-side violins with gaps, no violin past 0 s; consistent
+          colors + legend; alpha 0.5 fills; hue-matched single-size points; points
+          at their values, dodged to their own violin, side by side inside the outline'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their values; sideways swarm offset only (exempt categorical
-          swarm)
+        comment: Points at their values; sideways swarm offsets only (exempt); axes
+          fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'violin-grouped-swarm · python · matplotlib · anyplot.ai';
-          legend titled Expertise with Novice/Expert
+        comment: Mandated title; legend 'Expertise' with Novice / Expert
     data_quality:
-      score: 15
       max: 15
+      score: 15
       items:
       - id: DQ-01
         name: Feature Coverage
         score: 6
         max: 6
         passed: true
-        comment: Shows skewed tails, a bimodal-looking Complex/Novice shape, group
-          shifts that grow with complexity
+        comment: Skewed tails, a two-humped Complex/Novice shape, different spreads,
+          group gap growing with complexity
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Response times by task complexity and expertise — the spec's own
-          example, neutral
+        comment: Response times by task complexity and expertise, the spec's own example;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0.3-6.7 s, floored at 0.1 s; plausible task response times; no Check
-          values in the spec
+        comment: 'Checked: values 0.27-6.7 s, floored at 0.1 s in code (line 45),
+          no negative times; no Check values in the spec'
     code_quality:
-      score: 9
       max: 10
+      score: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: A helper function group_offset() (defect line)
+        passed: true
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,50 +199,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, numpy, pandas all used
+        comment: os, pyplot, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate; matplotlib has no swarm call, so the short swarm loop
-          is justified
+        comment: matplotlib has no swarm call; the pixel-space swarm loop (lines 113-156)
+          computes what nothing available does
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, dpi 400, no bbox_inches
+        comment: plot-{THEME}.png at dpi 400, current API
     library_mastery:
-      score: 5
       max: 10
+      score: 6
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Styles the dict returned by ax.violinplot (PolyCollection bodies,
-          cmedians LineCollection) instead of redrawing; Axes API throughout
+        passed: true
+        comment: Styles the ax.violinplot return dict (PolyCollection bodies, cmedians
+          LineCollection) and reads the bodies' paths instead of recomputing the KDE
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        passed: true
+        comment: Uses the transform pipeline (ax.transData, fig.dpi, frozen ylim)
+          to lay the swarm out in display pixels, a matplotlib-specific technique
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
-  rendered_at: '2026-11-22T09:35:08Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-9e27273498
+  rendered_at: '2027-01-02T05:55:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - kde
   styling:
   - alpha-blending
   - edge-highlighting
