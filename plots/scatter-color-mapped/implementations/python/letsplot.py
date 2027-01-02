@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-02
@@ -36,6 +36,8 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+# element_line has no alpha argument; lets-plot reads the alpha from an rgba() color
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"  # INK at 15 %
 
 # Imprint sequential marks ramp (colored points sit on the page), (position, hex) stops per theme
 SEQ_MARKS = (
@@ -81,7 +83,7 @@ df = pd.DataFrame({X: x, Y: y, MOISTURE: moisture})
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_background=element_rect(fill=PAGE_BG, size=0),
-    panel_grid_major=element_line(color=INK_SOFT, size=0.3),
+    panel_grid_major=element_line(color=GRID, size=0.3),
     panel_grid_minor=element_blank(),
     panel_border=element_blank(),
     axis_title=element_text(color=INK, size=12),
