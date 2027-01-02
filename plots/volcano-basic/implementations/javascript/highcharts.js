@@ -1,7 +1,7 @@
 // anyplot.ai
 // volcano-basic: Volcano Plot for Statistical Significance
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 84/100 | Updated: 2027-01-02
+// Quality: pending | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 // ANYPLOT_TOKENS has no "muted" anchor — derive it per default-style-guide.md
