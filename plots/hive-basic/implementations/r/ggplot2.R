@@ -71,11 +71,15 @@ nodes <- tibble(
   mutate(group = factor(group, levels = groups), index = as.integer(sub("^.*_", "", id))) %>%
   arrange(group, index) %>%
   group_by(group) %>%
-  mutate(radius = 0.18 + 0.78 * (rank(degree, ties.method = "first") - 1) / (n() - 1)) %>%
+  mutate(
+    level  = dense_rank(degree),
+    span   = max(level) - 1,
+    radius = 0.18 + 0.78 * if_else(span == 0, 0.5, (level - 1) / span)
+  ) %>%
   ungroup()
 
-# 3 radial axes, 120 degrees apart, the first group pointing up
-axis_angle <- pi / 2 + 2 * pi * (seq_along(groups) - 1) / length(groups)
+# Radial axes always 120 degrees apart (two groups keep that angle too), the first group pointing up
+axis_angle <- pi / 2 + 2 * pi / 3 * (seq_along(groups) - 1)
 names(axis_angle) <- groups
 nodes <- nodes %>%
   mutate(angle = axis_angle[as.character(group)], x = radius * cos(angle), y = radius * sin(angle))
@@ -107,6 +111,14 @@ edge_coords <- df %>%
   left_join(nodes %>% select(id, x0 = x, y0 = y), by = setNames("id", SOURCE)) %>%
   left_join(nodes %>% select(id, x1 = x, y1 = y), by = setNames("id", TARGET))
 
+# Edges within one group are not drawn; they are counted in the caption
+n_within <- sum(edge_coords[[SOURCE_GROUP]] == edge_coords[[TARGET_GROUP]])
+edge_coords <- edge_coords[edge_coords[[SOURCE_GROUP]] != edge_coords[[TARGET_GROUP]], ]
+caption_text <- paste0(
+  "Distance from center: rank by degree, highest outermost · edge opacity: weight\n",
+  n_within, " edges within one group not drawn"
+)
+
 edge_curves <- bind_rows(lapply(seq_len(nrow(edge_coords)), function(i) {
   row <- edge_coords[i, ]
   bind_cols(bezier_points(row$x0, row$y0, row$x1, row$y1),
@@ -124,7 +136,7 @@ p <- ggplot() +
     aes(x = x, y = y, group = edge_id, alpha = .data[[WEIGHT]]),
     color = INK_MUTED, linewidth = 0.5
   ) +
-  scale_alpha_continuous(range = c(0.12, 0.55), guide = "none") +
+  scale_alpha_continuous(range = c(0.3, 0.65), guide = "none") +
   geom_point(
     data = nodes,
     aes(x = x, y = y, color = group),
@@ -140,13 +152,15 @@ p <- ggplot() +
     aes(x = x, y = y, label = label),
     color = INK, size = 3.5, fontface = "bold"
   ) +
-  labs(title = "hive-basic · r · ggplot2 · anyplot.ai") +
+  labs(title = "hive-basic · r · ggplot2 · anyplot.ai", subtitle = caption_text) +
   coord_equal(xlim = c(-1.05, 1.05), ylim = c(-0.62, 1.18), clip = "off") +
   theme_void(base_size = 8) +
   theme(
     plot.background    = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background   = element_rect(fill = PAGE_BG, color = NA),
-    plot.title         = element_text(color = INK, size = 12, hjust = 0.5, margin = margin(b = 14)),
+    plot.title         = element_text(color = INK, size = 12, hjust = 0.5, margin = margin(b = 4)),
+    plot.subtitle      = element_text(color = INK_SOFT, size = 8, hjust = 0.5, lineheight = 1.2,
+                                      margin = margin(b = 22)),
     legend.position    = "bottom",
     legend.background  = element_rect(fill = ELEVATED_BG, color = NA),
     legend.text        = element_text(color = INK_SOFT, size = 8),
