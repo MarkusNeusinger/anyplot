@@ -2,52 +2,49 @@ library: letsplot
 language: python
 specification_id: parallel-basic
 created: '2025-12-23T18:13:04Z'
-updated: '2026-12-02T12:18:22Z'
+updated: '2027-01-02T05:18:07Z'
 generated_by: claude-sonnet
-workflow_run: 46878402040
+workflow_run: 53252208326
 issue: 820
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - 'Library draws the data: geom_line on a melted long-format table with group=observation
     and color=Species, the ggplot grammar''s native route'
-  - 'Clean minimal chrome: no grid or panel box, the four drawn axis bars carry the
-    structure, with min/max labels restoring the original units'
-  - Imprint palette in canonical order with brand green first and fully theme-correct
-    chrome in both renders
-  - Vectorized min-max normalization and DataFrame.melt keep the code short (133 lines)
-    and adaptable to any table via the DIMENSIONS/SPECIES constants
+  - 'Clean chrome built for the chart: drawn axis bars carry the structure, with min/max
+    labels restoring the original units'
+  - Imprint palette in canonical order with brand green first and theme-correct chrome
+    in both renders
   - Real Iris measurements show Setosa separating on the petal axes and Versicolor/Virginica
     overlapping on the sepal axes
+  - 'layer_tooltips gives the HTML hover the species and the measured value in its
+    own unit (e.g. ''Sepal length: 7.6 cm'') instead of the normalized position'
   weaknesses:
   - 'VQ-02 (both): the ''2.5'' and ''0.1'' min/max labels of the Petal width axis
-    sit where the lines ending at that axis pass, so lines cross the digits → keep
-    every min/max label clear of the line ends, e.g. place the extremes labels a little
-    further left (x offset about -0.12 instead of -0.08) or just above/below the axis
-    ends. Likely cause: extremes LABEL_X = i - 0.08 with hjust=1 at the exact y of
-    the axis end.'
-  - 'Suggestion: the dimension names (geom_text size 8, about 23 pt) read larger than
-    the 16 pt title; a slightly smaller size would restore the title as the top of
-    the hierarchy.'
-  - 'Suggestion: richer lets-plot HTML tooltips (layer_tooltips with the original
-    values) would add value in the interactive view.'
+    sit at the exact y of the axis ends, where the lines ending at that axis pass,
+    so lines cross the digits → keep every min/max label clear of the line ends, e.g.
+    centre the extremes just above and below each axis end (y 1.04 / -0.04, hjust
+    0.5). Likely cause: extremes LABEL_X = i - 0.08 with hjust=1 at LABEL_Y 0.0/1.0.'
+  - 'Suggestion: the dimension names (geom_text size 8) read about as large as the
+    16 pt title; a slightly smaller size would restore the title as the top of the
+    hierarchy.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no panel box, no grid.
       Chrome: title 'parallel-basic · python · letsplot · anyplot.ai' top-left in dark ink; four dark-grey vertical axis bars named 'Sepal length (cm)', 'Sepal width (cm)', 'Petal length (cm)', 'Petal width (cm)' below them; min/max values (7.6/4.4, 3.9/2.3, 6.6/1.3, 2.5/0.1) left of each bar in INK_SOFT; 'Species' legend centred below on an elevated box. All text readable; the '2.5' and '0.1' labels are crossed by lines ending at the Petal width axis.
-      Data: 30 polylines at alpha 0.55 — Setosa #009E73, Versicolor lavender #C475FD, Virginica blue #4467A3; Setosa bundles at the bottom of both petal axes.
+      Data: 30 polylines at alpha 0.55 - Setosa #009E73, Versicolor lavender #C475FD, Virginica blue #4467A3; Setosa bundles at the bottom of both petal axes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: same layout with light ink title and dimension names, light-grey axis bars and min/max labels, legend on #242420; no dark-on-dark text.
-      Data: identical categorical colors to the light render; the translucent lines read dimmer on the dark page but remain clearly distinguishable.
+      Data: categorical colors identical to the light render; the translucent lines read dimmer on the dark page but stay clearly distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,8 +56,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, legend 10/11 pt, dimension names and min/max labels
-          set explicitly; all readable in both themes
+        comment: Title 16 pt, dimension names, min/max labels and legend set explicitly;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
@@ -73,8 +70,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 30 lines at size 0.9 and alpha 0.55 are clearly visible in both themes;
-          legend line samples match the marks
+        comment: 30 lines at size 0.9 and alpha 0.55 visible in both themes; legend
+          line samples match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,8 +84,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Landscape canvas well used: four evenly spaced axes span the width,
-          legend below; nothing cut off'
+        comment: Four evenly spaced axes span the landscape canvas, legend below;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,25 +98,26 @@ review:
         max: 2
         passed: true
         comment: 'Imprint in canonical order, #009E73 first; #FAF8F1 / #1A1A17 backgrounds;
-          theme-correct chrome in both renders'
+          theme-correct chrome'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean typography, nothing decided beyond it'
+        comment: 'Drawn axis bars with min/max values in INK_SOFT beside them and
+          the dimension names below replace ggplot''s axis machinery: a typographic
+          hierarchy chosen for this chart'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: No grid and no panel box for a chart whose own axis bars carry the
-          structure; min/max labels tucked left of each bar, legend below to free
-          the width
+        comment: All panel axis chrome removed in favour of the chart's own axis bars;
+          legend moved below to free the width
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,15 +133,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plain parallel coordinates polylines with category color; no excluded
+        comment: Plain parallel-coordinates polylines with category color; no excluded
           layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Normalization, alpha, category color and legend present; C1-C4 all
-          met
+        comment: Normalization, alpha, category color and legend present; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -166,14 +163,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows Setosa separating on petal dimensions and Versicolor/Virginica
-          overlapping on sepals
+        comment: 'Setosa separates on both petal axes, Versicolor/Virginica overlap
+          on the sepal axes: bundles and crossings'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Iris measurements, neutral
+        comment: Real Iris rows (first 10 per species, checked against the published
+          table), neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -190,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom, no functions
+        comment: Reads top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,7 +214,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -228,25 +226,26 @@ review:
           an ordered Categorical fixing the scale_color_manual order
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Default HTML tooltips only; nothing distinctive to lets-plot beyond
-          the mandated setup
+        comment: lets-plot layer_tooltips with a species title and a formatted line
+          carrying the measured value and unit in the HTML hover
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T12:14:34Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T05:14:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - wide-to-long
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome

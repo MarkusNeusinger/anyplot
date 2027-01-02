@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: dendrogram-basic
 created: '2025-12-23T10:01:20Z'
-updated: '2026-12-19T08:42:02Z'
+updated: '2027-01-02T05:20:45Z'
 generated_by: claude-sonnet
-workflow_run: 50466005677
+workflow_run: 53252826160
 issue: 986
 language_version: 3.14.11
 library_version: 3.1.3
@@ -18,29 +18,28 @@ review:
   - Every link is a pygal.XY series whose crossbar sits exactly at its Ward merge
     distance, so branch heights read straight off the 0-10 axis
   - Leaf order and link coordinates come from scipy's dendrogram(no_plot=True), so
-    no branches cross and the three species groups sit side by side
-  - 'Clusters colored in canonical Imprint order along the tree (#009E73, #C475FD,
-    #4467A3) with a theme-adaptive muted gray for between-cluster links; chrome correct
-    in both themes'
-  - x_value_formatter maps leaf positions to sample names, and per-value labels give
-    each link a d=… hover tooltip in the HTML output
-  - Flat one-row-per-item table (Sample + four feature columns); items with a missing
-    measurement are dropped before the linkage is computed from the features
+    no branches cross; the linkage is computed from the four feature columns after
+    dropping incomplete rows
+  - 'Data is 15 real rows of the published Iris dataset, and the tree shows what they
+    really do: Virginica-2 joins the Versicolor cluster'
+  - Clusters colored in canonical Imprint order along the tree with a theme-adaptive
+    muted gray for between-cluster links; chrome correct in both themes
+  - Invisible hover nodes with per-value labels and an XY point formatter give every
+    link a 'merge at …' tooltip in the HTML output
   weaknesses:
   - 'Suggestion: the band below the legend stays empty; a smaller margin_bottom or
     a slightly taller plot area would use it.'
-  - 'Suggestion: drop the unused INK_SOFT token.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 throughout.
-      Chrome: title "Iris Species Clustering · dendrogram-basic · python · pygal · anyplot.ai" in dark ink spanning ~83% of the width; y-axis title "Ward's Distance" with ticks 0-10 in steps of 2; x-axis title "Sample" over 15 leaf labels rotated 35°; subtle dotted grid at the y ticks; legend at the bottom in tree order (Cluster 1, Cluster 2, Cluster 3, Between clusters). All text readable.
-      Data: vertical dendrogram of 15 iris samples; Setosa cluster #009E73 (left, first series), Virginica #C475FD (middle), Versicolor #4467A3 (right); between-cluster links muted gray at ~4.1 and ~10.1. Crossbars at merge distances, no crossings, no reference lines.
+      Chrome: title "Iris Species Clustering · dendrogram-basic · python · pygal · anyplot.ai" in dark ink spanning ~83% of the width; y-axis title "Ward's Distance" with ticks 0-10 in steps of 2; x-axis title "Sample" over 15 leaf labels rotated 35°; subtle dotted grid at the y ticks; legend at the bottom (Cluster 1, Cluster 2, Cluster 3, Between clusters) with an empty band below it. All text readable.
+      Data: vertical dendrogram of 15 real Iris rows; Cluster 1 (five Setosa) in full-strength #009E73, Cluster 2 (four Virginica) #C475FD, Cluster 3 (five Versicolor plus Virginica-2) #4467A3; between-cluster links in muted gray at ~5.7 and ~10.5. Crossbars at merge distances, no crossings, no reference lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, leaf labels and legend in light ink, all readable; dotted grid subtle but visible; no dark-on-dark text.
-      Data: identical cluster colors (#009E73, #C475FD, #4467A3); the between-cluster gray lightens to the dark-theme INK_MUTED. Same layout as light.
+      Data: identical cluster hues at full strength and identical layout; between-cluster gray lightens to the dark-theme INK_MUTED. Blue #4467A3 still clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,8 +51,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, ticks/legend 44, axis titles set explicitly; all readable
-          in both themes, x and y ticks share one size
+        comment: Title 66, ticks, leaf labels and legend 44, axis titles set explicitly;
+          all text readable in both themes, x and y ticks share one size
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -66,8 +65,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 14 links visible on both backgrounds; legend swatches match the
-          link colors
+        comment: All 14 links visible on both backgrounds at stroke 5; legend swatches
+          match the link hues
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -81,7 +80,7 @@ review:
         max: 4
         passed: true
         comment: Tree fills the plot width, first leaf half a step clear of the y-axis,
-          nothing cut off
+          nothing cut off; the empty band below the legend is a suggestion only
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,8 +93,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Clusters #009E73, #C475FD, #4467A3 in canonical order; between-cluster
-          links INK_MUTED; backgrounds #FAF8F1 / #1A1A17; grid INK_MUTED'
+        comment: 'Cluster hues #009E73, #C475FD, #4467A3 in canonical Imprint order
+          at full strength (stroke_opacity=1), INK_MUTED between-cluster links, backgrounds
+          #FAF8F1 / #1A1A17 correct'
     design_excellence:
       score: 8
       max: 20
@@ -104,7 +104,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
@@ -137,14 +137,15 @@ review:
         passed: true
         comment: 'C1 crossbars at merge distance, C2 labeled height axis with ticks,
           C3 one labeled leaf per item in tree order without crossings, C4 single
-          tree: all met'
+          tree: all met; linkage computed from the features, missing rows dropped,
+          one unit so no standardizing needed'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Crossbars at the Ward distances (top ~10.1, next ~4.1); axis from
-          0; all 15 leaves shown
+        comment: Crossbars at the Ward distances (top ~10.5, next ~5.7, Cluster 3
+          ~2.4); y-axis from 0; all 15 leaves shown
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,21 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Low within-species merges, a mid-level Versicolor/Virginica merge
-          and a late Setosa merge show the full hierarchy
+        comment: Low within-group merges, a mid-level merge and one late merge far
+          above the rest show the full hierarchy
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris measurements per species, the spec's own example; neutral
+        comment: 'Rows 6-10, 56-60 and 106-110 of the published Iris dataset under
+          their species names: real names with their real measurements; neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15 items within 10-50; species means match real iris; Ward distances
-          0.3-10 plausible. No Check values in the Notes
+        comment: 15 items within 10-50; checked all 15 typed rows against published
+          Iris rows 6-10, 56-60, 106-110 (all match); top Ward merge ~10.5 plausible
+          for cm features. No Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -185,13 +188,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, data, plot, save top to bottom; only a formatter lambda
+        comment: Imports, data, plot, save top to bottom; only formatter lambdas
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Fixed typed data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -203,8 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Leaf order and link coordinates from scipy dendrogram(no_plot=True);
-          linkage from scipy; no hand-rolled algorithm
+        comment: Linkage, flat clusters, leaf order and link coordinates come from
+          scipy (linkage, fcluster, dendrogram(no_plot=True)); nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,27 +224,28 @@ review:
         max: 5
         passed: true
         comment: pygal.XY carries each link as a series; x_value_formatter maps leaf
-          positions to names and y_labels dicts set the distance ticks
+          positions to names, y_labels dicts set the distance ticks, per-series stroke_style
+          with round caps and joins, None titles fold repeated colors into one legend
+          entry
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-value dict labels give each link a d=… hover tooltip in the HTML
-          output
+        comment: Per-value 'merge at …' label dicts on the invisible hover nodes plus
+          an XY point formatter give each link a two-line tooltip in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cb5b1110b
-  rendered_at: '2026-12-19T08:39:17Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T05:17:36Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - manual-ticks
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
   - hierarchical-clustering
