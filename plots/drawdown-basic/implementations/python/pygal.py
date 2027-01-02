@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 drawdown-basic: Drawdown Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -22,10 +22,8 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-RECOVERY_TOLERANCE = 0.1  # a drawdown shallower than this (in %) counts as back at a new high
-MIN_DIP = 0.5  # a recovery needs a dip deeper than this (in %) right before it
-MAX_RECOVERY_MARKS = 8  # recovery markers drawn, to keep the chart readable
-LABEL_EVERY = 60  # one x tick label per this many rows
+MIN_DEPTH = 5.0  # only a drawdown deeper than this (in %) gets a recovery marker
+LABEL_MONTHS_STEP = 2  # x tick label on the first day of every second month, starting in January
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
@@ -56,17 +54,23 @@ peak_idx = int(np.where(peak_slice == np.nanmax(peak_slice))[0][-1])
 duration_days = (dates[max_dd_idx] - dates[peak_idx]).days
 
 # Recovery time: days from trough to next new high
-recovery_after = [i for i in range(max_dd_idx, len(drawdown)) if drawdown[i] >= -RECOVERY_TOLERANCE]
+recovery_after = [i for i in range(max_dd_idx, len(drawdown)) if drawdown[i] == 0]
 if recovery_after:
     recovery_days = (dates[recovery_after[0]] - dates[max_dd_idx]).days
     recovery_str = f"{recovery_days}d"
 else:
     recovery_str = "Not recovered"
 
-# Recovery indices: where drawdown crosses back to ~zero (new highs)
-recovery_indices = [
-    i for i in range(1, len(drawdown)) if drawdown[i - 1] < -MIN_DIP and drawdown[i] >= -RECOVERY_TOLERANCE
-]
+# Recovery indices: first day back at exactly zero after each drawdown deeper than MIN_DEPTH
+recovery_indices = []
+episode_low = 0.0
+for i, dd in enumerate(drawdown):
+    if dd == 0:
+        if episode_low < -MIN_DEPTH:
+            recovery_indices.append(i)
+        episode_low = 0.0
+    else:
+        episode_low = min(episode_low, dd)
 
 # Style — semantic colors: red = loss/drawdown, purple = peak loss marker, green = recovery
 custom_style = Style(
@@ -108,7 +112,9 @@ chart = pygal.Line(
 )
 
 # X-axis labels — sparse for readability
-chart.x_labels = [d.strftime("%Y-%m") if i % LABEL_EVERY == 0 else "" for i, d in enumerate(dates)]
+first_of_month = ~dates.dt.to_period("M").duplicated()
+label_rows = first_of_month & (dates.dt.month % LABEL_MONTHS_STEP == 1)
+chart.x_labels = [d.strftime("%Y-%m") if show else "" for d, show in zip(dates, label_rows, strict=True)]
 
 # Main drawdown series with fill — per-series fill keeps the area clean
 chart.add(
@@ -129,7 +135,7 @@ chart.add(
 # Recovery point markers — green dots at zero-crossings (no fill since values ≈ 0)
 if recovery_indices:
     recovery_data = [None] * len(drawdown)
-    for idx in recovery_indices[:MAX_RECOVERY_MARKS]:
+    for idx in recovery_indices:
         recovery_data[idx] = 0.0
     chart.add(
         "Recovery Points", recovery_data, show_dots=True, dots_size=14, stroke=False, formatter=lambda v: f"{v:.1f}%"
