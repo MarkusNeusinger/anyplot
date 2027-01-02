@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
-Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-03
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
