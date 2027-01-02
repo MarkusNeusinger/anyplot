@@ -2,39 +2,44 @@ library: chartjs
 language: javascript
 specification_id: streamgraph-basic
 created: '2026-08-05T11:38:17Z'
-updated: '2026-12-15T12:37:48Z'
+updated: '2027-01-02T03:19:41Z'
 generated_by: claude-sonnet
-workflow_run: 49540613258
+workflow_run: 53240440185
 issue: 856
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Correct streamgraph construction: symmetric baseline (-total/2) with fill-to-previous-dataset
     chaining gives gap-free layers centered on the middle axis'
-  - 'cubicInterpolationMode: ''monotone'' smooths the band edges without overshooting
-    the monthly values'
+  - cubicInterpolationMode 'monotone' smooths the band edges without overshooting
+    the monthly values
   - Uniform 1px theme-ink edge on every band keeps neighboring layers distinct in
     both themes
   - Value quantity named as a tickless y-axis title, so the reader knows the bands
     are listening hours while position carries no value
-  - Library-native hover tooltips report each genre's own hours (tooltip filter +
-    label callback), and the legend stays interactive in the HTML
+  - HTML hover names the band under the pointer with that genre's own month value,
+    through a registered Chart.Interaction mode and Tooltip positioner
   - Imprint palette in canonical order, identical across themes, with theme-correct
     chrome
   weaknesses:
-  - 'Suggestion: the outer band edges on the dark render read as thin light hairlines;
-    a slightly softer stroke (inkSoft) could quiet the outline while keeping band
-    separation.'
+  - 'LM-01 (code): the legend click is switched off with an empty function `onClick:
+    () => {}`; the chartjs library prompt asks for `legend.onClick: null` so the page
+    check knows the click is off on purpose → `onClick: null`. Likely cause: the legend
+    options at line 119.'
+  - 'Suggestion: the band hit test interpolates the edges linearly while the drawn
+    edges are monotone cubic, so a pointer within a few pixels of a curved edge can
+    name the neighbor; reading the element''s own interpolated y would match the drawing
+    exactly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white around #FAF8F1, no white plot panel.
-      Chrome: bold dark title "streamgraph-basic · javascript · chartjs · anyplot.ai" centered at top (~42% of width), legend row below with five outlined swatches (Pop, Hip-Hop, Electronic, Rock, Jazz) in dark text, 12 month ticks (Jan 24 … Nov 25) in soft grey, x-axis title "Month" and rotated y-axis title "Listening hours (thousands)" with no value ticks; no grid. All readable.
+      Chrome: bold dark title "streamgraph-basic · javascript · chartjs · anyplot.ai" centered at top, legend row below with five outlined swatches (Pop, Hip-Hop, Electronic, Rock, Jazz) in dark text, 12 month ticks (Jan 24 … Nov 25) in soft grey, x-axis title "Month" and rotated y-axis title "Listening hours (thousands)" with no value ticks; no grid. All readable.
       Data: five smooth bands stacked around a symmetric centre line, bottom to top Pop #009E73, Hip-Hop #C475FD, Electronic #4467A3, Rock #BD8233, Jazz #AE3030, each edged by a thin dark ink line; no gaps between layers, both outer outlines wiggle as a mirrored river. First series is #009E73.
       Legibility verdict: PASS
 
@@ -54,42 +59,42 @@ review:
         max: 8
         passed: true
         comment: Title 28, legend 20, ticks 17, axis titles 20 (CSS px), all set explicitly
-          and above the Chart.js references 22/16/14; every text readable in both
-          themes
+          and above the Chart.js references; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Title, legend, stream, y-axis title and month ticks cleanly separated
+        comment: Title, legend, stream, y-axis title and month ticks cleanly separated;
+          no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five solid bands; legend swatches match the fills and carry the same
-          theme-ink outline in both themes
+        comment: Five solid bands with a 1px theme-ink edge; legend swatches match
+          fills and outlines in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: A 1px theme-ink edge separates every pair of neighboring bands, so
-          they never rely on hue alone
+          hue is never the only cue; Imprint is CVD-checked
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Stream spans the full width and most of the height; title, legend,
-          axis titles and ticks sit in the margins, nothing cut off
+        comment: 3200x1800 canvas (gate passed); stream spans the full width and most
+          of the height, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Month'' on x and the value quantity ''Listening hours (thousands)''
-          as the tickless y-axis title'
+        comment: '''Month'' on x and ''Listening hours (thousands)'' as the tickless
+          y-axis title naming what thickness measures'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -113,9 +118,9 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the baseline: a uniform 1px theme-ink edge on every band
-          (dark on light, light on dark) keeps band boundaries crisp; grid and value
-          ticks removed'
+        comment: 'Beyond the baseline: uniform 1px theme-ink edge (dark on light,
+          light on dark) keeps band boundaries crisp; value ticks, grid and y border
+          removed so only thickness is read'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,16 +143,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Smooth monotone curves, centered baseline, distinct colors, legend;
-          C1-C5 all met (gap-free layers, centered stream, smooth edges, one legend-named
-          color per genre, no extra layers)
+        comment: Smooth monotone curves, centered baseline, distinct colors, legend,
+          thickness named with unit; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bands at their values; HTML tooltips report each genre's own hours
-          from the raw series, baseline filtered out
+        comment: Bands at their values; the HTML tooltip names the band under the
+          pointer (custom 'layer' mode reading the band edges) with that genre's own
+          month value, baseline filtered out
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -177,9 +182,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: values about 10-56 thousand hours with a floor of 2 (line
-          34); baseline = -total/2 (line 47) makes the outline mirrored about zero,
-          visible in both renders'
+        comment: 'Checked: values about 10-56 thousand hours with a floor of 2; baseline
+          = -total/2 makes the outline mirrored about zero in both renders; the spec
+          has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -208,8 +213,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short baseline and cumulative computation (Chart.js has no stack
-          offset for a centered baseline), no fake UI
+        comment: Short baseline/cumulative computation (Chart.js has no centered stack
+          offset); the 20-line hit test replaces 'nearest', which picks the wrong
+          band; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,7 +223,7 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -225,23 +231,28 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Line datasets with fill-to-dataset chaining; default, values pre-stacked
-          by hand rather than through the stacked scale
+        comment: 'Line datasets with fill-to-dataset chaining (fill: i); legend click
+          disabled with an empty function instead of null, against the library prompt
+          (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: 'cubicInterpolationMode: ''monotone'' gives smooth edges without
-          overshoot past the monthly values'
+        comment: Registers a custom Chart.Interaction.modes entry and a Tooltip.positioners
+          entry, Chart.js's own extension registries, to read the band under the pointer
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T12:34:46Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b1e3579983
+  rendered_at: '2027-01-02T03:15:58Z'
+  last_kept:
+    pr: 26500
+    code: no_visible_improvement
+    note: '#26500 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - hover-tooltips
   - html-export
   patterns:

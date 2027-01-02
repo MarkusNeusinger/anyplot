@@ -2,11 +2,11 @@ library: letsplot
 language: python
 specification_id: streamgraph-basic
 created: '2025-12-23T21:54:23Z'
-updated: '2026-12-03T00:46:37Z'
+updated: '2027-01-02T03:24:19Z'
 generated_by: claude-sonnet
-workflow_run: 47004753992
+workflow_run: 53240736412
 issue: 856
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/python/letsplot/plot-dark.png
@@ -16,29 +16,31 @@ quality_score: 85
 review:
   strengths:
   - 'Correct silhouette streamgraph: the cumulative sum minus half the total centers
-    every stack on zero, and scipy make_interp_spline gives flowing edges while each
-    layer''s thickness stays its value.'
-  - Theme-adaptive chrome is right in both renders; the ribbon seams use PAGE_BG so
-    the layers read as separated in light and dark alike.
-  - layer_tooltips() adds genre, month and hours on hover in the HTML export.
-  - 'Adaptable structure: column constants for the time, category and value roles,
-    a Data block that ends in a tidy df, and ticks, labels and the subtitle''s year
-    range derived from the data.'
+    every stack on zero, and scipy make_interp_spline gives flowing edges that pass
+    through the monthly values'
+  - Theme-adaptive chrome is right in both renders; the ribbon seams use PAGE_BG,
+    so neighbouring layers stay separated on light and dark alike
+  - 'Adaptable structure: column constants for time, category and value, a Data block
+    ending in a tidy df, ticks, tick labels and the subtitle''s year range derived
+    from the data'
+  - 'HTML hover: layer_tooltips().disable_splitting() gives one clean line per slice
+    (''Pop, Jun \''23, 123''), and axis_tooltip=element_blank() keeps the month index
+    off the time axis'
   weaknesses:
   - 'Suggestion: a storytelling choice through the data (for example a clearer rise
     of one genre across the two years) would give the stream a focal point without
     adding a layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no panel box; only left and bottom axis lines in INK_SOFT.
-      Chrome: bold dark title 'streamgraph-basic · python · letsplot · anyplot.ai' (about 58 % of the width), grey subtitle 'Monthly streaming hours by genre, 2023-2024', x ticks Jan '23, Jul '23, Jan '24, Jul '24, Dec '24 with axis title 'Month', rotated y title 'Streaming hours (layer thickness)' without value ticks, faint dashed vertical grid at the ticks. Legend 'Genre' on a light panel at the right. All text readable.
-      Data: five spline-smoothed ribbons on a symmetric centered baseline: Pop #009E73 (first series), Rock #C475FD, Hip-Hop #4467A3, Electronic #BD8233, Jazz #AE3030, separated by thin page-colored seams; outlines wiggle top and bottom, no annotations.
+      Background: warm off-white #FAF8F1, no panel box; left and bottom axis lines in INK_SOFT.
+      Chrome: bold dark title 'streamgraph-basic · python · letsplot · anyplot.ai' (about 58 % of the width), grey subtitle 'Monthly streaming hours by genre, 2023-2024', x ticks Jan '23, Jul '23, Jan '24, Jul '24, Dec '24 under the title 'Month', rotated y title 'Streaming hours (layer thickness)' without value ticks, faint dashed vertical grid at the ticks, legend 'Genre' on a light panel at the right. All text readable.
+      Data: five spline-smoothed ribbons on a symmetric centered baseline: Pop #009E73 (first series), Rock #C475FD, Hip-Hop #4467A3, Electronic #BD8233, Jazz #AE3030, split by thin page-colored seams; both outlines wiggle; no annotations.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, same axis lines in the light INK_SOFT.
+      Background: warm near-black #1A1A17, axis lines in the light INK_SOFT.
       Chrome: light title, grey subtitle, light tick labels and axis titles, dark legend panel with light text, subtle dashed grid. No dark-on-dark text anywhere.
-      Data: the same five Imprint colors as the light render in the same order; the seams switch to the dark page color, so neighbouring layers stay distinct.
+      Data: the same five Imprint colors in the same order as the light render; the seams take the dark page color, so neighbouring layers stay distinct.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,8 +53,8 @@ review:
         max: 8
         passed: true
         comment: Title 16 bold, subtitle 11, axis titles 12, ticks 10, legend 10/11
-          all set explicitly; readable in both themes, title fills about 58 % of the
-          width
+          set explicitly; every text readable in both themes, title about 58 % of
+          the width
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -64,15 +66,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Five ribbons at alpha 0.9 with a page-colored seam are clearly separated;
+        comment: Five ribbons at alpha 0.9 with a 0.6 page-colored seam read clearly;
           legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring layers differ in hue and lightness, seams separate them;
-          green and red never touch, legend backs every color
+        comment: Neighbouring layers differ in hue and lightness and are split by
+          seams; green and red never touch; legend backs every color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -86,14 +88,14 @@ review:
         max: 2
         passed: true
         comment: '''Month'' and ''Streaming hours (layer thickness)'': descriptive,
-          with the unit and a note on how to read the axis'
+          unit named, says how to read the axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Pop #009E73 first, then Imprint positions 2-5 in canonical order,
-          identical in both renders; #FAF8F1 / #1A1A17 backgrounds and theme-correct
+          identical in both renders; #FAF8F1 / #1A1A17 backgrounds, theme-correct
           chrome'
     design_excellence:
       score: 9
@@ -105,15 +107,15 @@ review:
         max: 8
         passed: true
         comment: 'The style-guide baseline: Imprint palette, theme tokens, explicit
-          font sizes; the subtitle is clean but nothing beyond the baseline is decided'
+          font sizes, clean subtitle; nothing beyond it decided'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond the baseline: page-colored 0.6 seams between ribbons that
-          read as gaps in both themes, an x-only dashed grid placed at the half-year
-          ticks, y ticks removed since only thickness is read'
+        comment: 'Beyond the baseline: page-colored seams that separate the ribbons
+          in both themes, an x-only dashed grid placed at the half-year ticks, y ticks
+          dropped since only thickness is read'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,22 +131,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Streamgraph with a symmetric silhouette baseline and no unasked layers
+        comment: Streamgraph with a symmetric silhouette baseline, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Spline smoothing, centered stack, distinct colors, legend; C1-C5
-          all met
+        comment: Spline smoothing, centered stack, distinct colors, legend, thickness
+          named with its unit in the y title; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Month on x, layer thickness = hours; ribbons lie directly on each
-          other; no visible spline swings past the monthly values; y ticks absent
-          as the spec permits
+          other; the interpolating cubic spline passes through the monthly values
+          with no visible overshoot; no y ticks, as C6 permits
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 genres over 24 months with rising and falling layers, pinches and
-          swells, a wiggling outline
+        comment: 5 genres over 24 months with rising and falling layers, pinches,
+          swells and a wiggling outline
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,8 +176,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: values clipped at 25 and smoothed with a floor of 10, about
-          25-200 hours per genre per month, plausible; no check values in the spec'
+        comment: 'Checked in the code: values clipped at 25 and the spline floored
+          at 10, about 25-200 hours per genre per month, plausible; the spec has no
+          check values'
     code_quality:
       score: 10
       max: 10
@@ -204,8 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: pivot_table, scipy make_interp_spline and vectorised cumsum for the
-          silhouette; no hand-rolled algorithm or dead code
+        comment: pivot_table, scipy make_interp_spline and a vectorised cumsum for
+          the silhouette; no hand-rolled algorithm or dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,30 +225,31 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct grammar-of-graphics composition with geom_ribbon over precomputed
+        comment: Grammar-of-graphics composition with geom_ribbon over precomputed
           ymin/ymax and scale_fill_manual; nothing beyond the mandated patterns
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() with genre, month and hours lines on the ribbon
-          layer, lets-plot's own hover template for the HTML export
+        comment: 'lets-plot''s own tooltip API written for what the chart shows: layer_tooltips().disable_splitting()
+          with one line ''genre, month, hours'' per ribbon slice, and axis_tooltip
+          blanked so no month index or edge positions appear in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-03T00:42:48Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T03:20:57Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
   - long-to-wide
-  - iteration-over-groups
+  - wide-to-long
   dataprep:
   - interpolation
   - cumulative-sum
