@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: pending | Updated: 2027-01-02
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
