@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 violin-grouped-swarm: Grouped Violin Plot with Swarm Overlay
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-09
@@ -81,7 +81,12 @@ for i, task in enumerate(tasks):
             local_half = np.interp(values[members].mean(), grid, density) * 0.75
             if len(members) > 1:
                 swarm_x[members] = center_x + np.linspace(-local_half, local_half, len(members))
-        swarms[level].append(list(zip(swarm_x.tolist(), values.tolist(), strict=True)))
+        swarms[level].append(
+            [
+                {"value": (x, y), "formatter": lambda _, t=task, lv=level, y=y: f"{t}, {lv}: {y:.0f} ms"}
+                for x, y in zip(swarm_x.tolist(), values.tolist(), strict=True)
+            ]
+        )
 
 # Series order: per group, one violin series then one swarm series
 series_colors = [IMPRINT_PALETTE[j] for j in range(len(levels)) for _ in range(2)]
@@ -93,6 +98,7 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=tuple(series_colors),
     title_font_size=66,
     label_font_size=56,
@@ -145,5 +151,21 @@ chart.x_labels = [{"value": i + 1, "label": str(task)} for i, task in enumerate(
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
-with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(chart.render())
+# A legend click hides the group's violins and its swarm dots together: the swarm series
+# (the legend-less one right after each violin series) follows the violin series' state.
+link_legend = """<script type="text/javascript"><![CDATA[
+document.querySelectorAll('.activate-serie').forEach(function (el) {
+  var swarm = +el.id.replace('activate-serie-', '') + 1;
+  el.addEventListener('click', function () {
+    setTimeout(function () {
+      var hidden = el.querySelector('rect').style.fill !== '';
+      document.querySelectorAll('.serie-' + swarm + ' .reactive').forEach(function (n) {
+        n.style.display = hidden ? 'none' : '';
+      });
+    }, 0);
+  });
+});
+]]></script>"""
+page = chart.render().decode("utf-8").replace("</svg>", link_legend + "</svg>")
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(page)
