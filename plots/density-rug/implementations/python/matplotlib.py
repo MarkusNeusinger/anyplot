@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 density-rug: Density Plot with Rug Marks
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: pending | Updated: 2026-11-22
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
