@@ -102,7 +102,7 @@ root.eachAfter((d) => {
   }
 });
 
-d3.pack().size([diameter, diameter]).padding((d) => (d.depth === 0 ? 12 : d.depth === 1 ? 7 : 3))(root);
+d3.pack().size([diameter, diameter]).padding((d) => (d.depth === 0 ? 12 : d.depth === 1 ? 30 : d.depth === 2 ? 12 + 5 * d.children.length : 3))(root);
 
 // --- Color: hue by top-level category, opacity deepens with nesting --------
 const topLevel = rowsToPack.filter((d) => d[PARENT] === root.id).map((d) => d[ID]);
@@ -151,22 +151,69 @@ const fitLabel = (d, fontSize) => {
   return label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label;
 };
 
-// Category labels sit near the top rim, clear of the packed children below.
-g.selectAll("text.category")
-  .data(packNodes.filter((d) => d.depth === 1 && d.r > 40))
+// A label goes where its whole box lies inside the circle it names and clear of
+// every circle nested in it: scan candidate positions, take the topmost one.
+const boxFits = (node, cx, cy, w, h) => {
+  const corners = [[-w / 2, -h / 2], [w / 2, -h / 2], [-w / 2, h / 2], [w / 2, h / 2]];
+  if (corners.some(([dx, dy]) => Math.hypot(cx + dx - node.x, cy + dy - node.y) > node.r - 1)) return false;
+  return node.descendants().every((n) => {
+    if (n === node) return true;
+    const nx = Math.max(cx - w / 2, Math.min(n.x, cx + w / 2));
+    const ny = Math.max(cy - h / 2, Math.min(n.y, cy + h / 2));
+    return Math.hypot(nx - n.x, ny - n.y) > n.r + 1;
+  });
+};
+const clearSpot = (node, w, h) => {
+  for (let y = node.y - node.r; y <= node.y + node.r; y += 2) {
+    const xs = d3.range(-node.r, node.r + 1, 2).sort((a, b) => Math.abs(a) - Math.abs(b));
+    for (const dx of xs) if (boxFits(node, node.x + dx, y + h / 2, w, h)) return { x: node.x + dx, y: y + h / 2 };
+  }
+  return null;
+};
+
+// Folder labels: categories (bold) and the large folders, each placed in clear space.
+const labelSizes = [[17, 700], [15, 700], [14, 600], [13, 600], [12, 600]];
+const folderLabels = packNodes
+  .filter((d) => d.children && d.depth <= 2 && d.r > (d.depth === 1 ? 30 : 60))
+  .map((d) => {
+    const text = String(d.data[LABEL] ?? "");
+    for (const [size, weight] of d.depth === 1 ? labelSizes : labelSizes.slice(1)) {
+      const spot = clearSpot(d, text.length * size * 0.56, size * 1.25);
+      if (spot) return { ...spot, text, size, weight };
+    }
+    return null;
+  })
+  .filter(Boolean);
+g.selectAll("text.folder")
+  .data(folderLabels)
   .join("text")
-  .attr("class", "category")
+  .attr("class", "folder")
   .attr("x", (d) => d.x)
-  .attr("y", (d) => d.y - d.r + 26)
+  .attr("y", (d) => d.y)
+  .attr("dy", "0.35em")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "17px")
-  .style("font-weight", "700")
-  .text((d) => fitLabel(d, 17));
+  .style("font-size", (d) => `${d.size}px`)
+  .style("font-weight", (d) => d.weight)
+  .text((d) => d.text);
 
 // Leaf labels sit centered — leaves have no children to be covered by. Only
 // leaves large enough to stay legible once the PNG is scaled down to a
 // mobile-width thumbnail get a label; the font-size floor is raised to match.
+// The text color is whichever of ink / page color contrasts more with the fill.
+const luminance = (c) => {
+  const [r, gr, b] = [c.r, c.g, c.b].map((v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+};
+const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const leafInk = (d) => {
+  const fill = d3.interpolateRgb(t.pageBg, color(categoryOf(d).id))(opacityByDepth[3]);
+  const lf = luminance(d3.rgb(fill));
+  return contrast(lf, luminance(d3.rgb(t.ink))) > contrast(lf, luminance(d3.rgb(t.pageBg))) ? t.ink : t.pageBg;
+};
 const leafFontSize = (d) => Math.min(16, Math.max(13, d.r / 3));
 g.selectAll("text.leaf")
   .data(packNodes.filter((d) => !d.children && d.r > 34))
@@ -176,9 +223,23 @@ g.selectAll("text.leaf")
   .attr("y", (d) => d.y)
   .attr("dy", "0.35em")
   .attr("text-anchor", "middle")
-  .attr("fill", t.pageBg)
+  .attr("fill", leafInk)
   .style("font-size", (d) => `${leafFontSize(d)}px`)
   .text((d) => fitLabel(d, leafFontSize(d)));
+
+// Hover: each circle shows its path and size; labels ignore the pointer.
+g.selectAll("text").style("pointer-events", "none");
+g.selectAll("circle.node")
+  .append("title")
+  .text(
+    (d) =>
+      `${d
+        .ancestors()
+        .slice(0, -1)
+        .reverse()
+        .map((a) => String(a.data[LABEL] ?? "").replace(/\/$/, ""))
+        .join("/")}${d.children ? "/" : ""}: ${d3.format(",.0f")(d.value)} KB`
+  );
 
 // --- Title --------------------------------------------------------------------
 svg
