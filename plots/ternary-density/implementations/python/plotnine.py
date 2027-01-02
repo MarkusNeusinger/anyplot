@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ternary-density: Ternary Density Plot
 Library: plotnine 0.15.8 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-09
@@ -22,7 +22,7 @@ from plotnine import (
     ggplot,
     guide_colorbar,
     labs,
-    scale_fill_gradient,
+    scale_fill_gradientn,
     theme,
     theme_void,
 )
@@ -32,12 +32,15 @@ from scipy.stats import gaussian_kde
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint continuous colormap imprint_seq: brand green (low density) → blue (high density)
-IMPRINT_SEQ = ["#009E73", "#4467A3"]
+# Imprint continuous colormap imprint_seq, fields stops (the density fills the triangle)
+IMPRINT_SEQ = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
 GRID_STEPS = [0.2, 0.4, 0.6, 0.8]  # ternary grid every 20 %
@@ -131,9 +134,9 @@ plot = (
     + geom_polygon(data=frame_df, mapping=aes(x="x", y="y"), fill=None, color=INK_SOFT, size=0.8)
     + geom_text(data=tick_df, mapping=aes(x="x", y="y", label="label"), size=8, color=INK_SOFT)
     + geom_text(data=vertex_df, mapping=aes(x="x", y="y", label="label"), size=10, fontweight="bold", color=INK)
-    + scale_fill_gradient(
-        low=IMPRINT_SEQ[0],
-        high=IMPRINT_SEQ[1],
+    + scale_fill_gradientn(
+        colors=[c for _, c in IMPRINT_SEQ],
+        values=[p for p, _ in IMPRINT_SEQ],
         limits=(0, 1),
         breaks=[0, 0.5, 1],
         labels=["Low", "Medium", "High"],
