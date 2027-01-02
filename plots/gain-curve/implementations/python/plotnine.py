@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gain-curve: Cumulative Gains Chart
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-02
@@ -79,8 +79,9 @@ curves = pd.concat(
     ignore_index=True,
 )
 
-# Legend order Model, Random, Perfect; the model is the last group in the data, so it draws on top
+# Legend order Model, Random, Perfect (scale limits); the draw order follows the categorical order, Model last so it stays on top
 groups = ["Model", "Random", "Perfect"]
+curves[CURVE] = pd.Categorical(curves[CURVE], categories=["Random", "Perfect", "Model"])
 palette = [IMPRINT_PALETTE[0], INK_MUTED, IMPRINT_PALETTE[1]]
 linetypes = ["solid", "dashed", "dashed"]
 widths = [1.2, 1.0, 0.9]
