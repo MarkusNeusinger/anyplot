@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-22
@@ -21,44 +21,44 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-LABEL = "Language"  # role: label
+LABEL = "Word"  # role: label
 X = "Embedding Dimension 1"  # role: x
 Y = "Embedding Dimension 2"  # role: y
-PARADIGM = "Paradigm"  # role: extra
+PARADIGM = "Topic"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("embeddings.csv")
-# Programming languages positioned by paradigm similarity (simulating dimensionality reduction output)
+# Everyday words positioned by topic similarity (simulating dimensionality reduction output)
 rows = [
-    ("Python", 1.5, 5.8, "Dynamic/Scripting"),
-    ("JavaScript", 3.2, 4.8, "Dynamic/Scripting"),
-    ("Ruby", 2.5, 5.5, "Dynamic/Scripting"),
-    ("TypeScript", 3.5, 4.3, "Dynamic/Scripting"),
-    ("Julia", 2.2, 4.8, "Dynamic/Scripting"),
-    ("R", 1.2, 4.2, "Dynamic/Scripting"),
-    ("MATLAB", 2.3, 3.8, "Dynamic/Scripting"),
-    ("Perl", 3.5, 3.2, "Dynamic/Scripting"),
-    ("PHP", 2.5, 2.8, "Dynamic/Scripting"),
-    ("Lua", 4.5, 2.5, "Dynamic/Scripting"),
-    ("Dart", 5.8, 4.5, "Dynamic/Scripting"),
-    ("Haskell", 0.5, 6.8, "Functional"),
-    ("Clojure", 1.0, 6.5, "Functional"),
-    ("Elixir", 0.8, 5.8, "Functional"),
-    ("F#", 2.8, 6.2, "Functional"),
-    ("OCaml", 0.3, 6.2, "Functional"),
-    ("Erlang", 1.8, 5.5, "Functional"),
-    ("Crystal", 3.2, 5.8, "Functional"),
-    ("C++", 5.8, 2.0, "Systems"),
-    ("Go", 6.2, 3.5, "Systems"),
-    ("Rust", 6.8, 2.5, "Systems"),
-    ("Swift", 5.0, 3.8, "Systems"),
-    ("Zig", 6.5, 1.8, "Systems"),
-    ("Nim", 5.5, 2.2, "Systems"),
-    ("Fortran", 7.0, 1.2, "Systems"),
-    ("Java", 4.0, 3.2, "JVM-based"),
-    ("Kotlin", 4.8, 3.2, "JVM-based"),
-    ("Scala", 3.0, 4.0, "JVM-based"),
-    ("C#", 4.2, 3.0, "JVM-based"),
-    ("Groovy", 4.5, 3.2, "JVM-based"),
+    ("peak", 1.5, 5.8, "Mountain"),
+    ("ridge", 3.2, 4.8, "Mountain"),
+    ("glacier", 2.5, 5.5, "Mountain"),
+    ("valley", 3.5, 4.3, "Mountain"),
+    ("summit", 2.2, 4.8, "Mountain"),
+    ("boulder", 1.2, 4.2, "Mountain"),
+    ("cabin", 2.3, 3.8, "Mountain"),
+    ("trail", 3.5, 3.2, "Mountain"),
+    ("cliff", 2.5, 2.8, "Mountain"),
+    ("meadow", 4.5, 2.5, "Mountain"),
+    ("waterfall", 5.8, 4.5, "Mountain"),
+    ("star", 0.5, 6.8, "Space"),
+    ("comet", 1.0, 6.5, "Space"),
+    ("orbit", 0.8, 5.8, "Space"),
+    ("moon", 2.8, 6.2, "Space"),
+    ("galaxy", 0.3, 6.2, "Space"),
+    ("rocket", 1.8, 5.5, "Space"),
+    ("telescope", 3.2, 5.8, "Space"),
+    ("tractor", 5.8, 2.0, "Farm"),
+    ("barn", 6.2, 3.5, "Farm"),
+    ("harvest", 6.8, 2.5, "Farm"),
+    ("goat", 5.0, 3.8, "Farm"),
+    ("orchard", 6.5, 1.8, "Farm"),
+    ("fence", 5.5, 2.2, "Farm"),
+    ("haystack", 7.0, 1.2, "Farm"),
+    ("desk", 4.0, 3.2, "Office"),
+    ("printer", 4.8, 3.2, "Office"),
+    ("meeting", 3.0, 4.0, "Office"),
+    ("stapler", 4.2, 3.0, "Office"),
+    ("calendar", 4.5, 3.2, "Office"),
 ]
 df = pd.DataFrame(rows, columns=[LABEL, X, Y, PARADIGM])
 
@@ -72,7 +72,7 @@ for i, (paradigm, group) in enumerate(df.groupby(PARADIGM, sort=False)):
     color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
     legend_elements.append(Patch(facecolor=color, label=paradigm))
     for xi, yi, label in zip(group[X], group[Y], group[LABEL], strict=True):
-        ax.text(xi, yi, label, fontsize=9, ha="center", va="center", color=color, fontweight="bold", alpha=0.9)
+        ax.text(xi, yi, label, fontsize=9, ha="center", va="center", color=color, fontweight="bold", alpha=0.75)
 
 # Axis limits with padding around the data
 x_pad = (df[X].max() - df[X].min()) * 0.06
@@ -93,7 +93,7 @@ for side in ("left", "bottom"):
 ax.grid(True, alpha=0.1, linewidth=0.8, color=INK)
 
 leg = ax.legend(
-    handles=legend_elements, title=PARADIGM, loc="upper right", fontsize=8, title_fontsize=8, framealpha=0.9
+    handles=legend_elements, title=PARADIGM, loc="upper right", fontsize=8, title_fontsize=8, framealpha=0.75
 )
 leg.get_frame().set_facecolor(PAGE_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
