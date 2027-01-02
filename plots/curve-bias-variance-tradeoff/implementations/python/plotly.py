@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-26
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
