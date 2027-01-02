@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-packed: Basic Packed Bubble Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-26
@@ -24,6 +24,7 @@ from lets_plot import (
     guides,
     labs,
     layer_tooltips,
+    scale_color_identity,
     scale_fill_manual,
     scale_size_identity,
     theme,
@@ -46,9 +47,12 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-BUBBLE_SCALE = 3.5  # circle radius per square root of a value, in layout units
-SAME_GROUP_GAP = 0.25  # layout gap between circles of one group
-OTHER_GROUP_GAP = 1.0  # layout gap between circles of different groups
+# The layout is scaled to the largest circle, so it looks the same whatever the unit or size of the values
+MAX_RADIUS = 18.0  # radius of the largest circle, in layout units
+SAME_GROUP_GAP = 0.085  # gap between circles of one group, as a share of MAX_RADIUS
+OTHER_GROUP_GAP = 0.32  # gap between circles of different groups, as a share of MAX_RADIUS
+LIGHT_TEXT = "#FFFFFF"  # in-bubble text on dark fills
+DARK_TEXT = "#1A1A17"  # in-bubble text on light fills
 NAME_SHARE = 0.35  # circles above this share of the largest value carry their name
 VALUE_SHARE = 0.52  # circles above this share of the largest value also carry the value
 
@@ -105,29 +109,32 @@ groups = list(dict.fromkeys(divisions))
 n = len(df)
 
 # Circle packing with group-based spatial clustering; circle area encodes the value
-radii = np.sqrt(values / np.pi) * BUBBLE_SCALE
+radii = np.sqrt(values / np.nanmax(values)) * MAX_RADIUS
+same_gap = SAME_GROUP_GAP * MAX_RADIUS
+other_gap = OTHER_GROUP_GAP * MAX_RADIUS
 group_angles = {g: i * 2 * np.pi / len(groups) for i, g in enumerate(groups)}
+group_masks = {g: np.array([d == g for d in divisions]) for g in groups}
 
-np.random.seed(42)
+rng = np.random.default_rng(42)
 x = np.zeros(n, dtype=float)
 y = np.zeros(n, dtype=float)
 for i in range(n):
-    angle = group_angles[divisions[i]] + np.random.uniform(-0.4, 0.4)
-    r_init = np.random.uniform(3, 20)
+    angle = group_angles[divisions[i]] + rng.uniform(-0.4, 0.4)
+    r_init = rng.uniform(0.15, 1.1) * MAX_RADIUS
     x[i] = r_init * np.cos(angle)
     y[i] = r_init * np.sin(angle)
 
-# Force-directed packing: gravity, group attraction, and collision resolution
-for step in range(1700):
-    if step < 1200:
+# Force-directed packing: gravity and group attraction pull the circles together, then collisions are
+# resolved until no pair is closer than its gap; the last passes use collision resolution only
+settled = False
+for step in range(20000):
+    if step < 1500:
         x *= 0.995
         y *= 0.995
-        for g in groups:
-            mask = np.array([divisions[i] == g for i in range(n)])
+        for mask in group_masks.values():
             if mask.sum() > 1:
-                cx, cy = x[mask].mean(), y[mask].mean()
-                x[mask] += (cx - x[mask]) * 0.025
-                y[mask] += (cy - y[mask]) * 0.025
+                x[mask] += (x[mask].mean() - x[mask]) * 0.04
+                y[mask] += (y[mask].mean() - y[mask]) * 0.04
 
     settled = True
     for i in range(n):
@@ -135,18 +142,18 @@ for step in range(1700):
             dx = x[j] - x[i]
             dy = y[j] - y[i]
             dist = np.sqrt(dx * dx + dy * dy)
-            spacing = OTHER_GROUP_GAP if divisions[i] != divisions[j] else SAME_GROUP_GAP
+            spacing = other_gap if divisions[i] != divisions[j] else same_gap
             min_dist = radii[i] + radii[j] + spacing
-            if dist < min_dist and dist > 0:
+            if dist < min_dist * 1.0005:
                 settled = False
-                overlap = (min_dist - dist) / 2
-                ux, uy = dx / dist, dy / dist
-                x[i] -= ux * overlap
-                y[i] -= uy * overlap
-                x[j] += ux * overlap
-                y[j] += uy * overlap
+                ux, uy = (dx / dist, dy / dist) if dist > 0 else (1.0, 0.0)
+                push = (min_dist * 1.001 - dist) / 2
+                x[i] -= ux * push
+                y[i] -= uy * push
+                x[j] += ux * push
+                y[j] += uy * push
 
-    if step >= 1200 and settled:
+    if step >= 1500 and settled:
         break
 
 x -= x.mean()
@@ -173,7 +180,24 @@ y_lo, y_hi = (y - radii).min(), (y + radii).max()
 pad = (x_hi - x_lo) * 0.02
 
 # Colors looked up per group, in order of first appearance
-palette = {g: IMPRINT_PALETTE[i] for i, g in enumerate(groups)}
+palette = {g: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, g in enumerate(groups)}
+
+
+# In-bubble text: whichever of white and dark ink has the higher contrast against the fill
+def luminance(hex_color):
+    channels = [int(hex_color[k : k + 2], 16) / 255 for k in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def text_color_for(fill):
+    lum = luminance(fill)
+    white_contrast = 1.05 / (lum + 0.05)
+    dark_contrast = (lum + 0.05) / (luminance(DARK_TEXT) + 0.05)
+    return LIGHT_TEXT if white_contrast > dark_contrast else DARK_TEXT
+
+
+df = df.assign(text_color=[text_color_for(palette[d]) for d in divisions])
 
 # Subtitle claim computed from the data: the group with the largest total
 totals = df.groupby(DIVISION, sort=False)[VALUE].sum()
@@ -200,8 +224,8 @@ plot = (
         ),
     )
     + scale_size_identity(guide="none")
-    # Dark in-bubble text reads well across green/lavender/blue fills (white fails on the lighter hues)
-    + geom_text(aes(x="pack_x", y="pack_y", label="display_label"), size=5, color="#1A1A17", fontface="bold")
+    + geom_text(aes(x="pack_x", y="pack_y", label="display_label", color="text_color"), size=5, fontface="bold")
+    + scale_color_identity()
     + scale_fill_manual(values=palette, breaks=groups)
     + guides(fill=guide_legend(nrow=1))
     + coord_fixed()
