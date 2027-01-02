@@ -88,8 +88,9 @@ SECURITY rules (rule ids in parentheses):
   spell one of `DENIED_MEMBER_STRINGS` once the run fills in its unknown parts
   (`[]["con" + "structor"]`; the catalogue's `` w[`z_${v}`] `` and `r[m + "Norm"]` cannot).
   A key that the reader can't read is refused: from a string builder whose text literals
-  don't decide (`String.fromCharCode(n)`, `atob(...)`), from a value that is none of
-  `VALUE_TYPES` (`[k]`), or with more than `MAX_SPELLINGS` texts. A written key, and an
+  don't decide (`String.fromCharCode(n)`, `atob(...)`, `n.toString(36)`), from a value that
+  is none of `VALUE_TYPES` (`[k]`), or with more than `MAX_SPELLINGS` texts. So is a file
+  whose names are made from each other more than `MAX_LOOPS` times. A written key, and an
   object literal's computed key, which `Object.assign` or a spread can write onto an
   element, also must not be able to spell `dangerouslySetInnerHTML`, a name of
   `WRITE_CHECKED` (`href`, `src`, `srcdoc`, `action`, `location`, `cookie`, `innerHTML`,
@@ -619,7 +620,8 @@ MAX_SPELLINGS = 32
 """The texts a value may have, and the pieces of each, before the scan stops to follow it (`_Scan.spellings`). Such a
 key is refused, so the work at each of its uses stays small. The catalogue's keys have at most 16 texts."""
 MAX_LOOPS = 200
-"""How often in a file the scan comes back to a name that it is reading, from another that is made from it."""
+"""How often in a file the scan comes back to a name that it is reading, from another that is made from it. A file with
+more is refused, because what the scan reads after that lacks texts. The catalogue's files do it four times at most."""
 VALUE_TYPES = frozenset(
     {
         *("identifier", "number", "string", "template_string", "member_expression", "subscript_expression"),
@@ -663,7 +665,8 @@ STRING_BUILDERS = frozenset(
     }
 )
 """Calls that build a string from parts, refused as a computed key (`[][["con", "structor"].join("")]`); the catalogue's
-keys that a call computes are numbers and lookups (`Math.floor`, `indexOf`, `index()`, `String(col)`)."""
+keys that a call computes are numbers and lookups (`Math.floor`, `indexOf`, `index()`, `String(col)`). `toString` is one
+where it is given a base, in which the digits of a number are letters too (`_Scan.call_spellings`)."""
 TEXT_NUMBERS = frozenset({"indexOf", "lastIndexOf", "search", "charCodeAt", "codePointAt", "localeCompare"})
 """The methods of a text that return a number. Any other gives a text or a part of it."""
 MUTATING_METHODS = frozenset(
@@ -754,8 +757,11 @@ _HEX = re.compile(r"#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?")
 _WHITESPACE = re.compile(r"\s+")
 _LETTER = re.compile(r"[^\W\d]")
 _WRITES = frozenset({"assignment_expression", "augmented_assignment_expression"})
+_TSX_PARAMETERS = frozenset({"required_parameter", "optional_parameter"})
+"""A parameter in TSX, whose default is the node's `value`; JavaScript has an `assignment_pattern` for one."""
 _TARGET_FIELDS = {
     **dict.fromkeys((*_WRITES, "assignment_pattern", "object_assignment_pattern", "for_in_statement"), "left"),
+    **dict.fromkeys(_TSX_PARAMETERS, "pattern"),
     "pair_pattern": "value",
 }
 """The nodes that write to one of their children → the field that holds it."""
@@ -926,6 +932,17 @@ def _has_letter(spelling: Spelling) -> bool:
     return any(part is not None and _LETTER.search(part) for part in spelling.parts)
 
 
+def _is_denied_tag(tag: Spelling) -> bool:
+    """Whether a text is a tag of `DENIED_TAGS`, in any case and with any namespace prefix."""
+    return tag.text is not None and tag.text.rsplit(":", 1)[-1].strip().lower() in DENIED_TAGS
+
+
+def _distinct(spellings: list[Spelling]) -> list[Spelling]:
+    """Each text once, and more than `MAX_SPELLINGS` as one that the scan can't read."""
+    unique = list(dict.fromkeys(spellings))
+    return unique if len(unique) <= MAX_SPELLINGS else [UNREADABLE]
+
+
 def joined(pieces: Iterable[Sequence[Spelling]]) -> list[Spelling]:
     """The texts that `pieces` make one after the other, each piece in each of its spellings. More than `MAX_SPELLINGS`
     texts, and one of more pieces or longer than a string may be, aren't put together."""
@@ -1018,8 +1035,16 @@ class _Scan:
         """What `spellings` found, by the node of the value or of the binding."""
         self.followed: list[int] = []
         """The names that `spellings` is reading, the innermost last."""
+        self.held: dict[int, list[Spelling]] = {}
+        """What it found that holds only while it reads the innermost one, or only for a use in the code when it reads
+        none: it lacks texts of a name that isn't read to its end, or has those of names that are made from each other,
+        which would read differently after it."""
+        self.rounds: dict[int, list[Spelling]] = {}
+        """What the first reading found of the names that another one came back to."""
         self.loops = 0
-        """How often it came back to one of them from another."""
+        """How often it came back to a name from another."""
+        self.returns = 0
+        """How often it came back to the innermost name, or took what it `held`."""
         self.kinds: dict[Spelling, KeyKind] = {}
         """What `key_kind` found."""
 
@@ -1286,10 +1311,9 @@ class _Scan:
         if name in TAG_CREATORS or method in TAG_METHODS or name in JSX_RUNTIME:
             position = 1 if name.endswith("NS") or method == "createElementNS" else 0
             tags = self.spellings(arguments[position]) if len(arguments) > position else [OPAQUE]
-            texts = [tag.text for tag in tags if tag.text is not None]
-            if any(text.rsplit(":", 1)[-1].strip().lower() in DENIED_TAGS for text in texts):
+            if any(map(_is_denied_tag, tags)):
                 self.add("banned-call", "an element that runs code, loads a resource or submits is not allowed", node)
-            elif name in TAG_CREATORS and len(texts) < len(tags):
+            elif name in TAG_CREATORS and any(tag.text is None for tag in tags):
                 self.add("banned-call", f"{name} takes the tag as a literal", node)
         if method in WRITE_METHODS and name != method:
             self.add("banned-call", f".{method}() writes markup that runs; build the elements instead", node)
@@ -1423,33 +1447,44 @@ class _Scan:
     def spellings(self, node: Node) -> list[Spelling]:
         """Every text that a value can be: the one place that follows a value for the rules that compare a key, a tag
         or an attribute's name. It reads literals, what puts them together, either branch of a choice, and a name by
-        every value the file gives it. Each value is read once, but for names that are made from each other: what one of
-        them adds while another is read lacks the other's texts, so it isn't kept, and after `MAX_LOOPS` not read."""
+        every value the file gives it. Each value is read once and kept, and all its uses are judged alike: what lacks
+        the texts of a name that isn't read to its end is `held` only until it is. Names that are made from each other
+        are read a second time, with what the first reading found."""
         node = js_unwrap(node)
         binding = self.resolved.get(node.id) if node.type == "identifier" else None
         bindings = [] if binding is None else self.declarations[binding.name, binding.scope.id]
         place = bindings[0].node.id if bindings else node.id
         if place in self.followed:
-            if place != self.followed[-1]:
-                if self.loops == MAX_LOOPS:
-                    return [UNREADABLE]
+            if place == self.followed[-1]:
+                self.returns += 1
+                return self.rounds.get(place, [OPAQUE])
+            if self.loops < MAX_LOOPS:
                 self.loops += 1
-            return [OPAQUE]
+                return self.rounds.setdefault(place, [OPAQUE])
+            message = "names are made from each other too often to follow them; make each text from names of its own"
+            self.add("banned-name", message, None)
+            return [UNREADABLE]
         if place in self.spelled:
             return self.spelled[place]
-        loops = self.loops
+        if place in self.held:
+            self.returns += 1
+            return self.held[place]
+        loops, returns, held = self.loops, self.returns, self.held
         if bindings:
             self.followed.append(place)
-            found = self.name_spellings(bindings)
+            self.held = {}
+            found = _distinct(self.name_spellings(bindings))
+            if place in self.rounds:
+                self.rounds[place], self.held = found, {}
+                found = list(dict.fromkeys(found + _distinct(self.name_spellings(bindings))))
+                del self.rounds[place]
             self.followed.pop()
+            self.returns, self.held = returns, held  # the name is read to its end, so its own returns leave no gap
         else:
-            found = self.value_spellings(node)
-        unique = list(dict.fromkeys(found))
-        if len(unique) > MAX_SPELLINGS:
-            unique = [UNREADABLE]
-        if loops == self.loops or not self.followed:
-            self.spelled[place] = unique
-        return unique
+            found = _distinct(self.value_spellings(node))
+        whole = (loops, returns) == (self.loops, self.returns)
+        (self.spelled if whole else self.held)[place] = found
+        return found
 
     @cached_property
     def declarations(self) -> dict[tuple[str, int], list[JsBinding]]:
@@ -1471,7 +1506,8 @@ class _Scan:
                 if binding.kind == "const":
                     return found
             for writer in self.writers.get(binding.node.id, []):
-                right = writer.child_by_field_name("right") if writer.type != "for_in_statement" else None
+                field = "value" if writer.type in _TSX_PARAMETERS else "right"
+                right = writer.child_by_field_name(field) if writer.type != "for_in_statement" else None
                 operator = writer.child_by_field_name("operator")
                 if right is not None and operator is not None and self.source.text(operator) == "+=":
                     found += joined([[OPAQUE], self.spellings(right), [OPAQUE]])
@@ -1546,7 +1582,9 @@ class _Scan:
             if whole and len(points) == len(codes):
                 return [_written("".join(map(chr, points)))]
         written = inner is not None and any(_has_letter(spelling) for spelling in self.spellings(inner))
-        return [UNREADABLE] if method in STRING_BUILDERS or (written and method not in TEXT_NUMBERS) else [OPAQUE]
+        given = node.child_by_field_name("arguments")  # `js_arguments` leaves out a tagged template's
+        builds = method in STRING_BUILDERS or (method == "toString" and given is not None and js_named(given))
+        return [UNREADABLE] if builds or (written and method not in TEXT_NUMBERS) else [OPAQUE]
 
     def text_of(self, node: Node) -> str | None:
         """The one text a value is, when literals decide it."""
@@ -1885,11 +1923,14 @@ class _Scan:
             self.add("banned-call", "dangerouslySetInnerHTML runs markup from a string; write the elements", node)
 
     def check_jsx_element(self, node: Node) -> None:
+        """A tag is its own text where it begins with a small letter or has a namespace, and any other name is a value of
+        the file: a component, or a text, which is read like the tag of a call (`spellings`)."""
         name = node.child_by_field_name("name")
-        if name is None or name.type != "identifier":
+        if name is None or name.type not in ("identifier", "jsx_namespace_name"):
             return
-        tag = self.source.text(name)
-        if tag[:1].islower() and tag.lower() in DENIED_TAGS:
+        text = self.source.text(name)
+        own = name.type == "jsx_namespace_name" or "a" <= text[:1] <= "z"
+        if any(map(_is_denied_tag, [_written(text)] if own else self.spellings(name))):
             self.add("banned-call", "an element that runs code, loads a resource or submits is not allowed", node)
 
     def check_jsx_attribute(self, node: Node) -> None:

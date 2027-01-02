@@ -9,6 +9,7 @@ dynamic `import()` and `require`. Each is refused by name or by shape, never by 
 import re
 from collections import Counter
 from collections.abc import Iterator
+from itertools import permutations
 
 import pytest
 from tree_sitter import Node
@@ -16,6 +17,7 @@ from tree_sitter import Node
 from agents.anyplot.code.profiles.javascript.normalise import normalise
 from agents.anyplot.code.profiles.javascript.validate import (
     GLOBALS,
+    MAX_LOOPS,
     could_spell,
     key_pattern,
     module_label,
@@ -567,6 +569,8 @@ def test_no_value_of_a_name_used_as_a_key_is_lost(values: str) -> None:
         ('const k2 = x || "href";', "k2"),
         ('const k2 = "a.href";', "k2.slice(2)"),
         ("const k2 = x.map((v) => `${v}`);", 'k2.join("")'),
+        ("const k2 = x.length;", "k2.toString(36)"),
+        ("const k2 = x.length;", "k2.toString`36`"),
         ('const k2 = ["href"];', "k2"),
         ('const k2 = "href";', "[k2]"),
         ('const k2 = new String("href");', "k2"),
@@ -588,8 +592,38 @@ def test_a_written_key_is_judged_by_every_text_it_can_be(values: str, key: str) 
 
 
 @pytest.mark.parametrize(
+    "names",
+    [
+        'let k1 = "coo"; const k2 = (k1 = k1 + "kie");',
+        'let k1 = "coo"; const k2 = (k1 = `${k1}kie`);',
+        'let k1 = "coo"; let k2 = k1 + "kie"; k1 = k2;',
+        'let k1 = "coo"; let k3 = k1 + "kie"; let k2 = k3; k1 = k2;',
+    ],
+)
+def test_the_order_of_the_uses_decides_nothing(names: str) -> None:
+    """What the scan keeps from one use of a name has every text that the next use needs."""
+    first = HEAD.count("\n") + 2
+    judged = [
+        {uses[(finding.line or 0) - first] for finding in security("\n".join((names, *uses)))}
+        for uses in permutations(("x[k1];", "x[k2];", "x[name];"))
+    ]
+
+    assert "x[k2];" in judged[0]
+    assert "x[name];" not in judged[0]
+    assert judged == judged[:1] * len(judged)
+
+
+def test_a_file_whose_names_are_made_from_each_other_too_often_is_refused() -> None:
+    """Past the limit the scan reads names without all their texts, so no rule can go by what it finds."""
+    pairs = [f'let a{n} = "a"; let b{n} = a{n} + "b"; a{n} = b{n}; x.append(b{n});\n' for n in range(MAX_LOOPS + 1)]
+    assert security("".join(pairs[: MAX_LOOPS // 4])) == []
+    assert any("made from each other" in finding.message for finding in security("".join(pairs)))
+
+
+@pytest.mark.parametrize(
     "counting",
     [
+        "const k1 = x.length.toString();",
         "let k1 = 0;\nk1 = k1 + 1;\nk1 += 1;",
         "let k0 = 0, k1 = 1;\nk0 = k1;\nk1 = k0 + 2;",
         "for (let k1 = 0; k1 < 3; k1++) x[k1] = 1;\nvar k1 = 0;\nvar k1 = 1;",
@@ -602,9 +636,54 @@ def test_a_key_that_counts_passes(counting: str) -> None:
     assert security(f"{counting}\nx[k1] = name;\nconst v = x[k1];") == []
 
 
-def test_the_default_of_a_parameter_is_a_value_of_its_name() -> None:
-    assert security('const put = (k2 = "href") => { el[k2] = name; };')
-    assert security('const put = (k2 = "width") => { el[k2] = name; };') == []
+@pytest.mark.parametrize(
+    ("library", "parameter"),
+    [
+        ("chartjs", 'k2 = "href"'),
+        ("muix", 'k2 = "href"'),
+        ("muix", 'k2: string = "href"'),
+        ("muix", '{ k2 = "href" }'),
+        ("muix", '[k2 = "href"]'),
+    ],
+)
+def test_the_default_of_a_parameter_is_a_value_of_its_name(library: str, parameter: str) -> None:
+    put = f"const put = (o, v, {parameter}) => {{ o[k2] = v; }};"
+    assert security(put, library)
+    assert security(put.replace("href", "width"), library) == []
+
+
+@pytest.mark.parametrize(
+    ("names", "tag"),
+    [
+        ('const Tag = "object";', "Tag"),
+        ('const Tag = "ob" + "ject";', "Tag"),
+        ('let Tag = "g";\nTag = "ob" + "ject";', "Tag"),
+        ('const Tag = name ? "g" : "object";', "Tag"),
+        ('const _tag = ["ob", "ject"].join("");', "_tag"),
+        ('const état = "object";', "état"),
+        ("", "svg:script"),
+    ],
+)
+def test_a_jsx_tag_is_judged_by_every_text_it_can_be(names: str, tag: str) -> None:
+    head = "const name = BarChart.length;\n"
+    for element in (f"<{tag} />", f"<{tag}>1</{tag}>"):
+        (finding,) = security(f"{head}{names}\nconst e = {element};", "muix")
+        assert "an element that runs code, loads a resource" in finding.message, element
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        "const Tag = () => <g />;",
+        "const Tag = name ? BarChart : () => <g />;",
+        "const Tag = { a: BarChart }[name];",
+        "function Tag({ a = 1 }) { return <g>{a}</g>; }",
+        "const Tag = `h${name}`;",
+        'const Tag = name ? "h1" : "h2";',
+    ],
+)
+def test_a_jsx_tag_is_a_component_or_a_harmless_text(names: str) -> None:
+    assert security(f"const name = BarChart.length;\n{names}\nconst e = <Tag />;", "muix") == []
 
 
 @pytest.mark.parametrize("setter", ["attr", "attrTween", "property"])

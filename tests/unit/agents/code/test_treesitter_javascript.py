@@ -261,6 +261,13 @@ def test_shorthand_properties_are_references_and_jsx_tags_by_case() -> None:
     assert names == {"fetch", "Chart"}
 
 
+@pytest.mark.parametrize("tag", ["Chart", "_chart", "$chart", "État", "état", "図"])
+def test_a_jsx_tag_reads_a_name_unless_it_begins_with_a_to_z(tag: str) -> None:
+    for text, read in ((tag, {tag}), ("g" + tag, set())):
+        source = Source(f"const e = <{text} />;\n", "tsx")
+        assert {reference.name for reference in js_references(source, source.root)} == read, text
+
+
 def test_type_positions_read_nothing() -> None:
     code = (
         "type P = { a: typeof fetch };\n"

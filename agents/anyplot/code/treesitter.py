@@ -1659,7 +1659,7 @@ def _js_import_names(statement: Node) -> list[Node]:
 def js_is_reference(visit: Visit) -> bool:
     """Whether an `identifier` or `shorthand_property_identifier` reads (or assigns) a variable: not a name a
     declaration, parameter or import binds (`js_bindings`), not an imported or exported name under an alias, and not a
-    lowercase JSX tag, which names an HTML or SVG element.
+    JSX tag that begins with `a` to `z`, which names an HTML or SVG element.
 
     The caller skips type positions (`JS_TYPE_NODES`) and the bindings themselves.
     """
@@ -1675,7 +1675,7 @@ def js_is_reference(visit: Visit) -> bool:
         return field == "name"  # `export { a as b }` reads `a`
     if ptype in ("jsx_opening_element", "jsx_closing_element", "jsx_self_closing_element") and field == "name":
         text = node.text.decode("utf-8") if node.text is not None else ""
-        return text[:1].isupper() or text[:1] in ("_", "$")
+        return not "a" <= text[:1] <= "z"
     if ptype in ("jsx_namespace_name", "namespace_export", "nested_identifier"):
         return False
     return ptype != "meta_property"
