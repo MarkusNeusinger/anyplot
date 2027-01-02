@@ -6,9 +6,12 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-const margin = { top: 80, right: 90, bottom: 70, left: 75 };
+const margin = { top: 125, right: 90, bottom: 70, left: 85 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
+const stripH = 170; // own strip for the daily TSS bars, below the lines
+const stripGap = 40;
+const mainH = ih - stripH - stripGap; // height of the CTL / ATL / TSB panel
 
 // Columns: set these to your data's column names
 const DATE = "date";  // role: date
@@ -42,12 +45,15 @@ const tssRaw = Array.from({ length: N }, (_, i) => {
   return Math.max(0, Math.round(base * dayMult + jitter));
 });
 
-// EWMA: CTL (42-day fitness) and ATL (7-day fatigue); TSB = yesterday's CTL − yesterday's ATL
-const ctlSeries = [0];
-const atlSeries = [0];
-for (let i = 1; i < N; i++) {
-  ctlSeries.push(ctlSeries[i - 1] + (tssRaw[i - 1] - ctlSeries[i - 1]) / 42);
-  atlSeries.push(atlSeries[i - 1] + (tssRaw[i - 1] - atlSeries[i - 1]) / 7);
+// EWMA: CTL (42-day fitness) and ATL (7-day fatigue) take in the same day's TSS;
+// TSB = yesterday's CTL − yesterday's ATL
+const ctlSeries = [];
+const atlSeries = [];
+for (let i = 0; i < N; i++) {
+  const ctlPrev = i === 0 ? 0 : ctlSeries[i - 1];
+  const atlPrev = i === 0 ? 0 : atlSeries[i - 1];
+  ctlSeries.push(ctlPrev + (tssRaw[i] - ctlPrev) / 42);
+  atlSeries.push(atlPrev + (tssRaw[i] - atlPrev) / 7);
 }
 
 const data = tssRaw.map((tssValue, i) => ({
@@ -69,22 +75,28 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 
 // Clip path for data layers
 svg.append("defs").append("clipPath").attr("id", "clip")
-  .append("rect").attr("width", iw).attr("height", ih);
+  .append("rect").attr("width", iw).attr("height", mainH);
+svg.select("defs").append("clipPath").attr("id", "clip-strip")
+  .append("rect").attr("width", iw).attr("height", stripH);
 
 // --- Scales ----------------------------------------------------------------
 const x = d3.scaleUtc().domain(d3.extent(days, (d) => d.day)).range([0, iw]);
 
 const ctlAtlMax = d3.max(days, (d) => Math.max(d[CTL], d[ATL])) * 1.12;
-const yLeft = d3.scaleLinear().domain([0, ctlAtlMax]).nice().range([ih, 0]);
+const yLeft = d3.scaleLinear().domain([0, ctlAtlMax]).nice().range([mainH, 0]);
 
 const tsbExtent = Math.max(
   Math.abs(d3.min(days, (d) => d[TSB])),
   d3.max(days, (d) => d[TSB])
 ) * 1.25;
-const yRight = d3.scaleLinear().domain([-tsbExtent, tsbExtent]).nice().range([ih, 0]);
+const yRight = d3.scaleLinear().domain([-tsbExtent, tsbExtent]).nice().range([mainH, 0]);
 
 const tssMax = d3.max(days, (d) => d[TSS]) || 1;
-const yTSS = d3.scaleLinear().domain([0, tssMax]).range([ih, ih * 0.76]); // bottom 24%
+const tssStep = tssMax > 400 ? 100 : 50;
+const tssTop = Math.ceil(tssMax / tssStep) * tssStep;
+const yTSS = d3.scaleLinear().domain([0, tssTop]).range([stripH, 0]);
+const tssTicks = d3.range(0, tssTop + 1, tssStep);
+const stripY = mainH + stripGap;
 
 // --- Gridlines (y-left ticks, horizontal) ---------------------------------
 const yTicks = yLeft.ticks(6);
@@ -102,14 +114,19 @@ g.append("line")
 
 // --- TSS bars (raw daily load, behind all other elements) -----------------
 const barW = Math.max(1.5, (iw / days.length) * 0.85);
-const tssLayer = g.append("g").attr("clip-path", "url(#clip)");
+const strip = g.append("g").attr("transform", `translate(0,${stripY})`);
+strip.append("g").selectAll("line.grid").data(tssTicks).join("line")
+  .attr("x1", 0).attr("x2", iw)
+  .attr("y1", (d) => yTSS(d)).attr("y2", (d) => yTSS(d))
+  .attr("stroke", t.grid).attr("stroke-width", 1);
+const tssLayer = strip.append("g").attr("clip-path", "url(#clip-strip)");
 tssLayer.selectAll("rect").data(days.filter((d) => d[TSS] != null)).join("rect")
   .attr("x", (d) => x(d.day) - barW / 2)
   .attr("y", (d) => yTSS(d[TSS]))
   .attr("width", barW)
-  .attr("height", (d) => ih - yTSS(d[TSS]))
+  .attr("height", (d) => stripH - yTSS(d[TSS]))
   .attr("fill", t.inkSoft)
-  .attr("opacity", 0.28);
+  .attr("opacity", 0.5);
 
 // --- TSB filled area (two-toned: blue = fresh/positive, red = fatigued/negative)
 const curve = d3.curveMonotoneX;
@@ -159,37 +176,50 @@ const dateFmt = d3.utcFormat("%b '%y");
 
 const xAx = g.append("g").attr("transform", `translate(0,${ih})`)
   .call(d3.axisBottom(x).ticks(d3.utcMonth.every(1)).tickFormat(dateFmt));
-xAx.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
+xAx.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAx.selectAll("line").attr("stroke", t.grid);
 xAx.select(".domain").attr("stroke", t.inkSoft);
 
 const yAxL = g.append("g").call(d3.axisLeft(yLeft).ticks(6));
-yAxL.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
+yAxL.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 yAxL.selectAll("line").attr("stroke", t.grid);
 yAxL.select(".domain").attr("stroke", t.inkSoft);
 
 const yAxR = g.append("g").attr("transform", `translate(${iw},0)`)
   .call(d3.axisRight(yRight).ticks(6));
-yAxR.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
+yAxR.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 yAxR.selectAll("line").attr("stroke", t.grid);
 yAxR.select(".domain").attr("stroke", t.inkSoft);
+
+const yAxS = strip.append("g").call(d3.axisLeft(yTSS).tickValues(tssTicks));
+yAxS.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
+yAxS.selectAll("line").attr("stroke", t.grid);
+yAxS.select(".domain").attr("stroke", t.inkSoft);
 
 // --- Axis labels -----------------------------------------------------------
 svg.append("text")
   .attr("transform", "rotate(-90)")
-  .attr("x", -(margin.top + ih / 2))
-  .attr("y", 20)
+  .attr("x", -(margin.top + mainH / 2))
+  .attr("y", 22)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "14px")
-  .text("Training Load (TSS)");
+  .attr("fill", t.inkSoft).style("font-size", "16px")
+  .text("Fitness / Fatigue (CTL, ATL)");
 
 svg.append("text")
   .attr("transform", "rotate(90)")
-  .attr("x", margin.top + ih / 2)
-  .attr("y", -(width - 22))
+  .attr("x", margin.top + mainH / 2)
+  .attr("y", -(width - 24))
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "14px")
+  .attr("fill", t.inkSoft).style("font-size", "16px")
   .text("Form / TSB");
+
+svg.append("text")
+  .attr("transform", "rotate(-90)")
+  .attr("x", -(margin.top + stripY + stripH / 2))
+  .attr("y", 22)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft).style("font-size", "16px")
+  .text("Daily TSS");
 
 // --- Legend ---------------------------------------------------------------
 const lItems = [
@@ -199,33 +229,53 @@ const lItems = [
   { label: "Form− / Fatigued", type: "rect", fill: t.palette[4], opacity: 0.6 },
   { label: "Daily TSS",     type: "rect", fill: t.inkSoft,    opacity: 0.4 },
 ];
-const lW = 248;
-const lH = lItems.length * 26 + 20;
-const legendX = margin.left + iw - lW - 8;
-const legendY = margin.top + 18;
-
-const leg = svg.append("g").attr("transform", `translate(${legendX},${legendY})`);
-leg.append("rect")
-  .attr("width", lW).attr("height", lH)
+// One row between title and plot: measure each text, then centre the row.
+const lH = 36;
+const legendY = 72;
+const leg = svg.append("g");
+const legFrame = leg.append("rect")
+  .attr("height", lH).attr("y", 0)
   .attr("fill", t.elevatedBg).attr("rx", 5)
   .attr("stroke", t.grid).attr("stroke-width", 1);
 
-lItems.forEach((item, i) => {
-  const iy = 14 + i * 26;
+let cursor = 16;
+lItems.forEach((item) => {
+  const cy = lH / 2;
   if (item.type === "line") {
     leg.append("line")
-      .attr("x1", 12).attr("x2", 42).attr("y1", iy + 6).attr("y2", iy + 6)
+      .attr("x1", cursor).attr("x2", cursor + 30).attr("y1", cy).attr("y2", cy)
       .attr("stroke", item.stroke).attr("stroke-width", item.sw);
   } else {
     leg.append("rect")
-      .attr("x", 12).attr("y", iy).attr("width", 30).attr("height", 13)
+      .attr("x", cursor).attr("y", cy - 7).attr("width", 30).attr("height", 14)
       .attr("fill", item.fill).attr("opacity", item.opacity);
   }
-  leg.append("text")
-    .attr("x", 52).attr("y", iy + 10)
-    .attr("fill", t.inkSoft).style("font-size", "13px")
+  const label = leg.append("text")
+    .attr("x", cursor + 38).attr("y", cy + 5)
+    .attr("fill", t.inkSoft).style("font-size", "14px")
     .text(item.label);
+  cursor += 38 + label.node().getBBox().width + 32;
 });
+const lW = cursor - 32 + 16;
+legFrame.attr("width", lW);
+leg.attr("transform", `translate(${(width - lW) / 2},${legendY})`);
+
+// --- Hover: one invisible column per day over the lines and one over each bar
+const fmtDay = d3.utcFormat("%d %b %Y");
+const fmt1 = d3.format(".1f");
+const colW = iw / days.length;
+const dayText = (d) =>
+  `${fmtDay(d.day)}\nDaily TSS: ${d[TSS]}\nFitness (CTL): ${fmt1(d[CTL])}\nFatigue (ATL): ${fmt1(d[ATL])}\nForm (TSB): ${fmt1(d[TSB])}`;
+g.append("g").selectAll("rect.hover-main").data(days).join("rect")
+  .attr("x", (d) => x(d.day) - colW / 2).attr("y", 0)
+  .attr("width", colW).attr("height", mainH)
+  .attr("fill", "transparent")
+  .append("title").text(dayText);
+strip.append("g").selectAll("rect.hover-strip").data(days).join("rect")
+  .attr("x", (d) => x(d.day) - colW / 2).attr("y", 0)
+  .attr("width", colW).attr("height", stripH)
+  .attr("fill", "transparent")
+  .append("title").text(dayText);
 
 // --- Title ----------------------------------------------------------------
 svg.append("text")
