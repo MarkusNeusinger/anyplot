@@ -2,44 +2,46 @@ library: echarts
 language: javascript
 specification_id: histogram-capability
 created: '2026-06-20T15:30:14Z'
-updated: '2026-12-16T12:53:34Z'
+updated: '2027-01-02T01:37:39Z'
 generated_by: claude-sonnet
-workflow_run: 49800084911
+workflow_run: 53229791553
 issue: 4552
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - Spec limits and target drawn with markLine on the bar series, each with its own
-    dashed lineStyle and a colored insideEndTop label
-  - Cp/Cpk box from the graphic component sits beyond the USL, clear of bars, curve
-    and lines, with a brand-green accent bar
-  - Cp and Cpk computed from the sample; the normal curve is scaled by N x bin width
-    and follows the bar outline
-  - Contiguous bars meeting cleanly at the bin edges
-  - Theme tokens on all chrome; text at the style-guide sizes in both themes; seeded
-    LCG
+  - Bars drawn by a custom series with encode x:[0,1], so each bar spans exactly its
+    bin edges; edges fall on LSL, target and USL
+  - Fitted normal curve scaled by N x bin width follows the bar outline; Cp and Cpk
+    computed from the sample
+  - Limits and target drawn with markLine on a separate data-less series, each with
+    its own dashed lineStyle and colored insideEndTop label, so toggling 'Measurements'
+    in the legend leaves them in place
+  - Cp/Cpk card from a nested graphic group sits beyond the USL, clear of bars, curve
+    and lines
+  - 'Round axes: 9.91-10.09 in 0.02 steps ending on ticks, count 0-50 in steps of
+    10'
+  - Theme tokens on all chrome; readable in both themes; range tooltip in the HTML
+    view
   weaknesses:
-  - 'Suggestion: BAR_WIDTH (91 px from ANYPLOT_SIZE.width) is wider than one bin on
-    the axis, so ECharts pads the value axis past min/max and the 9.91 and 10.09 ticks
-    no longer sit at the axis ends; deriving the bar width from the bin span (or barCategoryGap-free
-    custom series) would keep the axis flush.'
+  - 'Suggestion: a thin 1-sigma or 3-sigma marker on the curve''s x-range could tie
+    the Cp/Cpk numbers to the distribution width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: mandated title centered in dark ink; x-axis 'Shaft Diameter (mm)' with ticks 9.91-10.09, y-axis 'Count' 0-114 with subtle horizontal grid; legend at the bottom ('Measurements' green swatch, 'Normal Fit' blue line bar). All text readable at 14-16 px.
-      Data: solid #009E73 contiguous bars, blue fitted normal curve following their outline, red dashed LSL (9.95) and USL (10.05) and ink-soft dashed Target (10.00) with rotated labels at the top; Cp = 2.10 / Cpk = 2.00 box upper right beyond the USL.
+      Chrome: mandated title centered in dark ink; x-axis 'Shaft Diameter (mm)' with ticks 9.91-10.09 every 0.02 flush with the axis ends; y-axis 'Count' 0-50 in steps of 10 with subtle horizontal grid; legend at the bottom (green 'Measurements' swatch, blue 'Normal Fit' line). All text readable.
+      Data: 12 contiguous #009E73 bars (~0.004 mm wide) separated by page-colored hairlines, tallest 43; blue fitted normal curve following their outline; red dashed LSL (9.95) and USL (10.05), dark ink-soft dashed Target (10.00) with rotated labels at the top; Cp = 2.10 / Cpk = 2.00 card upper right with a green accent bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: light title, ink-soft tick labels, axis titles and legend text all readable; no dark-on-dark.
-      Data: bars, curve and limit colors identical to the light render; the Target line flips to a light ink-soft; Cp/Cpk box on the dark elevated background with light values.
+      Chrome: light title, ink-soft ticks, axis titles and legend text all readable; no dark-on-dark.
+      Data: bars, curve and limit colors identical to the light render; bar hairlines and the Target line flip with the theme; Cp/Cpk card on the dark elevated background with light values.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,73 +53,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Ticks 14 px, axis titles 16 px, legend 16 px, title 22 px: at the
-          references and readable in both themes'
+        comment: Title 22 px, axis titles 16 px, ticks 14 px, legend 16 px, Cp/Cpk
+          16 px bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; LSL/USL/Target labels and the Cp/Cpk box sit clear
-          of bars and curve
+        comment: LSL/Target/USL labels, Cp/Cpk box and legend clear of each other
+          and of bars and curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars and curve clearly visible; legend glyphs (green swatch, blue
-          line bar) match their marks in both themes
+        comment: 12 bars with page-colored 1 px borders, 2.5 px curve; legend swatch
+          and line glyph match their marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green bars, blue curve, red limits and ink-soft target are CVD-distinct
-          and all labelled
+        comment: 'Green bars, blue curve, red dashed limits, ink-soft dashed target:
+          distinct in hue and lightness, all labelled'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas with balanced margins; nothing cut
-          off
+        comment: Plot fills the landscape canvas; axis ends flush with the 9.91 and
+          10.09 ticks; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Shaft Diameter (mm)'' with unit and ''Count'''
+        comment: '''Shaft Diameter (mm)'' with unit, ''Count'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; Imprint positions for curve and limits; #FAF8F1
-          / #1A1A17 backgrounds; target line flips with theme'
+        comment: 'Bars #009E73; curve and limits from Imprint positions; #FAF8F1 /
+          #1A1A17 backgrounds; categorical colors identical across themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Cp/Cpk box with a brand-green accent bar and two-tone label/value
+        passed: false
+        comment: Cp/Cpk card with a brand-green accent bar and two-tone label/value
           typography; limit labels colored like their lines
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Vertical grid dropped and y ticks removed for this histogram; Cp/Cpk
-          box placed in the empty region beyond the USL
+        passed: false
+        comment: Vertical grid dropped, y ticks removed, bars separated by page-colored
+          hairlines, Cp/Cpk card placed in the empty region beyond the USL
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Shows the spec's elements; no hierarchy chosen beyond the Notes
+        passed: false
+        comment: Bin edges on LSL, target and USL so the bars read against the limits;
+          Cp/Cpk card as the visual focal point
     spec_compliance:
       score: 15
       max: 15
@@ -133,22 +136,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: contiguous bars with a scaled curve, labelled LSL/USL/Target,
-          red dashed limits vs ink dashed target, Cp/Cpk text clear of the data'
+        comment: 'C1-C4 met: contiguous bars with the scaled curve, labelled LSL/USL/Target,
+          red dashed limits vs ink dashed target, Cp/Cpk text clear of the data; all
+          Notes bullets met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Measurement axis spans both limits; zero-based count axis; curve
-          scaled by N x bin width; bars at their bin centers
+        comment: Measurement axis 9.91-10.09 spans both limits and ends on ticks;
+          count axis 0-50 in round steps of 10; bars span their bin edges; curve scaled
+          by N x bin width
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries 'Measurements' / 'Normal Fit'; limit
-          and target lines labelled directly
+        comment: Mandated title; legend 'Measurements' / 'Normal Fit'; limits and
+          target labelled directly
     data_quality:
       score: 15
       max: 15
@@ -158,22 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Distribution, a slightly off-target mean, capability vs the limits,
-          Cp and Cpk
+        comment: Distribution shape, slightly off-target mean, capability against
+          limits, Cp and Cpk
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Shaft diameter QC, neutral and plausible
+        comment: Shaft diameter quality control, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: LSL 9.95 / USL 10.05 / target 10.00 per the spec example; Cp 2.10
-          and Cpk 2.00 follow from the formula with sigma ~0.0079 and mean ~10.002
-          (checked)
+        comment: LSL 9.95 / USL 10.05 / target 10.00 per spec; recomputed mean 10.0025,
+          sigma 0.00794 -> Cp 2.10, Cpk 2.00, matching the card (checked)
     code_quality:
       score: 10
       max: 10
@@ -183,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; only the seeded rand/randNorm generator helpers
+        comment: Top to bottom; only short helpers (seeded LCG, niceStep, binOf, fmtIndex)
+          and the ECharts renderItem
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,45 +206,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; ECharts core has no histogram binning, so
-          the binning and normal pdf are hand computed
+        comment: ECharts has no histogram binning or normal pdf; hand computation
+          is appropriate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, no explicit save'
+        comment: 'Mount-node contract, animation: false, no explicit save, ECharts
+          6 API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: markLine on the bar series for the three reference lines, graphic
-          component for the overlay, top-level color array
+        passed: false
+        comment: Custom series with encode x:[0,1] for edge-to-edge bins, markLine
+          on a separate data-less series so legend toggles leave the limits, top-level
+          color array
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
-        comment: Per-item markLine lineStyle and insideEndTop labels, a nested graphic
-          group, a path:// legend icon matching the curve
+        passed: false
+        comment: renderItem with api.coord/api.style, per-item markLine lineStyle
+          and insideEndTop labels, nested graphic group, path:// legend icon, range
+          tooltip formatter
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-16T12:50:16Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-0ac379fdea
+  rendered_at: '2027-01-02T01:33:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - custom-legend
+  - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep:
   - binning
-  styling: []
+  styling:
+  - edge-highlighting
+  - grid-styling
