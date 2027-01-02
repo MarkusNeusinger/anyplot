@@ -1,7 +1,6 @@
 // anyplot.ai
 // probability-weibull: Weibull Probability Plot for Reliability Analysis
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -21,28 +20,29 @@ const TIME = "Time to Failure (hours)"; // role: time_to_failure
 const CENSORED = "Right-censored"; // role: is_censored
 
 // Data: replace this block with your own records, one row per unit.
-// Turbine blade fatigue life: 17 failures + 3 right-censored suspensions, Weibull(β≈2, η≈4000 h)
+// Turbine blade fatigue life: 20 units, 3 of them suspended (right-censored) among the failures,
+// a seeded random sample from Weibull(shape 2.2, scale 3,600 h)
 const data = [
-  { [TIME]: 750, [CENSORED]: false },
-  { [TIME]: 1180, [CENSORED]: false },
-  { [TIME]: 1500, [CENSORED]: false },
-  { [TIME]: 1790, [CENSORED]: false },
-  { [TIME]: 1850, [CENSORED]: true },
-  { [TIME]: 2050, [CENSORED]: false },
-  { [TIME]: 2290, [CENSORED]: false },
-  { [TIME]: 2520, [CENSORED]: false },
-  { [TIME]: 2750, [CENSORED]: false },
-  { [TIME]: 2980, [CENSORED]: false },
-  { [TIME]: 3100, [CENSORED]: true },
-  { [TIME]: 3210, [CENSORED]: false },
-  { [TIME]: 3450, [CENSORED]: false },
-  { [TIME]: 3690, [CENSORED]: false },
-  { [TIME]: 3750, [CENSORED]: true },
-  { [TIME]: 3950, [CENSORED]: false },
-  { [TIME]: 4220, [CENSORED]: false },
-  { [TIME]: 4520, [CENSORED]: false },
-  { [TIME]: 4850, [CENSORED]: false },
-  { [TIME]: 5230, [CENSORED]: false },
+  { [TIME]: 620, [CENSORED]: false },
+  { [TIME]: 1140, [CENSORED]: false },
+  { [TIME]: 1510, [CENSORED]: false },
+  { [TIME]: 1520, [CENSORED]: false },
+  { [TIME]: 1560, [CENSORED]: true },
+  { [TIME]: 2300, [CENSORED]: false },
+  { [TIME]: 2510, [CENSORED]: false },
+  { [TIME]: 3000, [CENSORED]: false },
+  { [TIME]: 3410, [CENSORED]: false },
+  { [TIME]: 3770, [CENSORED]: true },
+  { [TIME]: 3880, [CENSORED]: false },
+  { [TIME]: 4010, [CENSORED]: false },
+  { [TIME]: 4250, [CENSORED]: false },
+  { [TIME]: 4350, [CENSORED]: false },
+  { [TIME]: 4450, [CENSORED]: true },
+  { [TIME]: 4880, [CENSORED]: false },
+  { [TIME]: 4920, [CENSORED]: false },
+  { [TIME]: 5170, [CENSORED]: false },
+  { [TIME]: 5670, [CENSORED]: false },
+  { [TIME]: 7110, [CENSORED]: false },
 ];
 
 // Plot: reads only data and the constants above
@@ -50,12 +50,12 @@ const rows = data.filter((d) => d[TIME] != null).sort((a, b) => a[TIME] - b[TIME
 const n = rows.length;
 const weibullY = (F) => Math.log(-Math.log(1 - F));
 
-// Bernard's median rank: (i − 0.3) / (n + 0.4), i = rank among the failures
-let failRank = 0;
-const plotData = rows.map((d) => {
+// Johnson's adjusted rank (suspensions counted), then Bernard's median rank (rank - 0.3) / (n + 0.4)
+let prevRank = 0;
+const plotData = rows.map((d, i) => {
   if (!d[CENSORED]) {
-    failRank++;
-    const F = (failRank - 0.3) / (n + 0.4);
+    prevRank += (n + 1 - prevRank) / (1 + n - i);
+    const F = (prevRank - 0.3) / (n + 0.4);
     return { time: d[TIME], failed: true, F, yw: weibullY(F) };
   }
   return { time: d[TIME], failed: false, F: null, yw: null };
@@ -147,7 +147,8 @@ plotG.selectAll(".fail")
   .data(failures).join("circle").attr("class", "fail")
   .attr("cx", (d) => x(d.time)).attr("cy", (d) => y(d.yw))
   .attr("r", 7)
-  .attr("fill", t.palette[0]).attr("stroke", t.pageBg).attr("stroke-width", 1.5);
+  .attr("fill", t.palette[0]).attr("stroke", t.pageBg).attr("stroke-width", 1.5)
+  .append("title").text((d) => `Failure at ${d3.format(",")(d.time)} h: F = ${(d.F * 100).toFixed(1)}%`);
 
 // Y-axis: idiomatic d3.axisLeft with Weibull probability tick formatting
 const yAxis = d3.axisLeft(y)
@@ -178,7 +179,9 @@ censored.forEach((d) => {
   const cx = x(d.time);
   const cy = ih + 50;
   g.append("circle").attr("cx", cx).attr("cy", cy).attr("r", 7)
-    .attr("fill", "none").attr("stroke", t.inkSoft).attr("stroke-width", 2);
+    .attr("fill", "none").attr("stroke", t.inkSoft).attr("stroke-width", 2)
+    .attr("pointer-events", "all")
+    .append("title").text(`Suspended at ${d3.format(",")(d.time)} h`);
   g.append("line").attr("x1", cx - 4).attr("x2", cx + 4).attr("y1", cy).attr("y2", cy)
     .attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
   g.append("line").attr("x1", cx).attr("x2", cx).attr("y1", cy - 4).attr("y2", cy + 4)
