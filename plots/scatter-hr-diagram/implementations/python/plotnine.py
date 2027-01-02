@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -46,16 +46,16 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Constants
-# Spectral-type colors follow the astronomical convention the spec asks for (a semantic exception to
-# the Imprint palette): blue for O/B, cyan-white for A, yellow for F, amber for G, orange for K, red for M.
+# Spectral types take the closest Imprint members in the conventional order (semantic exception):
+# blue for O, cyan for B, a pale lavender for A (white), amber for F, ochre for G, rose for K, matte red for M.
 SPECTRAL_COLORS = {
-    "O": "#3949AB",  # medium indigo (> 30 000 K) — visible on dark bg
-    "B": "#1E88E5",  # medium blue (10 000 – 30 000 K)
-    "A": "#80DEEA",  # light cyan (7 500 – 10 000 K) — clearly different from B
-    "F": "#FFD600",  # bright yellow (6 000 – 7 500 K) — visible on cream, different from G
-    "G": "#FF8F00",  # deep amber (5 200 – 6 000 K) — clearly different from F
-    "K": "#E65100",  # deep orange (3 700 – 5 200 K)
-    "M": "#C62828",  # crimson red (< 3 700 K)
+    "O": "#4467A3",  # blue (> 30 000 K)
+    "B": "#2ABCCD",  # cyan (10 000 – 30 000 K)
+    "A": "#C475FD",  # lavender, the pale tone for white (7 500 – 10 000 K)
+    "F": "#DDCC77",  # amber anchor (6 000 – 7 500 K)
+    "G": "#BD8233",  # ochre (5 200 – 6 000 K)
+    "K": "#954477",  # rose, between ochre and red (3 700 – 5 200 K)
+    "M": "#AE3030",  # matte red (< 3 700 K)
 }
 TEMPERATURE_BINS = [0, 3700, 5200, 6000, 7500, 10000, 30000, np.inf]  # kelvin, M → O
 
@@ -73,7 +73,10 @@ np.random.seed(42)
 n_main = 250
 main_log_temp = np.random.uniform(np.log10(2800), np.log10(38000), n_main)
 main_temp = 10**main_log_temp
-main_log_lum = 6.0 * (main_log_temp - np.log10(5778)) + np.random.normal(0, 0.15, n_main)
+# Piecewise log-log relation through ~1e5 L☉ at 35 000 K, 40 at 10 000 K, 1 at 5 772 K, 0.003 at 3 000 K
+main_knots_t = np.log10([2800, 3000, 5772, 10000, 35000, 38000])
+main_knots_l = [-2.8, -2.52, 0.0, 1.6, 5.0, 5.2]
+main_log_lum = np.interp(main_log_temp, main_knots_t, main_knots_l) + np.random.normal(0, 0.15, n_main)
 main_lum = 10**main_log_lum
 
 # Red giants (cool but luminous)
@@ -89,7 +92,8 @@ super_lum = 10 ** np.random.uniform(3.5, 5.5, n_super)
 # White dwarfs (hot but very dim)
 n_wd = 40
 wd_temp = np.random.uniform(5000, 30000, n_wd)
-wd_lum = 10 ** np.random.uniform(-4, -1.5, n_wd)
+# a narrow sloping band: ~0.02 L☉ at 20 000 K and ~0.0015 L☉ at 10 000 K
+wd_lum = 10 ** (-2.82 + 3.72 * (np.log10(wd_temp) - 4.0) + np.random.normal(0, 0.15, n_wd))
 
 # The Sun closes the table as a named reference star on the main sequence
 temperatures = np.concatenate([main_temp, giant_temp, super_temp, wd_temp, [5778]])
@@ -157,7 +161,7 @@ plot = (
         data=named,
         mapping=aes(x=TEMPERATURE, y=LUMINOSITY),
         color=INK,
-        fill="#FFD700",
+        fill="#DDCC77",
         size=3.6,
         shape="D",
         stroke=1.0,
