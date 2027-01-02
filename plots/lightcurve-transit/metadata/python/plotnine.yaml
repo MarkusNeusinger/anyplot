@@ -2,11 +2,11 @@ library: plotnine
 language: python
 specification_id: lightcurve-transit
 created: '2026-03-18T21:19:07Z'
-updated: '2026-12-01T21:22:44Z'
+updated: '2027-01-02T05:45:02Z'
 generated_by: claude-sonnet
-workflow_run: 46747048773
+workflow_run: 53255273376
 issue: 4559
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/plotnine/plot-dark.png
@@ -15,39 +15,38 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - Phase folding is computed from the time and period columns (time % period / period),
-    so the stacked dip follows from the data
-  - One transit_flux helper drives both the noisy observations and the 2000-point
-    model, so the overlay is the exact limb-darkened shape from ingress to egress
-  - guide_legend(override_aes=...) gives a point-only key for the observations and
-    a line-only key for the model, matching the marks in both themes
-  - 'Computed ''Depth: 1.20%'' callout and a dotted normalized baseline guide the
-    eye to the transit depth'
+  - Phase folding is computed from the time and period columns ((time % period) /
+    period), so the single stacked dip follows from the data
+  - 'One transit_flux helper drives both the noisy observations and the 2000-point
+    model, so the purple overlay is the exact limb-darkened shape: flat baseline,
+    steep ingress/egress, rounded bottom'
+  - Flux axis has a readable break every 0.005 from 0.985 to 1.005, so the dip bottom
+    near 0.988 and the scatter extremes can be read off the axis
+  - guide_legend(override_aes=...) gives a point-only key for Observations and a line-only
+    key for Transit Model, matching the marks in both themes
+  - 'Computed ''Depth: 1.20%'' equals the model minimum (0.988), and the dotted normalized
+    baseline with its ''Baseline'' label sits directly on 1.000'
   - 'Idiomatic plotnine: readable column names in aes() title the axes, per-layer
-    data= on an empty ggplot(), scale limits order the legend'
+    data= on an empty ggplot(), scale limits order the legend, a lambda labels formatter
+    fixes three decimals'
   weaknesses:
-  - 'SC-03 (both): the flux axis shows only two breaks, 0.990 and 1.000, across a
-    0.984-1.009 range, so the dip bottom (~0.988) and the scatter extremes cannot
-    be read off a tick → a break every 0.005 (5 breaks instead of 2). Likely cause:
-    scale_y_continuous() without breaks=.'
-  - 'Suggestion: the model band (geom_ribbon, ±BAND) is cut off abruptly at phase
-    0.43 and 0.57, leaving two flat rectangles on the baseline; tapering it or limiting
-    it to the dip would read cleaner.'
-  - 'Suggestion: the italic ''Baseline'' label floats at y≈1.008, far above the dotted
-    1.000 line it names; placing it at the line''s right end would tie it to its element.'
   - 'Suggestion: the dashed depth segment stands at the egress edge (phase 0.54) and
-    crosses egress points; at mid-transit it would measure the depth where it is reached.'
+    crosses the egress points; drawn at mid-transit (phase 0.5) it would measure the
+    depth where it is reached.'
+  - 'Suggestion: the error bars at alpha 0.30 read quite dim on the dark background;
+    a slightly higher alpha in the dark theme would keep the measurement precision
+    as visible as in the light render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'lightcurve-transit · python · plotnine · anyplot.ai' (~57% width), axis titles 'Orbital Phase' / 'Relative Flux', ticks 0.0-1.0 and 0.990/1.000 in INK_SOFT; y-only hairline grid; frameless elevated legend top right with a green dot for Observations and a lavender line for Transit Model; muted italic 'Baseline' label in empty space above the scatter at phase ~0.08 and 'Depth: 1.20%' below right of the dip. All text readable.
-      Data: 400 #009E73 points with faint green error bars, thick #C475FD model flat at 1.000 with a limb-darkened dip at phase 0.5 to ~0.988; faint lavender band around the dip with flat rectangular ends at phase 0.43-0.46 and 0.54-0.57; dotted baseline; dashed depth segment at phase 0.54.
+      Background: warm off-white #FAF8F1, landscape 3200x1800.
+      Chrome: bold dark title 'lightcurve-transit · python · plotnine · anyplot.ai' (~57% of width), axis titles 'Orbital Phase' and 'Relative Flux' in dark ink, x ticks 0.0-1.0 every 0.1, y ticks 0.985/0.990/0.995/1.000/1.005 in INK_SOFT; y-only hairline grid; left and bottom axis lines; frameless elevated legend top right (green dot 'Observations', purple line 'Transit Model'); muted italic 'Baseline' label in the left margin directly above the dotted 1.000 line, clear of the points; muted italic 'Depth: 1.20%' below right of the dip with a dashed segment at phase 0.54. All text readable.
+      Data: 400 #009E73 points (alpha 0.65) with faint green error bars on every point; thick #C475FD model flat at 1.000, steep ingress/egress and a limb-darkened rounded bottom at ~0.988 centered at phase 0.5. No model band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles near-white, tick and legend text light grey, legend panel #242420, annotations light muted grey; no dark-on-dark text.
-      Data: identical green points and lavender model; error bars dimmer but visible; band in muted purple. Categorical colors identical to the light render.
+      Chrome: title and axis titles near-white, tick and legend text light grey, legend panel #242420, annotations light muted grey; grid faint but visible; no dark-on-dark text.
+      Data: identical #009E73 points and #C475FD model as the light render; error bars dimmer but still visible; dip and baseline clear.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,44 +58,42 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 12, axis titles 10, ticks and legend
-          8 pt, annotations 9 mm-scale italic); every text readable in both themes
+        comment: Sizes set explicitly (title 12, axis titles 10, ticks/legend 8, annotations
+          9); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the 'Baseline' label sits in
-          empty space above the scatter
+        comment: No text collides with text or data; 'Baseline' sits in the left margin
+          above the 1.000 line, clear of the points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 400 points at size 1.5/alpha 0.65 with faint error bars suit the
-          density; legend keys match the marks (point-only Observations, line-only
-          model) in both themes
+          density; legend keys match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green points against lavender model, CVD-safe, distinct in
-          both themes
+        comment: Green points against purple model, CVD-safe and distinct in both
+          themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, plot fills the canvas, title ~57% of width,
-          balanced axis titles, nothing cut off
+        comment: 3200x1800, plot fills the canvas, balanced axis titles, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Orbital Phase'' and ''Relative Flux'' descriptive; both quantities
-          are unitless'
+        comment: '''Orbital Phase'' and ''Relative Flux'': descriptive, both unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -105,7 +102,7 @@ review:
         comment: 'Observations #009E73, model #C475FD (Imprint 1 and 2), backgrounds
           #FAF8F1/#1A1A17, chrome flips correctly'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,24 +110,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Muted italic annotation typography set apart from data text, frameless
-          elevated legend panel: a step beyond the baseline'
+        comment: 'Muted italic annotation typography set apart from data text and
+          a frameless elevated legend panel: one step beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Y-only hairline grid chosen for a flux chart, frameless legend; raised
-          one, held back by the boxy band ends at phase 0.43/0.57
+        comment: Y-only hairline grid chosen for a flux chart, frameless legend, a
+          left margin reserved so the Baseline label sits on its line
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: 'Dotted normalized baseline plus a computed ''Depth: 1.20%'' callout
-          with a depth segment make the transit depth the focal point'
+        comment: Dotted baseline plus a computed depth callout point at the transit
+          depth; the depth segment at the egress edge rather than mid-transit holds
+          it back
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,23 +142,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Relative flux, downward dip, error bar on every point, smooth model
-          over the scatter, phase folding from time % period: all Notes and C1-C4
-          met'
+        comment: 'Relative flux with downward dip, error bar on every point, smooth
+          model over the scatter, phase folding from time % period: all Notes and
+          C1-C4 met'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Phase on x, flux on y, every point at its value; only two y breaks
-          (0.990, 1.000) over a 0.984-1.009 range (defect line)
+        passed: true
+        comment: Phase on x, flux on y, every point at its value; y breaks every 0.005
+          make the dip bottom and extremes readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries 'Observations' and 'Transit
-          Model'
+        comment: Mandated title; legend entries 'Observations' and 'Transit Model'
+          key every mark; no unkeyed shading
     data_quality:
       score: 15
       max: 15
@@ -184,9 +182,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'No Check values in the Notes; depth 1.20% (spec ~1%) computed from
-          the model minimum, errors 0.08-0.25%, flux 0.984-1.008: plausible space
-          photometry'
+        comment: No Check values in the Notes; depth 1.20% (spec ~1%) computed from
+          the model minimum 0.988, errors 0.08-0.25%, flux 0.984-1.007
     code_quality:
       score: 10
       max: 10
@@ -215,15 +212,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One transit_flux helper serves the observations and the 2000-point
-          model grid; no hand-rolled algorithm a call replaces
+        comment: One helper serves observations and model grid; no hand-rolled algorithm
+          a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', dpi=400) with current plotnine 0.15
-          API
+        comment: plot.save(f'plot-{THEME}.png', dpi=400), current plotnine 0.15 API
     library_mastery:
       score: 5
       max: 10
@@ -234,31 +230,31 @@ review:
         max: 5
         passed: false
         comment: Readable column names in aes() title the axes, per-layer data= on
-          an empty ggplot(), scale limits order the legend, guide_legend(override_aes=...)
-          shapes the keys
+          an empty ggplot(), scale limits order the legend, labels lambda formats
+          ticks
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: geom_linerange and geom_ribbon are standard grammar; nothing beyond
-          what the library prompt mandates
+        comment: guide_legend(override_aes=...) and geom_linerange are standard grammar;
+          nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T21:19:16Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
+  rendered_at: '2027-01-02T05:41:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   - custom-legend
   patterns:
   - data-generation
-  - columns-as-constants
   dataprep:
-  - phase-folding
+  - time-series
   styling:
-  - publication-ready
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - grid-styling

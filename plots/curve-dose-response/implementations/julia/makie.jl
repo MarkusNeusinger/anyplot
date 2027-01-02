@@ -1,7 +1,7 @@
 # anyplot.ai
 # curve-dose-response: Pharmacological Dose-Response Curve
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 84/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -31,8 +31,14 @@ const IMPRINT_PALETTE = [
 
 # Constants
 const N_BOOT = 200                                   # residual-bootstrap replicates for the 95% band
-const SUPERSCRIPT = Dict('-' => '⁻', '0' => '⁰', '1' => '¹', '2' => '²', '3' => '³',
-    '4' => '⁴', '5' => '⁵', '6' => '⁶', '7' => '⁷', '8' => '⁸', '9' => '⁹')
+
+# Concentration tick label with an SI prefix: 1e-9 -> "1 nM", 1e-6 -> "1 µM"
+function conc_label(log_c)
+    units = Dict(-12 => "pM", -9 => "nM", -6 => "µM", -3 => "mM", 0 => "M")
+    e = Int(log_c)
+    base = 3 * fld(e, 3)
+    return string(round(Int, 10.0^(e - base)), " ", get(units, base, "× 10^$(base) M"))
+end
 
 # 4PL sigmoid: bottom + (top - bottom) / (1 + (EC50 / x)^hill)
 function four_pl(x, bottom, top, ec50, hill)
@@ -120,7 +126,7 @@ ax = Axis(
     ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.12),
     xminorgridvisible  = false,
     yminorgridvisible  = false,
-    xticks             = (decades, ["10" * join(SUPERSCRIPT[c] for c in string(Int(d))) for d in decades]),
+    xticks             = (decades, [conc_label(d) for d in decades]),
     yautolimitmargin   = (0.08, 0.08),
 )
 xlims!(ax, log_lo - 0.5, log_hi + 0.5)
@@ -145,7 +151,7 @@ for (i, name) in enumerate(compounds)
             for _ in 1:N_BOOT
         ])
         band!(ax, log_fit, [quantile(r, 0.025) for r in eachrow(boot)], [quantile(r, 0.975) for r in eachrow(boot)];
-            color = (color, 0.15))
+            color = (color, 0.15), label = "95% CI ($name)")
     end
 
     lines!(ax, log_fit, curve;
