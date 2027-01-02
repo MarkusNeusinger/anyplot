@@ -354,13 +354,13 @@ async def eligibility(
 
     The plot page asks for one library on every visit, crawlers that render it too, and the answer is the same for
     every caller, so browsers and the edge may keep it for five minutes (`_ELIGIBILITY_MAX_AGE_S`), unless the
-    service couldn't read the file (`_UNREAD_REASONS`). The answer for the whole spec is never kept: the chat page asks
-    for it once, and the chat knows a refused library only after the service has answered.
+    service didn't (`unchecked`) or couldn't (`_UNREAD_REASONS`) read the file. The answer for the whole spec is never
+    kept: the chat page asks for it once, and the chat knows a refused library only after the service has answered.
     """
     answer = await agent.agent_eligibility(ctx, client, spec, library, db)
     if library is None:
         return {"libraries": {name: _public_eligibility(entry) for name, entry in answer["libraries"].items()}}
-    if not _UNREAD_REASONS.intersection(answer.get("reasons") or ()):
+    if answer["status"] != "unchecked" and not _UNREAD_REASONS.intersection(answer["reasons"]):
         response.headers["Cache-Control"] = f"public, max-age={_ELIGIBILITY_MAX_AGE_S}"
     return _public_eligibility(answer)
 

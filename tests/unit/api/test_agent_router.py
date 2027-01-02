@@ -2765,14 +2765,51 @@ class TestPassThroughRoutes:
         assert upstream.requests == []
 
     @pytest.mark.parametrize(
-        "answer", [{"libraries": {}}, {"libraries": None}, {"libraries": {"matplotlib": True}}, {"eligible": True}, []]
+        "answer",
+        [
+            {"libraries": {}},
+            {"libraries": None},
+            {"libraries": {"matplotlib": True}},
+            {"libraries": {"matplotlib": {}}},
+            {"libraries": {"matplotlib": {"eligible": "no", "status": "blocked", "reasons": []}}},
+            {"libraries": {"matplotlib": {"eligible": False, "reasons": []}}},
+            {"libraries": {"matplotlib": {"eligible": False, "status": "blocked", "reasons": "snapshot"}}},
+            {"libraries": {"matplotlib": {"eligible": False, "status": "blocked", "reasons": [1]}}},
+            {"eligible": True},
+            [],
+        ],
     )
+    @pytest.mark.parametrize("library", ["&library=matplotlib", ""])
     def test_eligibility_never_guesses_from_an_answer_it_cannot_read(
-        self, client, upstream, db_with_spec, answer
+        self, client, upstream, db_with_spec, answer, library
     ) -> None:
         upstream.handler = lambda request: httpx.Response(200, json=answer)
-        response = client.get("/debug/agent/eligibility?spec=scatter-basic&library=matplotlib")
+        response = client.get(f"/debug/agent/eligibility?spec=scatter-basic{library}")
         assert (response.status_code, response.json()["detail"]) == (502, "upstream")
+
+    def test_eligibility_asks_the_old_way_while_the_service_is_a_version_behind(
+        self, client, upstream, db_with_spec
+    ) -> None:
+        """The two services deploy on their own: a service without the POST route answers it 405."""
+        unchecked = {"eligible": True, "status": "unchecked", "reasons": []}
+        upstream.handler = lambda request: (
+            httpx.Response(200, json=unchecked)
+            if request.method == "GET"
+            else httpx.Response(405, json={"detail": "Method Not Allowed"})
+        )
+
+        one = client.get("/debug/agent/eligibility?spec=scatter-basic&library=matplotlib")
+        every = client.get("/debug/agent/eligibility?spec=scatter-basic")
+
+        assert (one.status_code, one.json()) == (200, unchecked)
+        assert (every.status_code, every.json()["detail"]) == (502, "upstream")  # it never knew that question
+        asked = [(request.method, request.url.path, dict(request.url.params)) for request in upstream.requests]
+        pair = {"spec": "scatter-basic", "library": "matplotlib"}
+        assert asked == [
+            ("POST", "/v1/eligibility", {}),
+            ("GET", "/v1/eligibility", pair),
+            ("POST", "/v1/eligibility", {}),
+        ]
 
     @pytest.mark.parametrize("query", ["spec=Bad_Spec&library=seaborn", "spec=scatter-basic&library=excel", ""])
     def test_eligibility_validation(self, client, upstream, db_with_spec, query) -> None:

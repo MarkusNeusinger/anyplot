@@ -887,7 +887,7 @@ All paths start with `/agent`. A session route takes the session id as
 |---|---|
 | `GET /lane` | Public only: `{"open": true}` with `Cache-Control: public, max-age=60`, no identity needed and no upstream call, so the landing page and every spec page can ask whether to show the entry points. Closed, it is the router's `404` |
 | `GET /status` | `GET /status`, with only the fields `enabled`, `libraries`, `model`, `location`, `provider`, `version`, `waiting`, `in_flight`, `user_max_runs`, `tier`, `paused` and `resets_at`; a field the agents service adds later stays out until it is named in `PUBLIC_STATUS_FIELDS` |
-| `GET /eligibility?spec=&library=` | `GET /eligibility`, with `eligible` alone in each answer, without `status` and `reasons`. For one library it carries `Cache-Control: public, max-age=300`: the answer is the same for every caller, and the plot page asks on every visit. The answer without `library`, one about a file that the service couldn't read, and an error carry no such header |
+| `GET /eligibility?spec=&library=` | `GET /eligibility`, with `eligible` alone in each answer, without `status` and `reasons`. For one library it carries `Cache-Control: public, max-age=300`: the answer is the same for every caller, and the plot page asks on every visit. The answer without `library`, one about a file that the service didn't or couldn't read, and an error carry no such header |
 | `POST /sessions` | `POST /sessions` with `{spec_id, library, locale}` and `X-Turnstile-Token`: `source` is admin-only (the fan-out) and a `422` here; the token is checked after the body and before the agents service is asked |
 | `DELETE /session` | `DELETE /sessions/{sid}` |
 | `POST /session/library` | `POST /sessions/{sid}/library` |

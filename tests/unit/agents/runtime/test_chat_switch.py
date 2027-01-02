@@ -112,6 +112,30 @@ async def test_a_library_the_chat_refuses_is_neither_named_nor_taken(
     assert "library_unavailable" in str(fake.requests[1].contents)
 
 
+async def test_a_file_over_the_limits_is_refused_in_the_chat_too_until_a_shorter_one_comes(
+    client: httpx.AsyncClient, swap_models, services: Services
+) -> None:
+    """The menu hides a file that no session could open, so the chat names it no more than the menu does."""
+    call = {"call": "switch_plot", "args": {"library": "seaborn"}}
+    fake = swap_models("gemini", root_script(call))
+    sid = await open_confirmed(client)
+    valid = snapshot_body(library="seaborn")
+    for code in ("x = 1\n" * 20_000, valid["code"]):
+        asked = {"spec_id": "scatter-basic", "snapshots": {"seaborn": {**valid, "code": code}}}
+        answer = (await client.post("/v1/eligibility", headers=HEADERS, json=asked)).json()["libraries"]["seaborn"]
+        assert services.eligibility.refused("scatter-basic", "seaborn") is not answer["eligible"]
+        if answer["eligible"]:
+            break
+
+        events = await say(client, sid, "make it in seaborn")
+
+        assert answer["reasons"] == ["snapshot"] and "switch" not in events[-1][1]
+        assert "- Libraries to switch to (switch_plot):" not in str(fake.requests[0].config.system_instruction)
+        assert "library_unavailable" in str(fake.requests[1].contents)
+    else:
+        pytest.fail("the shorter file was not taken")
+
+
 async def test_a_library_nobody_asked_about_yet_is_named_and_taken(
     client: httpx.AsyncClient, swap_models, services: Services
 ) -> None:

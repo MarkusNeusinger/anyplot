@@ -1445,11 +1445,34 @@ async def agent_eligibility(
     # The connection goes back to the pool: a file the service has not read yet can take it a moment.
     await db.close()
     body = {"spec_id": spec, "snapshots": {name: snapshot.model_dump() for name, snapshot in snapshots.items()}}
-    answer = await _call_upstream(client, ctx, "POST", "/eligibility", json_body=body)
-    libraries = answer.get("libraries") if isinstance(answer, dict) else None
-    if not isinstance(libraries, dict) or not all(isinstance(libraries.get(name), dict) for name in snapshots):
+    try:
+        answer = await _call_upstream(client, ctx, "POST", "/eligibility", json_body=body)
+        libraries = answer.get("libraries") if isinstance(answer, dict) else None
+    except AgentHTTPError as exc:
+        if exc.status_code != 405:
+            raise
+        # The agents service deploys on its own: one from before this POST route answers it 405 and knows only the
+        # question about one library.
+        if library is None:
+            raise AgentHTTPError(502, "upstream", ctx.request_id) from exc
+        asked: dict[str, str | int] = {"spec": spec, "library": library}
+        libraries = {library: await _call_upstream(client, ctx, "GET", "/eligibility", params=asked)}
+    if not isinstance(libraries, dict) or not all(_is_eligibility(libraries.get(name)) for name in snapshots):
         raise AgentHTTPError(502, "upstream", ctx.request_id)
     return {"libraries": {name: libraries[name] for name in snapshots}} if library is None else libraries[library]
+
+
+def _is_eligibility(entry: Any) -> bool:
+    """Whether an entry is an answer. Anything else would read as a refusal, which browsers and the edge then keep."""
+    if not isinstance(entry, dict):
+        return False
+    reasons = entry.get("reasons")
+    return (
+        isinstance(entry.get("eligible"), bool)
+        and isinstance(entry.get("status"), str)
+        and isinstance(reasons, list)
+        and all(isinstance(reason, str) for reason in reasons)
+    )
 
 
 @router.post("/sessions")

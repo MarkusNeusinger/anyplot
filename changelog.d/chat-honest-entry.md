@@ -18,6 +18,6 @@
   the safety check refuses, and it refused them wherever they stood, so a table
   with such a column never became a plot in Chart.js, D3, ECharts, Highcharts or
   MUI X. The word alone is now plain text. While a file holds one, every place in
-  it that makes an element has to show which one, written out on the spot; a
-  place that doesn't is refused. Three catalogue pictures that failed on the word
-  alone now open in the chat. (#26400)
+  it that makes an element or reads page markup has to show which elements,
+  written out; a place that doesn't is refused. Three catalogue pictures that
+  failed on the word alone now open in the chat. (#26400)

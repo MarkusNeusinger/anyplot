@@ -159,6 +159,76 @@ async def test_a_scan_leaves_the_event_loop_to_the_turns(
     assert len(read) == 1 and read[0] is not threading.main_thread()
 
 
+async def test_opening_a_session_never_waits_behind_a_question(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A crawler can ask about many specs nobody has asked about yet; a visitor who opens the chat goes past them."""
+    real = opening.assess
+    started, finish = threading.Event(), threading.Event()
+
+    def assess(snapshot: Any, library: str, settings: Any) -> Any:
+        if library == "seaborn":
+            started.set()
+            assert finish.wait(10)
+        return real(snapshot, library, settings)
+
+    monkeypatch.setattr(opening, "assess", assess)
+    asked = asyncio.create_task(ask(client, "scatter-basic", {"seaborn": snapshot_body(library="seaborn")}))
+    try:
+        assert await asyncio.to_thread(started.wait, 10)
+        opened = opens(client, "scatter-basic", "matplotlib", snapshot_body())
+        assert await asyncio.wait_for(opened, 5) is True and not asked.done()
+    finally:
+        finish.set()
+    assert (await asked).status_code == 200
+
+
+async def test_a_scan_that_fails_is_not_repeated_at_every_question(
+    client: httpx.AsyncClient, services: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The answer stands for a while, for this version of the file; the next version is read at once."""
+    read, now = [], [1000.0]
+
+    def assess(snapshot: Any, library: str, settings: Any) -> Any:
+        read.append(snapshot.code)
+        raise RuntimeError
+
+    monkeypatch.setattr(opening, "assess", assess)
+    monkeypatch.setattr(opening, "monotonic", lambda: now[0])
+    first = snapshot_body()
+
+    for _ in range(3):
+        answer = (await ask(client, "scatter-basic", {"matplotlib": first})).json()["libraries"]["matplotlib"]
+        assert answer == {"eligible": False, "status": "blocked", "reasons": ["scan-failed"]}
+    assert len(read) == 1 and services.eligibility.refused("scatter-basic", "matplotlib")
+
+    await ask(client, "scatter-basic", {"matplotlib": {**first, "code": "x = 1\n"}})
+    assert len(read) == 2
+    now[0] += opening.FAILED_SCAN_KEPT_S
+    await ask(client, "scatter-basic", {"matplotlib": {**first, "code": "x = 1\n"}})
+    assert len(read) == 3
+
+
+async def test_an_api_of_the_version_before_still_gets_its_answer(client: httpx.AsyncClient) -> None:
+    """The API and this service deploy on their own, so the API may ask the old way for a while."""
+
+    async def old_way(spec: str, library: str) -> dict[str, Any]:
+        response = await client.get("/v1/eligibility", headers=HEADERS, params={"spec": spec, "library": library})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    assert await old_way("scatter-basic", "matplotlib") == {"eligible": True, "status": "unchecked", "reasons": []}
+    assert await old_way("choropleth-basic", "matplotlib") == {
+        "eligible": False,
+        "status": "blocked",
+        "reasons": ["map-spec"],
+    }
+    assert (await old_way("scatter-basic", "ggplot2"))["reasons"] == ["library-disabled"]
+
+    asked = (await ask(client, REFUSED, {"matplotlib": snapshot_body(REFUSED)})).json()["libraries"]["matplotlib"]
+    assert asked["eligible"] is False and await old_way(REFUSED, "matplotlib") == asked
+
+
 async def test_a_library_the_service_does_not_list_is_one_refused_library(client: httpx.AsyncClient) -> None:
     """The catalogue can hold a library before the service does; the spec's others keep their answers."""
     snapshots = {"excel": {**snapshot_body(), "library": "excel"}, "matplotlib": snapshot_body()}

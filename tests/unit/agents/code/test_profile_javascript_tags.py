@@ -9,6 +9,7 @@ import re
 
 import pytest
 
+from agents.anyplot.code.profiles.javascript import validate
 from agents.anyplot.code.profiles.javascript.normalise import normalise
 from agents.anyplot.code.profiles.javascript.validate import DENIED_TAG_STRINGS, DENIED_TAGS, validate_security
 from agents.anyplot.code.validate import Finding
@@ -42,12 +43,12 @@ MAKERS: dict[str, list[str]] = {
         "el.append(document.createElement(TAG));",
         f'el.append(document.createElementNS("{SVG}", TAG));',
         'document["createElement"](TAG);',
-        "const page = el.getRootNode();\npage.createElement.call(page, TAG);",
-        "const page = el.getRootNode();\npage.createElement.apply(page, [TAG]);",
-        "const page = el.getRootNode();\nconst make = page.createElement.bind(page);\nmake(TAG);",
-        "const make = (one) => el.getRootNode().createElement(one);\nmake(TAG);",
-        'const call = "createElement";\nel.getRootNode()[call](TAG);',
-        "el.getRootNode()[key()](TAG);",
+        "const page = key();\npage.createElement.call(page, TAG);",
+        "const page = key();\npage.createElement.apply(page, [TAG]);",
+        "const page = key();\nconst make = page.createElement.bind(page);\nmake(TAG);",
+        "const make = (one) => key().createElement(one);\nmake(TAG);",
+        'const call = "createElement";\nkey()[call](TAG);',
+        "key()[key()](TAG);",
         'el.innerHTML = "<" + TAG + " src=x>";',
         "el.innerHTML = `<p>a</p><${TAG} src=x>`;",
         "el.innerHTML = `\\x3c${TAG}>`;",
@@ -55,6 +56,15 @@ MAKERS: dict[str, list[str]] = {
         'el.innerHTML = "<".concat(TAG, ">");',
         'el.outerHTML = (el.title ? "<" : "") + TAG;',
         'el.insertAdjacentHTML("beforeend", "<" + TAG + ">");',
+        'const page = key();\nconst make = page["create" + "Element"];\nmake.call(page, TAG);',
+        # markup that a call changes, or whose bracket one makes
+        'el.innerHTML = "<p></p>".replaceAll("p", TAG);',
+        'const html = "<p></p>".replaceAll("p", TAG);\nel.innerHTML = `<b>a</b>${html}`;',
+        'el["innerHTML"] += "<p></p>".split("p").join(TAG);',
+        'el.outerHTML = String.fromCharCode(60) + TAG + ">";',
+        'el.insertAdjacentHTML("beforeend", "<p></p>".replaceAll("p", TAG));',
+        'const range = key();\nrange.createContextualFragment("<p></p>".replaceAll("p", TAG));',
+        "const range = key();\nrange.createContextualFragment(String.fromCharCode(60) + TAG);",
     ],
     "d3": [
         "d3.select(el).append(TAG);",
@@ -81,6 +91,8 @@ MAKERS: dict[str, list[str]] = {
         "[TAG].forEach((one) => d3.select(el).append(one));",
         "for (const one of [TAG]) d3.select(el).append(one);",
         'd3.select(el).html("<" + TAG + ">");',
+        'd3.select(el).html("<p></p>".replaceAll("p", TAG));',
+        'd3.select(el).html(() => "<p></p>".replaceAll("p", TAG));',
     ],
     "echarts": [
         "const o = { tooltip: { formatter: () => `<${TAG}>` } };",
@@ -102,6 +114,9 @@ MAKERS: dict[str, list[str]] = {
         "const node = {};\nnode.tagName = TAG;",
         'const node = {};\nnode["tagName"] = TAG;',
         'const node = {};\nconst option = "tagName";\nnode[option] = TAG;',
+        'const o = { defs: { mark: { "tagName": TAG } } };',
+        'const o = { defs: { mark: { ["tag" + "Name"]: TAG } } };',
+        'Highcharts.createElement("p", { innerHTML: "<p></p>".replaceAll("p", TAG) }, {}, el);',
         "Highcharts.AST.allowedTags.push(TAG);",
         'const o = { title: { useHTML: true, text: "<" + TAG + ">" } };',
         "const o = { xAxis: { labels: { useHTML: true, formatter() { return `<${TAG}>`; } } } };",
@@ -128,6 +143,21 @@ MAKERS: dict[str, list[str]] = {
         "const A = () => <Box as={TAG} />;",
         "const A = () => <Box LinkComponent={TAG} />;",
         "const A = () => <Box {...{ component: TAG }} />;",
+        'const A = () => <Box {...{ "component": TAG }} />;',
+        # a key that code computes, and one it computes for a write
+        'const A = () => <Box {...{ ["com" + "ponent"]: TAG }} />;',
+        'const key = "com" + "ponent";\nconst A = () => <Box {...{ [key]: TAG }} />;',
+        "const A = ({ rest }) => <Box {...{ [`com${rest}`]: TAG }} />;",
+        'const A = ({ rest }) => <Box {...{ [rest ? "id" : "com" + "ponent"]: TAG }} />;',
+        'const A = () => <Box {...{ [["com", "ponent"].join("")]: TAG }} />;',
+        'const A = ({ rest }) => <Box {...{ [["com", rest].join("")]: TAG }} />;',
+        'const A = () => <Box {...{ ["Link" + "Component"]: TAG }} />;',
+        'const props = {};\nprops["com" + "ponent"] = TAG;\nconst A = () => <Box {...props} />;',
+        "const A = ({ rest }) => <Box {...{ [`Link${rest}`]: TAG }} />;",
+        'const props = Object.fromEntries([["com" + "ponent", TAG]]);\nconst A = () => <Box {...props} />;',
+        'const props = Object.fromEntries([[["com", "ponent"].join(""), TAG]]);\nconst A = () => <Box {...props} />;',
+        'const key = "com" + "ponent";\nconst props = Object.fromEntries([[key, TAG]]);\nconst A = () => <Box {...props} />;',
+        'const props = { ["slo" + "ts"]: { tooltip: TAG } };\nconst A = () => <BarChart series={[]} {...props} />;',
         "const A = () => createElement(Box, { component: TAG });",
         "const props = {};\nprops.component = TAG;\nconst A = () => <Box {...props} />;",
         'const props = Object.fromEntries([["component", TAG]]);\nconst A = () => <Box {...props} />;',
@@ -139,7 +169,8 @@ MAKERS: dict[str, list[str]] = {
         "const Mark = styled(TAG)({});",
     ],
 }
-"""The DOM's stand under Chart.js, whose own API makes no element."""
+"""The DOM's stand under Chart.js, whose own API makes no element. `key()` is any value that only the run knows, here a
+document or a range: the rule goes by the member's name."""
 
 LITERAL_ONLY = (
     "document.createElement(TAG)",
@@ -173,10 +204,15 @@ WRITTEN = ("a literal", "a name", "a name of a name", "a choice")
 
 OPEN: dict[str, list[str]] = {
     "chartjs": [
-        'const f = () => 0;\nf.toString = () => "p";\nel.getRootNode().createElement(f);',
+        'const f = () => 0;\nf.toString = () => "p";\nkey().createElement(f);',
         "const wrap = (tag, text) => `<${tag}>${text}`;",
         'el.innerHTML = "<p" + el.title;',
         r'const text = "\74";',
+        "el.innerHTML = `<b>${el.title}</b>`;",
+        "const add = el.insertAdjacentHTML;",
+        'el.insertAdjacentHTML(...["beforeend", "<b>a</b>"]);',
+        'let html = "<b>a</b>";\nhtml = key();\nel.innerHTML = html;',
+        'for (el.innerHTML of ["<b>a</b>"]) el.title = "";',
     ],
     "d3": [
         "d3.select(el).append`rect`;",
@@ -226,6 +262,8 @@ SHOWN: dict[str, list[str]] = {
     "chartjs": [
         'const canvas = document.createElement("canvas");\nel.append(canvas, COLUMN);',
         "el.innerHTML = `<b>${COLUMN}</b><br/>a < b, ${1} <5`;",
+        'const html = "<p>a</p>" + (el.title ? "<b>b</b>" : "");\nel.innerHTML = html;\nel["innerHTML"] += `<i>${-2}</i>`;',
+        'el.insertAdjacentHTML("beforeend", "<b>a</b>");',
         'const d = { [COLUMN]: 1 };\nconst o = { label: [COLUMN, "Value"].join(key()), value: d[COLUMN] };',
     ],
     "d3": [
@@ -234,12 +272,19 @@ SHOWN: dict[str, list[str]] = {
         'd3.select(el).selectAll("g").data([1]).join((enter) => enter.append("g"), (update) => update);',
         'const axis = [COLUMN, "b"].join();\nconst line = ["a", "b"].join(", ");',
         "function add() { return el; }\nd3.select(el).append(add);",
+        'd3.select(el)["append"]("g");',
+        'd3.select(el).html("").append("div").html(`<b>${COLUMN}</b>`);',
     ],
     "echarts": ['const chart = echarts.init(el);\nconst o = { tooltip: { formatter: "{b}<br/><b>{c}</b>" } };'],
     "highcharts": [
         'const chart = Highcharts.chart(el, {});\nchart.renderer.createElement("rect").add();',
         'Highcharts.SVGRenderer.prototype.symbols.cross = (x, y, w, h) => [["M", x, y], ["L", x + w, y + h]];',
         'const o = { defs: { mark: { tagName: "marker", children: [{ tagName: t ? "path" : "line" }] } } };',
+        'const o = { defs: { mark: { "tagName": "marker", children: [{ ["tagName"]: "path" }] } } };',
+        'const node = {};\nnode["tagName"] = "g";\nnode["tag" + "Name"] = "path";',
+        "const sums = {};\nconst draw = (rows) => rows.forEach((row, i) => { sums[row[COLUMN]] = row.n; sums[i] = row; });",
+        'const sums = {};\nconst add = (row) => { sums[row.kind] += row.n; sums["n" + row.kind] = COLUMN; };',
+        'const sums = { [["a", "b"].join("")]: COLUMN };\nconst cut = (words) => [words.join(" "), words.at(-1)];',
     ],
     "muix": [
         "const A = () => <><Box component='span' /><React.Fragment key='a'><BarChart series={[]} /></React.Fragment></>;",
@@ -247,6 +292,10 @@ SHOWN: dict[str, list[str]] = {
         "function Mark() { return null; }\nclass Other extends React.Component {}\nconst A = () => <><Mark /><Other /></>;",
         'const A = () => <><input type={t.ink} /><BarChart series={[{ type: "bar", data: [1] }]} /></>;',
         'const Mark = styled(Box)({});\nconst A = () => createElement(Box, { component: t ? "p" : "b" });',
+        'const A = () => <Box {...{ "component": "span" }} {...{ ["component"]: "p" }} />;',
+        'const props = {};\nprops["component"] = "span";\nconst A = () => <Box {...props} />;',
+        "const A = ({ id, color }) => <Box sx={{ [`& .mark-${id}`]: { fill: color }, [id]: { fill: color } }} />;",
+        "const pivot = (rows) => rows.map((row) => ({ [row.kind]: row.n, [COLUMN]: row[COLUMN] }));",
     ],
 }
 
@@ -304,6 +353,23 @@ def test_a_place_that_shows_no_tag_is_refused_beside_such_a_word(library: str, b
 @pytest.mark.parametrize(("library", "body"), cases(SHOWN))
 def test_a_place_that_shows_its_tag_passes_beside_such_a_word(library: str, body: str) -> None:
     assert security(before(body, COLUMN), library) == []
+
+
+@pytest.mark.parametrize(
+    ("library", "body"),
+    [
+        ("highcharts", "const node = {};\nnode[key()] = TAG;"),
+        ("highcharts", "const node = {};\nnode[key()] ??= TAG;"),
+        ("highcharts", "const o = { defs: { mark: { [key()]: TAG } } };"),
+        ("muix", "const A = ({ name }) => <Box {...{ [name]: TAG }} />;"),
+        ("muix", "const A = ({ name }) => <BarChart series={[]} {...{ [name]: { tooltip: TAG } }} />;"),
+        ("muix", 'let name = "com";\nname += "ponent";\nconst A = () => <Box {...{ [name]: TAG }} />;'),
+    ],
+)
+def test_a_key_that_only_the_run_knows_takes_no_denied_tag_in_writing(library: str, body: str) -> None:
+    for form in WRITTEN:
+        assert {finding.rule for finding in security(written(body, form, "iframe"), library)} == {"banned-call"}, form
+        assert security(COLUMN + written(body, form, "rect"), library) == [], form
 
 
 @pytest.mark.parametrize("word", sorted(DENIED_TAG_STRINGS))
@@ -397,6 +463,13 @@ def test_the_message_says_where_and_what_to_do() -> None:
             id="a data key read",
         ),
         pytest.param(
+            "d3",
+            "const tip = (row) => d3.select(el).html(`<b>${row[COLUMN]}</b>`);",
+            "append the elements and set such a value as their text",
+            'const tip = (row) => d3.select(el).append("b").text(row[COLUMN]);',
+            id="markup with a value of the table",
+        ),
+        pytest.param(
             "muix",
             "const park = (row) => ({ slots: row[COLUMN] });",
             "rename a data key that can name a tag",
@@ -414,6 +487,23 @@ def test_the_message_fits_a_line_that_makes_no_element(library: str, line: str, 
     assert [(finding.rule, finding.line) for finding in findings] == [("banned-call", head.count("\n") + 2)]
     assert advice in findings[0].message
     assert security(COLUMN + instead, library) == []
+
+
+@pytest.mark.parametrize("use", ["o[long] = 1;", "el.innerHTML = long;", "el.append([long, 1]);"])
+def test_a_long_text_that_many_places_share_is_followed_once(use: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each place would otherwise read the whole text again, and one file could keep the check busy for a long time."""
+    folded: list[int] = []
+    real, follow = validate.fold_string, validate._Scan.follow
+    monkeypatch.setattr(validate, "fold_string", lambda source, node: folded.append(node.id) or real(source, node))
+    monkeypatch.setattr(validate._Scan, "follow", lambda *args: folded.append(args[1].id) or follow(*args))
+    text = "+".join(['"a"'] * 100)
+
+    def reads(places: int) -> int:
+        folded.clear()
+        security(f"const long = {text};\nconst o = {{}};\n{COLUMN}{use * places}", "highcharts")
+        return max(folded.count(one) for one in folded)
+
+    assert reads(50) == reads(2)
 
 
 def test_names_that_lead_to_each_other_count_as_open() -> None:

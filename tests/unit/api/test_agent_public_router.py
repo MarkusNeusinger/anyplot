@@ -369,6 +369,8 @@ class TestRoutes:
             # the service couldn't read the file, which may be over in a moment
             ({"eligible": False, "status": "blocked", "reasons": ["snapshot"]}, False),
             ({"eligible": False, "status": "blocked", "reasons": ["scan-failed"]}, False),
+            # a service that is a version behind didn't look
+            ({"eligible": True, "status": "unchecked", "reasons": []}, False),
         ],
     )
     def test_eligibility_says_yes_or_no_and_browsers_keep_what_is_settled(self, client, upstream, answer, kept) -> None:
