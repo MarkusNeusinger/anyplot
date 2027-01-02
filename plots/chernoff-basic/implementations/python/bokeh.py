@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-02
@@ -76,7 +76,7 @@ df = pd.DataFrame(records)
 
 # Plot: reads only df and the constants above
 W, H = 3200, 1800
-MARGIN_SIDE, MARGIN_TOP, MARGIN_BOTTOM = 80, 230, 250  # the top band holds title and legend, the bottom one the key
+MARGIN_SIDE, MARGIN_TOP, MARGIN_BOTTOM = 80, 230, 290  # the top band holds title and legend, the bottom one the key
 FRAME_W, FRAME_H = W - 2 * MARGIN_SIDE, H - MARGIN_TOP - MARGIN_BOTTOM
 
 # One palette position per sector; with more sectors than positions, all faces take the brand color and no legend
@@ -222,18 +222,17 @@ for start in range(0, len(entries), 3):
         ),
         "below",
     )
-p.add_layout(
-    Title(
-        text="Each variable min-max scaled across all faces: a higher value widens and lengthens the face, "
-        "enlarges the eyes, turns the mouth down, slants the brows into a frown and widens the nose",
-        align="center",
-        text_font_size="26pt",
-        text_font_style="italic",
-        text_color=INK_SOFT,
-        standoff=10,
-    ),
-    "below",
-)
+direction = [  # at the key's size, so the sentence is cut into two lines that fit the canvas
+    "Each variable min-max scaled across all faces: a higher value widens and lengthens the face,",
+    "enlarges the eyes, turns the mouth down, slants the brows into a frown and widens the nose",
+]
+for line in direction:
+    p.add_layout(
+        Title(
+            text=line, align="center", text_font_size="30pt", text_font_style="italic", text_color=INK_SOFT, standoff=6
+        ),
+        "below",
+    )
 
 # Hover: the raw values behind each face
 p.add_tools(
