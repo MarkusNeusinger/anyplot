@@ -1,7 +1,7 @@
 """anyplot.ai
 precision-recall: Precision-Recall Curve
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-20
+Quality: pending | Updated: 2026-11-20
 """
 
 import os
