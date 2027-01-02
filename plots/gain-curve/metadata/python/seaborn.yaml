@@ -2,49 +2,46 @@ library: seaborn
 language: python
 specification_id: gain-curve
 created: '2025-12-29T22:49:43Z'
-updated: '2026-11-21T01:33:50Z'
+updated: '2027-01-02T12:24:19Z'
 generated_by: claude-sonnet
-workflow_run: 44850369363
+workflow_run: 53296347181
 issue: 2440
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gain-curve/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gain-curve/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Imprint palette applied correctly: model in #009E73, perfect model in #C475FD,
-    baseline in the theme-adaptive neutral, identical across themes'
-  - Gains computed directly from the ranked df with cumsum, drawn unsmoothed from
+    baseline in a theme-adaptive neutral, identical across themes'
+  - Gains computed directly from the ranked df with cumsum and drawn unsmoothed from
     the origin to the top-right corner
   - Three curves separated by both color and line style (solid, dashed, dotted), legible
     in both themes
-  - Idiomatic seaborn theming via sns.set_theme rc tokens and sns.despine
-  - 'Adaptable layout: column constants and a single Data block binding df'
+  - Legend placed in the empty corner below the diagonal, clear of every curve
+  - Idiomatic seaborn theming via sns.set_theme rc tokens, sns.lineplot with labels
+    and sns.despine
   weaknesses:
-  - 'VQ-02 (both): the opaque legend box (framealpha 0.95) in the upper left covers
-    the Perfect Model''s dotted rise from about 85 % to 100 % between 26 % and 29
-    % targeted → legend clear of all three curves, e.g. loc="lower right" where the
-    area under the diagonal is empty. Likely cause: ax.legend(loc="upper left").'
-  - 'Suggestion: a direct label on the model curve at a decision point (e.g. 20 %
-    targeted) would turn the band into a concrete takeaway.'
+  - 'Suggestion: feed sns.lineplot a long-form DataFrame with a curve column and hue/style
+    mapping instead of three separate array calls.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 canvas
-      Chrome: title 'gain-curve · python · seaborn · anyplot.ai' in dark ink, axis titles 'Customers Targeted (%)' and 'Churners Captured (%)', grey tick labels 0-100, subtle horizontal grid, top/right spines removed; legend upper left on an elevated box — all readable
-      Data: solid #009E73 model curve rising steeply to ~80 % at 27 % targeted then flattening to 100 % near 76 %; translucent green band down to the near-black dashed diagonal baseline; lilac #C475FD dotted perfect-model line reaching 100 % at ~29 % then flat. The legend box covers the top of the perfect-model rise.
+      Chrome: title 'gain-curve · python · seaborn · anyplot.ai' in dark ink, axis titles 'Customers Targeted (%)' and 'Churners Captured (%)', grey tick labels 0-100, subtle horizontal grid, top/right spines removed; legend in the lower right on an elevated box under the diagonal. All readable
+      Data: solid #009E73 model curve rising steeply to ~80 % at 27 % targeted, then flattening to 100 % near 76 %; translucent green band down to the near-black dashed diagonal baseline; lilac #C475FD dotted perfect-model line reaching 100 % at ~29 %, then flat. No element covers any curve
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles and ticks in light ink, legend box dark elevated with light text, grid subtle — no dark-on-dark text
+      Chrome: title, axis titles and ticks in light ink, legend box dark elevated with light text, grid subtle, no dark-on-dark text
       Data: same #009E73 model curve and #C475FD perfect line as light; baseline flips to off-white dashed; green band darker through alpha on the dark page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -52,49 +49,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes 12/10/8 pt per the library prompt; all text readable
-          in both themes
+        comment: Explicit sizes 12/10/8 pt for title, axis titles and ticks; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Opaque legend box (framealpha 0.95) hides the Perfect Model's rise
-          from about 85 % to 100 % near 26-29 % targeted (defect line)
+        comment: No text collisions; the legend sits in the empty area below the diagonal,
+          clear of all three curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Three lines with distinct solid/dashed/dotted styles, clearly visible
-          in both themes; legend samples match
+        comment: Three lines with distinct solid/dashed/dotted styles at 1.75/1.25
+          pt, clearly visible in both themes; legend samples match the lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lilac vs neutral, also separated by line style; CVD-safe
+        comment: Green vs lilac vs theme neutral, additionally separated by line style;
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, title well inside the width
+        comment: 3200x1800 canvas, plot fills the canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Customers Targeted (%) / Churners Captured (%) with units
+        comment: '''Customers Targeted (%)'' and ''Churners Captured (%)'': descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Model in #009E73, perfect model in Imprint #C475FD, baseline in
-          neutral; correct page backgrounds in both themes'
+          a theme-adaptive neutral; #FAF8F1 / #1A1A17 backgrounds; both renders theme-correct'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -102,21 +102,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes'
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spines removed and subtle y-grid, as the style guide mandates; nothing
-          beyond
+        passed: true
+        comment: Legend placed in the empty lower-right corner under the diagonal,
+          using the chart's natural whitespace (+1 over default)
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Translucent green band between model and baseline makes the lift
-          the focal area of the chart
+          over random the focal area (+1 over default)
     spec_compliance:
       score: 15
       max: 15
@@ -133,22 +134,22 @@ review:
         max: 4
         passed: true
         comment: Diagonal baseline corner to corner, perfect model reaching 100 %
-          at the ~30 % positive rate and flat, legend separating all curves (C1-C5
+          at the ~29 % positive rate and flat, legend separating all curves (C1-C5
           met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curve drawn through computed points from the origin to (100, 100),
-          unsmoothed; both axes full range
+        comment: Gains drawn through the computed cumsum points from (0,0) to (100,100),
+          unsmoothed, never falling; x 0-100, y 0-105 with ticks every 20
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title gain-curve · python · seaborn · anyplot.ai; legend entries
-          readable
+        comment: Title 'gain-curve · python · seaborn · anyplot.ai'; legend entries
+          are readable text
     data_quality:
       score: 15
       max: 15
@@ -165,14 +166,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Customer churn targeting, neutral and plausible
+        comment: Customer churn targeting with 1000 customers, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ~30 % churn rate; perfect model kinks at ~29 % targeted, computed
-          from the data; model reaches 100 % near 76 %
+        comment: ~30 % churn rate; perfect-model kink at ~29 % targeted follows from
+          positive_rate computed from the data; model reaches 100 % near 76 %. No
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -182,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script with column constants and Data/Plot zones
+        comment: 'Linear script: imports, tokens, column constants, Data block, Plot,
+          Save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,18 +209,18 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at dpi=400, default bbox
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: sns.set_theme with an rc theme dictionary, sns.lineplot with labels,
-          sns.despine
+        comment: sns.set_theme with an rc token dictionary, sns.lineplot with labels,
+          sns.despine; lineplot fed raw arrays rather than a long-form df, so default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -226,8 +229,8 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-b410a80c99
-  rendered_at: '2026-11-21T01:30:34Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T12:20:59Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -237,8 +240,6 @@ impl_tags:
   - explicit-figure
   dataprep:
   - cumulative-sum
-  - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
   - grid-styling
