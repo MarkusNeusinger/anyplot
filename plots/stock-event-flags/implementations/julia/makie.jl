@@ -103,7 +103,7 @@ for day in earn_days
 end
 
 # Title with length-adaptive fontsize
-title_str      = "TechCorp 2024 · stock-event-flags · julia · makie · anyplot.ai"
+title_str      = "Norvale Systems 2024 ·stock-event-flags · julia · makie · anyplot.ai"
 title_fontsize = length(title_str) > 67 ? round(Int, 20 * 67.0 / length(title_str)) : 20
 
 # Figure
