@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -30,12 +30,14 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-# Landmark type -> Imprint semantic color (water=cyan, peak=blue, earth=ochre, vegetation=lime, built=muted)
-LM_TYPES = ["summit", "lake", "pass", "plateau", "town"]
-LM_COLORS = [IMPRINT_PALETTE[2], IMPRINT_PALETTE[5], IMPRINT_PALETTE[3], IMPRINT_PALETTE[7], INK_MUTED]
-LM_SHAPES = ["triangle-up", "diamond", "cross", "square", "circle"]
+# Landmark type -> Imprint semantic color (peak=blue, glacier=cyan, built=muted)
+LM_TYPES = ["summit", "glacier", "town"]
+LM_COLORS = [IMPRINT_PALETTE[2], IMPRINT_PALETTE[5], INK_MUTED]
+LM_SHAPES = ["triangle-up", "diamond", "circle"]
 # Approximate size in px of the plotting area inside the fitted 800 x 450 chart, for the exaggeration note
 VIEW_W_PX, VIEW_H_PX = 723, 355
+# Label metrics in px: average bold glyph width at 12 px, line height, clear gap to the terrain
+CHAR_PX, LINE_PX, GAP_PX = 7.5, 16, 6
 
 # Columns: set these to your table's column names
 DISTANCE = "Distance (km)"  # role: distance
@@ -49,78 +51,74 @@ ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 D, E, L, T = (c.translate(ESCAPE) for c in (DISTANCE, ELEVATION, LANDMARK, LANDMARK_TYPE))
 
 # Data: replace this block with your own table, for example df = pd.read_csv("transect.csv")
-# Alpine hiking trail of ~120 km; landmark rows carry a name and a type, all other rows leave them empty.
-np.random.seed(42)
-num_points = 480
-distance = np.linspace(0, 120, num_points)
-
-elevation = 900 + np.zeros(num_points)
-elevation += 1000 * np.sin(distance * np.pi / 60) ** 2
-elevation += 500 * np.sin(distance * np.pi / 30 + 1.2) ** 2
-elevation += 250 * np.sin(distance * np.pi / 15 + 0.5)
-elevation += np.cumsum(np.random.randn(num_points) * 3)
-elevation += np.random.randn(num_points) * 15
-elevation = np.convolve(elevation, np.ones(5) / 5, mode="same")
-elevation = np.clip(elevation, 600, 2800)
-
-names, kinds = [None] * num_points, [None] * num_points
-for name, km, kind in [
-    ("Grindelwald", 0.0, "town"),
-    ("Bachsee Lake", 18.0, "lake"),
-    ("Faulhorn Summit", 35.0, "summit"),
-    ("Schynige Platte", 55.0, "plateau"),
-    ("Kleine Scheidegg", 75.0, "pass"),
-    ("Männlichen Summit", 95.0, "summit"),
-    ("Wengen", 120.0, "town"),
-]:
-    row = int(np.abs(distance - km).argmin())
-    names[row], kinds[row] = name, kind
-
-df = pd.DataFrame(
-    {
-        DISTANCE: distance,
-        ELEVATION: elevation,
-        START_NAME: "Grindelwald",
-        END_NAME: "Wengen",
-        LANDMARK: names,
-        LANDMARK_TYPE: kinds,
-    }
+# Ground heights (m) from swisstopo on a line from Schilthorn to Fiesch, one value every 0.2 km from km 0;
+# landmark rows sit at their own km and carry a name and a type, all other rows leave them empty.
+heights = " ".join(
+    [
+        "2967 2881 2755 2720 2573 2464 2366 2355 2315 2286 2306 2282 2221 2082 2001 1981 1956 1924 1872 1785 1725 1679 1643 1617 1204 893",
+        "859 862 982 1191 1378 1818 1966 2190 2298 2334 2423 2383 2416 2536 2714 3055 3180 3278 3410 3560 3688 3562 3579 3749 3906 4024",
+        "4126 3835 3714 3753 3522 3453 3416 3377 3355 3299 3222 3196 3146 3103 3051 3032 3017 3001 2952 2945 2893 2844 2797 2777 2774 2767",
+        "2749 2722 2704 2695 2685 2676 2671 2665 2658 2653 2646 2637 2632 2623 2612 2604 2594 2579 2555 2537 2527 2513 2494 2477 2464 2450",
+        "2437 2426 2421 2408 2395 2382 2369 2365 2360 2355 2345 2333 2317 2300 2289 2280 2277 2270 2251 2239 2218 2198 2298 2384 2506 2613",
+        "2700 2828 2862 2709 2654 2569 2485 2408 2330 2309 2225 2135 2034 1995 1940 1873 1779 1661 1551 1413 1315 1218 1119 1064 1047",
+    ]
+).split()
+profile = pd.DataFrame({DISTANCE: np.arange(len(heights)) * 0.2, ELEVATION: np.array(heights, dtype=float)})
+places = pd.DataFrame(
+    [
+        ("Schilthorn", 0.0, 2967, "summit"),
+        ("Mürren", 4.37, 1649, "town"),
+        ("Jungfrau", 10.36, 4158, "summit"),
+        ("Konkordiaplatz", 17.05, 2662, "glacier"),
+        ("Eggishorn", 26.32, 2927, "summit"),
+        ("Fiesch", 30.81, 1048, "town"),
+    ],
+    columns=[LANDMARK, DISTANCE, ELEVATION, LANDMARK_TYPE],
 )
+for frame in (profile, places):
+    frame[START_NAME], frame[END_NAME] = places[LANDMARK].iloc[0], places[LANDMARK].iloc[-1]
+df = pd.concat([profile, places]).sort_values(DISTANCE, kind="stable", ignore_index=True)
 
 # Plot: reads only df and the constants above
 landmarks = df.dropna(subset=[LANDMARK]).copy()
-is_start = landmarks[DISTANCE] == landmarks[DISTANCE].min()
-is_end = landmarks[DISTANCE] == landmarks[DISTANCE].max()
-suffix = np.where(is_start, " (Start)", np.where(is_end, " (End)", ""))
-landmarks["label"] = landmarks[LANDMARK] + suffix + "\n" + landmarks[ELEVATION].round().astype(int).astype(str) + " m"
-
 x_min, x_max = df[DISTANCE].min(), df[DISTANCE].max()
+is_start = landmarks[DISTANCE] == x_min
+is_end = landmarks[DISTANCE] == x_max
+tag = np.where(is_start, "\n(Start)", np.where(is_end, "\n(End)", ""))
+landmarks["label"] = landmarks[LANDMARK] + tag + "\n" + landmarks[ELEVATION].round().astype(int).astype(str) + " m"
+
+# Each label stands above the highest terrain under its own width
 y_min = np.floor(df[ELEVATION].min() / 100) * 100
-y_max = df[ELEVATION].max() * 1.05
+px_per_km = VIEW_W_PX / (x_max - x_min)
+lines = landmarks["label"].str.split("\n")
+width_km = (lines.map(lambda s: max(map(len, s))) * CHAR_PX + 2 * GAP_PX) / px_per_km
+left = landmarks[DISTANCE] - np.where(is_start, 0, np.where(is_end, width_km, width_km / 2))
+peak = [
+    max(
+        df.loc[df[DISTANCE].between(lo, lo + w), ELEVATION].max(), *np.interp([lo, lo + w], df[DISTANCE], df[ELEVATION])
+    )
+    for lo, w in zip(left, width_km, strict=True)
+]
+m_per_px = (df[ELEVATION].max() * 1.25 - y_min) / VIEW_H_PX
+landmarks["label_y"] = np.array(peak) + GAP_PX * m_per_px
+text_px = lines.map(len) * LINE_PX
+y_range = ((landmarks["label_y"] - y_min) / (1 - text_px / VIEW_H_PX)).max()
+y_max = y_min + y_range * 1.02
 exaggeration = (VIEW_H_PX / (y_max - y_min)) / (VIEW_W_PX / ((x_max - x_min) * 1000))
 
-# Terrain silhouette: green at the valley floor fading to blue at the peaks
+landmarks["text_y"] = landmarks["label_y"] + text_px * (y_max - y_min) / VIEW_H_PX
+
+# Terrain silhouette: plain Imprint green at low opacity under the profile line
 area = (
     alt.Chart(df)
     .mark_area(
-        clip=True,
-        line={"color": IMPRINT_PALETTE[0], "strokeWidth": 2.5},
-        color=alt.Gradient(
-            gradient="linear",
-            stops=[
-                alt.GradientStop(color="rgba(0,158,115,0.05)", offset=0),
-                alt.GradientStop(color="rgba(0,158,115,0.28)", offset=0.35),
-                alt.GradientStop(color="rgba(68,103,163,0.65)", offset=1),
-            ],
-            x1=1,
-            x2=1,
-            y1=1,
-            y2=0,
-        ),
+        clip=True, color=IMPRINT_PALETTE[0], fillOpacity=0.25, line={"color": IMPRINT_PALETTE[0], "strokeWidth": 2.5}
     )
     .encode(
-        x=alt.X(D, type="quantitative", title=DISTANCE, scale=alt.Scale(domain=[x_min, x_max])),
-        y=alt.Y(E, type="quantitative", title=ELEVATION, scale=alt.Scale(domain=[y_min, y_max])),
+        x=alt.X(D, type="quantitative", title=DISTANCE, scale=alt.Scale(domain=[x_min, x_max], nice=False)),
+        y=alt.Y(
+            E, type="quantitative", title=ELEVATION, stack=None, scale=alt.Scale(domain=[y_min, y_max], nice=False)
+        ),
         tooltip=[
             alt.Tooltip(D, type="quantitative", title=DISTANCE, format=".1f"),
             alt.Tooltip(E, type="quantitative", title=ELEVATION, format=".0f"),
@@ -128,11 +126,11 @@ area = (
     )
 )
 
-# Dashed vertical rules at each landmark
+# Dashed vertical rules from each landmark up to just below its label
 landmark_rules = (
     alt.Chart(landmarks)
     .mark_rule(strokeWidth=1, strokeDash=[5, 4], opacity=0.35, color=INK_MUTED)
-    .encode(x=alt.X(D, type="quantitative"))
+    .encode(x=alt.X(D, type="quantitative"), y=alt.Y(E, type="quantitative"), y2="label_y:Q")
 )
 
 # Landmark points: color and shape by type
@@ -147,29 +145,25 @@ landmark_points = (
     )
 )
 
-# Labels in four groups (start / end / low / high) so neighbours do not collide
-lm_start = landmarks[landmarks[DISTANCE] == x_min]
-lm_end = landmarks[landmarks[DISTANCE] == x_max]
-lm_mid = landmarks[(landmarks[DISTANCE] > x_min) & (landmarks[DISTANCE] < x_max)]
-split = (y_min + y_max) / 2
-lm_mid_low = lm_mid[lm_mid[ELEVATION] < split]
-lm_mid_high = lm_mid[lm_mid[ELEVATION] >= split]
-
-text_style = {"fontSize": 12, "fontWeight": "bold", "lineBreak": "\n", "lineHeight": 16, "color": INK}
-text_enc = {"x": alt.X(D, type="quantitative"), "y": alt.Y(E, type="quantitative"), "text": "label:N"}
-
-label_start = alt.Chart(lm_start).mark_text(align="left", dx=8, dy=-55, **text_style).encode(**text_enc)
-label_end = alt.Chart(lm_end).mark_text(align="right", dx=-10, dy=-55, **text_style).encode(**text_enc)
-label_mid_low = alt.Chart(lm_mid_low).mark_text(align="center", dy=-68, **text_style).encode(**text_enc)
-label_mid_high = alt.Chart(lm_mid_high).mark_text(align="center", dy=-35, **text_style).encode(**text_enc)
+# Labels sit on their computed height; the start and end labels hang inward from their own ends
+text_style = {"fontSize": 12, "fontWeight": "bold", "lineBreak": "\n", "lineHeight": LINE_PX, "color": INK}
+text_style |= {"baseline": "top", "dy": -3}
+text_enc = {"x": alt.X(D, type="quantitative"), "y": alt.Y("text_y", type="quantitative"), "text": "label:N"}
+is_mid = ~(is_start | is_end)
+label_start = alt.Chart(landmarks[is_start]).mark_text(align="left", dx=4, **text_style).encode(**text_enc)
+label_end = alt.Chart(landmarks[is_end]).mark_text(align="right", dx=-4, **text_style).encode(**text_enc)
+label_mid = alt.Chart(landmarks[is_mid]).mark_text(align="center", **text_style).encode(**text_enc)
 
 # Style
-title = "Bernese Oberland Trail · area-elevation-profile · python · altair · anyplot.ai"
+title = "Bernese Alps Transect · area-elevation-profile · python · altair · anyplot.ai"
 title_fontsize = round(16 * 67 / len(title)) if len(title) > 67 else 16
-subtitle = f"{x_max - x_min:.0f} km hiking transect from {df[START_NAME].iloc[0]} to {df[END_NAME].iloc[0]}  ·  Vertical exaggeration ~{exaggeration:.0f}×"
+subtitle = (
+    f"{x_max - x_min:.0f} km transect from {df[START_NAME].iloc[0]} to {df[END_NAME].iloc[0]}"
+    f"  ·  Vertical exaggeration ~{exaggeration:.1f}×  ·  Heights: ©swisstopo"
+)
 
 chart = (
-    alt.layer(area, landmark_rules, landmark_points, label_start, label_mid_low, label_mid_high, label_end)
+    alt.layer(area, landmark_rules, landmark_points, label_start, label_mid, label_end)
     .properties(
         width=800,
         height=450,
