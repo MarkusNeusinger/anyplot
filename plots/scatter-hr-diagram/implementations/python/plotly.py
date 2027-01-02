@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
@@ -45,6 +45,9 @@ SPECTRAL_COLORS = {
 }
 SUN_TEMPERATURE = 5778  # K
 SUN_LUMINOSITY = 1.0  # L☉ by definition
+# Main-sequence anchors (K, L☉): the band bends, steep for hot stars and steeper still for cool dwarfs
+MS_ANCHORS_T = np.array([3000, SUN_TEMPERATURE, 10000, 35000, 40000])
+MS_ANCHORS_LOG_L = np.log10([0.003, SUN_LUMINOSITY, 40, 100000, 200000])
 
 # Columns: set these to your table's column names
 TEMPERATURE = "Surface Temperature (K)"  # role: temperature
@@ -59,12 +62,13 @@ main_sequence_counts = {"O": 15, "B": 40, "A": 45, "F": 50, "G": 55, "K": 50, "M
 
 temperature, luminosity, region = [], [], []
 
-# Main sequence: L ~ T^4 with scatter
+# Main sequence: log-log interpolation through the anchors, with 0.2 dex scatter
 for letter, count in main_sequence_counts.items():
     low, high = CLASS_BOUNDS[letter]
     temp = rng.uniform(low, high, count)
     temperature.extend(temp)
-    luminosity.extend(10 ** (4.0 * np.log10(temp / SUN_TEMPERATURE) + rng.normal(0, 0.3, count)))
+    log_l = np.interp(np.log10(temp), np.log10(MS_ANCHORS_T), MS_ANCHORS_LOG_L)
+    luminosity.extend(10 ** (log_l + rng.normal(0, 0.2, count)))
     region.extend(["Main Sequence"] * count)
 
 # Red giants: cool but bright
@@ -74,12 +78,14 @@ region.extend(["Red Giants"] * 35)
 
 # Supergiants: very bright across temperatures
 temperature.extend(rng.uniform(3500, 30000, 20))
-luminosity.extend(10 ** rng.uniform(4.0, 5.8, 20))
+luminosity.extend(10 ** rng.uniform(5.0, 5.9, 20))
 region.extend(["Supergiants"] * 20)
 
-# White dwarfs: hot but dim
-temperature.extend(rng.uniform(7000, 30000, 30))
-luminosity.extend(10 ** rng.uniform(-4, -1.5, 30))
+# White dwarfs: a narrow band, 0.0015 L☉ at 10,000 K rising to 0.02 L☉ at 20,000 K
+wd_temp = rng.uniform(10000, 20000, 30)
+wd_log_l = np.interp(np.log10(wd_temp), np.log10([10000, 20000]), np.log10([0.0015, 0.02]))
+temperature.extend(wd_temp)
+luminosity.extend(10 ** (wd_log_l + rng.normal(0, 0.1, 30)))
 region.extend(["White Dwarfs"] * 30)
 
 # The Sun as the one named reference star
@@ -114,10 +120,37 @@ tick_values = [
 
 fig = go.Figure()
 
+# Sun trace first, drawn on top through zorder, kept last in the legend through legendrank
+for _, sun in named_stars.iterrows():
+    # Plotly ranks overlapping hover targets by marker radius and prefers the smaller one, so the
+    # 22 px star loses to a star under it; an invisible small marker at its center wins there
+    fig.add_trace(
+        go.Scatter(
+            x=[sun[TEMPERATURE]],
+            y=[sun[LUMINOSITY]],
+            mode="markers",
+            marker={"size": 10, "opacity": 0},
+            showlegend=False,
+            hovertemplate=f"{sun[STAR_NAME]}<br>Temperature: {sun[TEMPERATURE]:,.0f} K<br>Luminosity: {sun[LUMINOSITY]:.1f} L☉<br><extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=[sun[TEMPERATURE]],
+            y=[sun[LUMINOSITY]],
+            mode="markers",
+            name=f"☉ {sun[STAR_NAME]}",
+            marker={"size": 22, "color": ANYPLOT_AMBER, "line": {"width": 2, "color": "#BD8233"}, "symbol": "star"},
+            zorder=10,
+            legendrank=2000,
+            hovertemplate=f"{sun[STAR_NAME]}<br>Temperature: {sun[TEMPERATURE]:,.0f} K<br>Luminosity: {sun[LUMINOSITY]:.1f} L☉<br><extra></extra>",
+        )
+    )
+
 for letter in CLASS_BOUNDS:
     group = stars[stars[SPECTRAL_TYPE] == letter]
-    # A and F colors are pale on the light page, so their outline is thicker
-    stroke_width = 1.5 if letter in ("A", "F") else 0.5
+    # A, F and G colors are pale on the light page, so their outline is thicker
+    stroke_width = 1.5 if letter in ("A", "F", "G") else 0.5
     fig.add_trace(
         go.Scatter(
             x=group[TEMPERATURE],
@@ -131,23 +164,13 @@ for letter in CLASS_BOUNDS:
                 "opacity": 0.55,
             },
             hovertemplate=(
-                f"{SPECTRAL_TYPE}: {letter}<br>Temperature: %{{x:,.0f}} K<br>Luminosity: %{{y:.4g}} L☉<br><extra></extra>"
+                f"{SPECTRAL_TYPE}: {letter}<br>Temperature: %{{x:,.0f}} K<br>Luminosity: %{{y:.3~s}} L☉<br><extra></extra>"
             ),
         )
     )
 
-# Sun reference point: star marker in the G-type color
+# Sun reference point: its label box and its callout
 for _, sun in named_stars.iterrows():
-    fig.add_trace(
-        go.Scatter(
-            x=[sun[TEMPERATURE]],
-            y=[sun[LUMINOSITY]],
-            mode="markers",
-            name=f"☉ {sun[STAR_NAME]}",
-            marker={"size": 22, "color": ANYPLOT_AMBER, "line": {"width": 2, "color": "#BD8233"}, "symbol": "star"},
-            hovertemplate=f"{sun[STAR_NAME]}<br>Temperature: {sun[TEMPERATURE]:,.0f} K<br>Luminosity: {sun[LUMINOSITY]:.1f} L☉<br><extra></extra>",
-        )
-    )
     # Label below and to the cool side of the star, where the main sequence leaves room
     fig.add_annotation(
         x=np.log10(sun[TEMPERATURE]),
@@ -159,8 +182,8 @@ for _, sun in named_stars.iterrows():
         arrowhead=0,
         arrowwidth=1.5,
         arrowcolor=INK_SOFT,
-        ax=45,
-        ay=50,
+        ax=-50,
+        ay=45,
         font={"size": 14, "color": INK},
         bgcolor=ELEVATED_BG,
         bordercolor=INK_SOFT,
@@ -190,8 +213,10 @@ for name, group in regions:
     if name == dimmest:
         label.update(y=np.log10(group[LUMINOSITY].max()), yanchor="bottom", yshift=8, showarrow=False)
     elif name == largest:
-        # Leader from the cool end of the band down into the empty area below it
-        cool_end = group[group[TEMPERATURE] <= group[TEMPERATURE].quantile(0.1)]
+        # Leader from the hot half of the band down into the empty area below it
+        cool_end = group[
+            group[TEMPERATURE].between(group[TEMPERATURE].quantile(0.85), group[TEMPERATURE].quantile(0.92))
+        ]
         label.update(
             x=np.log10(cool_end[TEMPERATURE].median()),
             y=np.log10(cool_end[LUMINOSITY].median()),
@@ -199,8 +224,8 @@ for name, group in regions:
             arrowhead=0,
             arrowwidth=1.5,
             arrowcolor=INK_SOFT,
-            ax=-110,
-            ay=50,
+            ax=-40,
+            ay=70,
         )
     elif name == brightest:
         label.update(y=np.log10(group[LUMINOSITY].min()), yanchor="top", yshift=-8, showarrow=False)
