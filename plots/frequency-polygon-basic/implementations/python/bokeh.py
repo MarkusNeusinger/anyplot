@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 frequency-polygon-basic: Frequency Polygon for Distribution Comparison
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: pending | Updated: 2026-11-22
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
