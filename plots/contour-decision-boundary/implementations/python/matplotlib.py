@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-decision-boundary: Decision Boundary Classifier Visualization
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-21
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -41,15 +41,22 @@ classifier = SVC(kernel="rbf", C=1.0, gamma="scale").fit(df[features].to_numpy()
 x_lo, x_hi = df[X1].min() - 0.5, df[X1].max() + 0.5
 y_lo, y_hi = df[X2].min() - 0.5, df[X2].max() + 0.5
 xx, yy = np.meshgrid(np.linspace(x_lo, x_hi, 300), np.linspace(y_lo, y_hi, 300))
-Z = classifier.predict(np.c_[xx.ravel(), yy.ravel()]).reshape(xx.shape)
+scores = classifier.decision_function(np.c_[xx.ravel(), yy.ravel()])
+if scores.ndim == 1:
+    scores = np.column_stack([-scores, scores])
+scores = scores.reshape(*xx.shape, -1)
 is_correct = classifier.predict(df[features].to_numpy()) == df[CLASS].to_numpy()
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-boundaries = [classes[0] - 0.5] + [c + 0.5 for c in classes]
-ax.contourf(xx, yy, Z, levels=boundaries, colors=palette, alpha=0.3)
-ax.contour(xx, yy, Z, levels=boundaries[1:-1], colors=INK_SOFT, linewidths=1.2)
+# Margin of each class over its strongest rival: zero on the boundary, interpolated smoothly between mesh cells
+for k, color in enumerate(palette):
+    rivals = np.delete(scores, k, axis=2).max(axis=2)
+    margin = scores[:, :, k] - rivals
+    span = np.abs(margin).max() + 1
+    ax.contourf(xx, yy, margin, levels=[0, span], colors=[color], alpha=0.3)
+    ax.contour(xx, yy, margin, levels=[0], colors=INK_SOFT, linewidths=1.2)
 
 for i, cls in enumerate(classes):
     in_class = (df[CLASS] == cls).to_numpy()
