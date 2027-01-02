@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -126,7 +126,7 @@ cell_rgb = np.stack([np.interp(cell_pos, stop_pos, stop_rgb[:, k]) for k in rang
 ink_on_dark = ~dark_ink_wins(cell_rgb)
 DARK_INK, LIGHT_INK = "#1A1A17", "#FAF8F1"
 SWATCH = SEQ_FIELDS[1][1]  # a cell color, for the status legend
-SWATCH_INK = DARK_INK if dark_ink_wins(stop_rgb[1:2])[0] else LIGHT_INK
+SWATCH_INK = INK  # the frame sits on the swatch's edge, so it must also stand out from the legend background
 
 x_enc = alt.X(
     DEV_PERIOD.translate(ESCAPE),
