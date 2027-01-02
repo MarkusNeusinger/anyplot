@@ -24,8 +24,8 @@ const data = (() => {
   const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 0x100000000; };
   const randN = () => Math.sqrt(-2 * Math.log(rand() + 1e-15)) * Math.cos(2 * Math.PI * rand());
   const compounds = [
-    { name: "Compound A", bot: 3, top: 96, ec50: 5e-8, hill: 1.5 },
-    { name: "Compound B", bot: 5, top: 85, ec50: 7e-7, hill: 1.1 },
+    { name: "KX-2041", bot: 3, top: 96, ec50: 5e-8, hill: 1.5 },
+    { name: "KX-3317", bot: 5, top: 85, ec50: 7e-7, hill: 1.1 },
   ];
   const rows = [];
   compounds.forEach((cpd) => {
