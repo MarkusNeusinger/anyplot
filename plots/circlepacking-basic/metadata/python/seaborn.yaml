@@ -12,109 +12,105 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circlepac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 74
 review:
   strengths:
-  - 'True nested circle packing: front-chain placement plus a minimax enclosing circle,
-    with every leaf inside its continent and every continent inside the root'
-  - Leaf radius = sqrt(population), so areas compare correctly (China vs India nearly
-    equal, Asia dominating)
-  - Continent names as bordered chips on each group ring, a clear second label tier,
+  - 'True nested circle packing: front-chain placement plus a minimax enclosing circle
+    keeps every leaf inside its continent and every continent inside the root'
+  - Leaf radius = sqrt(population), so areas compare correctly (India and China near-equal,
+    Asia dominating)
+  - Continent names as bordered chips in the group color, a clear second label tier
     readable on both backgrounds
-  - Leaf text color picked by contrast against each fill, so white on red/blue and
-    near-black on green/ochre/purple
-  - Adaptable column constants and a single tidy df drive the whole layout
+  - 'Leaf text color picked by contrast against each fill: white on red and blue,
+    near-black on green, ochre and purple'
   weaknesses:
-  - 'SC-02 (both): leaf labels are dropped by name length, not circle size: Bangladesh
-    (172 M), Germany (84 M) and Colombia (52 M) stay blank while the smaller Japan
-    (124 M), Italy (59 M) and Peru (34 M) are labeled, against the spec''s ''labels
-    for the larger circles'' → label leaves in order of radius, wrapping or abbreviating
-    long names (e.g. a two-line ''United\nKingdom'') so every leaf larger than the
-    smallest labeled one gets its name. Likely cause: line 188 divides the font size
-    by len(label), pushing long names below LABEL_MIN_PT = 5.5.'
   - 'VQ-01 (both): ''United States'' and ''Ethiopia'' render at about 5.5-6 pt, below
-    the 8 pt tick-label reference, and read small beside the 8.5 pt ''Mexico'' and
-    ''Nigeria'' → at least 7 pt (+1.5 pt) by wrapping long names onto two lines. Likely
-    cause: the same length-based size formula at line 188.'
-  - 'VQ-02 (both): the OCEANIA chip overlaps Asia''s ring and fill, and the SOUTH
-    AMERICA chip covers the top of its smallest leaf (Chile) → keep each group chip
-    clear of other circles, e.g. place it inside the group''s own circle near its
-    top edge. Likely cause: every chip is anchored at (x, y + r) on the ring regardless
-    of neighbours (lines 195-207).'
-  - 'CQ-01 (code): five helper functions (pack, enclose, build, place, text_on); the
-    recursive build/pack are needed, but text_on (lines 159-166) and place (lines
-    143-149) are single-use helpers → inline the contrast check into the leaf loop
-    and place into a loop over layout. Likely cause: one helper per step.'
+    the 8 pt reference, beside 8.5 pt ''Mexico'' and ''Nigeria'' → at least 7 pt (+1.5
+    pt), wrapping long names onto two lines. Likely cause: line 188 divides the font
+    size by len(label).'
+  - 'SC-02 (both): leaves are labeled by name length, not size: Bangladesh (172 M),
+    Germany (84 M) and Colombia (52 M) stay blank while the smaller Japan (124 M),
+    Italy (59 M) and Peru (34 M) are named, against the spec''s labels for the larger
+    circles → label leaves in order of value, wrapping long names. Likely cause: the
+    length-based size at line 188 drops long names below LABEL_MIN_PT.'
+  - 'VQ-02 (both): the OCEANIA chip lies across Asia''s ring and the SOUTH AMERICA
+    chip covers the top of Chile''s leaf → each chip clear of every other circle.
+    Likely cause: every chip is anchored at (x, y + r) regardless of neighbours (lines
+    195-207).'
+  - 'CQ-01 (code): nested defs: line 114 `def reach` inside `enclose` and line 162
+    `def lum` inside `text_on` → a top-level lambda or expression in place of each
+    inner def. Likely cause: a helper written inside a helper.'
+  - 'LM-01 (code): the file draws the data: lines 179-186 add matplotlib Circle patches,
+    and seaborn only sets the theme (line 28); seaborn has no call that takes hierarchical
+    values → no seaborn call takes the data for this plot type, so the route stays
+    with the file. Likely cause: the plot type has no seaborn function.'
   - 'Suggestion: leaf label size varies with name length (Mexico larger than United
     States); one size per tier would read calmer.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; the root circle is filled with the elevated #FFFDF6 and ringed in INK_SOFT.
-      Chrome: title 'circlepacking-basic · python · seaborn · anyplot.ai' in dark ink at the top, ~75% of width; no axes. Continent chips (ASIA, AFRICA, EUROPE, NORTH AMERICA, SOUTH AMERICA, OCEANIA) in bold dark text on page-colored boxes with colored borders sit on each group's ring.
-      Data: six continent circles - Asia #009E73 (largest, holding India and China as two big near-equal circles), Africa #C475FD, Europe #4467A3, North America #BD8233, South America #AE3030, Oceania #2ABCCD (tiny) - each a translucent fill with a solid ring; solid leaf circles with page-colored outlines. Labels: India, China, Pakistan, Japan, Indonesia, Nigeria, Egypt, Ethiopia, United States, Mexico, Brazil, Peru, Russia, Italy, France; Bangladesh, Germany, Colombia and others unlabeled. 'United States' and 'Ethiopia' are visibly smaller text. The OCEANIA chip overlaps Asia's ring.
-      Legibility verdict: PASS (small 6 pt leaf labels noted)
+      Chrome: title 'circlepacking-basic · python · seaborn · anyplot.ai' in dark ink at the top, about 75% of width; no axes. Continent chips in bold dark text on page-colored boxes with colored borders sit on each group ring; OCEANIA lies across Asia's ring and SOUTH AMERICA covers the top of Chile's leaf.
+      Data: six continents in Imprint order starting #009E73 (Asia, largest, India and China near-equal), #C475FD Africa, #4467A3 Europe, #BD8233 North America, #AE3030 South America, #2ABCCD Oceania; translucent group fill with a solid ring, solid leaves with page-colored outlines. Bold leaf labels: India, China, Pakistan, Japan, Indonesia, Nigeria, Egypt, Ethiopia, United States, Mexico, Brazil, Peru, Russia, Italy, France; Bangladesh, Germany, Colombia, DR Congo and others unlabeled. 'United States' and 'Ethiopia' visibly smaller than their neighbours.
+      Legibility verdict: PASS (small labels noted under VQ-01)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; root filled #242420 with a light-gray ring.
       Chrome: title in light ink, chips with light text on dark boxes; no dark-on-dark text.
-      Data: identical leaf and ring colors to the light render; group fills are the same hues at low alpha over the dark surface; leaf outlines flip to the dark page color. Leaf labels keep their contrast-chosen colors (near-black on green/ochre/purple, white on red/blue), all readable.
+      Data: identical leaf and ring colors to the light render; group fills at low alpha over the dark surface; leaf outlines flip to the dark page color. Labels keep their contrast-chosen colors, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
         passed: false
-        comment: All sizes set explicitly and readable in both themes; 'United States'
-          and 'Ethiopia' shrink to ~5.5-6 pt, below the 8 pt reference, and read small
-          beside 8.5 pt neighbours (defect line)
+        comment: '''United States'' and ''Ethiopia'' shrink to about 5.5-6 pt, below
+          the 8 pt reference, beside 8.5 pt neighbours (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: No text collisions inside circles; the OCEANIA chip sits on Asia's
-          outline and the SOUTH AMERICA chip covers the top of its smallest leaf (defect
-          line)
+        comment: OCEANIA chip on Asia's ring; SOUTH AMERICA chip covers the top of
+          Chile's leaf (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Leaves solid with page-colored outlines, groups translucent fill
-          plus solid ring; all clearly visible in both themes
+          plus solid ring; all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Groups distinguishable by position and ring as well as hue; contrast-aware
-          label color
+        comment: Groups separated by position and ring as well as hue; label color
+          chosen by contrast against each fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas (gate passed); root circle fills ~84% of width,
-          balanced margins, title ~75% width
+        comment: 2400x2400 canvas (gate passed); root circle fills most of the square,
+          balanced margins, title about 75% of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes for a packed layout; title correct'
+        comment: 'N/A: packed layout without axes; title correct'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Six continents in canonical Imprint order starting #009E73; #FAF8F1
-          / #1A1A17 backgrounds; chrome theme-correct, data colors identical across
-          renders'
+          / #1A1A17 backgrounds; data colors identical across renders'
     design_excellence:
       score: 10
       max: 20
@@ -123,25 +119,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Raised one: continent names set as small-caps-style chips riding
-          the top edge of each group ring with a matching colored border, a deliberate
-          tier distinct from leaf labels'
+        passed: false
+        comment: 'Raised one: continent names set as bold uppercase chips on each
+          group ring with a border in the group color, a deliberate label tier distinct
+          from the leaf names'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Raised one: per-leaf text color chosen by WCAG contrast against
-          the fill, translucent group fill paired with a solid ring, page-colored
-          leaf outlines separating siblings'
+        passed: false
+        comment: 'Raised one: leaf text color chosen by WCAG contrast per fill, translucent
+          group fill paired with a solid ring, page-colored leaf outlines separating
+          siblings'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: 'Default: data displayed, no emphasis chosen beyond the hierarchy
-          itself'
+        passed: false
+        comment: 'Default: hierarchy displayed, no focal point chosen beyond it'
     spec_compliance:
       score: 14
       max: 15
@@ -151,29 +146,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: True nested circle packing; no extra encodings, axes or callouts
+        comment: True nested circle packing; no axes, color scale, reference lines
+          or callouts
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: false
-        comment: Area-scaled leaves, nesting with padding, color by category, labels
-          present; but large leaves (Bangladesh, Germany, Colombia) stay unlabeled
-          while smaller ones are labeled (defect line)
+        comment: Large leaves Bangladesh, Germany and Colombia unlabeled while smaller
+          Japan, Italy and Peru are labeled, against C4 (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radius = sqrt(value) so area is proportional; position from the packing
-          (layout-positioned type, exempt)
+        comment: Radius = sqrt(value) so leaf area is proportional to population;
+          position from the packing (layout-positioned type, exempt)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'circlepacking-basic · python · seaborn · anyplot.ai' correct;
-          group names directly labeled, no legend needed
+          groups directly labeled, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -183,22 +178,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3 levels, 6 groups of 3-6 leaves, leaf values spanning 5 to 1428
-          so size contrast is strong
+        comment: 3 levels, 6 groups of 3-6 leaves, leaf values 5 to 1428 so size contrast
+          is strong
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: World population by continent and country, real and neutral
+        comment: 'World population by continent and country: real names with real
+          values, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: China 1412, India 1428, United States 335, Nigeria 224,
-          Brazil 216 (millions, 2023) match UN estimates; parent circles derived from
-          children'
+        comment: 'Checked in the data code: India 1428, China 1412, United States
+          335, Nigeria 224, Brazil 216 (millions, 2023) match UN estimates; India
+          and China render as near-equal circles'
     code_quality:
       score: 9
       max: 10
@@ -208,8 +204,8 @@ review:
         score: 2
         max: 3
         passed: false
-        comment: Five helper functions; recursion for packing is warranted, but text_on
-          and place are single-use helpers (defect line)
+        comment: 'Nested defs: reach inside enclose, lum inside text_on (defect line);
+          pack/enclose/build are layout helpers CQ-04 allows'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,14 +217,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (sns.set_theme, to_rgb, Circle, minimize)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No available call packs circles (circlify/squarify not installed);
-          front-chain packing plus Nelder-Mead enclosing circle is appropriate
+        comment: No available call packs circles; front-chain packing plus Nelder-Mead
+          enclosing circle is appropriate
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,26 +232,35 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches; current API
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: 'Default: sns.set_theme for the theme, the rest is matplotlib patches
-          as the plot type requires'
+        passed: false
+        comment: 'The file draws the data: matplotlib Circle patches; seaborn only
+          sets the theme (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
-        passed: true
-        comment: 'Default: no seaborn-distinctive feature'
+        passed: false
+        comment: '0: the file draws the data, so no library credit'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-b410a80c99
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
   rendered_at: '2026-11-21T02:38:39Z'
+  last_kept:
+    pr: 27131
+    code: regression
+    note: '#27131 was kept because the review found it worse than the live version
+      here: Leaf names now spill past their circles behind a colored halo; ''Colombia''
+      crosses the South America ring and nearly meets the NORTH AMERICA chip, ''Argentina'',
+      ''Tanzania'', ''Canada'', ''Germany'' and ''Unit. Keep these as the live version
+      has them.'
+  drawn_by_file: unused
 impl_tags:
   dependencies:
   - scipy
