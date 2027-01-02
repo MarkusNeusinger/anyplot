@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 elbow-curve: Elbow Curve for K-Means Clustering
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-20
@@ -22,7 +22,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 K = "Number of Clusters (k)"  # role: k_values
-INERTIA = "Inertia (Within-cluster Sum of Squares)"  # role: inertia
+INERTIA = "Inertia (within-cluster sum of squares)"  # role: inertia
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kmeans_inertia.csv")
 # Document clustering: inertia of K-means on a text corpus for k = 1..10
@@ -40,12 +40,16 @@ style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
-    title_font_size=66,
-    label_font_size=56,
+    title_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
-    value_font_size=44,
+    value_font_size=48,
+    value_label_font_size=52,
+    value_colors=(INK,) * 2,
     stroke_width=6,
 )
 
@@ -63,6 +67,12 @@ chart = pygal.XY(
     range=(0, df[INERTIA].max() * 1.05),
     explicit_size=True,
     margin=60,
+    print_labels=True,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.text-overlay text.label { transform: translate(150px, -90px); }",
+    ],
 )
 
 chart.add("Inertia", list(zip(df[K], df[INERTIA], strict=True)), dots_size=14, show_dots=True)
@@ -70,7 +80,7 @@ chart.add("Inertia", list(zip(df[K], df[INERTIA], strict=True)), dots_size=14, s
 # Highlight the optimal k at the curve's own point, labelled with its value
 chart.add(
     "Optimal k",
-    [{"value": (elbow[K], elbow[INERTIA]), "label": f"Elbow at k = {int(elbow[K])}"}],
+    [{"value": (elbow[K], elbow[INERTIA]), "label": f"Elbow: k = {int(elbow[K])}"}],
     dots_size=26,
     stroke=False,
     show_dots=True,
