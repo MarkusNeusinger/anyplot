@@ -662,10 +662,10 @@ STRING_BUILDERS = frozenset(
         "normalize",
     }
 )
-TEXT_NUMBERS = frozenset({"indexOf", "lastIndexOf", "search", "charCodeAt", "codePointAt", "localeCompare"})
-"""The methods of a text that return a number. Any other gives a text or a part of it."""
 """Calls that build a string from parts, refused as a computed key (`[][["con", "structor"].join("")]`); the catalogue's
 keys that a call computes are numbers and lookups (`Math.floor`, `indexOf`, `index()`, `String(col)`)."""
+TEXT_NUMBERS = frozenset({"indexOf", "lastIndexOf", "search", "charCodeAt", "codePointAt", "localeCompare"})
+"""The methods of a text that return a number. Any other gives a text or a part of it."""
 MUTATING_METHODS = frozenset(
     {
         "push",
