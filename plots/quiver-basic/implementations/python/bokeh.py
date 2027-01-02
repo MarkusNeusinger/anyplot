@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 quiver-basic: Basic Quiver Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-02
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, LinearColorMapper, Title
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, Title
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -90,17 +90,21 @@ right_y = base_y - dx * head_wid
 
 colors = [ramp_color(SEQ_MARKS, s / max_speed) for s in speed]
 
-# Canvas: 3200x1800 landscape, toolbar off so the PNG keeps its full height
-W, H = 3200, 1800
-pad = spacing * 1.2
+# Canvas: 2400x2400 square so one km is as long on both axes; toolbar off so the PNG keeps its full height
+W, H = 2400, 2400
+# A square frame with equal spans on both axes gives the same pixels per km on x and y
+FRAME = 1960
+half_span = max(np.ptp(x), np.ptp(y)) / 2 + spacing * 1.2
+x_mid = (np.nanmin(x) + np.nanmax(x)) / 2
+y_mid = (np.nanmin(y) + np.nanmax(y)) / 2
 p = figure(
-    width=W,
-    height=H,
+    frame_width=FRAME,
+    frame_height=FRAME,
     title="quiver-basic · python · bokeh · anyplot.ai",
     x_axis_label=X_POS,
     y_axis_label=Y_POS,
-    x_range=(np.nanmin(x) - pad, np.nanmax(x) + pad),
-    y_range=(np.nanmin(y) - pad, np.nanmax(y) + pad),
+    x_range=(x_mid - half_span, x_mid + half_span),
+    y_range=(y_mid - half_span, y_mid + half_span),
     background_fill_color=PAGE_BG,
     border_fill_color=PAGE_BG,
     toolbar_location=None,
@@ -134,8 +138,17 @@ for grid_lines in (p.xgrid, p.ygrid):
     grid_lines.grid_line_alpha = 0.15
 
 # Arrow shafts stop at the head's base; round caps keep near-zero arrows visible as dots
-shafts = ColumnDataSource(data={"x0": x, "y0": y, "x1": base_x, "y1": base_y, "color": colors})
-p.segment(x0="x0", y0="y0", x1="x1", y1="y1", source=shafts, line_width=6, line_cap="round", line_color="color")
+shafts = ColumnDataSource(data={"x0": x, "y0": y, "x1": base_x, "y1": base_y, "speed": speed, "color": colors})
+shaft_glyph = p.segment(
+    x0="x0", y0="y0", x1="x1", y1="y1", source=shafts, line_width=6, line_cap="round", line_color="color"
+)
+# Hovering an arrow shows its tail position and speed with units
+p.add_tools(
+    HoverTool(
+        renderers=[shaft_glyph],
+        tooltips=[(X_POS, "@x0{0.00} km"), (Y_POS, "@y0{0.00} km"), ("Wind speed", "@speed{0.0} km/h")],
+    )
+)
 
 # Arrowheads as filled triangles
 heads = ColumnDataSource(
