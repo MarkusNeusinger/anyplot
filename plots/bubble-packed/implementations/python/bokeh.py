@@ -1,7 +1,7 @@
 """ anyplot.ai
 bubble-packed: Basic Packed Bubble Chart
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-02
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -144,24 +144,14 @@ for t, tier_name in enumerate(tiers):
         line_width=4,
     )
     renderers.append(r)
-    # Screen-size marker for the legend key; the data-unit circle would draw a speck there
-    key = p.scatter(
-        x=[xr[0] - 10 * half],
-        y=[yr[0] - 10 * half],
-        size=44,
-        marker="circle",
-        fill_color=IMPRINT_PALETTE[t],
-        fill_alpha=0.90,
-        line_color=PAGE_BG,
-    )
-    legend_items.append(LegendItem(label=str(tier_name), renderers=[key]))
+    legend_items.append(LegendItem(label=str(tier_name), renderers=[r]))
 
 # Adaptive label sizes by radius bracket, as shares of the largest radius
 # y_offset is in screen pixels, separating the name (above) and the value (below)
 brackets = [
     (0.726, float("inf"), "34pt", "28pt", 24),
     (0.435, 0.726, "26pt", "22pt", 18),
-    (0, 0.435, "20pt", "16pt", 14),
+    (0, 0.435, "24pt", "20pt", 16),
 ]
 
 for lo, hi, name_fs, val_fs, y_off in brackets:
@@ -220,14 +210,14 @@ p.min_border = 50
 p.add_layout(Legend(items=legend_items, location="top_right"))
 p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK
-p.legend.glyph_height = 48
-p.legend.glyph_width = 48
+p.legend.glyph_height = 96
+p.legend.glyph_width = 96
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.background_fill_alpha = 0.92
 p.legend.border_line_color = INK_SOFT
 p.legend.border_line_width = 2
 p.legend.padding = 16
-p.legend.spacing = 10
+p.legend.spacing = 0
 p.legend.label_standoff = 12
 p.legend.click_policy = "none"  # plain color key: the legend always states what the chart shows
 
