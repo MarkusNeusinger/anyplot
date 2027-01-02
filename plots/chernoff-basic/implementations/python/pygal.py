@@ -1,11 +1,10 @@
-""" anyplot.ai
+"""anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-09
 """
 
 import os
-import xml.etree.ElementTree as ET
 
 import cairosvg
 import numpy as np
@@ -101,11 +100,6 @@ chart = pygal.XY(
 for name in names:
     chart.add(name, [None])
 
-svg_ns = "http://www.w3.org/2000/svg"
-ET.register_namespace("", svg_ns)
-svg_tree = ET.fromstring(chart.render())
-faces_group = ET.SubElement(svg_tree, f"{{{svg_ns}}}g", {"id": "chernoff-faces"})
-
 # Grid layout: one cell per face; the free height between title and legend is split into equal gaps
 side_margin = 100
 key_cols = 2
@@ -122,6 +116,12 @@ gap = (content_bottom - content_top - rows * row_h - key_h) / 3
 grid_top = content_top + gap
 line_w = max(2.0, face_size / 60)
 
+
+def esc(text):
+    return str(text).replace("&", "&amp;").replace("<", "&lt;")
+
+
+faces = '<g id="chernoff-faces">'
 for i, (name, feature) in enumerate(zip(names, normalized, strict=True)):
     color = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
     cx = side_margin + (i % cols + 0.5) * cell_w
@@ -136,20 +136,11 @@ for i, (name, feature) in enumerate(zip(names, normalized, strict=True)):
     nose_length = face_ry * (0.15 + feature[5] * 0.25)
     brow_slant = -20 + feature[6] * 40
 
-    face = ET.SubElement(faces_group, f"{{{svg_ns}}}g", {"id": f"face-{i}"})
-    ET.SubElement(
-        face,
-        f"{{{svg_ns}}}ellipse",
-        {
-            "cx": f"{cx}",
-            "cy": f"{cy}",
-            "rx": f"{face_rx}",
-            "ry": f"{face_ry}",
-            "fill": color,
-            "fill-opacity": "0.3",
-            "stroke": color,
-            "stroke-width": f"{line_w * 1.2}",
-        },
+    hover = esc(f"{name}: " + "; ".join(f"{metric} = {df[metric].iloc[i]}" for _, metric in mapping))
+    faces += (
+        f'<g id="face-{i}"><title>{hover}</title>'
+        f'<ellipse cx="{cx}" cy="{cy}" rx="{face_rx}" ry="{face_ry}" fill="{color}" fill-opacity="0.3" '
+        f'stroke="{color}" stroke-width="{line_w * 1.2}"/>'
     )
 
     eye_y = cy - face_ry * 0.2
@@ -158,110 +149,43 @@ for i, (name, feature) in enumerate(zip(names, normalized, strict=True)):
     slant = np.tan(np.radians(brow_slant)) * brow_len * 0.5
     for side in (-1, 1):
         eye_x = cx + side * eye_dx
-        ET.SubElement(
-            face,
-            f"{{{svg_ns}}}circle",
-            {
-                "cx": f"{eye_x}",
-                "cy": f"{eye_y}",
-                "r": f"{eye_r}",
-                "fill": EYE_WHITE,
-                "stroke": INK,
-                "stroke-width": f"{line_w * 0.8}",
-            },
+        faces += (
+            f'<circle cx="{eye_x}" cy="{eye_y}" r="{eye_r}" fill="{EYE_WHITE}" stroke="{INK}" '
+            f'stroke-width="{line_w * 0.8}"/>'
+            f'<circle cx="{eye_x}" cy="{eye_y}" r="{eye_r * 0.4}" fill="{PUPIL}"/>'
+            # Eyebrows mirror each other so the face stays symmetric
+            f'<line x1="{eye_x - brow_len * 0.5}" y1="{brow_y + side * slant}" x2="{eye_x + brow_len * 0.5}" '
+            f'y2="{brow_y - side * slant}" stroke="{INK}" stroke-width="{line_w * 1.2}" stroke-linecap="round"/>'
         )
-        ET.SubElement(
-            face, f"{{{svg_ns}}}circle", {"cx": f"{eye_x}", "cy": f"{eye_y}", "r": f"{eye_r * 0.4}", "fill": PUPIL}
-        )
-        # Eyebrows mirror each other so the face stays symmetric
-        ET.SubElement(
-            face,
-            f"{{{svg_ns}}}line",
-            {
-                "x1": f"{eye_x - brow_len * 0.5}",
-                "y1": f"{brow_y + side * slant}",
-                "x2": f"{eye_x + brow_len * 0.5}",
-                "y2": f"{brow_y - side * slant}",
-                "stroke": INK,
-                "stroke-width": f"{line_w * 1.2}",
-                "stroke-linecap": "round",
-            },
-        )
-
-    ET.SubElement(
-        face,
-        f"{{{svg_ns}}}line",
-        {
-            "x1": f"{cx}",
-            "y1": f"{cy - nose_length * 0.3}",
-            "x2": f"{cx}",
-            "y2": f"{cy + nose_length * 0.5}",
-            "stroke": INK,
-            "stroke-width": f"{line_w}",
-            "stroke-linecap": "round",
-        },
-    )
 
     mouth_y = cy + face_ry * 0.45
     mouth_w = face_rx * 0.55
-    ET.SubElement(
-        face,
-        f"{{{svg_ns}}}path",
-        {
-            "d": f"M {cx - mouth_w} {mouth_y} Q {cx} {mouth_y + mouth_curve} {cx + mouth_w} {mouth_y}",
-            "fill": "none",
-            "stroke": INK,
-            "stroke-width": f"{line_w * 1.2}",
-            "stroke-linecap": "round",
-        },
+    faces += (
+        f'<line x1="{cx}" y1="{cy - nose_length * 0.3}" x2="{cx}" y2="{cy + nose_length * 0.5}" '
+        f'stroke="{INK}" stroke-width="{line_w}" stroke-linecap="round"/>'
+        f'<path d="M {cx - mouth_w} {mouth_y} Q {cx} {mouth_y + mouth_curve} {cx + mouth_w} {mouth_y}" '
+        f'fill="none" stroke="{INK}" stroke-width="{line_w * 1.2}" stroke-linecap="round"/>'
+        f'<text x="{cx}" y="{cy + face_size * 0.55 + label_size * 1.3}" text-anchor="middle" '
+        f'font-family="DejaVu Sans, sans-serif" font-size="{label_size}" font-weight="bold" fill="{INK}">'
+        f"{esc(name)}</text></g>"
     )
-
-    label = ET.SubElement(
-        face,
-        f"{{{svg_ns}}}text",
-        {
-            "x": f"{cx}",
-            "y": f"{cy + face_size * 0.55 + label_size * 1.3}",
-            "text-anchor": "middle",
-            "font-family": "DejaVu Sans, sans-serif",
-            "font-size": f"{label_size}",
-            "font-weight": "bold",
-            "fill": INK,
-        },
-    )
-    label.text = name
+faces += "</g>"
 
 # Feature key: which variable drives which facial feature
 key_top = grid_top + rows * row_h + gap + key_font * 0.8
-key_title = ET.SubElement(
-    svg_tree,
-    f"{{{svg_ns}}}text",
-    {
-        "x": f"{side_margin}",
-        "y": f"{key_top}",
-        "font-family": "DejaVu Sans, sans-serif",
-        "font-size": f"{key_font}",
-        "font-weight": "bold",
-        "fill": INK,
-    },
+faces += (
+    f'<text x="{side_margin}" y="{key_top}" font-family="DejaVu Sans, sans-serif" font-size="{key_font}" '
+    f'font-weight="bold" fill="{INK}">Feature key</text>'
 )
-key_title.text = "Feature key"
 for i, (feature_name, metric) in enumerate(mapping):
-    entry = ET.SubElement(
-        svg_tree,
-        f"{{{svg_ns}}}text",
-        {
-            "x": f"{side_margin + (i % key_cols) * (WIDTH - 2 * side_margin) / key_cols}",
-            "y": f"{key_top + key_line + (i // key_cols) * key_line}",
-            "font-family": "DejaVu Sans, sans-serif",
-            "font-size": f"{key_font - 4}",
-            "fill": INK_SOFT,
-        },
+    faces += (
+        f'<text x="{side_margin + (i % key_cols) * (WIDTH - 2 * side_margin) / key_cols}" '
+        f'y="{key_top + key_line + (i // key_cols) * key_line}" font-family="DejaVu Sans, sans-serif" '
+        f'font-size="{key_font - 4}" fill="{INK_SOFT}">{esc(feature_name)} = {esc(metric)}</text>'
     )
-    entry.text = f"{feature_name} = {metric}"
 
 # Save
-final_svg = ET.tostring(svg_tree, encoding="unicode")
+final_svg = chart.render(is_unicode=True, disable_xml_declaration=True).replace("</svg>", faces + "</svg>")
 cairosvg.svg2png(bytestring=final_svg.encode(), write_to=f"plot-{THEME}.png", output_width=WIDTH, output_height=HEIGHT)
 with open(f"plot-{THEME}.html", "w") as f:
     f.write(
