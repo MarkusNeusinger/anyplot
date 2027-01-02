@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-02
@@ -121,7 +121,7 @@ for iteration in range(iterations):
 degrees = np.bincount(np.concatenate([edge_src, edge_tgt]), minlength=n)
 
 # Node size: the number of links mapped onto a pixel range
-node_size = 16 + 6.0 * degrees
+node_size = 24 + 6.0 * degrees
 node_radius = node_size / 2
 
 # One scale for x and y: a single factor fits the layout into the frame, leaving room for the names
