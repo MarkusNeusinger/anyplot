@@ -55,15 +55,13 @@ const data = (() => {
   const DT = 0.004; // sampling step
   const SECONDS = 10; // four columns of 2.5 s at 25 mm/s
 
-  // Per-lead {P, Q, R, S, T} amplitudes in mV. Q/S are negative. aVR is globally
-  // inverted; precordials show R-wave progression (V1 deep rS to V5/V6 tall qR).
+  // Per-lead {P, Q, R, S, T} amplitudes in mV; Q/S are negative. Only I, II and
+  // the precordial leads are free: the other limb leads follow from Einthoven's
+  // and Goldberger's relations at every sample. V1 to V6 show the R-wave
+  // progression (V1 deep rS to V5/V6 tall qR).
   const PROFILES = {
-    [LEAD_I]: { p: 0.10, q: -0.05, r: 0.70, s: -0.08, t: 0.20 },
-    [LEAD_II]: { p: 0.15, q: -0.05, r: 1.20, s: -0.10, t: 0.30 },
-    [LEAD_III]: { p: 0.07, q: -0.04, r: 0.55, s: -0.10, t: 0.15 },
-    [LEAD_AVR]: { p: -0.10, q: 0.05, r: -0.55, s: 0.04, t: -0.20 },
-    [LEAD_AVL]: { p: 0.05, q: -0.05, r: 0.45, s: -0.10, t: 0.12 },
-    [LEAD_AVF]: { p: 0.11, q: -0.04, r: 0.80, s: -0.08, t: 0.22 },
+    [LEAD_I]: { p: 0.15, q: -0.05, r: 0.85, s: -0.08, t: 0.20 },
+    [LEAD_II]: { p: 0.20, q: -0.05, r: 1.20, s: -0.10, t: 0.30 },
     [LEAD_V[0]]: { p: 0.08, q: 0.0, r: 0.25, s: -0.90, t: -0.10 },
     [LEAD_V[1]]: { p: 0.10, q: 0.0, r: 0.45, s: -1.30, t: 0.35 },
     [LEAD_V[2]]: { p: 0.10, q: -0.03, r: 0.80, s: -0.90, t: 0.45 },
@@ -73,13 +71,16 @@ const data = (() => {
   };
 
   // One P-QRS-T complex as a sum of Gaussians (tt = seconds into a beat).
+  // P onset 0.12 s, QRS 0.30-0.39 s (R at 0.345 s), T end 0.66 s: PR 0.18 s,
+  // QRS 0.09 s, QT 0.36 s. The waves are narrow enough that the column
+  // boundaries (2.5, 5.0, 7.5 s) fall on the baseline between waves.
   const gauss = (x, c, w) => Math.exp(-((x - c) * (x - c)) / (2 * w * w));
   const beat = (tt, f) =>
-    f.p * gauss(tt, 0.17, 0.022) +
-    f.q * gauss(tt, 0.33, 0.0085) +
-    f.r * gauss(tt, 0.365, 0.011) +
-    f.s * gauss(tt, 0.405, 0.012) +
-    f.t * gauss(tt, 0.56, 0.045);
+    f.p * gauss(tt, 0.16, 0.0135) +
+    f.q * gauss(tt, 0.32, 0.0075) +
+    f.r * gauss(tt, 0.345, 0.009) +
+    f.s * gauss(tt, 0.37, 0.009) +
+    f.t * gauss(tt, 0.52, 0.045);
 
   const rows = [];
   const n = Math.round(SECONDS / DT);
@@ -87,6 +88,12 @@ const data = (() => {
     const time = i * DT;
     const row = { [TIME]: time };
     for (const [lead, f] of Object.entries(PROFILES)) row[lead] = beat(time % RR, f);
+    const i_ = row[LEAD_I];
+    const ii = row[LEAD_II];
+    row[LEAD_III] = ii - i_;
+    row[LEAD_AVR] = -(i_ + ii) / 2;
+    row[LEAD_AVL] = i_ - ii / 2;
+    row[LEAD_AVF] = ii - i_ / 2;
     rows.push(row);
   }
   return rows;
@@ -118,10 +125,13 @@ const calPulse = (baseline) => [
 
 const lineDefaults = {
   type: "line",
-  showSymbol: false,
   smooth: false,
   clip: true,
-  silent: true,
+  showSymbol: true,
+  symbol: "circle",
+  symbolSize: 10,
+  itemStyle: { opacity: 0 },
+  emphasis: { disabled: true },
   z: 5,
   lineStyle: { color: TRACE, width: 1.8, join: "round" },
 };
@@ -129,13 +139,13 @@ const lineDefaults = {
 const series = [];
 LAYOUT.forEach((rowLeads, r) => {
   rowLeads.forEach((lead, c) => {
-    series.push({ ...lineDefaults, data: trace(lead, c * colSec, (c + 1) * colSec, baselines[r]) });
+    series.push({ ...lineDefaults, name: lead, baseline: baselines[r], data: trace(lead, c * colSec, (c + 1) * colSec, baselines[r]) });
   });
-  series.push({ ...lineDefaults, data: calPulse(baselines[r]) });
+  series.push({ ...lineDefaults, name: "Calibration 1 mV", baseline: baselines[r], data: calPulse(baselines[r]) });
 });
 // Full-length Lead II rhythm strip across the bottom (all four columns wide).
-series.push({ ...lineDefaults, data: trace(LEAD_II, 0, tMax, 0) });
-series.push({ ...lineDefaults, data: calPulse(0) });
+series.push({ ...lineDefaults, name: "II (rhythm strip)", baseline: 0, data: trace(LEAD_II, 0, tMax, 0) });
+series.push({ ...lineDefaults, name: "Calibration 1 mV", baseline: 0, data: calPulse(0) });
 
 // Grid margins (CSS px) and the pixel mapping that places the lead labels.
 const GL = 64, GR = 36, GT = 122, GB = 75;
@@ -202,6 +212,11 @@ chart.setOption({
   grid: { left: GL, right: GR, top: GT, bottom: GB, containLabel: false },
   xAxis: ecgAxis(X_MIN, tMax, BIG_SQUARE_SEC),
   yAxis: ecgAxis(yMin, yMax, BIG_SQUARE_MV),
+  tooltip: {
+    trigger: "item",
+    formatter: (p) =>
+      `<b>${p.seriesName}</b><br/>${p.value[0].toFixed(3)} s &middot; ${(p.value[1] - series[p.seriesIndex].baseline).toFixed(2)} mV`,
+  },
   graphic,
   series,
 });
