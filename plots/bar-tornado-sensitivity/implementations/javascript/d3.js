@@ -15,19 +15,19 @@ const BASE = "Base case NPV ($M)";  // role: base_value
 // Data: NPV sensitivity of a capital project, values in $M
 const data = [
   { [PARAMETER]: "Revenue Growth Rate", [LOW]: 5.5, [HIGH]: 15.0, [BASE]: 10.0 },
-  { [PARAMETER]: "Discount Rate", [LOW]: 7.0, [HIGH]: 14.0, [BASE]: 10.0 },
-  { [PARAMETER]: "Operating Costs", [LOW]: 7.0, [HIGH]: 13.5, [BASE]: 10.0 },
+  { [PARAMETER]: "Discount Rate", [LOW]: 14.0, [HIGH]: 7.0, [BASE]: 10.0 },
+  { [PARAMETER]: "Operating Costs", [LOW]: 13.5, [HIGH]: 7.0, [BASE]: 10.0 },
   { [PARAMETER]: "Market Size", [LOW]: 7.0, [HIGH]: 13.0, [BASE]: 10.0 },
-  { [PARAMETER]: "Tax Rate", [LOW]: 8.5, [HIGH]: 12.5, [BASE]: 10.0 },
-  { [PARAMETER]: "Material Costs", [LOW]: 8.5, [HIGH]: 12.0, [BASE]: 10.0 },
+  { [PARAMETER]: "Tax Rate", [LOW]: 12.5, [HIGH]: 8.5, [BASE]: 10.0 },
+  { [PARAMETER]: "Material Costs", [LOW]: 12.0, [HIGH]: 8.5, [BASE]: 10.0 },
   { [PARAMETER]: "Labour Efficiency", [LOW]: 8.5, [HIGH]: 11.5, [BASE]: 10.0 },
   { [PARAMETER]: "Customer Retention", [LOW]: 9.0, [HIGH]: 11.0, [BASE]: 10.0 },
 ];
 
 // Plot
-// Sort by range descending: widest bar at top (tornado shape)
+// Sort by absolute range descending: widest bar at top (tornado shape)
 const sorted = data.filter((d) => d[LOW] != null && d[HIGH] != null)
-  .sort((a, b) => (b[HIGH] - b[LOW]) - (a[HIGH] - a[LOW]));
+  .sort((a, b) => Math.abs(b[HIGH] - b[LOW]) - Math.abs(a[HIGH] - a[LOW]));
 
 const BASE_NPV = d3.mean(sorted, (d) => d[BASE]);
 
@@ -88,7 +88,8 @@ rows.append("rect")
   .attr("fill", COLOR_LOW)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5)
-  .attr("opacity", 0.88);
+  .attr("opacity", 0.88)
+  .append("title").text((d) => `${d[PARAMETER]}, low case: $${d[LOW]}M NPV`);
 
 // High-scenario segment: from the base to its high value
 rows.append("rect")
@@ -99,22 +100,19 @@ rows.append("rect")
   .attr("fill", COLOR_HIGH)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5)
-  .attr("opacity", 0.88);
+  .attr("opacity", 0.88)
+  .append("title").text((d) => `${d[PARAMETER]}, high case: $${d[HIGH]}M NPV`);
 
-// Value labels at bar ends
-rows.append("text")
-  .attr("x", (d) => x(d[LOW]) - 7)
-  .attr("y", bh / 2).attr("dy", "0.35em")
-  .attr("text-anchor", "end")
-  .attr("fill", t.inkSoft).style("font-size", "14px")
-  .text((d) => `$${d[LOW]}M`);
-
-rows.append("text")
-  .attr("x", (d) => x(d[HIGH]) + 7)
-  .attr("y", bh / 2).attr("dy", "0.35em")
-  .attr("text-anchor", "start")
-  .attr("fill", t.inkSoft).style("font-size", "14px")
-  .text((d) => `$${d[HIGH]}M`);
+// Value labels at bar ends, on the outer side of each end
+[[LOW], [HIGH]].forEach(([key]) => {
+  rows.append("text")
+    .attr("x", (d) => x(d[key]) + (d[key] < BASE_NPV ? -7 : 7))
+    .attr("y", bh / 2).attr("dy", "0.35em")
+    .attr("text-anchor", (d) => (d[key] < BASE_NPV ? "end" : "start"))
+    .attr("fill", t.inkSoft).style("font-size", "14px")
+    .style("pointer-events", "none")
+    .text((d) => `$${d[key]}M`);
+});
 
 // Callout over the widest bar, set to the right of the base line
 const top = sorted[0];
