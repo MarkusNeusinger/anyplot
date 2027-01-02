@@ -2,9 +2,9 @@ library: muix
 language: javascript
 specification_id: bubble-basic
 created: '2026-08-24T18:05:26Z'
-updated: '2027-01-02T07:49:24Z'
+updated: '2027-01-02T07:58:02Z'
 generated_by: claude-sonnet
-workflow_run: 53267661243
+workflow_run: 53268462017
 issue: 755
 language_version: 22.24.0
 library_version: 9.18.1
@@ -12,36 +12,31 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/muix/plot-dark.html
-quality_score: 81
+quality_score: 87
 review:
   strengths:
-  - Bubble radius scales with sqrt(size / max) from zero, so area is proportional
-    to the value, and the size legend (100 / 500 / 900 $M) uses the same formula
+  - Bubble radius = 34*sqrt(size/max) from zero, so area is proportional to revenue,
+    and the 100/500/900 size legend uses the same formula
   - Translucent fill (0.58) plus a 2 px page-colored outline keeps overlapping bubbles
     in the dense mid-market region distinguishable in both themes
-  - 'Theme tokens threaded through every chrome element: ink title, inkSoft ticks
-    and subtitle, grid token; both renders fully legible'
+  - Data handed to MUI X as three scatter series; the ScatterPlot marker slot draws
+    each point's area at the position MUI X computes
+  - Item-trigger ChartsTooltip with a valueFormatter that reports growth, margin and
+    revenue per bubble in the HTML view
+  - Theme tokens threaded through every chrome element; both renders fully legible
   - Optional segment color uses Imprint positions 1-3 in canonical order with brand
     green first
-  - 'v9 composition for the chrome: ChartsContainer with id''d axes, ChartsGrid, ChartsXAxis/YAxis,
-    labelStyle/tickLabelStyle and sx class styling'
-  - Size is a real amount in its own unit (annual revenue, $M), named in the legend
-    heading and subtitle
   weaknesses:
-  - 'LM-01, LM-02 (code): the file draws every bubble itself, a <circle> layer (lines
-    99-121) beside series={[]} (line 215), so MUI X draws no data → hand the rows
-    to a type: ''scatter'' series (ScatterChart or ChartsContainer series with x/y
-    data) and draw the per-point area through the series'' marker slot reading the
-    size from the datum. Likely cause: custom Bubbles component instead of a scatter
-    series.'
   - 'Suggestion: the ~60 px gap between the legend row and the plot top could be reduced
     to give the plot more height.'
   - 'Suggestion: the category legend could use MUI X''s native ChartsLegend instead
     of hand-built swatches.'
+  - 'Suggestion: carrying the size on each datum (e.g. as the point''s z value) would
+    avoid the two find() lookups per marker in BubbleMarker.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the canvas.
-      Chrome: bold near-black title 'bubble-basic · javascript · muix · anyplot.ai', soft-ink subtitle '52 observations · Bubble area ∝ Annual revenue ($M), 100–940', one legend row (Company segment: Growth leaders / Mid-market / Niche players; Annual revenue ($M): grey reference bubbles 100 / 500 / 900). Axis titles 'Revenue growth rate (%)' and 'Operating profit margin (%)', dark ticks, subtle dashed grid. All readable.
+      Chrome: bold near-black title 'bubble-basic · javascript · muix · anyplot.ai', soft-ink subtitle '52 observations · Bubble area ∝ Annual revenue ($M), 100–940', one legend row (Company segment: Growth leaders / Mid-market / Niche players; Annual revenue ($M): grey reference bubbles 100 / 500 / 900). Axis titles 'Revenue growth rate (%)' and 'Operating profit margin (%)', soft-ink ticks, subtle dashed grid. All readable.
       Data: 52 translucent bubbles with page-colored outlines; green #009E73 leaders top-right (large), lavender mid-market centre, blue niche players bottom-left (small). Overlap around 10-12 % growth stays distinguishable.
       Legibility verdict: PASS
 
@@ -60,37 +55,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, subtitle 15, axis labels 16, ticks 14,
-          legend 14 CSS px); every text element readable in both themes, no dark-on-dark
+        comment: Explicit sizes (title 22, subtitle 15, axis titles 16, ticks and
+          legend 14 CSS px at 2x); all text readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; bubble overlap in the 10-12 % growth region is
-          permitted by the spec and handled with 0.58 opacity plus a 2 px page-colored
-          outline
+        comment: No text collisions; bubble overlap around 10-12 % growth is permitted
+          (C2) and handled with 0.58 opacity plus a 2 px page-colored outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Smallest bubbles stay visible, the largest (34 px radius) do not
-          swallow the plot; color and size legend glyphs visible in both themes
+        comment: Smallest bubbles visible, largest (34 px radius) do not swallow the
+          plot; color and size legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Imprint green / lavender / blue are CVD-safe; segments also separated
-          by position clusters
+          by position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, header band and plot well proportioned, balanced
-          axis labels, nothing clipped
+        comment: 3200x1800, plot fills the canvas under a compact header band; balanced
+          axis labels; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,8 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 't.palette positions 1-3 in canonical order, first series #009E73;
-          #FAF8F1 / #1A1A17 pages; data colors identical across themes'
+        comment: 'Imprint positions 1-3 in canonical order, first #009E73; #FAF8F1
+          / #1A1A17 pages; data colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -115,23 +109,22 @@ review:
         max: 8
         passed: false
         comment: 'Composed header beyond the baseline: bold title, soft-ink subtitle
-          stating the area encoding and range, one inline legend row with bold group
-          headings for color and size'
+          stating the area encoding and range, one inline legend row with bold headings
+          for color and size'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Dashed low-opacity grid in both directions and page-colored 2 px
-          outlines that read as cut-outs where bubbles overlap
+        comment: Dashed low-opacity grid in both directions chosen for this chart;
+          legend row centred and aligned under the title
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: 'Data designed so size rises with growth and margin: large green
-          leaders top-right, small niche bubbles bottom-left, so size and position
-          tell one story'
+          leaders top-right, small niche players bottom-left'
     spec_compliance:
       score: 15
       max: 15
@@ -148,23 +141,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Area scaling (r = 34*sqrt(size/max)) from zero, alpha 0.58, thin
-          outline, size legend 100/500/900 labeled 'Annual revenue ($M)'; all good-version
-          bullets met
+        comment: Area scaling r = 34*sqrt(size/max) from zero (C1), alpha 0.58 + outline
+          (C3), size legend 100/500/900 in the same formula, same outline and alpha,
+          labelled 'Annual revenue ($M)' (C4), basic variant only (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bubbles drawn at xScale/yScale of their values; padded domains show
-          all data
+        comment: Bubbles at their (x, y) values; padded domains show all data; readable
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'bubble-basic · javascript · muix · anyplot.ai'; legend headings
-          are reader text
+          and entries are reader text
     data_quality:
       score: 15
       max: 15
@@ -181,15 +174,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral invented company financial metrics with plausible segments,
-          matching the spec example
+        comment: Neutral invented company metrics with plausible segments, the spec's
+          example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Growth -2 to 36 %, margins -8 to 32 %, revenue 100-940 $M: plausible
-          for the scenario; no Check values in the Notes'
+        comment: Growth -2..36 %, margin -8..32 %, revenue 100-940 $M plausible; no
+          Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -199,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat module; the Bubbles component is needed to call the scale hooks
+        comment: Flat module; the one component is what the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,13 +204,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All five imports used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; sizes, domains and legend values derived
+        comment: Appropriate complexity; domains, radii and legend values derived
           from the data
       - id: CQ-05
         name: Output & API
@@ -225,36 +218,35 @@ review:
         max: 1
         passed: true
         comment: Default-exported component, skipAnimation, sized to ANYPLOT_SIZE,
-          v9 ChartsContainer API
+          v9 API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: series={[]} with its own <circle> layer
-          (drawing-route signal yes); LM items are 0 (defect line)'
+        passed: true
+        comment: Rows handed to type 'scatter' series in ChartsContainer with id'd
+          axes, ScatterPlot, ChartsGrid and ChartsXAxis/YAxis composition
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so no library feature draws the marks
+        comment: ScatterPlot marker slot reads the per-point area from the datum;
+          item-trigger ChartsTooltip with per-series valueFormatter showing x, y and
+          size in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-7de92615e3
-  rendered_at: '2027-01-02T07:46:01Z'
-  drawn_by_file: no_data
+  rendered_at: '2027-01-02T07:54:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - patches
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -262,4 +254,3 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
