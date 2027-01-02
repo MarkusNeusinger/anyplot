@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waveform-audio: Audio Waveform Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-04
@@ -25,9 +25,8 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID_COLOR = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette (all eight positions) and the sequential marks ramp, sampled at 256 even steps
+# Imprint sequential marks ramp, sampled at 256 even steps
 # (lets-plot's gradientn takes evenly spaced colors only, so the stop positions are baked in)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 SEQ_MARKS = (
     [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
@@ -48,7 +47,7 @@ def ramp_color(stops, t):
 
 
 # Constants
-N_BINS = 800  # display resolution: each bin keeps its lowest and highest sample, so no peak is lost
+LOWEST_HZ = 200  # lowest tone in Hz: a bar spans two strides of one cycle of it each
 
 # Columns: set these to your table's column names
 TIME = "Time (seconds)"  # role: time
@@ -57,6 +56,8 @@ SECTION = "Section"  # role: extra
 BIN_TIME = "bin_time"  # role: extra
 BIN_MIN = "bin_min"  # role: extra
 BIN_MAX = "bin_max"  # role: extra
+BIN_X0 = "bin_x0"  # role: extra
+BIN_X1 = "bin_x1"  # role: extra
 BIN_RANGE = "Amplitude\nRange"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("audio.csv")
@@ -93,17 +94,34 @@ signal = signal / np.max(np.abs(signal))
 df = pd.DataFrame({TIME: time, AMPLITUDE: signal, SECTION: section})
 
 # Plot
-# Min/max envelope binning keeps every true peak at display resolution
-bin_id = np.arange(len(df)) * N_BINS // len(df)
-by_bin = df.groupby(bin_id)
+# Overlapping min/max bars: each bar spans two strides (half overlap with each neighbor) and at least
+# one full cycle of the lowest tone, so its range is steady and no moire bands appear
+sample_rate = 1 / df[TIME].diff().median()
+stride_samples = math.ceil(sample_rate / LOWEST_HZ)
+n_bars = (len(df) - 1) // stride_samples + 1
+stride = (len(df) - 1) / (n_bars - 1)  # samples between bar centers, at least one cycle
+centers = np.arange(n_bars) * stride
+amp = df[AMPLITUDE].to_numpy()
+t_all = df[TIME].to_numpy()
+windows = [(max(math.ceil(c - stride), 0), min(math.floor(c + stride), len(df) - 1)) for c in centers]
 bins = pd.DataFrame(
     {
-        BIN_TIME: by_bin[TIME].mean().round(3),
-        BIN_MIN: by_bin[AMPLITUDE].min().round(2),
-        BIN_MAX: by_bin[AMPLITUDE].max().round(2),
+        BIN_TIME: np.interp(centers, np.arange(len(df)), t_all).round(3),
+        BIN_MIN: [amp[lo : hi + 1].min() for lo, hi in windows],
+        BIN_MAX: [amp[lo : hi + 1].max() for lo, hi in windows],
+        BIN_X0: [
+            t_all[lo] if lo == 0 else np.interp(c - stride, np.arange(len(df)), t_all)
+            for (lo, _), c in zip(windows, centers, strict=True)
+        ],
+        BIN_X1: [
+            t_all[hi] if hi == len(df) - 1 else np.interp(c + stride, np.arange(len(df)), t_all)
+            for (_, hi), c in zip(windows, centers, strict=True)
+        ],
     }
 )
 bins[BIN_RANGE] = bins[BIN_MAX] - bins[BIN_MIN]
+bins[BIN_MIN] = bins[BIN_MIN].round(2)
+bins[BIN_MAX] = bins[BIN_MAX].round(2)
 
 # Sections: boundaries where the label changes, label at the middle of each run
 run_id = (df[SECTION] != df[SECTION].shift()).cumsum()
@@ -136,18 +154,17 @@ anyplot_chrome = theme(  # noqa: F405
 plot = (
     ggplot(bins)  # noqa: F405
     # DAW-style vertical bars coloured by local amplitude range (Imprint sequential marks ramp)
-    + geom_segment(  # noqa: F405
-        mapping=aes(x=BIN_TIME, y=BIN_MIN, xend=BIN_TIME, yend=BIN_MAX, color=BIN_RANGE),  # noqa: F405
-        size=1.5,
-        alpha=0.85,
+    + geom_rect(  # noqa: F405
+        mapping=aes(xmin=BIN_X0, xmax=BIN_X1, ymin=BIN_MIN, ymax=BIN_MAX, fill=BIN_RANGE),  # noqa: F405
+        size=0,
         tooltips=layer_tooltips()  # noqa: F405
         .line(f"Time: @{BIN_TIME} s")
         .line(f"Max: @{BIN_MAX}")
         .line(f"Min: @{BIN_MIN}"),
     )
-    + scale_color_gradientn(colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)])  # noqa: F405
+    + scale_fill_gradientn(colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)])  # noqa: F405
     # Zero reference line
-    + geom_hline(yintercept=0, color=INK_MUTED, size=0.5, linetype="dashed")  # noqa: F405
+    + geom_hline(yintercept=0, color=INK_MUTED, size=0.5, linetype="dashed", tooltips="none")  # noqa: F405
     # Envelope section boundary markers, ending below the section labels
     + geom_segment(  # noqa: F405
         data=section_df,
@@ -155,6 +172,7 @@ plot = (
         color=INK_MUTED,
         size=0.4,
         linetype="dotted",
+        tooltips="none",
     )
     # Section labels — geom_text size is in mm (~2.845 mm = 1 pt)
     + geom_text(  # noqa: F405
@@ -163,6 +181,7 @@ plot = (
         size=4,
         color=INK,
         fontface="italic",
+        tooltips="none",
     )
     + scale_x_continuous(name=TIME, limits=[0, df[TIME].max()])  # noqa: F405
     + scale_y_continuous(  # noqa: F405
