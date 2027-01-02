@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -100,7 +100,8 @@ fig.add_trace(
         textposition="outside",
         textfont={"size": 11, "color": INK_SOFT},
         cliponaxis=False,
-        hovertemplate="%{y}<br>Low: %{text}<br>Change: %{x:+.1f}M<extra></extra>",
+        customdata=low_deltas,
+        hovertemplate="%{y}<br>Low: %{text}<br>Change: %{customdata:+.1f}M<extra></extra>",
     )
 )
 
@@ -117,7 +118,8 @@ fig.add_trace(
         textposition="outside",
         textfont={"size": 11, "color": INK_SOFT},
         cliponaxis=False,
-        hovertemplate="%{y}<br>High: %{text}<br>Change: %{x:+.1f}M<extra></extra>",
+        customdata=high_deltas,
+        hovertemplate="%{y}<br>High: %{text}<br>Change: %{customdata:+.1f}M<extra></extra>",
     )
 )
 
