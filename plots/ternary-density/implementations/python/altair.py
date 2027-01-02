@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ternary-density: Ternary Density Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-22
@@ -20,9 +20,12 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: sequential density ramp is built from positions 1 and 3
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-IMPRINT_SEQ = [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]]
+# Imprint sequential ramp for colored fields (the density cells fill the triangle), per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Columns: set these to your table's column names
 SAND = "Sand (%)"  # role: component_a
@@ -56,6 +59,9 @@ total = sand + silt + clay
 df = pd.DataFrame({SAND: sand / total * 100, SILT: silt / total * 100, CLAY: clay / total * 100})
 
 # Plot: reads only df and the constants above
+# Vega-Lite reads "." "[" "]" ":" in a field name as syntax, so the column constants are escaped once
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+
 # Ternary → Cartesian: first component at (0, 0), second at (1, 0), third at the apex
 sqrt3_2 = np.sqrt(3) / 2
 parts = df[[SAND, SILT, CLAY]].dropna()
@@ -79,6 +85,10 @@ inside = (yy >= -margin) & (np.sqrt(3) * xx + yy <= np.sqrt(3) + margin) & (yy -
 dx = (x_grid[1] - x_grid[0]) / 2
 dy = (y_grid[1] - y_grid[0]) / 2
 rows, cols = np.nonzero(inside)
+# Composition at each cell centre (inverse of the ternary transform), for the hover text
+cell_clay = np.clip(yy[rows, cols] / sqrt3_2, 0, 1)
+cell_silt = np.clip(xx[rows, cols] - cell_clay / 2, 0, 1)
+cell_sand = np.clip(1 - cell_silt - cell_clay, 0, 1)
 density_df = pd.DataFrame(
     {
         "x1": xx[rows, cols] - dx,
@@ -86,6 +96,9 @@ density_df = pd.DataFrame(
         "y1": yy[rows, cols] - dy,
         "y2": yy[rows, cols] + dy * 1.6,
         "density": density[rows, cols],
+        SAND: cell_sand * 100,
+        SILT: cell_silt * 100,
+        CLAY: cell_clay * 100,
     }
 )
 
@@ -108,13 +121,48 @@ for i in range(1, 10):
 grid_df = pd.DataFrame(grid_lines)
 
 # Vertex labels, each placed outside its corner
-labels_df = pd.DataFrame({"x": [-0.03, 1.03, 0.5], "y": [-0.05, -0.05, sqrt3_2 + 0.05], "label": [SAND, SILT, CLAY]})
+labels_df = pd.DataFrame({"x": [0.0, 1.0, 0.5], "y": [-0.085, -0.085, sqrt3_2 + 0.05], "label": [SAND, SILT, CLAY]})
+
+# Percent labels on every second grid line (20-80 %), outside the outline:
+# sand on the left edge (80 % near the Sand corner), silt along the base, clay on the right edge (80 % near the apex)
+pct_rows = []
+for pct in (20, 40, 60, 80):
+    frac = pct / 100
+    pct_rows += [
+        {
+            "x": (1 - frac) / 2 - 0.866 * 0.055,
+            "y": (1 - frac) * sqrt3_2 + 0.5 * 0.055,
+            "text": f"{pct}%",
+            "side": "sand",
+        },
+        {"x": frac, "y": -0.04, "text": f"{pct}%", "side": "silt"},
+        {"x": 1 - frac / 2 + 0.866 * 0.055, "y": frac * sqrt3_2 + 0.5 * 0.055, "text": f"{pct}%", "side": "clay"},
+    ]
+pct_df = pd.DataFrame(pct_rows)
+
+# Page-coloured strips outside the outline: clip the density cells exactly at the slanted sides and the base
+X_DOMAIN = [-0.1, 1.1]
+Y_DOMAIN = [-0.12, 1.04]
+mask_df = pd.DataFrame(
+    [
+        {"x1": X_DOMAIN[0], "x2": 0.0, "y": 0.0, "strip": "left"},
+        {"x1": X_DOMAIN[0], "x2": Y_DOMAIN[1] / np.sqrt(3), "y": Y_DOMAIN[1], "strip": "left"},
+        {"x1": 1.0, "x2": X_DOMAIN[1], "y": 0.0, "strip": "right"},
+        {"x1": 1 - Y_DOMAIN[1] / np.sqrt(3), "x2": X_DOMAIN[1], "y": Y_DOMAIN[1], "strip": "right"},
+        {"x1": X_DOMAIN[0], "x2": X_DOMAIN[1], "y": Y_DOMAIN[0], "strip": "base"},
+        {"x1": X_DOMAIN[0], "x2": X_DOMAIN[1], "y": 0.0, "strip": "base"},
+    ]
+)
 
 # Shared scale domains so every layer lines up (equal units on both axes)
-X_DOMAIN = [-0.1, 1.1]
-Y_DOMAIN = [-0.1, 1.1]
 x_scale = alt.Scale(domain=X_DOMAIN, nice=False)
 y_scale = alt.Scale(domain=Y_DOMAIN, nice=False)
+
+# Field ramp of the theme, blended in RGB, one domain value per stop placed by its position in the density range
+lo, hi = density_df["density"].min(), density_df["density"].max()
+density_scale = alt.Scale(
+    domain=[lo + p * (hi - lo) for p, _ in SEQ_FIELDS], range=[c for _, c in SEQ_FIELDS], interpolate="rgb"
+)
 
 heatmap = (
     alt.Chart(density_df)
@@ -126,10 +174,42 @@ heatmap = (
         y2=alt.Y2("y2:Q"),
         color=alt.Color(
             "density:Q",
-            scale=alt.Scale(range=IMPRINT_SEQ),
-            legend=alt.Legend(title="Density", titleFontSize=12, labelFontSize=10, orient="right", gradientLength=140),
+            scale=density_scale,
+            legend=alt.Legend(
+                title="Density",
+                titleFontSize=12,
+                labelFontSize=10,
+                orient="none",
+                legendX=470,
+                legendY=6,
+                gradientLength=140,
+                format=".1f",
+            ),
         ),
+        tooltip=[
+            alt.Tooltip(SAND.translate(ESCAPE), type="quantitative", title=SAND, format=".1f"),
+            alt.Tooltip(SILT.translate(ESCAPE), type="quantitative", title=SILT, format=".1f"),
+            alt.Tooltip(CLAY.translate(ESCAPE), type="quantitative", title=CLAY, format=".1f"),
+            alt.Tooltip("density:Q", title="Density", format=".2f"),
+        ],
     )
+)
+
+mask = (
+    alt.Chart(mask_df)
+    .mark_area(orient="horizontal", color=PAGE_BG, opacity=1)
+    .encode(
+        x=alt.X("x1:Q", scale=x_scale, axis=None),
+        x2=alt.X2("x2:Q"),
+        y=alt.Y("y:Q", scale=y_scale, axis=None),
+        detail="strip:N",
+    )
+)
+
+pct_labels = (
+    alt.Chart(pct_df)
+    .mark_text(fontSize=11, color=INK_SOFT)
+    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
 )
 
 triangle = (
@@ -157,8 +237,15 @@ title = "Sediment Composition · ternary-density · python · altair · anyplot.
 title_size = max(11, round(16 * min(1.0, 67 / len(title))))
 
 chart = (
-    alt.layer(heatmap, grid, triangle, labels)
-    .properties(background=PAGE_BG, width=440, height=440, title=alt.Title(title, fontSize=title_size, color=INK))
+    alt.layer(heatmap, mask, grid, triangle, pct_labels, labels)
+    .properties(
+        background=PAGE_BG,
+        width=600,
+        height=600,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        title=alt.Title(title, fontSize=title_size, color=INK),
+    )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, padding=8)
 )
