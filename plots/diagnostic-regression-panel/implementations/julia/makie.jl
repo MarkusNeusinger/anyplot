@@ -1,7 +1,7 @@
 # anyplot.ai
 # diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 87/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -53,13 +53,18 @@ function norm_quantile(p)
     end
 end
 
-# Gaussian-kernel local regression (LOWESS-style smoother, no package)
-function lowess_smooth(x, y, x_eval, bandwidth)
+# LOWESS: a tricube-weighted straight line through the nearest `span` share of the points
+function lowess_smooth(x, y, x_eval, span)
+    k = clamp(ceil(Int, span * length(x)), 3, length(x))
     y_smooth = similar(x_eval)
     for i in eachindex(x_eval)
-        w = exp.(-((x .- x_eval[i]) ./ bandwidth) .^ 2)
-        wsum = sum(w)
-        y_smooth[i] = wsum > 1e-10 ? sum(w .* y) / wsum : NaN
+        dist = abs.(x .- x_eval[i])
+        reach = max(partialsort(dist, k), 1e-12)
+        w = [d < reach ? (1 - (d / reach)^3)^3 : 0.0 for d in dist]
+        X = hcat(ones(length(x)), x .- x_eval[i])
+        sw = sqrt.(w)
+        beta = (X .* sw) \ (y .* sw)
+        y_smooth[i] = beta[1]
     end
     return y_smooth
 end
@@ -122,9 +127,8 @@ theoretical_q = norm_quantile.(plot_pos)
 top_idx = sortperm(cooks_d, rev = true)[1:3]      # 3 most influential observations
 
 fitted_eval = collect(range(minimum(fitted), maximum(fitted), length = 120))
-bw = (maximum(fitted) - minimum(fitted)) / 6
-resid_smooth = lowess_smooth(fitted, residuals, fitted_eval, bw)
-scale_smooth = lowess_smooth(fitted, sqrt_abs_std_resid, fitted_eval, bw)
+resid_smooth = lowess_smooth(fitted, residuals, fitted_eval, 2 / 3)
+scale_smooth = lowess_smooth(fitted, sqrt_abs_std_resid, fitted_eval, 2 / 3)
 
 title_str = "diagnostic-regression-panel · julia · makie · anyplot.ai"
 
@@ -136,8 +140,8 @@ Label(fig[1, 1:2], title_str; fontsize = 18, color = INK, font = :bold, padding 
 axis_style = (
     titlesize         = 15,
     titlecolor        = INK,
-    xlabelsize        = 12,
-    ylabelsize        = 12,
+    xlabelsize        = 14,
+    ylabelsize        = 14,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
     xticklabelsize    = 12,
@@ -169,23 +173,25 @@ lines!(ax1, fitted_eval, resid_smooth; color = IMPRINT_PALETTE[4], linewidth = 2
 scatter!(ax1, fitted[top_idx], residuals[top_idx];
     color = :transparent, markersize = 17, strokewidth = 1.6, strokecolor = IMPRINT_PALETTE[5])
 for i in top_idx
-    text!(ax1, fitted[i], residuals[i]; text = string(i), fontsize = 11, color = IMPRINT_PALETTE[5],
-        align = (:left, :bottom), offset = (6, 4))
+    text!(ax1, fitted[i], residuals[i]; text = string(i), fontsize = 14, color = INK,
+        align = (:left, :center), offset = (14, 0))
 end
 
 # Panel 2: Normal Q-Q
 ax2 = Axis(fig[2, 2]; axis_style..., title = "Normal Q-Q", xlabel = "Theoretical Quantiles", ylabel = STD_RESIDUALS)
-qq_lo = min(minimum(theoretical_q), minimum(sorted_std_resid))
-qq_hi = max(maximum(theoretical_q), maximum(sorted_std_resid))
+qq_pad = 0.05 * (maximum(theoretical_q) - minimum(theoretical_q))
+qq_lo = minimum(theoretical_q) - qq_pad
+qq_hi = maximum(theoretical_q) + qq_pad
 lines!(ax2, [qq_lo, qq_hi], [qq_lo, qq_hi]; color = INK_SOFT, linewidth = 1.2, linestyle = :dash)
 scatter!(ax2, theoretical_q, sorted_std_resid;
     color = point_color, markersize = 13, strokewidth = 0.8, strokecolor = PAGE_BG)
 scatter!(ax2, theoretical_q[ranks[top_idx]], std_residuals[top_idx];
     color = :transparent, markersize = 17, strokewidth = 1.6, strokecolor = IMPRINT_PALETTE[5])
 for i in top_idx
-    text!(ax2, theoretical_q[ranks[i]], std_residuals[i]; text = string(i), fontsize = 11,
-        color = IMPRINT_PALETTE[5], align = (:left, :bottom), offset = (6, 4))
+    text!(ax2, theoretical_q[ranks[i]], std_residuals[i]; text = string(i), fontsize = 14,
+        color = INK, align = (:left, :center), offset = (14, 0))
 end
+xlims!(ax2, qq_lo, qq_hi)
 
 # Panel 3: Scale-Location
 ax3 = Axis(fig[3, 1]; axis_style..., title = "Scale-Location", xlabel = FITTED, ylabel = "√|$(STD_RESIDUALS)|")
@@ -194,10 +200,9 @@ scatter!(ax3, fitted, sqrt_abs_std_resid;
 lines!(ax3, fitted_eval, scale_smooth; color = IMPRINT_PALETTE[4], linewidth = 2.8)
 scatter!(ax3, fitted[top_idx], sqrt_abs_std_resid[top_idx];
     color = :transparent, markersize = 17, strokewidth = 1.6, strokecolor = IMPRINT_PALETTE[5])
-for (k, i) in enumerate(top_idx)
-    dy = isodd(k) ? 4 : -14
-    text!(ax3, fitted[i], sqrt_abs_std_resid[i]; text = string(i), fontsize = 11,
-        color = IMPRINT_PALETTE[5], align = (:left, :bottom), offset = (6, dy))
+for i in top_idx
+    text!(ax3, fitted[i], sqrt_abs_std_resid[i]; text = string(i), fontsize = 14,
+        color = INK, align = (:left, :center), offset = (14, 0))
 end
 
 # Panel 4: Residuals vs Leverage, with Cook's distance contours
@@ -218,10 +223,9 @@ scatter!(ax4, leverage, std_residuals;
     color = point_color, markersize = 13, strokewidth = 0.8, strokecolor = PAGE_BG)
 scatter!(ax4, leverage[top_idx], std_residuals[top_idx];
     color = :transparent, markersize = 17, strokewidth = 1.6, strokecolor = IMPRINT_PALETTE[5])
-for (k, i) in enumerate(top_idx)
-    dy = isodd(k) ? 4 : -14
-    text!(ax4, leverage[i], std_residuals[i]; text = string(i), fontsize = 11,
-        color = IMPRINT_PALETTE[5], align = (:left, :bottom), offset = (6, dy))
+for i in top_idx
+    text!(ax4, leverage[i], std_residuals[i]; text = string(i), fontsize = 14,
+        color = INK, align = (:left, :center), offset = (14, 0))
 end
 xlims!(ax4, 0.0, lev_max)
 ylims!(ax4, -resid_max, resid_max)
