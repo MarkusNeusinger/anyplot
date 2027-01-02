@@ -35,6 +35,8 @@ const MARKER = {
     Interception: { symbol: 'square', radius: 5 },
 };
 const SUCCESS = "Successful";          // outcome value that gets a solid fill
+const GOAL_Y = [30.34, 37.66];         // goal mouth between the posts (m)
+const GOAL_INSET = 0.6;                // successful shots end this far inside the posts (m)
 const FALLBACK_MARKER = { symbol: 'circle', radius: 5 };
 
 // Columns: set these to your data's column names
@@ -113,7 +115,9 @@ const shotRows = Array.from({ length: 20 }, () => ({ x: 72 + rng() * 28, y: 12 +
     const dx = PW - s.x, dy = goalY - s.y;
     const dist = Math.sqrt(dx * dx + dy * dy);
     const tLen = Math.min(dist * 0.65, 14);
-    return row("Shot", s.x, s.y, s.suc, s.x + (dx / dist) * tLen, s.y + (dy / dist) * tLen);
+    // A successful shot ends on the goal line between the posts; the others stop short
+    if (s.suc) return row("Shot", s.x, s.y, true, PW, Math.min(GOAL_Y[1] - GOAL_INSET, Math.max(GOAL_Y[0] + GOAL_INSET, goalY)));
+    return row("Shot", s.x, s.y, false, s.x + (dx / dist) * tLen, s.y + (dy / dist) * tLen);
 });
 
 // Tackles: mid-field to defensive third
@@ -163,13 +167,13 @@ Highcharts.chart("container", {
         style: { color: t.inkSoft, fontSize: "15px" }
     },
     xAxis: {
-        min: -X_PAD, max: PW + X_PAD,
+        min: -X_PAD, max: PW + X_PAD, startOnTick: false, endOnTick: false,
         lineWidth: 0, tickWidth: 0, gridLineWidth: 0,
         labels: { enabled: false },
         title: { text: null },
     },
     yAxis: {
-        min: -PAD_Y, max: PH + PAD_Y,
+        min: -PAD_Y, max: PH + PAD_Y, startOnTick: false, endOnTick: false,
         lineWidth: 0, tickWidth: 0, gridLineWidth: 0,
         labels: { enabled: false },
         title: { text: null },
@@ -187,11 +191,19 @@ Highcharts.chart("container", {
         borderRadius: 4,
         padding: 8,
     },
-    tooltip: { enabled: false },
+    tooltip: {
+        backgroundColor: t.elevatedBg,
+        borderColor: t.grid,
+        style: { color: t.ink, fontSize: "14px" },
+        formatter() {
+            const ok = this.point.options.custom.outcome === SUCCESS;
+            return `${this.series.name}, ${ok ? "successful" : "unsuccessful"}: x ${this.x.toFixed(1)} m, y ${this.y.toFixed(1)} m`;
+        },
+    },
     plotOptions: {
-        series: { animation: false },
+        series: { animation: false, states: { inactive: { enabled: false } } },
         scatter: {
-            enableMouseTracking: false,
+            marker: { states: { hover: { enabled: false } } },
             marker: { lineWidth: MARK_LW, lineColor: MARK_LINE },
         },
         line: {
@@ -209,23 +221,24 @@ Highcharts.chart("container", {
             color: PITCH_LINE, lineWidth: 1.5,
             showInLegend: false, zIndex: 1,
         },
-        // Direction arrows (shaft + arrowhead) for every pass and shot; unsuccessful ones faded
-        ...arrowTypes.flatMap(ty => [true, false].map(ok => ({
-            type: 'line', name: `_${ty}Arrows${ok ? 'Ok' : 'Miss'}`,
-            data: arrowData(ty, ok),
-            color: rgba(color[ty], ok ? 0.65 : 0.35), lineWidth: 1.5,
-            showInLegend: false, zIndex: 2,
-        }))),
         // Event markers: one scatter series per type, outcome encoded in the fill
         ...types.map(ty => ({
-            type: 'scatter', name: ty,
+            type: 'scatter', name: ty, id: ty,
             data: data.filter(d => d[EVENT] === ty).map(d => ({
                 x: d[X], y: d[Y],
+                custom: { outcome: d[OUTCOME] },
                 marker: { fillColor: d[OUTCOME] === SUCCESS ? color[ty] : rgba(color[ty], FADED_ALPHA) },
             })),
             color: color[ty],
             marker: { symbol: (MARKER[ty] || FALLBACK_MARKER).symbol, radius: (MARKER[ty] || FALLBACK_MARKER).radius, lineColor: MARK_LINE, lineWidth: MARK_LW },
             zIndex: 4,
         })),
+        // Direction arrows, linked to their marker series so a legend click hides both (shaft + arrowhead) for every pass and shot; unsuccessful ones faded
+        ...arrowTypes.flatMap(ty => [true, false].map(ok => ({
+            type: 'line', name: `_${ty}Arrows${ok ? 'Ok' : 'Miss'}`,
+            data: arrowData(ty, ok),
+            color: rgba(color[ty], ok ? 0.65 : 0.35), lineWidth: 1.5,
+            showInLegend: false, linkedTo: ty, zIndex: 2,
+        }))),
     ],
 });
