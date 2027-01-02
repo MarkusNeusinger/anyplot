@@ -47,14 +47,17 @@ const BAND_NAME = "Uncertainty band";
 // order, so every band (z:2) outranks every opaque area (z:1).
 // A lighter shade of a series colour (mixed toward white), so a band stays
 // visible on its own opaque layer as well as on the layer above it
-const lighten = (hex, share) =>
+const mix = (hex, target, share) =>
   "#" +
   [0, 1, 2]
     .map((k) => {
       const c = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
-      return Math.round(c + (255 - c) * share).toString(16).padStart(2, "0");
+      return Math.round(c + (target - c) * share).toString(16).padStart(2, "0");
     })
     .join("");
+const lighten = (hex, share) => mix(hex, 255, share);
+// The central line is darker than its layer on the light page, lighter on the dark page
+const centerColor = (hex) => (window.ANYPLOT_THEME === "dark" ? mix(hex, 255, 0.55) : mix(hex, 0, 0.45));
 const series = [];
 SERIES.forEach((group, gi) => {
   const below = data.map((d) => SERIES.slice(0, gi).reduce((sum, g) => sum + (d[g] ?? 0), 0));
@@ -90,9 +93,20 @@ SERIES.forEach((group, gi) => {
     data: data.map((d) => d[group]),
     symbol: "none",
     itemStyle: { color },
-    lineStyle: { width: 2.5, color },
+    lineStyle: { opacity: 0 },
     areaStyle: { color, opacity: 1 },
     z: 1,
+  });
+  // Central value of the layer: drawn above the bands so the band never dims it
+  series.push({
+    type: "line",
+    data: data.map((d, i) => (d[group] == null ? null : below[i] + d[group])),
+    lineStyle: { width: 3, color: centerColor(color) },
+    itemStyle: { color: centerColor(color) },
+    symbol: "none",
+    silent: true,
+    tooltip: { show: false },
+    z: 3,
   });
 });
 // Legend-only entry that explains the translucent bands
@@ -121,7 +135,18 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
-  tooltip: { trigger: "axis" },
+  tooltip: {
+    trigger: "axis",
+    formatter: (params) => {
+      const d = data[params[0].dataIndex];
+      const fmt = (v) => (v == null ? "–" : v.toFixed(1));
+      const rows = SERIES.map(
+        (name, k) =>
+          `<div><span style="display:inline-block;width:10px;height:10px;background:${t.palette[k]};margin-right:6px"></span>${name}: <b>${fmt(d[name])}</b> TWh (band ${fmt(d[LOWER[k]])}–${fmt(d[UPPER[k]])})</div>`
+      );
+      return `<div>${d[QUARTER]}</div>${rows.join("")}`;
+    },
+  },
   legend: {
     data: [...SERIES, { name: BAND_NAME, icon: "rect" }],
     top: 92,
