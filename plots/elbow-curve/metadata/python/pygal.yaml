@@ -2,54 +2,45 @@ library: pygal
 language: python
 specification_id: elbow-curve
 created: '2025-12-26T19:57:22Z'
-updated: '2026-11-20T17:04:30Z'
+updated: '2027-01-02T11:52:29Z'
 generated_by: claude-sonnet
-workflow_run: 44778631373
+workflow_run: 53292813245
 issue: 2333
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
   - Elbow k is computed from the data (largest distance to the chord between the first
     and last points), so the highlight follows the data
-  - Per-point value dict with a 'label' gives the elbow a named tooltip in the interactive
-    HTML output
-  - Theme tokens go through pygal's Style object, so chrome flips correctly between
-    light and dark while the data colors stay identical
+  - Per-point value dict with a 'label', printed in the PNG via print_labels and used
+    as the tooltip in the HTML, names the optimal k at its own point
+  - Theme tokens go through pygal's Style object (incl. guide_stroke_color), so chrome
+    and grid flip correctly while data colors stay identical
   - Marker and line weights suit the 10 sparse points; the elbow marker is clearly
     emphasised
   weaknesses:
-  - 'VQ-05 (both): the y-axis title ''Inertia (Within-cluster Sum of Squares)'' wraps
-    onto two lines, and the 0 and 5000 y ticks render at 44 px next to 56 px for 1000-4000
-    → one-line y title and one tick size on the axis. Likely cause: the long INERTIA
-    column name at label_font_size=56, and pygal drawing major ticks with major_label_font_size=44
-    while the others use label_font_size=56.'
-  - 'VQ-07 (dark): the horizontal y grid lines are almost invisible on #1A1A17 → subtle
-    but visible grid (an INK_MUTED-toned guide). Likely cause: pygal''s guide-line
-    stroke is not threaded from a theme token visible on the dark surface; set it
-    through Style (for example guide_stroke_color=INK_MUTED).'
-  - 'Suggestion: a value label next to the elbow marker (for example ''k = 4'') would
-    name the optimal k in the static PNG, not only in the HTML tooltip.'
+  - 'Suggestion: a slightly smaller gap between the elbow marker and its label would
+    tie the two together more tightly at a glance.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'elbow-curve · python · pygal · anyplot.ai' centred in dark ink; x title 'Number of Clusters (k)', y title 'Inertia (Within-cluster Sum of Squares)' wrapped onto two lines; x ticks 1-10, y ticks 0-5000 (0 and 5000 smaller than the rest); dotted y grid visible but subtle.
-      Data: #009E73 line with dots at k = 1..10 falling from 5200 to 350, soft bend at k=4; elbow at k=4 marked by a larger #C475FD dot.
+      Chrome: title 'elbow-curve · python · pygal · anyplot.ai' centred in dark ink; x title 'Number of Clusters (k)'; y title 'Inertia (within-cluster sum of squares)' on one line; x ticks 1-10, y ticks 0-5000 all one size; dotted y grid subtle but visible. All text readable.
+      Data: #009E73 line with dots at k = 1..10 falling from 5200 to 350, soft bend at k=4; larger #C475FD dot at k=4 with the printed label 'Elbow: k = 4' up and right of it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; y grid lines barely visible.
-      Data: same #009E73 line and #C475FD elbow marker as the light render; only chrome flips.
+      Chrome: title, axis titles, ticks and the elbow label in light ink, all readable; no dark-on-dark text; y grid lines faint but visible.
+      Data: same #009E73 curve and #C475FD elbow marker as the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,50 +48,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, axis titles 56, ticks 44-56 px on the 3200x1800 canvas;
-          all text readable in both themes
+        comment: Title 56 px, axis titles and ticks 44 px, elbow label 52 px on 3200x1800;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the elbow marker sits on the line without hiding
-          any other mark
+        comment: 'No collisions; the ''Elbow: k = 4'' label sits clear of the line
+          and the markers'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 sparse points with 14 px dots and a 6 px line; the elbow marker
-          at 26 px stands out
+        comment: 10 sparse points with 14 px dots and a 6 px line; elbow marker at
+          26 px stands out
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green line and purple highlight differ in hue and size; good contrast
+        comment: Green curve and purple highlight differ in hue and size; good contrast
           on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Y-axis title wraps onto two lines, and the 0 and 5000 ticks render
-          smaller than the other y ticks (defect line)
+        passed: true
+        comment: One-line y title, one tick size on both axes, drawing fills the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Number of Clusters (k)'' and ''Inertia (Within-cluster Sum of
-          Squares)'' are descriptive'
+        comment: '''Number of Clusters (k)'' and ''Inertia (within-cluster sum of
+          squares)'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'First series #009E73, highlight #C475FD, backgrounds correct; the
-          dark render''s y grid lines are almost invisible (defect line)'
+        passed: true
+        comment: 'First series #009E73, highlight #C475FD, backgrounds #FAF8F1/#1A1A17,
+          grid visible in both themes via guide_stroke_color=INK_MUTED'
     design_excellence:
       score: 8
       max: 20
@@ -109,21 +99,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes;
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Spines and grid follow the style guide; no further refinement
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Elbow highlight follows the spec's Notes; no hierarchy beyond that
+        passed: true
+        comment: Elbow highlight and label follow the spec's Notes; no hierarchy beyond
+          that
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +124,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct XY line chart with markers
+        comment: XY line chart with markers, the elbow curve the spec describes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Markers at every k, a line in k order, optimal k highlighted at its
-          own point (C1-C4 met)
+        comment: Markers at every k, straight line in k order, optimal k highlighted
+          at its own point and named (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = k 1-10, y = inertia 5200 down to 350; all points at their values,
-          straight segments
+        comment: x = k 1-10 on whole-number ticks, y = inertia 5200 to 350 from 0;
+          every point at its value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'elbow-curve · python · pygal · anyplot.ai' correct; legend
-          N/A (single curve plus highlight)
+          N/A, the highlight is labelled directly
     data_quality:
       score: 15
       max: 15
@@ -171,14 +162,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Document clustering on a text corpus is plausible and neutral
+        comment: 'K-means on a document corpus: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Inertia from 5200 down to 350 over k = 1-10 is sensible; the elbow
-          k=4 comes from the max-distance-to-chord computation, not a hard-coded index
+        comment: Inertia 5200 down to 350 over k=1-10; checked that the elbow k=4
+          falls out of the max-distance-to-chord computation (no Check values in the
+          spec)
     code_quality:
       score: 10
       max: 10
@@ -221,27 +213,25 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: 'pygal.XY with a Style object and per-series options: standard usage'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Per-point value dict with a 'label' gives the elbow a named tooltip
-          in the HTML output
+        passed: true
+        comment: Per-point value dict with a 'label', printed in the PNG through print_labels
+          and shown as the tooltip in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-20T17:00:41Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T11:49:20Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
-  - html-export
-  - layer-composition
-  patterns: []
-  dataprep:
-  - normalization
+  - annotations
+  patterns:
+  - data-generation
+  dataprep: []
   styling:
-  - grid-styling
+  - publication-ready
