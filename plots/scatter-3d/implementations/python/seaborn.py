@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-3d: 3D Scatter Plot
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-02
+Quality: 81/100 | Updated: 2027-01-02
 """
 
 import os
@@ -75,8 +75,8 @@ df[MOISTURE] = np.clip(moisture, MOISTURE_MIN, MOISTURE_MAX).round(1)
 
 # Plot
 fig = plt.figure(figsize=(8, 4.5), dpi=400)
-ax = fig.add_axes([0.0, 0.03, 0.86, 0.86], projection="3d")
-ax.set_box_aspect((FIELD_EAST_M, FIELD_NORTH_M, DEPTH_MAX_M * DEPTH_STRETCH), zoom=1.14)
+ax = fig.add_axes([-0.02, 0.06, 0.9, 0.9], projection="3d")
+ax.set_box_aspect((FIELD_EAST_M, FIELD_NORTH_M, DEPTH_MAX_M * DEPTH_STRETCH), zoom=1.2)
 
 # Drop lines: one thin segment per sample, from the point down to the floor
 floor = df[DEPTH].max() + DEPTH_STEP_M
