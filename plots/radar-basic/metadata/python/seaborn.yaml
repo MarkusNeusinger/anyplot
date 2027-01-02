@@ -2,53 +2,47 @@ library: seaborn
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:32:28Z'
-updated: '2026-12-02T12:43:44Z'
+updated: '2027-01-02T04:29:04Z'
 generated_by: claude-sonnet
-workflow_run: 46882719670
+workflow_run: 53247571741
 issue: 744
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 87
 review:
   strengths:
   - 'Tidy long-form table handed to sns.lineplot with hue, palette, sort=False and
     estimator=None on polar axes: seaborn draws the closed outlines and corner dots
     and builds the legend'
-  - Ring values sit in the gap between the Price and Quality spokes on a page-colored
-    halo, drawn above the outlines, so every value stays readable
-  - Translucent fills (alpha 0.25) with 3 px outlines keep both series visible through
-    each other in both themes
-  - The radar fills the square canvas; theme tokens reach every text, grid and legend
+  - Subtitle names the kind of number and the scale (mean rating by 40 testers from
+    1 bad to 5 good), and the center sits at the scale minimum 1 with every ring valued
+  - Ring values sit on page-colored halos in the gap between Cushioning and Stability,
+    clear of both outlines, with rings and spokes drawn behind the data
+  - The outermost ring spans about 1,640 px of the square canvas; title, subtitle
+    and a centered legend frame it, and theme tokens reach every text, grid and legend
     element
   weaknesses:
-  - 'SC-02, VQ-06 (both): no title, subtitle or scale title names what kind of number
-    the 0-100 values are (mean score, rating), so the rings show only a range → a
-    subtitle naming the kind of number and the scale, for example ''mean score from
-    0 (worst) to 100 (best)''. Likely cause: only the mandated ax.set_title is set,
-    no subtitle or scale title.'
-  - 'Suggestion: a smaller pad on the ring value halos would cut a shorter gap into
-    the Budget Model''s Price-Quality edge under the 60 label.'
-  - 'Suggestion: ''Price'' with Budget at 90 leaves open whether high means cheap;
-    ''Low price'' would make the high end clear, as the spec''s Data section suggests.'
+  - 'Suggestion: the ring values could come from the native y tick labels with ax.set_rlabel_position
+    instead of a loop of ax.text calls.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "radar-basic · python · seaborn · anyplot.ai" in dark ink at the top; six spoke names (Price at the top, then clockwise Quality, Durability, Usability, Design, Warranty) in dark ink outside the outer ring; ring values 20-100 in soft gray on page-colored halos in the Price-Quality gap, drawn above the outlines; legend "Product" in the top-right corner on a cream box with line-plus-dot glyphs. All text readable; no text names what the 0-100 values are.
-      Data: Budget Model in #009E73, Premium Model in #C475FD; closed straight-sided polygons with 3 px outlines, 10 pt corner dots edged in the page color, alpha 0.25 fills; Budget leads on Price, Premium elsewhere.
+      Chrome: title "radar-basic · python · seaborn · anyplot.ai" in dark ink at the top, subtitle "Two running shoes, mean rating by 40 testers from 1 (bad) to 5 (good)" in soft gray below; six spoke names (Cushioning at the top, then clockwise Stability, Grip, Ventilation, Lightness, Durability) in dark ink outside the outer ring; ring values 2, 3, 4, 5 in soft gray on page-colored halos between Cushioning and Stability; title-less legend centered at the bottom with line-plus-dot glyphs. All text readable.
+      Data: Daily trainer in #009E73, Race shoe in #C475FD; closed straight-sided polygons with 3 px outlines, 10 pt corner dots edged in the page color, alpha 0.25 fills; the two profiles cross, the trainer leads on Cushioning, Stability and Durability, the race shoe on Grip, Ventilation and Lightness. Rings and spokes run behind the outlines; center at 1.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, spoke names and legend text in light ink; ring values light gray on dark halos; rings and spokes subtle but visible. No dark-on-dark text.
+      Chrome: title, spoke names and legend text in light ink, subtitle and ring values in light gray on dark halos; rings and spokes subtle but visible; no dark-on-dark text.
       Data: same #009E73 and #C475FD as the light render; fills darker on the dark page; corner dots edged in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,15 +50,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 14 pt, spoke labels 13 pt, legend 11 pt, ring values 10 pt,
-          all set explicitly; readable in both themes
+        comment: Title 14 pt, spoke names 13 pt, legend 12 pt, subtitle and ring values
+          11 pt, all set explicitly and above the style-guide reference; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text; ring values drawn above the outlines
-          on halos, so the 60 label stays readable where the Budget outline passes
+        comment: No text collides; ring values sit on halos in the Cushioning-Stability
+          gap, clear of both outlines; subtitle clear of the Cushioning label
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,22 +73,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green and violet differ in hue and lightness; translucent fills keep
-          both outlines visible; no red-green signal
+        comment: Green and violet differ in hue and lightness; alpha 0.25 fills keep
+          both outlines and the rings visible; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, radar fills it, legend tucked in the top-right corner
-          beside the title; nothing cut off
+        comment: Square 2400x2400 canvas; outermost ring about 1,640 px across fills
+          it, legend centered below, title and subtitle on top; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Spokes named and legend titled, but no text names what kind of number
-          the 0-100 values are (defect line)
+        passed: true
+        comment: 'Subtitle names the kind of number and the scale: mean rating by
+          40 testers from 1 (bad) to 5 (good); spokes named'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -102,24 +97,26 @@ review:
         comment: 'First series #009E73, second #C475FD (Imprint order); backgrounds
           #FAF8F1 / #1A1A17; chrome flips, data colors identical'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
-          nothing decided beyond it'
+        comment: 'Beyond baseline: a two-level header (14 pt medium title over an
+          11 pt INK_SOFT subtitle) and medium-weight spoke names give a clear typographic
+          hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Beyond baseline: ring values in the gap between two spokes on a
-          page-colored halo, drawn above the outlines, corner dots outlined in the
-          page color, spoke labels padded clear of the outer ring'
+        comment: 'Beyond baseline: ring values on page-colored halos in the gap between
+          the first two spokes, rings and spokes set behind outlines (set_axisbelow),
+          corner dots edged in the page color, a title-less centered legend balancing
+          the header'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -127,7 +124,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,29 +132,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Pure radar chart: one set of spokes, two polygons, no reference
-          or callout layer'
+        comment: 'Pure radar chart: one set of spokes, two closed polygons, no reference,
+          target or callout layer'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Rings, values, names outside the outer ring, legend, light fills,
-          top start and clockwise order met; no title, subtitle or scale title names
-          the kind of number (C3, Notes bullet 1; defect line)
+        passed: true
+        comment: Rings at regular steps from the scale minimum 1, every ring valued,
+          names outside the outer ring, legend, light fills, top start and clockwise
+          table order, kind of number named (C1-C5, Notes)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Corners on the spokes at their values, straight sides, closed; rings
-          at round steps from the scale minimum
+        comment: Corners on the spokes at their values, straight sides, closed from
+          Durability back to Cushioning; center at 1, the scale minimum, rings 2-5
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Product' with both series names
+        comment: Mandated title; legend entries 'Daily trainer' and 'Race shoe' match
+          the series
     data_quality:
       score: 15
       max: 15
@@ -167,21 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two crossing profiles that use most of the scale, each strong where
-          the other is weak
+        comment: Two crossing profiles that use most of the 1-5 scale (1.8 to 4.6),
+          each strong where the other is weak
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible budget-vs-premium product comparison
+        comment: Invented running shoes rated by a test panel; neutral and plausible;
+          attribute names with a clear high end (Lightness, Grip)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Budget Price 90 sits halfway between rings 80 and 100;
-          Premium Price 45 just past ring 40; no check values in the spec'
+        comment: 'Checked: Cushioning 4.5 halfway between rings 4 and 5, Lightness
+          4.6, Ventilation 2.2 just past ring 2, Lightness 1.8 inside ring 2; no Check
+          values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -191,7 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script in zone order, no functions or classes
+        comment: Flat script in zone order, no functions or classes; list comprehension
+          inside the closing concat only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Melt to long form plus one concat to close each polygon; appropriate
-          complexity
+        comment: Melt plus one concat to close each polygon, a short nice-step search
+          for the rings; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,33 +228,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Wide table melted to tidy long form and handed to sns.lineplot(hue=,
-          hue_order=, palette=, sort=False, estimator=None) on polar axes, so seaborn
-          maps series to colors and builds the legend
+        comment: Tidy long form handed to sns.lineplot(hue=, hue_order=, palette=,
+          sort=False, estimator=None) on polar axes, so seaborn maps the series to
+          colors and builds the legend
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: sns.move_legend repositions the hue legend seaborn built; otherwise
-          generic usage
+        comment: sns.move_legend repositions the legend seaborn built; otherwise generic
+          usage
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-02T12:40:41Z'
-  last_kept:
-    pr: 24437
-    code: regression
-    note: '#24437 was kept because the review found it worse than the live version
-      here: The radar is drawn smaller: the outer ring shrank from about 1640 px to
-      about 1380 px across, leaving wider empty side margins and bands around the
-      top and bottom spoke labels (whole drawing, both ren. Keep these as the live
-      version has them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T04:25:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - manual-ticks
+  - annotations
   patterns:
   - wide-to-long
   - iteration-over-groups

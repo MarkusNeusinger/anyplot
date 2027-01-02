@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-training-load-pmc: Training Load Performance Management Chart
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2027-01-02
+// Quality: 86/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -98,7 +98,7 @@ new Chart(canvas, {
                 borderWidth: 0,
                 pointRadius: 0,
                 fill: "origin",
-                tension: 0.3,
+                tension: 0,
             },
             // TSB negative fill — fatigued / overloaded (red)
             {
@@ -110,7 +110,7 @@ new Chart(canvas, {
                 borderWidth: 0,
                 pointRadius: 0,
                 fill: "origin",
-                tension: 0.3,
+                tension: 0,
             },
             // TSB = 0 reference line — separates fresh from fatigued zones
             {
@@ -134,7 +134,7 @@ new Chart(canvas, {
                 borderWidth: 2,
                 pointRadius: 0,
                 fill: false,
-                tension: 0.3,
+                tension: 0,
             },
             // Fatigue (ATL) — 7-day EWMA, dashed to distinguish from CTL
             {
