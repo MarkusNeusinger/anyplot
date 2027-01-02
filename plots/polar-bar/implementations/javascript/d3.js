@@ -66,7 +66,6 @@ const plotHeight = height - margin.top - margin.bottom;
 const cx = width / 2;
 const cy = margin.top + plotHeight / 2;
 const outerRadius = Math.min(width / 2, plotHeight / 2) - 70;
-const innerRadius = 14;
 
 const rowTotal = (row) => d3.sum(SPEED_BINS, (bin) => row[bin] ?? 0);
 const domainMax = Math.ceil(d3.max(windData, rowTotal) / 20) * 20;
@@ -81,7 +80,8 @@ const angle = d3
   .range([-halfSector, 2 * Math.PI - halfSector])
   .paddingInner(PAD)
   .paddingOuter(PAD / 2);
-const radius = d3.scaleRadial().domain([0, domainMax]).range([innerRadius, outerRadius]);
+// Linear from the exact center: bar length is proportional to the count.
+const radius = d3.scaleLinear().domain([0, domainMax]).range([0, outerRadius]);
 // Ordered speed bins step through the marks ramp (bars sit on the page), at its theme stops.
 const seqColor = d3
   .scaleLinear()
@@ -139,7 +139,12 @@ svg
   .attr("transform", `translate(${cx},${cy})`)
   .attr("d", arcGen)
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.5);
+  .attr("stroke-width", 1.5)
+  .append("title")
+  .text(function (d) {
+    const bin = d3.select(this.parentNode.parentNode).datum().key;
+    return `${d.data.direction}, ${bin}: ${d[1] - d[0]} obs`;
+  });
 
 // Grid tick labels are drawn after the bars (and with a page-background halo)
 // so they stay legible even where the angular gap at small radii is narrower
