@@ -8,9 +8,9 @@ title in the size of the catalogue's own, never in a larger one, and makes a lon
 The length is changed where the code reads it, whatever it does with it: in the catalogue a title's length only ever
 decides the title's size. Inside a maximum the number joins the others, and is left out where one of them is as large.
 
-Only a name bound to the catalogue text itself is followed. A title that the file puts together from parts, such as
-`paste0(station, " · ...")`, keeps the length it has without the emptied part, because the code does not say how long the
-other parts are.
+Only a name bound to the catalogue text itself is followed, so none of this covers a title that the file puts together:
+one made from parts, such as `paste0(station, " · ...")`, has the length it has without the emptied part, and one written
+as an f-string is not emptied and has its own, so a short new title in its place can come out larger.
 """
 
 import ast
