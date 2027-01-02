@@ -1,7 +1,7 @@
 // anyplot.ai
 // frontier-efficient: Efficient Frontier for Portfolio Optimization
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2027-01-02
+// Quality: 87/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -181,9 +181,10 @@ g.selectAll("circle.portfolio")
   .attr("class", "portfolio")
   .attr("cx", (d) => x(d[RISK]))
   .attr("cy", (d) => y(d[RETURN]))
-  .attr("r", 6)
+  .attr("r", 4.5)
   .attr("fill", (d) => color(sharpe(d)))
-  .attr("fill-opacity", 0.55)
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 0.8)
   .append("title")
   .text(tipText);
 
