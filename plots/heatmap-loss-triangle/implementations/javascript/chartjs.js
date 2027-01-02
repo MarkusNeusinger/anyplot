@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-loss-triangle: Actuarial Loss Development Triangle
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-16
+// Quality: pending | Updated: 2026-12-16
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -20,7 +20,7 @@ const data = ultimates.flatMap((ult, r) =>
   devPct.map((pct, c) => ({
     [YEAR]: 2015 + r,
     [PERIOD]: c + 1,
-    [AMOUNT]: Math.round(ult * (1 - (1 - pct) * speeds[r])),
+    [AMOUNT]: r + c >= devPct.length ? null : Math.round(ult * (1 - (1 - pct) * speeds[r])),
     [PROJECTED]: r + c >= devPct.length,
   }))
 );
@@ -29,9 +29,6 @@ const data = ultimates.flatMap((ult, r) =>
 const years = [...new Set(data.map((d) => d[YEAR]))].sort((a, b) => a - b);
 const periods = [...new Set(data.map((d) => d[PERIOD]))].sort((a, b) => a - b);
 const cell = (y, p) => data.find((d) => d[YEAR] === y && d[PERIOD] === p);
-const amounts = data.map((d) => d[AMOUNT]).filter((v) => v != null);
-const lo = Math.min(...amounts);
-const hi = Math.max(...amounts);
 
 // Volume-weighted age-to-age factors from the observed cells of both periods
 const ata = periods.slice(0, -1).map((p, c) => {
@@ -41,6 +38,18 @@ const ata = periods.slice(0, -1).map((p, c) => {
   const den = pairs.reduce((s, [a]) => s + a[AMOUNT], 0);
   return den > 0 ? pairs.reduce((s, [, b]) => s + b[AMOUNT], 0) / den : null;
 });
+
+// Projected cells: the cell before it times the age-to-age factor of that step
+years.forEach((y) => {
+  periods.forEach((p, c) => {
+    const d = cell(y, p);
+    const before = c > 0 ? cell(y, periods[c - 1]) : null;
+    if (d && d[PROJECTED] && before && before[AMOUNT] != null && ata[c - 1] != null) d[AMOUNT] = Math.round(before[AMOUNT] * ata[c - 1]);
+  });
+});
+const amounts = data.map((d) => d[AMOUNT]).filter((v) => v != null);
+const lo = Math.min(...amounts);
+const hi = Math.max(...amounts);
 
 // Evaluation diagonal: the step line along the last observed cell of every row
 const edge = years.flatMap((y, r) => {
@@ -179,7 +188,13 @@ new Chart(canvas, {
     plugins: {
       title: { display: true, text: "heatmap-loss-triangle · javascript · chartjs · anyplot.ai", color: t.ink, font: { size: 28, weight: "bold" }, padding: { bottom: 14 } },
       subtitle: { display: true, text: AMOUNT, color: t.inkSoft, font: { size: 22 }, padding: { bottom: 10 } },
-      tooltip: { enabled: false },
+      tooltip: {
+        filter: (item) => item.dataset.cellText != null && item.dataset.cellText[item.dataIndex] !== "",
+        callbacks: {
+          title: (items) => (items[0].dataset.type === "bar" ? `Accident year ${items[0].dataset.label}, period ${periods[items[0].dataIndex]}` : "Age-to-age factor"),
+          label: (item) => (item.dataset.type === "bar" ? `${item.dataset.cellText[item.dataIndex]} ($ thousands)` : item.dataset.cellText[item.dataIndex]),
+        },
+      },
       legend: {
         position: "bottom",
         onClick: null,
