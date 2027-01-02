@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -17,13 +17,13 @@ sys.path.insert(0, site.getsitepackages()[0])
 
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 from plotnine import (
     aes,
     element_blank,
     element_line,
     element_rect,
     element_text,
-    facet_wrap,
     geom_hline,
     geom_line,
     geom_point,
@@ -31,6 +31,7 @@ from plotnine import (
     ggplot,
     labs,
     scale_color_manual,
+    scale_x_continuous,
     theme,
 )
 from scipy.stats import probplot
@@ -40,7 +41,6 @@ from statsmodels.nonparametric.smoothers_lowess import lowess
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -49,7 +49,12 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 PANELS = ["Residuals vs Fitted", "Normal Q-Q", "Scale-Location", "Residuals vs Leverage"]
+RESID_FIT, QQ, SCALE_LOC, RESID_LEV = PANELS
+TOP_ROW = (RESID_FIT, QQ)  # these panels get room above them for the figure title
+X_TITLES = ["Fitted values", "Theoretical quantiles", "Fitted values", "Leverage"]
+Y_TITLES = ["Residuals", "Standardized residuals", "√|Standardized residuals|", "Standardized residuals"]
 COOK_LEVELS = [0.5, 1.0]  # Cook's distance contours drawn in the leverage panel
+TITLE_ROOM = 0.05  # fraction of the figure height kept free above the top row for the figure title
 N_LABELED = 3  # most influential observations labeled with their index in every panel
 
 # Columns: set these to your table's column names
@@ -70,21 +75,16 @@ strength[20] += 25.0
 strength[55] -= 28.0
 
 design = np.column_stack([np.ones(len(strength)), temperature, load])
-beta = np.linalg.lstsq(design, strength, rcond=None)[0]
-hat = design @ np.linalg.inv(design.T @ design) @ design.T
-resid = strength - design @ beta
-lev = np.diag(hat)
-n_params = design.shape[1]
-s = np.sqrt(np.sum(resid**2) / (len(strength) - n_params))
-std_resid = resid / (s * np.sqrt(1 - lev))
+fit = sm.OLS(strength, design).fit()
+influence = fit.get_influence()
 
 df = pd.DataFrame(
     {
-        FITTED: design @ beta,
-        RESIDUALS: resid,
-        STD_RESID: std_resid,
-        LEVERAGE: lev,
-        COOKS_D: std_resid**2 * lev / (n_params * (1 - lev)),
+        FITTED: fit.fittedvalues,
+        RESIDUALS: fit.resid,
+        STD_RESID: influence.resid_studentized_internal,
+        LEVERAGE: influence.hat_matrix_diag,
+        COOKS_D: influence.cooks_distance[0],
     }
 )
 
@@ -106,49 +106,6 @@ panel_xy = [
     (df[FITTED], sqrt_abs_std),
     (df[LEVERAGE], df[STD_RESID]),
 ]
-panel_cat = pd.CategoricalDtype(PANELS, ordered=True)
-
-
-def on_panel(frame, name):
-    return frame.assign(panel=pd.Categorical([name] * len(frame), dtype=panel_cat))
-
-
-df_points = pd.concat(
-    [
-        on_panel(
-            pd.DataFrame(
-                {
-                    "x_val": x,
-                    "y_val": y,
-                    "obs_id": df.index,
-                    "influence": pd.Categorical(
-                        ["high" if i in influential else "normal" for i in df.index], categories=["normal", "high"]
-                    ),
-                }
-            ),
-            name,
-        )
-        for name, (x, y) in zip(PANELS, panel_xy, strict=True)
-    ],
-    ignore_index=True,
-)
-df_labels = df_points[df_points["obs_id"].isin(influential)].assign(label=lambda d: d["obs_id"].astype(str))
-
-# LOWESS smoothers: residuals vs fitted and scale-location
-smooth = [lowess(panel_xy[i][1], panel_xy[i][0], frac=0.55) for i in (0, 2)]
-df_lowess = pd.concat(
-    [
-        on_panel(pd.DataFrame({"x_val": lw[:, 0], "y_val": lw[:, 1]}), PANELS[i])
-        for lw, i in zip(smooth, (0, 2), strict=True)
-    ]
-)
-
-# 45-degree reference line of the Q-Q panel
-qq_ends = np.array([sorted_quantiles.min(), sorted_quantiles.max()])
-df_qq_ref = on_panel(pd.DataFrame({"x_val": qq_ends, "y_val": qq_slope * qq_ends + qq_intercept}), PANELS[1])
-
-# Zero reference lines: residuals vs fitted and residuals vs leverage
-df_hline = pd.concat([on_panel(pd.DataFrame({"yintercept": [0.0]}), PANELS[i]) for i in (0, 3)])
 
 # Cook's distance contours: |standardized residual| = sqrt(D * p * (1 - h) / h), mirrored around zero
 h_grid = np.linspace(1e-4, min(df[LEVERAGE].max() * 1.3, 0.995), 500)
@@ -159,16 +116,27 @@ for gid, (level, sign) in enumerate([(lv, sg) for lv in COOK_LEVELS for sg in (1
     keep = np.abs(sr) <= y_limit
     if keep.sum() > 1:
         contours.append(pd.DataFrame({"x_val": h_grid[keep], "y_val": sr[keep], "cook_group": gid}))
-        # label sits just outside the curve at its outer (low-leverage) end, where the levels are far apart
-        contour_labels.append(
-            {"x_val": h_grid[keep][0], "y_val": sr[keep][0] + sign * 0.02 * y_limit, "label": f"D = {level:g}"}
-        )
-df_cook = on_panel(pd.concat(contours, ignore_index=True), PANELS[3])
-df_cook_labels = on_panel(pd.DataFrame(contour_labels), PANELS[3])
+        if sign > 0:  # one label per level, just past the high-leverage end of the upper contour
+            contour_labels.append(
+                {
+                    "x_val": h_grid[keep][-1] + 0.004,
+                    "y_val": sr[keep][-1],
+                    "label": f"D = {level:g}",
+                    "va": "bottom" if level == max(COOK_LEVELS) else "top",
+                }
+            )
+df_cook = pd.concat(contours, ignore_index=True)
+df_cook_labels = pd.DataFrame(contour_labels)
 
-# Theme
+# LOWESS smoothers: residuals vs fitted and scale-location
+smooth = {
+    i: lowess(panel_xy[i][1], panel_xy[i][0], frac=0.55)
+    for i, name in enumerate(PANELS)
+    if name in (RESID_FIT, SCALE_LOC)
+}
+
+# Theme shared by the four panels
 anyplot_theme = theme(
-    figure_size=(8, 4.5),
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_background=element_rect(fill=PAGE_BG),
     panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
@@ -176,39 +144,76 @@ anyplot_theme = theme(
     panel_border=element_rect(color=INK_SOFT, fill=None),
     axis_title=element_text(color=INK, size=10),
     axis_text=element_text(color=INK_SOFT, size=8),
-    plot_title=element_text(color=INK, size=12),
-    strip_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-    strip_text=element_text(color=INK, size=10),
-    panel_spacing_x=0.06,
-    panel_spacing_y=0.04,
+    plot_title=element_text(color=INK, size=10),
     legend_position="none",
 )
 
-plot = (
-    ggplot(df_points, aes(x="x_val", y="y_val"))
-    + geom_hline(data=df_hline, mapping=aes(yintercept="yintercept"), color=INK_SOFT, linetype="dashed", size=0.5)
-    + geom_line(data=df_lowess, mapping=aes(x="x_val", y="y_val"), color=IMPRINT_PALETTE[1], size=0.8)
-    + geom_line(data=df_qq_ref, mapping=aes(x="x_val", y="y_val"), color=INK_SOFT, size=0.6, linetype="dashed")
-    + geom_line(
-        data=df_cook, mapping=aes(x="x_val", y="y_val", group="cook_group"), color=INK_SOFT, size=0.5, linetype="dotted"
+panels = []
+for i, (name, (x, y)) in enumerate(zip(PANELS, panel_xy, strict=True)):
+    points = pd.DataFrame(
+        {
+            "x_val": x,
+            "y_val": y,
+            "obs_id": df.index,
+            "influence": pd.Categorical(
+                ["high" if k in influential else "normal" for k in df.index], categories=["normal", "high"]
+            ),
+        }
     )
-    + geom_text(data=df_cook_labels, mapping=aes(label="label"), color=INK_SOFT, size=5, ha="left", va="center")
-    + geom_point(aes(color="influence"), size=1.6, alpha=0.75, stroke=0.2)
-    + scale_color_manual(values={"normal": IMPRINT_PALETTE[0], "high": IMPRINT_PALETTE[1]})
-    + geom_text(
-        data=df_labels,
-        mapping=aes(label="label"),
-        va="bottom",
-        ha="left",
-        nudge_x=0,
-        size=6,
-        color=INK,
-        fontweight="bold",
-    )
-    + facet_wrap("~panel", scales="free", ncol=2)
-    + labs(title="diagnostic-regression-panel · python · plotnine · anyplot.ai", x="", y="")
-    + anyplot_theme
+    labeled = points[points["obs_id"].isin(influential)].assign(label=lambda d: d["obs_id"].astype(str))
+    labeled = labeled.assign(ha="left", va="bottom")
+    if name == RESID_FIT:  # below-right for the leftmost point: the smoother runs above it
+        labeled.loc[labeled["x_val"].idxmin(), "va"] = "top"
+    if name == RESID_LEV:  # below-right for the highest point: the Cook's contour runs above it
+        labeled.loc[labeled["y_val"].idxmax(), "va"] = "top"
+    if name == QQ:  # above-left for the point nearest zero: the Q-Q band climbs to the right of it
+        middle = labeled["y_val"].abs().idxmin()
+        labeled.loc[middle, ["ha", "va"]] = ["right", "bottom"]
+        labeled.loc[middle, "y_val"] += 0.25  # label only, not the mark
+    panel = ggplot(points, aes(x="x_val", y="y_val"))
+    if name in (RESID_FIT, RESID_LEV):
+        panel += geom_hline(yintercept=0.0, color=INK_SOFT, linetype="dashed", size=0.5)
+    if i in smooth:
+        lw = pd.DataFrame({"x_val": smooth[i][:, 0], "y_val": smooth[i][:, 1]})
+        panel += geom_line(data=lw, mapping=aes(x="x_val", y="y_val"), color=IMPRINT_PALETTE[1], size=0.8)
+    if name == QQ:
+        qq_ends = np.array([sorted_quantiles.min(), sorted_quantiles.max()])
+        df_qq_ref = pd.DataFrame({"x_val": qq_ends, "y_val": qq_slope * qq_ends + qq_intercept})
+        panel += geom_line(
+            data=df_qq_ref, mapping=aes(x="x_val", y="y_val"), color=INK_SOFT, size=0.6, linetype="dashed"
+        )
+    if name == RESID_LEV:
+        panel += geom_line(
+            data=df_cook,
+            mapping=aes(x="x_val", y="y_val", group="cook_group"),
+            color=INK_SOFT,
+            size=0.5,
+            linetype="dotted",
+        )
+        for va, group in df_cook_labels.groupby("va"):
+            panel += geom_text(data=group, mapping=aes(label="label"), color=INK_SOFT, size=8, ha="left", va=va)
+        panel += scale_x_continuous(expand=(0.03, 0, 0.2, 0))
+    panel += geom_point(aes(color="influence"), size=1.6, alpha=0.75, stroke=0.2)
+    panel += scale_color_manual(values={"normal": IMPRINT_PALETTE[0], "high": IMPRINT_PALETTE[1]})
+    for (ha, va), group in labeled.groupby(["ha", "va"]):
+        panel += geom_text(data=group, mapping=aes(label="label"), ha=ha, va=va, size=8, color=INK, fontweight="bold")
+    panel = panel + labs(title=name, x=X_TITLES[i], y=Y_TITLES[i]) + anyplot_theme
+    if name in TOP_ROW:
+        panel += theme(plot_margin_top=TITLE_ROOM)
+    panels.append(panel)
+
+composition = (panels[0] | panels[1]) / (panels[2] | panels[3])
+figure = composition.draw()
+figure.set_size_inches(8, 4.5)
+figure.text(
+    0.5,
+    0.985,
+    "diagnostic-regression-panel · python · plotnine · anyplot.ai",
+    color=INK,
+    fontsize=12,
+    ha="center",
+    va="top",
 )
 
 # Save
-plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in")
+figure.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
