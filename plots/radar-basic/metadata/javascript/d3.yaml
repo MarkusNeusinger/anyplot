@@ -2,56 +2,51 @@ library: d3
 language: javascript
 specification_id: radar-basic
 created: '2026-07-24T16:20:10Z'
-updated: '2026-12-13T12:55:20Z'
+updated: '2027-01-02T04:30:05Z'
 generated_by: claude-sonnet
-workflow_run: 49111516640
+workflow_run: 53247499139
 issue: 744
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/javascript/d3/plot-dark.html
-quality_score: 81
+quality_score: 86
 review:
   strengths:
   - Every mark (rings, spokes, ring values, axis names, polygons, vertex dots, legend)
     is bound with selectAll().data().join(), with nested joins for the per-series
     vertices
-  - The radial scale comes from d3.scaleLinear().nice() and rScale.ticks(5), so the
-    20–100 rings follow from the data
-  - A d3.scaleLinear opacity ramp over the grid levels plus a heavier outer ring keeps
-    the web lighter than the data in both themes
   - d3.line().defined() with curveLinearClosed closes each polygon through its vertices
-    without smoothing
+    without smoothing and skips missing values
+  - Rings and spokes are drawn over the translucent fills, so the web reads the same
+    inside and outside both polygons in both themes
+  - Ring values sit exactly on their rings at the side midpoints in the Operations-Governance
+    gap, with page-colored paint-order halos, clear of both outlines
+  - Subtitle names the measure and scale (self-assessed maturity level, 0 to 3), and
+    the scenario is a process, not a person
+  - Native SVG <title> tooltips on each vertex give exact values in the HTML view
   - Theme tokens drive all chrome, and the Imprint colors are identical in both renders
-  - 'Basic variant kept clean: spokes, rings, two polygons and a legend, no callouts'
   weaknesses:
-  - 'VQ-06, SC-02 (both): no title, subtitle or scale title says what kind of number
-    the 20–100 values are (score, rating), only the bare range on the rings → a subtitle
-    naming the measure and scale, e.g. ''competency score, 0–100''. Likely cause:
-    only the mandated title text element is drawn.'
-  - 'DQ-02 (both): the chart profiles a person, ''Software Engineer'' against ''Team
-    Average'', where the spec''s Data asks for invented products, places or processes
-    rather than persons → profile a product, site or process rated by one assessment.
-    Likely cause: the PROFILES and competency labels in the data block.'
-  - 'Suggestion: the ring values sit under the polygon fills on the Communication
-    spoke; a page-colored paint-order halo would lift 60 and 80 off the fill.'
+  - 'Suggestion: the five-spoke pentagon reaches only cos 36° of the radius downward,
+    leaving a band between the lowest axis names and the legend; centering the web
+    on its own bounding box would tighten the layout.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "radar-basic · javascript · d3 · anyplot.ai" centered in dark ink, no subtitle. Six axis names (Communication at top, then clockwise Technical Skills, Teamwork, Leadership, Problem Solving, Adaptability) outside the outer hexagon, all readable. Five hexagonal rings with soft-gray values 20–100 along the Communication spoke, inner rings fainter, outer ring heavier. Legend with square swatches centered at the bottom. All text readable.
-      Data: Software Engineer in #009E73 (outer on most axes), Team Average in the Imprint purple (slightly outside on Leadership); 3 px outlines, 5 px haloed vertex dots, fills at 0.25 opacity blending to blue-gray. Both outlines can be followed.
+      Chrome: bold title "radar-basic · javascript · d3 · anyplot.ai" centered at the top in dark ink, a soft-ink subtitle "Software security at one firm: self-assessed maturity level, 0 (not started) to 3 (mastered)" below it. Five axis names (Governance at top, then clockwise Design, Implementation, Verification, Operations) outside the outer pentagon, all readable. Six equally strong gray pentagonal rings, with values 0.5-3.0 in 18 px dark ink on each ring in the gap between Operations and Governance, page-colored halos. Legend with square swatches centered at the bottom. All text readable.
+      Data: Last year in #009E73, This year in the Imprint purple #C475FD; 3 px outlines, 5 px vertex dots with page-colored halos, fills at 0.25 opacity (overlap blends blue-gray). Rings and spokes drawn over the fills stay visible inside them; both outlines can be followed all the way round.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis names, ring values and legend text in light ink, all readable; no dark-on-dark text. Rings and spokes subtle but visible, the innermost ring faint inside the fill.
-      Data: the same #009E73 and purple as the light render, only the chrome flipped; vertex dots get a dark halo.
+      Chrome: title, subtitle, axis names, ring values and legend text in light ink, all readable; no dark-on-dark text. Rings and spokes light gray, visible inside and outside the fills.
+      Data: the same #009E73 and #C475FD as the light render, only the chrome flipped; vertex dots get a dark halo, ring values a dark halo.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,47 +54,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (24/18/14 px) at or above the d3 references; all
-          text readable in both themes
+        comment: Explicit px sizes (24 title, 20 subtitle, 18 axis names, ring values
+          and legend) at or above the d3 references; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; axis names clear of the web
+        comment: No text collisions; ring values sit in the gap between Operations
+          and Governance, clear of both outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px outlines and 5 px haloed dots suit 12 vertices; legend swatches
-          visible in both themes
+        comment: 3 px outlines and 5 px haloed vertex dots suit 10 vertices; rings
+          drawn over the fills stay equally visible inside and outside them; legend
+          swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and purple separate well and are CVD-safe
+        comment: Green and purple separate well and are CVD-safe; outlines stay distinct
+          through the overlapping fills
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The web fills the square canvas with balanced margins; nothing clipped
+        comment: Square canvas for a round drawing; the web fills the space between
+          subtitle and legend; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Nothing says what the 20–100 values are (score, rating) (defect line)
+        passed: true
+        comment: 'Subtitle names the measure and scale: self-assessed maturity level,
+          0 (not started) to 3 (mastered)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second the Imprint purple; correct theme backgrounds'
+        comment: 'First series #009E73, second Imprint purple #C475FD, identical in
+          both themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -107,14 +108,17 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Clean typography at the style-guide baseline
+        comment: The style-guide baseline with an ink / ink-soft title-subtitle hierarchy;
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Grid-ring opacity ramp with a heavier outer ring and page-colored
-          dot halos
+        comment: 'Beyond the baseline: rings and spokes drawn over the fills so they
+          read the same inside and outside; ring values placed at the side midpoints
+          on the gap bisector with page-colored paint-order halos; page-colored halos
+          on vertex dots'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -122,7 +126,7 @@ review:
         passed: false
         comment: Data displayed clearly; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -130,29 +134,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Basic radar chart with two polygons and no unasked layers
+        comment: Basic radar chart, two straight-sided closed polygons on one set
+          of spokes, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 / Notes missed: no title, subtitle or scale title names the kind
-          of number (defect line); C1, C2, C4, C5 met'
+        passed: true
+        comment: 'C1-C5 and all Notes met: common scale named in the subtitle, center
+          at 0, regular rings each labelled on the ring incl. 3.0 on the outermost,
+          axis names outside, legend, spokes from the top clockwise in table order'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices on their spokes at their values from a 0 center; ring values
-          on their rings along the first spoke
+        comment: Vertices on their spokes at their values from the 0 center; ring
+          values exactly on their rings
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names match the series
+        comment: Mandated title; legend entries 'Last year' / 'This year' match the
+          series
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -160,21 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 axes and 2 series with a crossover on Leadership
+        comment: 5 axes, 2 series with uneven growth (Verification jumps, Operations
+          barely moves), values spanning 0.7-2.4 of 0-3
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Profiles a person (a 'Software Engineer' against the team), where
-          the spec asks for products, places or processes rather than persons (defect
-          line)
+        passed: true
+        comment: An invented firm's self-assessed software-security maturity in five
+          practices, a process rather than a person
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores of 65–92 on a 0–100 scale; plausible
+        comment: 'Checked: all ten vertices against the data block and the rings (e.g.
+          Implementation 2.4 just inside the 2.5 ring, Verification 0.7 between 0.5
+          and 1.0); maturity levels plausible on 0-3'
     code_quality:
       score: 10
       max: 10
@@ -184,7 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with small point and anchor helpers
+        comment: Flat script with short point, angle and anchor helpers above first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,7 +212,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ticks and extents computed with d3; no dead code
+        comment: d3.range for ring levels, d3.line for polygons; no dead code of note
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,37 +228,30 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Data joins for every mark, scaleOrdinal over the palette, scaleLinear().nice().ticks()
-          for the rings
+        comment: Data joins for every mark with nested per-series vertex joins, scaleOrdinal
+          over the palette, scaleLinear radius, d3.range ring levels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: A d3 scale used as an opacity ramp for the grid, line.defined() with
-          curveLinearClosed
+        comment: d3.line().defined() with curveLinearClosed closes polygons and skips
+          missing values; native SVG <title> tooltips on vertices
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-13T12:52:16Z'
-  last_kept:
-    pr: 24427
-    code: regression
-    note: '#24427 was kept because the review found it worse than the live version
-      here: Ring values no longer sit on their own rings: 2.0 sits on the 2.5 ring
-      line, 2.5 on the 3.0 ring line and 3.0 floats about 160 px outside the outermost
-      ring, where the predecessor put every value on i; data scenario replaced on
-      a -basic spec (data and labels of both renders). Keep these as the live version
-      has them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d6564eb890
+  rendered_at: '2027-01-02T04:25:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - manual-ticks
+  - hover-tooltips
+  - html-export
+  - annotations
   patterns:
-  - data-joins
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling

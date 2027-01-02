@@ -2,57 +2,55 @@ library: seaborn
 language: python
 specification_id: scatter-3d
 created: '2026-05-08T22:35:02Z'
-updated: '2026-12-03T14:16:36Z'
+updated: '2027-01-02T04:30:11Z'
 generated_by: claude-sonnet
-workflow_run: 47123576410
+workflow_run: 53247184975
 issue: 1945
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 74
+quality_score: 82
 review:
   strengths:
-  - Real soil-sample scenario with descriptive axis titles and units
-  - Oblique view (elev 20, azim 45) shows all three axes and the three clusters apart
-  - Panes, pane edges and grid threaded through the theme tokens, readable in both
-    renders
+  - Dipping wet layer sampled by 12 boreholes gives a structure that uses all three
+    dimensions, readable at a glance through the moisture ramp
+  - East and North share one scale via set_box_aspect((120, 80, 60)), and the depth
+    axis runs down from 0 with the 10x stretch named in its title
+  - Thin drop lines to the floor, a grid faded to alpha 0.12 and opaque ramp-colored
+    points make depth read in the still view
+  - imprint_seq with the marks stops of each theme, opaque points and a color bar
+    titled Moisture (%) with round ticks 10-40
   weaknesses:
-  - 'VQ-05 (both): the 3D box spans only about the middle 45 % of the canvas width,
-    leaving wide empty bands left and right and a gap under the title → enlarge the
-    box to use the width. Likely cause: matplotlib''s default 3D axes box inside the
-    landscape figure (no set_box_aspect zoom or axes rectangle).'
-  - 'SC-02 (both): C3 is missed in part — the grid at alpha 0.5 is about as strong
-    as the pale translucent markers, and no cue such as drop lines, a floor shadow,
-    smaller far points or a color for height tells high from distant → grid clearly
-    fainter than the points plus one such cue. Likely cause: grid alpha=0.5, marker
-    alpha=0.7, no depth cue drawn.'
-  - 'DQ-01 (both): the data are three roughly round Gaussian clusters with spreads
-    of about a tenth of each axis range, the round random clusters the spec''s Data
-    section asks to avoid → a structure that uses all three dimensions, such as a
-    layer, a bent band or stretched groups. Likely cause: np.random.normal blocks
-    with small equal relative spreads.'
-  - 'LM-01 (code): the file draws the data — sns.set_theme (lines 22-33) only styles
-    the figure and matplotlib''s ax.scatter (line 56) draws every marker; seaborn
-    has no 3D plotting call that would take the data. Likely cause: seaborn has no
-    3D axes support.'
+  - 'VQ-05 (both): the 3D box leaves an empty band of about 17 % of the canvas width
+    on its left and about 270 px (full size) of empty space between the title and
+    the box top → widen and lift the box so it fills that space (about +10 % of the
+    width). Likely cause: fig.add_axes([0.0, 0.03, 0.86, 0.86]) with zoom=1.14 keeps
+    the projected box small inside its axes.'
+  - 'LM-01 (code): the file draws the data — sns.set_theme (lines 31-42) only styles
+    the figure, matplotlib''s ax.scatter (lines 89-103) and ax.plot (line 87) draw
+    every mark; seaborn has no 3D plotting call that would take the data. Likely cause:
+    seaborn has no 3D axes support.'
+  - 'Suggestion: the East ''120'' and North ''0'' tick labels sit close together at
+    the front corner; a little more tick pad on the North axis would separate them
+    further.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, panes in the page color with INK_SOFT edges; 3200x1800 landscape
-      Chrome: title 'Soil sample properties · scatter-3d · python · seaborn · anyplot.ai' in dark ink, clear above the box; axis titles Soil pH, Organic matter (%), Moisture content (%) in dark ink; ticks in soft ink; grid in soft ink at half alpha; all readable
-      Data: 150 translucent #009E73 markers (alpha 0.7, page-colored edges) in three round clusters; the 3D box occupies only the middle of the canvas width with wide empty bands left and right
+      Background: warm off-white #FAF8F1, panes in the page color with soft-ink edges; 3200x1800 landscape
+      Chrome: title 'Soil Moisture in a Field · scatter-3d · python · seaborn · anyplot.ai' in dark ink, well clear above the box; axis titles East (m), North (m), Depth (m), stretched 10 times and color-bar title Moisture (%) in dark ink; soft-ink ticks (East 0-120 by 30, North 0-80 by 20, Depth 0-6 downward); grid faint at alpha 0.12; all readable
+      Data: 144 opaque points in 12 vertical borehole columns, colored by moisture on the light marks ramp (brand green low -> deep blue -> dark violet high); a dark band of wet points dips from about 1.5 m at the south-west borehole to about 5 m in the north-east; thin soft-ink drop lines run to the floor; slim color bar 10-40 on the right. The box leaves an empty band on the left and a gap under the title
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, panes matching
-      Chrome: title, axis titles and ticks in light ink, readable; no dark-on-dark text; light-gray grid visible
-      Data: identical #009E73 markers and positions with dark edges, dimmer through the translucency
+      Chrome: title, axis titles, color-bar title in light ink; ticks in light soft ink; faint light grid; no dark-on-dark text
+      Data: same positions; the ramp uses the dark marks stops (olive low -> brand green -> pale blue high), so the wet layer shows as bright pale-blue points; drop lines faint but visible; color bar matches
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -60,72 +58,82 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt set explicitly; readable
-          in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt set explicitly; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; marker overlap inside the clusters is permitted
+        comment: No text collisions; the 120 East tick and the 0 North tick sit apart;
+          overlap of a near borehole over a far one is permitted (C5)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 markers at s=60, alpha 0.7 with a page-colored edge; visible
-          in both themes
+        comment: 144 opaque markers at s=34 with a thin page-colored edge, faint drop
+          lines and a slim color bar, all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand green with good contrast on both surfaces
+        comment: Marks ramp changes in lightness and hue from low to high; no red-green
+          signal; good contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 3200x1800, but the 3D box spans only about the middle 45 % of the
-          width with wide empty side bands and a gap under the title (defect line)
+        comment: Canvas 3200x1800; the box leaves an empty band of about 17 % of the
+          width on the left and about 170 px (display) of empty space between title
+          and box top (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Soil pH, Organic matter (%), Moisture content (%): descriptive with
-          units'
+        comment: 'East (m), North (m), Depth (m), stretched 10 times, Moisture (%):
+          descriptive with units, stretch named'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; theme-correct
-          chrome'
+        comment: 'imprint_seq with the marks stops of each theme (green -> deep blue
+          -> violet light, olive -> green -> pale blue dark); backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 8
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline typography and palette; nothing beyond it
+        comment: Box aspect set to the field's true 120 x 80 m proportion with the
+          depth stretch named in the axis title; slim color bar placed beside the
+          box; tick steps of 30 m and 20 m chosen to fit the field
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Theme-colored panes and grid; baseline
+        comment: Grid tuned down to alpha 0.12 so it recedes behind marks, drop lines
+          at 0.35 px / alpha 0.4, page-colored marker edges; whitespace around the
+          colorbar balanced
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Three sites displayed as clusters; no hierarchy chosen
+        comment: 'The strong end of the ramp picks out the wet layer as a dark (light)
+          / bright (dark) band that visibly dips from the south-west borehole to the
+          north-east one: a clear focal structure'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,55 +141,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D scatter
+        comment: Correct 3D scatter, color by a fourth quantity as the Data section
+          allows
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C1 and C2 met; C3 missed in part: the grid (alpha 0.5) is about
-          as strong as the pale translucent markers, and no cue such as drop lines,
-          a floor shadow, smaller far points or a color for height tells high from
-          distant (defect line)'
+        comment: C1 three named axes with units and ticks; C2 oblique view from above
+          with depth running down; C3 box with walls, grid fainter than the points,
+          drop lines; C4 color bar with name, unit and values at both ends; East/North
+          on one scale; handedness correct
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each marker at its x/y/z values; all data inside the axes
+        comment: Each marker at its east/north/depth values; axes 0-120, 0-80, 0-6.5
+          m fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format with a descriptive prefix; single series,
-          legend N/A
+        comment: Title 'Soil Moisture in a Field · scatter-3d · python · seaborn ·
+          anyplot.ai' in the required format; color bar titled Moisture (%)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Three roughly round Gaussian clusters (spread about a tenth of each
-          axis range) — the round random clusters the Data section says to avoid (defect
-          line)
+        comment: A dipping wet layer sampled by 12 boreholes uses all three dimensions,
+          not round random clusters
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Soil samples from three sites: pH, organic matter, moisture; plausible
+        comment: 'Borehole soil-moisture survey over a 120 x 80 m field: plausible
           and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'pH 4.8-8, organic matter 1-7 %, moisture 3-46 %: plausible; no Check
-          values in the spec'
+        comment: 'Moisture 9-42 %, depths 0.5-6 m every 0.5 m, layer from about 1.5
+          m to 5 m: checked in code and render; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -191,13 +200,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports, data, plot, save'
+        comment: 'Flat script: imports, constants, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -209,13 +218,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Drop lines as one NaN-separated ax.plot call; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox trimming
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox trimming; own axes
+          rectangles instead of tight_layout
     library_mastery:
       score: 0
       max: 10
@@ -225,8 +235,8 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: 'The file draws the data: seaborn only sets the theme, matplotlib''s
-          ax.scatter draws every marker (defect line)'
+        comment: 'The file draws the data: sns.set_theme only styles, matplotlib''s
+          ax.scatter and ax.plot draw every mark (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -235,24 +245,20 @@ review:
         comment: The file draws the data; no Library Mastery points
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-03T14:13:13Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T04:26:09Z'
   drawn_by_file: unused
-  last_kept:
-    pr: 24400
-    code: regression
-    note: '#24400 was kept because the review found it worse than the live version
-      here: The title now collides with the 3D box: its top back edges and corner
-      cross the letters of ''Field · scatter-3d''; the predecessor''s title stood
-      clear above the box (title band, both renders). Keep these as the live version
-      has them.'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
+  - colorbar
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
+  - custom-colormap
   - edge-highlighting
+  - grid-styling
