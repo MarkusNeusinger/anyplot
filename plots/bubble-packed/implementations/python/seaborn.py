@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-packed: Basic Packed Bubble Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-04
@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.colors import to_rgb
 
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -18,7 +19,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — canonical order, first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -31,10 +31,10 @@ SECTOR = "Sector"  # role: group
 # Data: replace this block with your own table, for example df = pd.read_csv("companies.csv")
 # Fictional companies by sector, market cap in billions USD
 sectors = {
-    "Technology": [("Quanta", 180), ("Nimbus", 160), ("Lumen", 120), ("Vertex", 95), ("Apex", 75)],
-    "Finance": [("Meridian", 85), ("Ledger", 70), ("Aurum", 55), ("Cobalt", 45)],
-    "Healthcare": [("Vitalis", 90), ("Curo", 65), ("Medix", 50), ("Pharmos", 40)],
-    "Retail": [("Bazaar", 140), ("Mercato", 60), ("Shoply", 45), ("Kart", 30)],
+    "Technology": [("Nuvorel", 180), ("Tessark", 160), ("Quarvix", 120), ("Kelvorn", 95), ("Axenby", 75)],
+    "Finance": [("Crestolm", 85), ("Morvane", 70), ("Tildane", 55), ("Fenwold", 45)],
+    "Healthcare": [("Sanorelle", 90), ("Vitarune", 65), ("Ostrell", 50), ("Orvim", 40)],
+    "Retail": [("Bascarra", 140), ("Trovella", 60), ("Pindle", 45), ("Wimsel", 30)],
 }
 df = pd.DataFrame(
     [
@@ -139,19 +139,24 @@ sns.scatterplot(
 
 # Accent the largest bubble per sector with a thicker edge ring to highlight the dominant story
 top = df.groupby(SECTOR, sort=False)[MARKET_CAP].idxmax()
-ax.scatter(x_pos[top], y_pos[top], s=marker_size[top], facecolor="none", edgecolor=INK, linewidth=2.5, zorder=3)
+ring_width = 2.5
+ring_size = (radius[top] * 2 * pts_per_unit - ring_width) ** 2  # ring sits fully inside its own circle
+ax.scatter(x_pos[top], y_pos[top], s=ring_size, facecolor="none", edgecolor=INK, linewidth=ring_width, zorder=3)
 
 # Labels inside bubbles: size tiers relative to the largest circle (canvas is 2400x2400 at dpi=400)
 for i, row in df.iterrows():
     r = radius[i] / radius.max()
+    fill_rgb = to_rgb(sector_colors[row[SECTOR]])
+    luminance = 0.2126 * fill_rgb[0] ** 2.2 + 0.7152 * fill_rgb[1] ** 2.2 + 0.0722 * fill_rgb[2] ** 2.2
+    label_color = "white" if luminance < 0.18 else "#1A1A17"  # white on the blue, dark ink on the lighter fills
     if r > 0.708:
         fs_name, fs_val, show_val = 10, 8, True
     elif r > 0.52:
-        fs_name, fs_val, show_val = 9, 7, True
+        fs_name, fs_val, show_val = 7.5, 6.5, True
     elif r > 0.41:
-        fs_name, fs_val, show_val = 7.5, 7, False
-    else:
         fs_name, fs_val, show_val = 7, 7, False
+    else:
+        fs_name, fs_val, show_val = 6.5, 7, False
 
     if show_val:
         y_off = radius[i] * 0.13
@@ -163,7 +168,7 @@ for i, row in df.iterrows():
             va="center",
             fontsize=fs_name,
             fontweight="bold",
-            color="white",
+            color=label_color,
         )
         ax.text(
             x_pos[i],
@@ -172,7 +177,7 @@ for i, row in df.iterrows():
             ha="center",
             va="center",
             fontsize=fs_val,
-            color="white",
+            color=label_color,
             alpha=0.85,
         )
     else:
@@ -184,14 +189,14 @@ for i, row in df.iterrows():
             va="center",
             fontsize=fs_name,
             fontweight="bold",
-            color="white",
+            color=label_color,
         )
 
 ax.axis("off")
 
 # Title
 ax.set_title(
-    "Market Capitalization by Sector\nbubble-packed · python · seaborn · anyplot.ai",
+    "Market Capitalization of Fictional Companies\nbubble-packed · python · seaborn · anyplot.ai",
     fontsize=12,
     fontweight="medium",
     pad=14,
