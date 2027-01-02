@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-stacked-confidence: Stacked Area Chart with Confidence Bands
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -66,20 +66,9 @@ const lines = REVENUE;
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// A vertical gradient (alpha 0.15 to 0.4) so each band tapers instead of reading as one flat alpha
-function bandGradient(hex) {
-  return (ctx) => {
-    const { chartArea, ctx: canvasCtx } = ctx.chart;
-    if (!chartArea) return hexToRgba(hex, 0.3);
-    const gradient = canvasCtx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-    gradient.addColorStop(0, hexToRgba(hex, 0.15));
-    gradient.addColorStop(1, hexToRgba(hex, 0.4));
-    return gradient;
-  };
-}
-
-// Each series is a solid layer filled from the previous series' central line up to its own central line;
-// its translucent band (lower to upper bound) is drawn over the layers, and the central lines sit on top.
+// Each series is a translucent layer filled from the previous series' central line up to its own central line;
+// its band (lower to upper bound, an even 40 % of the line's color) is drawn over the layers, and the central
+// lines sit on top. inLegend marks the datasets that get a legend entry.
 const datasets = [];
 
 lines.forEach((line, i) => {
@@ -89,10 +78,10 @@ lines.forEach((line, i) => {
     data: stacked[i].map((s) => s?.central ?? null),
     borderWidth: 0,
     pointRadius: 0,
-    backgroundColor: hexToRgba(t.palette[i], 0.85),
+    backgroundColor: hexToRgba(t.palette[i], 0.55),
     fill: i === 0 ? "origin" : solidIndex - 4,
     order: 2,
-    isBand: false,
+    inLegend: true,
   });
 
   datasets.push({
@@ -104,7 +93,7 @@ lines.forEach((line, i) => {
     tension: 0,
     fill: false,
     order: 0,
-    isBand: true,
+    inLegend: false,
   });
 
   const lowerIndex = datasets.length;
@@ -115,31 +104,19 @@ lines.forEach((line, i) => {
     pointRadius: 0,
     fill: false,
     order: 1,
-    isBand: true,
+    inLegend: false,
   });
 
   datasets.push({
-    label: `${line} interval`,
+    label: `${line} 90% interval`,
     data: stacked[i].map((s) => s?.upper ?? null),
     borderWidth: 0,
     pointRadius: 0,
-    backgroundColor: bandGradient(t.palette[i]),
+    backgroundColor: hexToRgba(t.palette[i], 0.4),
     fill: lowerIndex,
     order: 1,
-    isBand: true,
+    inLegend: true,
   });
-});
-
-// Legend-only entry so the bands' meaning does not rest on the subtitle alone
-datasets.push({
-  label: "90% prediction interval",
-  data: [],
-  borderWidth: 0,
-  pointRadius: 0,
-  backgroundColor: hexToRgba(t.inkSoft, 0.35),
-  fill: false,
-  order: 3,
-  isBand: false,
 });
 
 new Chart(canvas, {
@@ -174,10 +151,23 @@ new Chart(canvas, {
         labels: {
           color: t.ink,
           font: { size: 16 },
-          filter: (item, chartData) => !chartData.datasets[item.datasetIndex].isBand,
+          filter: (item, chartData) => chartData.datasets[item.datasetIndex].inLegend,
+          sort: (a, b) => a.datasetIndex - b.datasetIndex,
         },
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        mode: "index",
+        filter: (item) => item.dataset.label.endsWith(" central"),
+        callbacks: {
+          label: (item) => {
+            const row = data[item.dataIndex];
+            const name = REVENUE[Math.floor(item.datasetIndex / 4)];
+            const fmt = (v) => `$${v.toFixed(1)}M`;
+            const i = REVENUE.indexOf(name);
+            return `${name}: ${fmt(row[name])} (90% interval ${fmt(row[LOWER[i]])} to ${fmt(row[UPPER[i]])})`;
+          },
+        },
+      },
     },
     scales: {
       x: {
@@ -189,7 +179,7 @@ new Chart(canvas, {
         beginAtZero: true,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Cumulative Revenue ($M)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: "Revenue ($M)", color: t.ink, font: { size: 16 } },
       },
     },
   },
