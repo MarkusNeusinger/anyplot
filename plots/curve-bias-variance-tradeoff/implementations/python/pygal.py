@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
+import re
 
 import cairosvg
 import numpy as np
@@ -20,8 +21,9 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Theme-adaptive zone colors: pastel tints in light mode, vivid mid-tones in dark mode
-ZONE_LEFT = "#C8EDF2" if THEME == "light" else "#163C42"  # cyan underfitting zone
-ZONE_RIGHT = "#EDD4E7" if THEME == "light" else "#3B2234"  # rose overfitting zone
+# Zones carry their own 70 % alpha, so the Style can draw everything else fully opaque
+ZONE_LEFT = "rgba(200, 237, 242, 0.7)" if THEME == "light" else "rgba(22, 60, 66, 0.7)"  # cyan underfitting zone
+ZONE_RIGHT = "rgba(237, 212, 231, 0.7)" if THEME == "light" else "rgba(59, 34, 52, 0.7)"  # rose overfitting zone
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -30,7 +32,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 COMPLEXITY = "Model Complexity"  # role: model_complexity
 BIAS = "Bias²"  # role: bias_squared
 VARIANCE = "Variance"  # role: variance
-IRREDUCIBLE = "Irreducible ε"  # role: irreducible_error
+IRREDUCIBLE = "Irreducible Error"  # role: irreducible_error
 TOTAL = "Total Error"  # role: total_error
 
 # Data: replace this block with your own table, for example df = pd.read_csv("errors.csv")
@@ -73,6 +75,8 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     stroke_width=3,
+    opacity="1",
+    stroke_opacity="1",
 )
 
 chart = pygal.XY(
@@ -145,43 +149,57 @@ line_widths = {2: 7, 3: 7, 4: 9, 5: 6, 6: 4}
 width_css = "".join(f".series.serie-{i} .line {{ stroke-width: {w}px !important; }}" for i, w in line_widths.items())
 svg_bytes = chart.render().replace(b"</svg>", f"<style>{width_css}</style></svg>".encode(), 1)
 
-# Direct curve annotations are SVG text elements injected after rendering.
-# Plot-area bounds in pixels for pygal 3200x1800 with legend_at_bottom (measured from the render)
-chart_left, chart_right, chart_top, chart_bottom = 250, 3155, 175, 1490
-ann_font = 38
-ann_style = f"font-family: Arial, sans-serif; font-size: {ann_font}px; font-weight: bold;"
+# Direct curve annotations are SVG text elements injected after rendering, into the page and the PNG alike.
+# The plot area's offset and the data-to-pixel scale are read from the rendered SVG: the plot group's
+# translate, and the position of each tick guide against its label value (pygal pads the axes).
+svg_text = svg_bytes.decode("utf-8")
+plot_dx, plot_dy = (float(v) for v in re.search(r'translate\(([\d.]+), ([\d.]+)\)" class="plot"', svg_text).groups())
+y_guides = re.findall(r'<path d="M0\.0+ ([\d.]+) h[\d.]+" class="[^"]*" /><text [^>]*>([\d.]+)</text>', svg_text)
+x_guides = re.findall(r'<path d="M([\d.]+) 0\.0+ v[\d.]+" class="[^"]*" /><text [^>]*>([\d.]+)</text>', svg_text)
+x_slope, x_offset = np.polyfit([float(v) for _, v in x_guides], [float(p) for p, _ in x_guides], 1)
+y_slope, y_offset = np.polyfit([float(v) for _, v in y_guides], [float(p) for p, _ in y_guides], 1)
 
-# Curve labels sit at 80% of the complexity range, each just above its own curve
+
+def to_px(x, y):
+    """Pixel position in the plot group of a data point."""
+    return x_slope * x + x_offset, y_slope * y + y_offset
+
+
+ann_style = "font-family: Arial, sans-serif; font-size: 38px; font-weight: bold; pointer-events: none;"
+gap = 22  # pixels between a curve and its label
+
+# Rising curves: the label ends at the point and sits above it, where the line to its left is lower.
+# Falling Bias² and the flat irreducible line: the label starts at the point and sits above or below it.
 ann_x = float(df[COMPLEXITY].min() + 0.8 * (df[COMPLEXITY].max() - df[COMPLEXITY].min()))
-ann_row = df.iloc[(df[COMPLEXITY] - ann_x).abs().argmin()]
-ann_x = float(ann_row[COMPLEXITY])
+rise = df.iloc[(df[COMPLEXITY] - ann_x).abs().argmin()]
+bias_row = df.iloc[(df[COMPLEXITY] - 1.5).abs().argmin()]
+flat_row = df.iloc[(df[COMPLEXITY] - 0.5 * x_max).abs().argmin()]
 labels = [
-    # (text, color, data x, data y)
-    (TOTAL, IMPRINT_PALETTE[2], ann_x, float(ann_row[TOTAL]) + 0.10),
-    (VARIANCE, IMPRINT_PALETTE[1], ann_x, float(ann_row[VARIANCE]) + 0.10),
-    (BIAS, IMPRINT_PALETTE[0], ann_x, float(ann_row[BIAS]) - 0.15),
-    # Irreducible label sits below its flat line, where no other curve runs
-    (IRREDUCIBLE, IMPRINT_PALETTE[3], x_min + 0.5 * (x_max - x_min), float(df[IRREDUCIBLE].iloc[0]) - 0.11),
+    # (text, color, anchor, data x, data y, pixel offset in y)
+    (TOTAL, IMPRINT_PALETTE[2], "end", rise[COMPLEXITY], rise[TOTAL], -gap),
+    (VARIANCE, IMPRINT_PALETTE[1], "end", rise[COMPLEXITY], rise[VARIANCE], -gap),
+    (BIAS, IMPRINT_PALETTE[0], "start", bias_row[COMPLEXITY], bias_row[BIAS], -gap),
+    (IRREDUCIBLE, IMPRINT_PALETTE[3], "middle", flat_row[COMPLEXITY], flat_row[IRREDUCIBLE], gap + 30),
 ]
 text_elements = []
-for text, color, lx, ly in labels:
-    px = int(chart_left + (lx - x_min) / (x_max - x_min) * (chart_right - chart_left))
-    py = int(chart_bottom - (ly - y_min) / (y_max - y_min) * (chart_bottom - chart_top))
-    text_elements.append(f'<text x="{px}" y="{py}" style="{ann_style} fill: {color};">{text}</text>')
+for text, color, anchor, lx, ly, dy in labels:
+    px, py = to_px(float(lx), float(ly))
+    text_elements.append(
+        f'<text x="{px:.0f}" y="{py + dy:.0f}" text-anchor="{anchor}" style="{ann_style} fill: {color};">{text}</text>'
+    )
 
-# Formula annotation near the top of the plot area
-formula_style = f"font-family: Arial, sans-serif; font-size: 44px; fill: {INK_MUTED};"
-fx = int(chart_left + 0.5 * (chart_right - chart_left))
-fy = int(chart_bottom - (0.94 * y_max - y_min) / (y_max - y_min) * (chart_bottom - chart_top))
+# Formula near the top of the plot area, written in full
+formula_style = f"font-family: Arial, sans-serif; font-size: 44px; fill: {INK_MUTED}; pointer-events: none;"
+fx, fy = to_px(0.5 * (x_min + x_max), 0.94 * y_max)
 text_elements.append(
-    f'<text x="{fx}" y="{fy}" text-anchor="middle" style="{formula_style}">{TOTAL} = {BIAS} + {VARIANCE} + ε</text>'
+    f'<text x="{fx:.0f}" y="{fy:.0f}" text-anchor="middle" style="{formula_style}">'
+    f"{TOTAL} = {BIAS} + {VARIANCE} + {IRREDUCIBLE}</text>"
 )
 
-svg_str = svg_bytes.decode("utf-8").replace("</svg>", "\n".join(text_elements) + "\n</svg>")
+annotations = f'<g transform="translate({plot_dx}, {plot_dy})">' + "".join(text_elements) + "</g>"
+svg_str = svg_text.replace("</svg>", annotations + "</svg>", 1)
 
-# Render the modified SVG to PNG so the annotations show in both themes
+# Render the annotated SVG to PNG; the interactive page carries the same labels and formula
 cairosvg.svg2png(bytestring=svg_str.encode("utf-8"), write_to=f"plot-{THEME}.png")
-
-# Interactive HTML (unmodified SVG: tooltips serve as annotations in the browser)
-with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(svg_bytes)
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(svg_str)
