@@ -127,7 +127,8 @@ bracket!(
     gain_idx, medians[gain_idx, 1],
     gain_idx, medians[gain_idx, 2];
     text = "Largest irrigation gain: +$(round(gains[gain_idx], digits = 1)) t/ha ($(crop_names[gain_idx]))",
-    offset = callout_side * 70,
+    offset = callout_side * 93,
+    textoffset = 18,
     width = 12,
     orientation = :up,
     style = :square,
