@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' contour-filled: Filled Contour Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
@@ -41,7 +41,28 @@ df <- tibble::tibble(
 level_breaks <- pretty(range(df[[ELEVATION]], na.rm = TRUE), n = 12)
 band_mid <- head(level_breaks, -1) + diff(level_breaks) / 2
 half_range <- max(abs(level_breaks))
-band_colors <- scales::pal_gradient_n(c("#AE3030", DIV_MID, "#4467A3"))(0.5 + band_mid / (2 * half_range))
+div_ramp <- scales::pal_gradient_n(c("#AE3030", DIV_MID, "#4467A3"))
+band_colors <- div_ramp(0.5 + band_mid / (2 * half_range))
+
+# Refine the regular grid to 400 x 400 by cubic spline interpolation (x, then y),
+# so band edges and isolines are smooth curves; fills and lines share this grid
+x_axis <- sort(unique(df[[X_COORD]]))
+y_axis <- sort(unique(df[[Y_COORD]]))
+z_grid <- tapply(df[[ELEVATION]], list(df[[X_COORD]], df[[Y_COORD]]), mean)
+x_fine <- seq(min(x_axis), max(x_axis), length.out = 400)
+y_fine <- seq(min(y_axis), max(y_axis), length.out = 400)
+if (anyNA(z_grid) || length(x_axis) < 4 || length(y_axis) < 4) {
+  df_fine <- df  # not a complete regular grid: nothing to spline
+} else {
+  z_x <- apply(z_grid, 2, function(v) spline(x_axis, v, xout = x_fine)$y)
+  z_fine <- t(apply(z_x, 1, function(v) spline(y_axis, v, xout = y_fine)$y))
+  fine <- expand.grid(x = x_fine, y = y_fine)
+  df_fine <- tibble::tibble(
+    !!X_COORD := fine$x,
+    !!Y_COORD := fine$y,
+    !!ELEVATION := as.vector(z_fine)
+  )
+}
 
 # Call out the primary peak and valley
 peak_row   <- df[which.max(df[[ELEVATION]]), ]
@@ -51,7 +72,7 @@ y_mid <- mean(range(df[[Y_COORD]]))
 peak_label_y   <- peak_row[[Y_COORD]] - sign(peak_row[[Y_COORD]] - y_mid) * 0.45
 valley_label_y <- valley_row[[Y_COORD]] - sign(valley_row[[Y_COORD]] - y_mid) * 0.45
 
-p <- ggplot(df, aes(.data[[X_COORD]], .data[[Y_COORD]], z = .data[[ELEVATION]])) +
+p <- ggplot(df_fine, aes(.data[[X_COORD]], .data[[Y_COORD]], z = .data[[ELEVATION]])) +
   geom_contour_filled(breaks = level_breaks) +
   geom_contour(breaks = level_breaks, color = INK_SOFT, linewidth = 0.25, alpha = 0.5) +
   geom_point(
@@ -60,10 +81,14 @@ p <- ggplot(df, aes(.data[[X_COORD]], .data[[Y_COORD]], z = .data[[ELEVATION]]))
     inherit.aes = FALSE, shape = 21, size = 2.2, stroke = 0.6,
     color = INK, fill = PAGE_BG
   ) +
-  annotate("text", x = peak_row[[X_COORD]], y = peak_label_y, label = "Peak",
-           color = INK, size = 2.8, fontface = "bold") +
-  annotate("text", x = valley_row[[X_COORD]], y = valley_label_y, label = "Valley",
-           color = INK, size = 2.8, fontface = "bold") +
+  annotate("label", x = peak_row[[X_COORD]], y = peak_label_y, label = "Peak",
+           color = INK, fill = PAGE_BG, border.colour = INK_SOFT, linewidth = 0.2,
+           linetype = 1, size = 2.8, fontface = "bold",
+           label.padding = unit(0.15, "lines"), label.r = unit(0, "lines")) +
+  annotate("label", x = valley_row[[X_COORD]], y = valley_label_y, label = "Valley",
+           color = INK, fill = PAGE_BG, border.colour = INK_SOFT, linewidth = 0.2,
+           linetype = 1, size = 2.8, fontface = "bold",
+           label.padding = unit(0.15, "lines"), label.r = unit(0, "lines")) +
   scale_fill_manual(
     values = band_colors,
     guide = guide_legend(reverse = TRUE, title = ELEVATION)
