@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-02
@@ -101,7 +101,7 @@ track_df = pd.concat(track_rows, ignore_index=True)
 arc_df = pd.concat(arc_rows, ignore_index=True)
 
 # Labels below the rings, spread evenly across the width
-label_x = (np.arange(n_rings) - (n_rings - 1) / 2) * (7.2 / n_rings)
+label_x = (np.arange(n_rings) - (n_rings - 1) / 2) * (6.8 / n_rings)
 pct = df[VALUE] / df[GOAL] * 100
 progress_text = pd.Series(
     [f"{v:g} / {g:g} {u}" for v, g, u in zip(df[VALUE], df[GOAL], df[UNIT], strict=True)], index=df.index
@@ -176,8 +176,8 @@ plot = (
     + geom_text(data=center_df, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=4.0, show_legend=False)
     + scale_color_manual(values=ring_color_map)
     + scale_fill_manual(values=ring_color_map)
-    + scale_x_continuous(limits=[-3.7, 3.7])
-    + scale_y_continuous(limits=[-4.0, 3.0])
+    + scale_x_continuous(limits=[-3.5, 3.5])
+    + scale_y_continuous(limits=[-3.85, 2.85])
     + coord_fixed()
     + labs(title=title)
     + ggsize(600, 600)
