@@ -1,7 +1,7 @@
 """ anyplot.ai
 calibration-curve: Calibration Curve
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-20
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
+from sklearn.calibration import calibration_curve
+from sklearn.metrics import brier_score_loss
 
 
 # Theme tokens
@@ -26,7 +28,7 @@ N_BINS = 10  # equal-width probability bins, as the spec asks
 
 # Columns: set these to your table's column names
 Y_TRUE = "Observed outcome"  # role: y_true
-Y_PROB = ["Logistic Regression", "Overconfident Model"]  # role: y_prob
+Y_PROB = ["Logistic Regression", "Naive Bayes"]  # role: y_prob
 
 # Data: replace this block with your own table, for example df = pd.read_csv("predictions.csv")
 rng = np.random.default_rng(42)
@@ -40,7 +42,6 @@ df = pd.DataFrame({Y_TRUE: outcome, Y_PROB[0]: well_calibrated, Y_PROB[1]: overc
 
 # Plot: reads only df and the constants above
 bin_edges = np.linspace(0, 1, N_BINS + 1)
-y_true = df[Y_TRUE].to_numpy()
 
 custom_style = Style(
     background=PAGE_BG,
@@ -48,12 +49,14 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,  # pygal's default grid is black, lost on the dark page
+    major_guide_stroke_color=INK_MUTED,
     # reference line first in the neutral tone, then the models from the Imprint palette
     colors=(INK_MUTED, *IMPRINT_PALETTE),
     title_font_size=60,
     label_font_size=48,
-    major_label_font_size=40,
-    legend_font_size=38,
+    major_label_font_size=48,  # same size as label_font_size, or one axis shows two sizes
+    legend_font_size=44,
     value_font_size=32,
     stroke_width=4,
 )
@@ -87,18 +90,19 @@ chart.add("Perfect calibration", [(0, 0), (1, 1)], stroke_style={"width": 4, "da
 
 # One calibration curve per model; each point is one bin's (mean prediction, fraction of positives)
 for model in Y_PROB:
-    y_prob = df[model].to_numpy()
-    bin_index = np.digitize(y_prob, bin_edges[1:-1])
-    points = []
-    for b in range(N_BINS):
-        in_bin = bin_index == b
-        if in_bin.any():
-            pred, obs = float(y_prob[in_bin].mean()), float(y_true[in_bin].mean())
-            points.append(
-                {"value": (pred, obs), "label": f"{pred:.2f} predicted → {obs:.2f} observed (n={in_bin.sum()})"}
-            )
-    brier = np.mean((y_prob - y_true) ** 2)
-    chart.add(f"{model} (Brier {brier:.3f})", points)
+    # rows with a missing outcome or prediction are dropped; the outcome is positive above its lowest value
+    valid = df[[Y_TRUE, model]].notna().all(axis=1).to_numpy()
+    y_prob = df[model].to_numpy()[valid]
+    y_prob = y_prob / max(1.0, y_prob.max())  # a score scale beyond 1 is brought onto 0 to 1
+    y_true = (df[Y_TRUE].to_numpy()[valid] > df[Y_TRUE].min()).astype(int)
+    frac_pos, mean_pred = calibration_curve(y_true, y_prob, n_bins=N_BINS)
+    bin_counts = np.histogram(y_prob, bin_edges)[0]
+    bin_counts = bin_counts[bin_counts > 0]
+    points = [
+        {"value": (float(pred), float(obs)), "label": f"{pred:.2f} predicted → {obs:.2f} observed (n={n})"}
+        for pred, obs, n in zip(mean_pred, frac_pos, bin_counts, strict=True)
+    ]
+    chart.add(f"{model} (Brier {brier_score_loss(y_true, y_prob):.3f})", points)
 
 # Save output files
 output_dir = os.path.dirname(os.path.abspath(__file__))
