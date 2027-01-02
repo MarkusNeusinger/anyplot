@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-rsi: RSI Technical Indicator Chart
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-02
@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
+    annotate,
     element_blank,
     element_line,
     element_rect,
@@ -72,6 +73,7 @@ df = pd.DataFrame({DATE: dates, RSI: rsi}).dropna().reset_index(drop=True)
 x_min, x_max = df[DATE].min(), df[DATE].max()
 overbought = pd.DataFrame({"xmin": [x_min], "xmax": [x_max], "ymin": [OVERBOUGHT], "ymax": [100]})
 oversold = pd.DataFrame({"xmin": [x_min], "xmax": [x_max], "ymin": [0], "ymax": [OVERSOLD]})
+label_x = x_min + pd.Timedelta(days=2)
 zone_colors = {"overbought": IMPRINT_PALETTE[4], "oversold": IMPRINT_PALETTE[2]}
 
 plot = (
@@ -95,6 +97,17 @@ plot = (
     + geom_hline(yintercept=OVERBOUGHT, color=zone_colors["overbought"], size=0.7, linetype="dashed")
     + geom_hline(yintercept=OVERSOLD, color=zone_colors["oversold"], size=0.7, linetype="dashed")
     + geom_hline(yintercept=CENTERLINE, color=INK_SOFT, size=0.5, linetype="dotted", alpha=0.7)
+    # Direct labels naming the two zones
+    + annotate(
+        "text",
+        x=label_x,
+        y=(OVERBOUGHT + 100) / 2,
+        label=f"Overbought (above {OVERBOUGHT})",
+        color=INK,
+        size=9,
+        ha="left",
+    )
+    + annotate("text", x=label_x, y=OVERSOLD / 2, label=f"Oversold (below {OVERSOLD})", color=INK, size=9, ha="left")
     # RSI line in the first Imprint color
     + geom_line(color=IMPRINT_PALETTE[0], size=1.0)
     + scale_y_continuous(limits=(0, 100), breaks=range(0, 101, 10), expand=(0, 0))
