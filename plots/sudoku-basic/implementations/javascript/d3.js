@@ -90,11 +90,13 @@ g.selectAll("text.cell-num")
   .attr("y", d => d.ri * cellSize + cellSize / 2)
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
-  .attr("fill", t.palette[0])
+  .attr("fill", t.ink)
   .style("font-size", `${fs}px`)
   .style("font-weight", "700")
   .style("font-family", "Georgia, 'Times New Roman', serif")
-  .text(d => d.v);
+  .text(d => d.v)
+  .append("title")
+  .text(d => `Row ${d.ri + 1}, column ${d.ci + 1}: ${d.v}`);
 
 // Title
 const titleText = "sudoku-basic · javascript · d3 · anyplot.ai";
