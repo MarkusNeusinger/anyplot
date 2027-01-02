@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-31
@@ -10,6 +10,7 @@ import sys
 
 import numpy as np
 import pandas as pd
+from scipy.ndimage import uniform_filter
 
 
 # Import pygal avoiding name collision with this filename
@@ -25,8 +26,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Measurement annotation color (density bands use the Imprint ramp below)
 ANYPLOT_AMBER = (
     "#DDCC77" if THEME == "dark" else "#8F7400"
 )  # measurement annotations, outside the categorical pool; darker on light for contrast
@@ -55,7 +55,6 @@ N_XBINS, N_YBINS = 240, 140  # density grid
 SMOOTH_PASSES = 4  # 3x3 box-filter passes
 MIN_CELL = 0.2  # cells below this smoothed count are not drawn
 BAND_SCALE = 0.55  # share of the peak density that reaches the top band
-OPEN_SHARE = 0.15  # a cell below this share of the peak density counts as open eye
 
 # Columns: set these to your table's column names
 TRACE_ID = "Trace"  # role: trace_id
@@ -103,8 +102,7 @@ density, _, _ = np.histogram2d(
     v_all[~np.isnan(t_all + v_all)], t_all[~np.isnan(t_all + v_all)], bins=(y_edges, x_edges)
 )
 for _ in range(SMOOTH_PASSES):
-    padded = np.pad(density, 1, mode="edge")
-    density = sum(padded[dy : dy + N_YBINS, dx : dx + N_XBINS] for dy in range(3) for dx in range(3)) / 9.0
+    density = uniform_filter(density, size=3, mode="nearest")
 max_density = density.max()
 x_centers = (x_edges[:-1] + x_edges[1:]) / 2
 y_centers = (y_edges[:-1] + y_edges[1:]) / 2
@@ -112,20 +110,28 @@ y_centers = (y_edges[:-1] + y_edges[1:]) / 2
 # Eye opening: low-density gap between the signal levels at the centre of the first eye
 low_level, high_level = np.nanquantile(v_all, [0.02, 0.98])
 mid_level = (low_level + high_level) / 2
-swing = high_level - low_level
-threshold = max_density * OPEN_SHARE
 center_col = int(np.argmin(np.abs(x_centers - span / 4)))
 mid_row = int(np.argmin(np.abs(y_centers - mid_level)))
-open_y = np.where(
-    (density[:, center_col] < threshold)
-    & (y_centers > low_level + 0.15 * swing)
-    & (y_centers < high_level - 0.15 * swing)
-)[0]
-open_x = np.where((density[mid_row, :] < threshold) & (x_centers > 0.2 * span / 2) & (x_centers < 0.8 * span / 2))[0]
-has_eye = len(open_y) > 2 and len(open_x) > 2
+undrawn = density < MIN_CELL
+
+
+def open_run(line, start):
+    """First and last index of the unbroken run of True values in line that contains start."""
+    lo = hi = start
+    while lo > 0 and line[lo - 1]:
+        lo -= 1
+    while hi < len(line) - 1 and line[hi + 1]:
+        hi += 1
+    return lo, hi
+
+
+has_eye = bool(undrawn[mid_row, center_col])
 if has_eye:
-    eye_bottom, eye_top = y_centers[open_y[0]], y_centers[open_y[-1]]
-    eye_left, eye_right = x_centers[open_x[0]], x_centers[open_x[-1]]
+    row_lo, row_hi = open_run(undrawn[:, center_col], mid_row)
+    col_lo, col_hi = open_run(undrawn[mid_row, :], center_col)
+    # the run ends at the edges of the first and last undrawn cell, where the colored cells begin
+    eye_bottom, eye_top = y_edges[row_lo], y_edges[row_hi + 1]
+    eye_left, eye_right = x_edges[col_lo], x_edges[col_hi + 1]
     eye_height = round(eye_top - eye_bottom, 3)
     eye_width = round(eye_right - eye_left, 3)
 
@@ -199,8 +205,8 @@ for name, cells in zip(BAND_NAMES, band_data, strict=True):
     chart.add(name, cells, allow_interruptions=True)
 
 if has_eye:
-    mid_x = (eye_left + eye_right) / 2
-    mid_y = (eye_bottom + eye_top) / 2
+    mid_x = x_centers[center_col]
+    mid_y = y_centers[mid_row]
     x_l, x_r, y_b, y_t = (round(float(v), 3) for v in (eye_left, eye_right, eye_bottom, eye_top))
     eye_height_line = [
         {"value": (round(float(mid_x), 3), y_b), "label": f"Eye Height: {eye_height:.3f} V"},
