@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-02
@@ -33,25 +33,23 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-DIMENSIONS = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]  # role: dimension_
-SPECIES = "Species"  # role: category
+DIMENSIONS = ["Height (cm)", "Arm span (cm)", "Weight (kg)", "Vertical jump (cm)"]  # role: dimension_
+HEIGHT, ARM_SPAN, WEIGHT, JUMP = DIMENSIONS
+SPORT = "Sport"  # role: category
 
-# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
-np.random.seed(42)
-n_per_species = 50
-# (mean, std) per dimension for each species: Iris-like measurements
-profiles = {
-    "Setosa": [(5.0, 0.35), (3.4, 0.38), (1.5, 0.17), (0.25, 0.10)],
-    "Versicolor": [(5.9, 0.52), (2.8, 0.31), (4.3, 0.47), (1.3, 0.20)],
-    "Virginica": [(6.6, 0.64), (3.0, 0.32), (5.5, 0.55), (2.0, 0.27)],
-}
+# Data: replace this block with your own table, for example df = pd.read_csv("athletes.csv")
+# 90 invented athletes, 30 per sport: arm span and weight rise with height, the jump falls with weight
+rng = np.random.default_rng(42)
+n_per_sport = 30
+# (mean height, height sd, mean weight, mean jump) per sport
+profiles = {"Gymnasts": (164, 6, 58, 58), "Swimmers": (180, 7, 76, 52), "Rowers": (188, 6, 88, 47)}
 frames = []
-for species, params in profiles.items():
-    columns = {
-        dim: np.random.normal(mean, std, n_per_species) for dim, (mean, std) in zip(DIMENSIONS, params, strict=True)
-    }
-    columns[SPECIES] = species
-    frames.append(pd.DataFrame(columns))
+for sport, (h_mean, h_sd, w_mean, j_mean) in profiles.items():
+    height = rng.normal(h_mean, h_sd, n_per_sport)
+    arm_span = 1.02 * height + rng.normal(0, 2.5, n_per_sport)
+    weight = w_mean + 0.8 * (height - h_mean) + rng.normal(0, 4, n_per_sport)
+    jump = j_mean - 0.6 * (weight - w_mean) + rng.normal(0, 3, n_per_sport)
+    frames.append(pd.DataFrame({HEIGHT: height, ARM_SPAN: arm_span, WEIGHT: weight, JUMP: jump, SPORT: sport}))
 df = pd.concat(frames, ignore_index=True)
 
 # Plot: reads only df and the constants above
@@ -59,9 +57,9 @@ df = pd.concat(frames, ignore_index=True)
 lo, hi = df[DIMENSIONS].min(), df[DIMENSIONS].max()
 df_norm = (df[DIMENSIONS] - lo) / (hi - lo)
 
-# Colors by species (Imprint palette, canonical order)
-species_list = list(df[SPECIES].unique())
-colors = {name: IMPRINT_PALETTE[i] for i, name in enumerate(species_list)}
+# Colors by sport (Imprint palette, canonical order)
+sport_list = list(df[SPORT].unique())
+colors = {name: IMPRINT_PALETTE[i] for i, name in enumerate(sport_list)}
 
 # Create figure (3200x1800 px landscape canvas)
 title = "parallel-basic · python · bokeh · anyplot.ai"
@@ -80,16 +78,16 @@ p = figure(
     min_border_right=50,
 )
 
-# Plot parallel coordinates - one polyline per observation, colored by species.
+# Plot parallel coordinates - one polyline per observation, colored by sport.
 # line_alpha=0.4 eases the densest crossover region (Sepal Width) while preserving
-# the crossing pattern. Each species gets its own multi_line plus an empty opaque,
+# the crossing pattern. Each sport gets its own multi_line plus an empty opaque,
 # thicker line that only serves as the legend key, so the key stays readable on
-# both pages. muted_alpha lets a legend click isolate a single species.
+# both pages. muted_alpha lets a legend click isolate a single sport.
 x_coords = list(range(len(DIMENSIONS)))
 renderers = []
 legend_items = []
 for name, color in colors.items():
-    rows = df_norm[df[SPECIES] == name]
+    rows = df_norm[df[SPORT] == name]
     lines = p.multi_line(
         xs=[x_coords] * len(rows),
         ys=rows.values.tolist(),
@@ -104,8 +102,8 @@ for name, color in colors.items():
     legend_items.append(LegendItem(label=name, renderers=[key, lines]))
 p.add_layout(Legend(items=legend_items))
 
-# Hover shows which species a given line belongs to - bokeh's signature interactive feature
-hover = HoverTool(renderers=renderers, tooltips=[(SPECIES, "$name")], line_policy="nearest")
+# Hover shows which sport a given line belongs to - bokeh's signature interactive feature
+hover = HoverTool(renderers=renderers, tooltips=[(SPORT, "$name")], line_policy="nearest")
 p.add_tools(hover)
 
 # Vertical axis line per dimension - bolder than the shared 0.15-alpha grid so
@@ -114,7 +112,7 @@ for x in x_coords:
     p.add_layout(Span(location=x, dimension="height", line_color=INK_SOFT, line_width=2, line_alpha=0.6))
 
 p.legend.click_policy = "mute"
-p.legend.title = SPECIES
+p.legend.title = SPORT
 p.legend.location = "top_right"
 p.legend.label_text_font_size = "30pt"
 p.legend.title_text_font_size = "32pt"
@@ -128,7 +126,10 @@ p.legend.label_text_color = INK_SOFT
 p.legend.title_text_color = INK
 
 # Custom x-axis labels with original scale ranges
-axis_labels = [f"{dim.split(' (')[0]}\n({lo[dim]:.1f}-{hi[dim]:.1f} cm)" for dim in DIMENSIONS]
+axis_labels = []
+for dim in DIMENSIONS:
+    name, _, unit = dim.partition(" (")
+    axis_labels.append(f"{name}\n({lo[dim]:.0f}-{hi[dim]:.0f}{' ' + unit.rstrip(')') if unit else ''})")
 p.xaxis.ticker = x_coords
 p.xaxis.major_label_overrides = dict(enumerate(axis_labels))
 
