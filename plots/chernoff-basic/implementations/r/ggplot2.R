@@ -36,7 +36,7 @@ cars <- c(
 df <- tibble::rownames_to_column(mtcars, CAR) |>
   dplyr::filter(.data[[CAR]] %in% cars) |>
   dplyr::select(all_of(c(CAR, "cyl", "mpg", "qsec", "hp", "wt", "disp", "drat", "carb"))) |>
-  rlang::set_names(c(CAR, CYL, VARIABLES)) |>
+  setNames(c(CAR, CYL, VARIABLES)) |>
   tibble::as_tibble()
 
 # Plot: reads only df and the constants above
