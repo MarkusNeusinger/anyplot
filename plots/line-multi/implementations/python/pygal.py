@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-multi: Multi-Line Comparison Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: pending | Updated: 2026-12-03
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
