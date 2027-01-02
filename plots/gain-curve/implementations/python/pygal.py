@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 gain-curve: Cumulative Gains Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: pending | Updated: 2026-11-21
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
