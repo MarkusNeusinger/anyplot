@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' calibration-curve: Calibration Curve
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 90/100 | Updated: 2026-12-07
+#' Quality: 87/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
@@ -56,6 +56,9 @@ title_fontsize <- max(round(12 * min(1, 67 * 6 / 8 / nchar(plot_title))), 8)
 p <- ggplot(calib, aes(x = mean_pred, y = frac_pos)) +
   geom_abline(intercept = 0, slope = 1, linetype = "dashed",
               linewidth = 0.7, color = INK, alpha = 0.5) +
+  annotate("text", x = 0.82, y = 0.78, label = "Perfect\ncalibration",
+           hjust = 0, vjust = 1, size = 9 / ggplot2::.pt, color = INK_SOFT,
+           lineheight = 0.95) +
   geom_line(color = BRAND, linewidth = 1.0) +
   geom_point(aes(size = n), color = BRAND, alpha = 0.9) +
   scale_x_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.2), labels = scales::percent) +

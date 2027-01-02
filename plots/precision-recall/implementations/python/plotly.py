@@ -1,7 +1,7 @@
 """ anyplot.ai
 precision-recall: Precision-Recall Curve
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-20
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -65,10 +65,24 @@ for f1 in F1_LEVELS:
             y=y_iso[keep],
             mode="lines",
             name=f"F1 = {f1}",
+            showlegend=False,
             line={"color": INK_SOFT, "width": 1.2, "dash": "dot"},
             opacity=0.55,
             hovertemplate="<b>Iso-F1 %{fullData.name}</b><br>Recall: %{x:.3f}<br>Precision: %{y:.3f}<extra></extra>",
         )
+    )
+    # Label at the right end of the contour (recall = 1), just outside the plot area
+    fig.add_annotation(
+        x=1,
+        y=f1 / (2 - f1),
+        text=f"F1 = {f1}",
+        showarrow=False,
+        xref="x",
+        yref="y",
+        xanchor="left",
+        yanchor="middle",
+        xshift=8,
+        font={"size": 11, "color": INK_SOFT},
     )
 
 # Random-classifier baseline: horizontal at the positive class ratio
