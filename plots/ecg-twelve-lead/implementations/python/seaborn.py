@@ -1,7 +1,7 @@
 """ anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-01
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -19,7 +19,6 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: the ECG trace is the single data series, so it takes the brand
 # green (#009E73) - also the classic green-on-monitor cardiac look. The iconic ECG
@@ -42,8 +41,15 @@ sns.set_theme(
 )
 
 # Constants
-Y_RANGE_MV = (-1.8, 2.0)  # vertical window of every strip (10 mm/mV paper)
+Y_RANGE_MV = (-1.7, 1.7)  # vertical window of every strip
 CAL_MV = 1.0  # height of the calibration pulse
+CAL_S = 0.2  # width of the calibration pulse: 5 mm at 25 mm/s
+CELL_S, CELL_MV = 0.04, 0.1  # one 1 mm paper cell: 0.04 s at 25 mm/s, 0.1 mV at 10 mm/mV
+BOLD_EVERY = 5  # a bold line every 5 mm: 0.2 s and 0.5 mV
+PAPER_SHARE = 0.90  # width of the paper block as a share of the page
+CANVAS_PX = (3200, 1800)
+DPI = 400
+MARGIN_PX = (150, 30, 50)  # above the leads (title), between leads and rhythm strip, below
 
 # Columns: set these to your table's column names
 TIME = "Time (s)"  # role: time
@@ -65,80 +71,77 @@ np.random.seed(42)
 sampling_rate = 1000
 time = np.arange(0, 10, 1 / sampling_rate)
 rr_interval = 60.0 / 72
-wave_centers = np.array([0.10, 0.22, 0.25, 0.28, 0.42])  # P, Q, R, S, T
-wave_widths = np.array([0.012, 0.005, 0.008, 0.006, 0.025])
+first_r = 0.48  # time of the first R peak in s
+pr_s, qrs_s, qt_s = 0.16, 0.09, 0.37  # PR interval, QRS duration, QT interval
+wave_widths = np.array([0.022, 0.007, 0.010, 0.009, 0.040])  # Gaussian sigma of P, Q, R, S, T in s
+qrs_onset = -0.45 * qrs_s  # relative to the R peak
+wave_offsets = np.array(  # P, Q, R, S, T centres relative to the R peak, from the three intervals
+    [
+        qrs_onset - pr_s + 2 * wave_widths[0],
+        qrs_onset + 2 * wave_widths[1],
+        0.0,
+        qrs_onset + qrs_s - 2 * wave_widths[3],
+        qrs_onset + qt_s - 2 * wave_widths[4],
+    ]
+)
 
-lead_gains = [  # P, Q, R, S, T amplitudes in mV, in the order of LEAD_COLUMNS
-    [0.15, -0.08, 0.9, -0.15, 0.25],  # I
-    [-0.15, 0.05, -0.5, 0.10, -0.25],  # aVR
-    [0.10, -0.04, 0.3, -0.8, -0.15],  # V1
-    [0.14, -0.08, 1.1, -0.25, 0.35],  # V4
-    [0.20, -0.10, 1.2, -0.20, 0.35],  # II
-    [0.05, -0.06, 0.5, -0.08, 0.12],  # aVL
-    [0.12, -0.05, 0.5, -0.6, 0.20],  # V2
-    [0.14, -0.08, 1.0, -0.18, 0.30],  # V5
-    [0.08, -0.05, 0.6, -0.10, 0.15],  # III
-    [0.12, -0.08, 0.8, -0.15, 0.22],  # aVF
-    [0.12, -0.06, 0.8, -0.4, 0.30],  # V3
-    [0.12, -0.06, 0.8, -0.12, 0.25],  # V6
-]
+lead_gains = {  # P, Q, R, S, T amplitudes in mV of the six independently measured leads
+    LEAD_I: [0.15, -0.08, 0.9, -0.12, 0.25],
+    LEAD_II: [0.20, -0.10, 1.2, -0.18, 0.35],
+    V1: [0.10, -0.04, 0.3, -1.0, -0.15],
+    V2: [0.12, -0.05, 0.4, -1.15, 0.20],
+    V3: [0.12, -0.06, 0.8, -0.8, 0.30],
+    V4: [0.14, -0.08, 1.1, -0.45, 0.35],
+    V5: [0.14, -0.08, 1.2, -0.25, 0.30],
+    V6: [0.12, -0.06, 0.9, -0.1, 0.25],
+}
 
 
 def synth_ecg(t, gains):
     """Sum Gaussian P-Q-R-S-T waves across every beat in the window, add fine noise."""
     signal = np.zeros_like(t)
-    for beat_start in np.arange(0, t[-1] + rr_interval, rr_interval):
-        dt = t[:, None] - beat_start - wave_centers
+    for r_peak in np.arange(first_r, t[-1] + 0.3, rr_interval):
+        dt = t[:, None] - r_peak - wave_offsets
         signal += (np.array(gains) * np.exp(-(dt**2) / (2 * wave_widths**2))).sum(axis=1)
     return signal + np.random.normal(0, 0.01, len(t))
 
 
+measured = {lead: synth_ecg(time, gains) for lead, gains in lead_gains.items()}
+lead_i, lead_ii = measured[LEAD_I], measured[LEAD_II]
 df = pd.DataFrame(
-    {TIME: time, **{lead: synth_ecg(time, gains) for lead, gains in zip(LEAD_COLUMNS, lead_gains, strict=False)}}
+    {
+        TIME: time,
+        **measured,
+        # Einthoven / Goldberger relations hold at every sample
+        LEAD_III: lead_ii - lead_i,
+        LEAD_AVR: -(lead_i + lead_ii) / 2,
+        LEAD_AVL: lead_i - lead_ii / 2,
+        LEAD_AVF: lead_ii - lead_i / 2,
+    }
 )
 
 # Plot: reads only df and the constants above
 rhythm_s = df[TIME].max()
 strip_s = rhythm_s / 4  # four panel columns per record
-rhythm_lead = LEAD_COLUMNS[4]  # lead II
+rhythm_lead = LEAD_II
 leads_long = df[df[TIME] <= strip_s].melt(id_vars=TIME, value_vars=LEAD_COLUMNS, var_name=LEAD, value_name=VOLTAGE)
 leads_long[LEAD] = pd.Categorical(leads_long[LEAD], categories=LEAD_COLUMNS, ordered=True)
 
+# Paper geometry in pixels: one scale for all 13 strips and square cells (0.04 s as wide as 0.1 mV is tall)
+canvas_w, canvas_h = CANVAS_PX
+top_px, gap_px, bottom_px = MARGIN_PX
+y_span = Y_RANGE_MV[1] - Y_RANGE_MV[0]
+px_per_s = min(
+    PAPER_SHARE * canvas_w / (4 * strip_s),  # the four columns fill the paper width
+    (canvas_h - top_px - gap_px - bottom_px) / (4 * y_span * CELL_S / CELL_MV),  # four strips fill the height
+)
+strip_w_px = strip_s * px_per_s
+strip_h_px = y_span * px_per_s * CELL_S / CELL_MV
+paper_left_px = (canvas_w - 4 * strip_w_px) / 2
 
-def style_ecg_grid(ax, xmax, x_major, x_minor):
-    """Render an axis as standard ECG paper: major/minor red grid, no ticks, framed."""
-    ax.set_xlim(0, xmax)
-    ax.set_ylim(*Y_RANGE_MV)
-    ax.set_title("")
-    ax.xaxis.set_major_locator(ticker.MultipleLocator(x_major))
-    ax.xaxis.set_minor_locator(ticker.MultipleLocator(x_minor))
-    ax.yaxis.set_major_locator(ticker.MultipleLocator(0.5))
-    ax.yaxis.set_minor_locator(ticker.MultipleLocator(0.1))
-    ax.grid(which="major", color=GRID_RED, alpha=grid_major_alpha, linewidth=0.5)
-    ax.grid(which="minor", color=GRID_RED, alpha=grid_minor_alpha, linewidth=0.3)
-    ax.set_facecolor(PAGE_BG)
-    ax.set_xticklabels([])
-    ax.set_yticklabels([])
-    ax.set_xlabel("")
-    ax.set_ylabel("")
-    ax.tick_params(axis="both", which="both", length=0)
-    for spine in ax.spines.values():
-        spine.set_color(GRID_RED)
-        spine.set_alpha(grid_major_alpha)
-        spine.set_linewidth(0.6)
-
-
-# Exact 3200x1800 canvas; an outer gridspec carves a 3x4 facet block and a
-# full-width rhythm strip into two subfigures, each drawn by the seaborn objects API.
-fig = plt.figure(figsize=(8, 4.5), dpi=400)
+# Canvas 3200x1800; the objects API draws the 12 leads as one faceted plot and the rhythm strip on its own axes.
+fig = plt.figure(figsize=(canvas_w / DPI, canvas_h / DPI), dpi=DPI)
 fig.set_facecolor(PAGE_BG)
-outer = fig.add_gridspec(2, 1, height_ratios=[3.05, 1.0], left=0.025, right=0.99, top=0.905, bottom=0.075, hspace=0.10)
-sf_leads = fig.add_subfigure(outer[0])
-sf_rhythm = fig.add_subfigure(outer[1])
-sf_leads.set_facecolor(PAGE_BG)
-sf_rhythm.set_facecolor(PAGE_BG)
-
-# 12 leads as a native seaborn facet grid via the objects interface.
 (
     so.Plot(leads_long, x=TIME, y=VOLTAGE)
     .facet(col=LEAD, order=LEAD_COLUMNS, wrap=4)
@@ -146,44 +149,21 @@ sf_rhythm.set_facecolor(PAGE_BG)
     .limit(x=(0, strip_s), y=Y_RANGE_MV)
     .label(x="", y="", title="")
     .share(x=True, y=True)
-    .on(sf_leads)
+    .on(fig)
     .plot()
 )
+lead_axes = list(fig.axes)
 
-label_bbox = {"boxstyle": "square,pad=0.18", "facecolor": PAGE_BG, "edgecolor": "none", "alpha": 0.75}
-sf_leads.subplots_adjust(wspace=0.05, hspace=0.16)
-for ax, lead in zip(sf_leads.axes, LEAD_COLUMNS, strict=True):
-    style_ecg_grid(ax, strip_s, strip_s / 12.5, strip_s / 62.5)
-    ax.text(
-        0.03,
-        0.94,
-        lead,
-        transform=ax.transAxes,
-        fontsize=10,
-        fontweight="bold",
-        color=INK,
-        va="top",
-        zorder=10,
-        bbox=label_bbox,
+# Rhythm strip: lead II across the whole paper width, on the same scale
+rhythm_top_px = top_px + 3 * strip_h_px + gap_px
+ax_rhythm = fig.add_axes(
+    (
+        paper_left_px / canvas_w,
+        1 - (rhythm_top_px + strip_h_px) / canvas_h,
+        4 * strip_w_px / canvas_w,
+        strip_h_px / canvas_h,
     )
-
-# 1 mV calibration pulse in the first panel, parked low-left clear of the trace.
-cal_ax = sf_leads.axes[0]
-cal_x0, cal_w = 0.016 * strip_s, 0.04 * strip_s
-cal_base = Y_RANGE_MV[0] + 0.35
-cal_ax.plot(
-    [cal_x0, cal_x0, cal_x0 + cal_w, cal_x0 + cal_w],
-    [cal_base, cal_base + CAL_MV, cal_base + CAL_MV, cal_base],
-    color=INK,
-    linewidth=1.2,
-    zorder=8,
 )
-cal_ax.text(
-    cal_x0 + cal_w + 0.03 * strip_s, cal_base + CAL_MV / 2, "1 mV", fontsize=9, ha="left", va="center", color=INK_SOFT
-)
-
-# Rhythm strip - Lead II running across the full width, also drawn by the objects API.
-ax_rhythm = sf_rhythm.subplots()
 (
     so.Plot(df, x=TIME, y=rhythm_lead)
     .add(so.Line(color=BRAND, linewidth=0.8))
@@ -192,22 +172,70 @@ ax_rhythm = sf_rhythm.subplots()
     .on(ax_rhythm)
     .plot()
 )
-style_ecg_grid(ax_rhythm, rhythm_s, rhythm_s / 10, rhythm_s / 50)
+
+# ECG paper on every strip: bold every 5 mm, light every 1 mm, steps widen on longer axes
+for i, ax in enumerate([*lead_axes, ax_rhythm]):
+    is_rhythm = ax is ax_rhythm
+    row, col = divmod(i, 4)
+    if not is_rhythm:
+        ax.set_position(
+            (
+                (paper_left_px + col * strip_w_px) / canvas_w,
+                1 - (top_px + (row + 1) * strip_h_px) / canvas_h,
+                strip_w_px / canvas_w,
+                strip_h_px / canvas_h,
+            )
+        )
+    span = rhythm_s if is_rhythm else strip_s
+    step = max(1, int(np.ceil(span / 12)))
+    ax.set_xlim(0, span)
+    ax.set_ylim(*Y_RANGE_MV)
+    ax.set_title("")
+    ax.xaxis.set_major_locator(ticker.MultipleLocator(BOLD_EVERY * CELL_S * step))
+    ax.xaxis.set_minor_locator(ticker.MultipleLocator(CELL_S * step))
+    ax.yaxis.set_major_locator(ticker.MultipleLocator(BOLD_EVERY * CELL_MV * step))
+    ax.yaxis.set_minor_locator(ticker.MultipleLocator(CELL_MV * step))
+    ax.grid(which="major", color=GRID_RED, alpha=grid_major_alpha, linewidth=0.5)
+    ax.grid(which="minor", color=GRID_RED, alpha=grid_minor_alpha, linewidth=0.3)
+    ax.set_facecolor(PAGE_BG)
+    ax.set_xlabel("")
+    ax.set_ylabel("")
+    ax.tick_params(axis="both", which="both", length=0, labelbottom=False, labelleft=False)
+    for spine in ax.spines.values():
+        spine.set_color(GRID_RED)
+        spine.set_alpha(grid_major_alpha)
+        spine.set_linewidth(0.6)
+    if not is_rhythm:
+        ax.text(
+            0.02, 0.96, LEAD_COLUMNS[i], transform=ax.transAxes, fontsize=10, fontweight="bold", color=INK, va="top"
+        )
+
+# 1 mV calibration pulse in the first panel, 5 mm wide, parked low-left clear of the trace.
+cal_ax = lead_axes[0]
+cal_x0 = 0.04 * strip_s
+cal_base = Y_RANGE_MV[0] + 0.15
+cal_ax.plot(
+    [cal_x0, cal_x0, cal_x0 + CAL_S, cal_x0 + CAL_S],
+    [cal_base, cal_base + CAL_MV, cal_base + CAL_MV, cal_base],
+    color=INK,
+    linewidth=1.2,
+    zorder=8,
+)
+cal_ax.text(
+    cal_x0 + CAL_S + 0.03 * strip_s, cal_base + CAL_MV / 2, "1 mV", fontsize=9, ha="left", va="center", color=INK_SOFT
+)
+
+# Rhythm strip label below its trace, scale note at the opposite corner
 ax_rhythm.text(
     0.006,
-    0.92,
-    "II  ·  rhythm strip",
+    0.05,
+    "II · rhythm strip",
     transform=ax_rhythm.transAxes,
     fontsize=10,
     fontweight="bold",
     color=INK,
-    va="top",
-    zorder=10,
-    bbox=label_bbox,
+    va="bottom",
 )
-
-# Title and scale footer
-fig.suptitle("ecg-twelve-lead · python · seaborn · anyplot.ai", fontsize=14, fontweight="medium", color=INK, y=0.965)
 ax_rhythm.text(
     0.995,
     0.05,
@@ -217,9 +245,10 @@ ax_rhythm.text(
     ha="right",
     va="bottom",
     color=INK_SOFT,
-    zorder=10,
-    bbox=label_bbox,
 )
 
+# Title
+fig.suptitle("ecg-twelve-lead · python · seaborn · anyplot.ai", fontsize=14, fontweight="medium", color=INK, y=0.965)
+
 # Save - exact 3200x1800 (8x4.5 in @ 400 dpi); no bbox_inches so canvas stays on target
-fig.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
+fig.savefig(f"plot-{THEME}.png", dpi=DPI, facecolor=PAGE_BG)
