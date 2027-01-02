@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 circlepacking-basic: Circle Packing Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-02
@@ -9,6 +9,7 @@ import os
 
 import cairosvg
 import pandas as pd
+import pygal
 from pygal.style import Style
 
 
@@ -22,18 +23,6 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette: one position per sector, in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# pygal's Style carries the theme tokens; the SVG below reads them back from it
-style = Style(
-    background=PAGE_BG,
-    plot_background=PAGE_BG,
-    foreground=INK,
-    foreground_strong=INK,
-    foreground_subtle=INK_MUTED,
-    guide_stroke_color=INK_MUTED,
-    major_guide_stroke_color=INK_MUTED,
-    colors=tuple(IMPRINT_PALETTE),
-)
-
 # Constants
 SECTOR_DEPTH, LEAF_DEPTH = 1, 2  # nesting levels below the root
 PAD = 0.14  # gap between sibling circles and inside a parent, as a share of the mean leaf radius
@@ -42,6 +31,7 @@ LEAF_LABEL_MAX = 54  # largest leaf label size, in px
 SECTOR_LABEL_SIZE = 46  # sector names, in px
 FOOTER_SIZE = 44  # key line at the bottom, in px
 DARK_INK, LIGHT_INK = "#1A1A17", "#FAF8F1"  # leaf text: dark on light fills, light on dark fills
+PLOT_TOP, PLOT_SIZE = 88, 2244  # the square plot area pygal leaves below its title, in px
 CHAR_WIDTH = {"bold": 0.66, "normal": 0.53}  # average DejaVu Sans glyph width per font size, by weight
 
 # Columns: set these to your table's column names
@@ -83,11 +73,6 @@ df = pd.DataFrame(
 ids = df[NODE].tolist()
 values = pd.to_numeric(df[BUDGET], errors="coerce").tolist()
 names = [str(n) if pd.notna(n) else "" for n in df[LABEL].tolist()]
-
-
-def escape(s):
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
 
 kids_of = {}
 for row, parent_id in enumerate(df[PARENT].tolist()):
@@ -170,48 +155,116 @@ def layout(row):
 
 tree = layout(root_row)
 
-# Canvas: square, the root circle fills the area below the title
+# Canvas: square; pygal's plot area is a square of PLOT_SIZE px and one data unit is one px
 SIZE = 2400
-CENTER_X, CENTER_Y = SIZE / 2, SIZE / 2 + 50
-scale = (SIZE / 2 - 160) / max(tree["r"], 1e-9)
+MARGIN_X = (SIZE - PLOT_SIZE) // 2
+BOX = PLOT_SIZE / 1.04  # pygal pads the data box by 2 % on every side, so the box is shrunk to make one unit one px
+BOX_PAD = 0.02 * BOX
+scale = (PLOT_SIZE / 2 - 20) / max(tree["r"], 1e-9)
 
-circles = []  # (depth, x, y, r, row, sector index)
-pending = [(tree, CENTER_X, CENTER_Y, 0, -1)]
+circles = []  # (depth, x, y, r, row, sector index), x and y in px of the canvas
+pending = [(tree, SIZE / 2, PLOT_TOP + PLOT_SIZE / 2, 0, -1)]
 while pending:
     sub, x, y, depth, sector = pending.pop()
     circles.append((depth, x, y, sub["r"] * scale, sub["row"], sector))
     for index, k in enumerate(sub["kids"]):
         pending.append((k, x + k["dx"] * scale, y + k["dy"] * scale, depth + 1, index if depth == 0 else sector))
 
-# SVG, written as text: pygal has no circle-packing chart, so the shapes are plain SVG
+# Plot: pygal draws every circle as a dot of an XY chart; the dot's radius is the packed radius
 title = "Alderwick city budget · circlepacking-basic · python · pygal · anyplot.ai"
 title_size = round(52 * min(1.0, 67 / len(title)))
-parts = [
-    f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">',
-    f'<rect width="{SIZE}" height="{SIZE}" fill="{style.background}"/>',
-    f'<text x="{SIZE / 2}" y="110" text-anchor="middle" font-family="sans-serif" font-weight="bold" '
-    f'font-size="{title_size}px" fill="{style.foreground_strong}">{escape(title)}</text>',
-]
-for depth, x, y, r, row, sector in circles:
-    if r <= 0:
-        continue
-    if depth == 0:
-        fill, opacity, stroke, stroke_w = INK_MUTED, 0.08, INK_SOFT, 4
-    elif depth == 1:
-        fill, opacity, stroke, stroke_w = IMPRINT_PALETTE[sector], 0.22, INK_SOFT, 4
-    else:
-        fill, opacity, stroke, stroke_w = IMPRINT_PALETTE[sector], 0.9, PAGE_BG, 2
+sector_count = max(c[5] for c in circles) + 1
+style = Style(
+    background=PAGE_BG,
+    plot_background=PAGE_BG,
+    foreground=INK,
+    foreground_strong=INK,
+    foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=(INK_MUTED, *IMPRINT_PALETTE[:sector_count], *IMPRINT_PALETTE[:sector_count]),
+    font_family="DejaVu Sans, sans-serif",
+    title_font_family="DejaVu Sans, sans-serif",
+    title_font_size=title_size,
+    label_font_size=FOOTER_SIZE,
+    major_label_font_size=FOOTER_SIZE,
+    opacity="1",
+    opacity_hover="1",
+    transition="0s",
+)
+chart = pygal.XY(
+    width=SIZE,
+    height=SIZE,
+    title=title,
+    x_title=f"Circle area = {BUDGET}; color = sector",
+    style=style,
+    show_legend=False,
+    show_x_labels=False,
+    show_y_labels=False,
+    show_x_guides=False,
+    show_y_guides=False,
+    margin=0,
+    margin_top=40,
+    margin_bottom=20,
+    margin_left=MARGIN_X,
+    margin_right=MARGIN_X,
+    spacing=0,
+    xrange=(0, BOX),
+    range=(0, BOX),
+    stroke=False,
+    explicit_size=True,
+)
+
+
+def dot(x, y, r, row, fill, opacity, stroke, stroke_w):
+    """One circle: a pygal XY point whose node radius and style carry the packing."""
     tip = names[row] + (f": {values[row]:.0f}" if pd.notna(values[row]) else "")
-    parts.append(
-        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{fill}" fill-opacity="{opacity}" '
-        f'stroke="{stroke}" stroke-width="{stroke_w}"><title>{escape(tip)}</title></circle>'
+    return {
+        "value": (x - MARGIN_X - BOX_PAD, PLOT_SIZE - (y - PLOT_TOP) - BOX_PAD),
+        "formatter": lambda _, t=tip: t,
+        "node": {
+            "r": round(r, 1),
+            "style": f"fill:{fill};fill-opacity:{opacity};stroke:{stroke};stroke-width:{stroke_w}px",
+        },
+    }
+
+
+def by_depth(depth, sector=None):
+    """Circles of one level, left to right: pygal's XY sorts its points by x, and the node styles follow that order."""
+    picked = [c for c in circles if c[0] == depth and (sector is None or c[5] == sector) and c[3] > 0]
+    return sorted(picked, key=lambda c: c[1])
+
+
+root = by_depth(0)[0]
+chart.add(names[root[4]], [dot(root[1], root[2], root[3], root[4], INK_MUTED, 0.08, INK_SOFT, 4)])
+sectors = [s for s in range(sector_count) if by_depth(SECTOR_DEPTH, s)]
+for sector in sectors:
+    group = by_depth(SECTOR_DEPTH, sector)
+    chart.add(
+        names[group[0][4]],
+        [
+            dot(x, y, r, row, IMPRINT_PALETTE[sector % len(IMPRINT_PALETTE)], 0.22, INK_SOFT, 4)
+            for _, x, y, r, row, _ in group
+        ],
     )
+for sector in sectors:
+    group = by_depth(LEAF_DEPTH, sector)
+    if group:
+        chart.add(
+            f"{names[by_depth(SECTOR_DEPTH, sector)[0][4]]} programs",
+            [
+                dot(x, y, r, row, IMPRINT_PALETTE[sector % len(IMPRINT_PALETTE)], 0.9, PAGE_BG, 2)
+                for _, x, y, r, row, _ in group
+            ],
+        )
 
 
+# Labels: text on the circles, added to pygal's SVG (pygal prints one value style per chart, not one per circle)
 def text(x, y, content, size, fill, weight="bold"):
+    content = content.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     return (
-        f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="middle" font-family="sans-serif" font-size="{size:.0f}px" '
-        f'font-weight="{weight}" fill="{fill}">{escape(content)}</text>'
+        f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="middle" font-family="DejaVu Sans, sans-serif" '
+        f'font-size="{size:.0f}px" font-weight="{weight}" fill="{fill}" pointer-events="none">{content}</text>'
     )
 
 
@@ -222,6 +275,7 @@ def luminance(hex_color):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+parts = []
 for depth, x, y, r, row, sector in circles:
     if r <= 0:
         continue
@@ -266,10 +320,7 @@ for depth, x, y, r, row, sector in circles:
             if shown:
                 parts.append(text(x, y + size * 0.95, value_text, value_size, fill_ink, "normal"))
 
-parts.append(text(SIZE / 2, SIZE - 40, f"Circle area = {BUDGET}; color = sector", FOOTER_SIZE, INK_SOFT, "normal"))
-parts.append("</svg>")
-svg_text = "".join(parts)
-
+svg_text = chart.render().decode("utf-8").replace("</svg>", "".join(parts) + "</svg>")
 with open(f"plot-{THEME}.html", "w") as f:
     f.write(svg_text)
 cairosvg.svg2png(bytestring=svg_text.encode("utf-8"), write_to=f"plot-{THEME}.png")
