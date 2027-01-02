@@ -1,7 +1,7 @@
 """ anyplot.ai
 drawdown-basic: Drawdown Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -27,6 +27,7 @@ from lets_plot import (
     scale_shape_manual,
     scale_size_manual,
     scale_x_datetime,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -40,7 +41,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID_COLOR = "#4A4A4433" if THEME == "light" else "#B8B7B033"
 
 # Imprint palette — semantic exception: loss/down → red, recovery → green
@@ -50,6 +50,7 @@ RECOVERY_COLOR = "#009E73"  # palette pos 1
 # Constants
 MAX_LABEL = "Max Drawdown"
 RECOVERY_LABEL = "Recovery Point"
+MIN_RECOVERY_DEPTH = 5  # percent; only deeper drawdowns get a recovery marker
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
@@ -88,7 +89,9 @@ caption = (
     f"Max Drawdown: {max_dd_value:.1f}% | Duration: {duration_days} days peak to trough | Recovery: {recovery_text}"
 )
 
-recovery_points = df[(df[DRAWDOWN] == 0) & (df[DRAWDOWN].shift(1) < 0)].copy()
+at_high = df[DRAWDOWN] == 0
+episode_depth = df.groupby(at_high.cumsum())[DRAWDOWN].transform("min")
+recovery_points = df[at_high & (episode_depth.shift(1) < -MIN_RECOVERY_DEPTH)].copy()
 recovery_points[MARKER] = RECOVERY_LABEL
 max_dd_point = df.iloc[[max_dd_idx]].copy()
 max_dd_point[MARKER] = MAX_LABEL
@@ -110,18 +113,19 @@ plot = (
     + scale_shape_manual(name="", values={MAX_LABEL: 16, RECOVERY_LABEL: 21})
     + scale_size_manual(name="", values={MAX_LABEL: 6, RECOVERY_LABEL: 3})
     + scale_x_datetime(format="%b %Y")
+    + scale_y_continuous(limits=[df[DRAWDOWN].min() * 1.05, -df[DRAWDOWN].min() * 0.05])
     + labs(x=DATE, y=DRAWDOWN, title="drawdown-basic · python · letsplot · anyplot.ai", caption=caption)
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_grid_major=element_line(color=GRID_COLOR, size=0.5),
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
         axis_title=element_text(size=12, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
         plot_title=element_text(size=16, color=INK),
-        plot_caption=element_text(size=10, color=INK_MUTED),
+        plot_caption=element_text(size=12, color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG),
         legend_text=element_text(size=10, color=INK_SOFT),
         legend_title=element_text(size=10, color=INK),
