@@ -2,50 +2,58 @@ library: altair
 language: python
 specification_id: bar-3d-categorical
 created: '2026-05-15T08:51:41Z'
-updated: '2026-11-21T19:57:15Z'
+updated: '2027-01-02T01:44:40Z'
 generated_by: claude-sonnet
-workflow_run: 44943079249
+workflow_run: 53230046275
 issue: 5248
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/altair/plot-dark.html
-quality_score: 77
+quality_score: 85
 review:
   strengths:
-  - 'Both themes fully legible: theme tokens threaded through title, axes, grid and
-    legend'
-  - 'Imprint palette in canonical order with #009E73 first; identical data colors
-    in both renders'
-  - Canvas exactly 3200x1800 via the pad-only step; balanced layout with the legend
-    outside the plot
-  - Descriptive axis titles with the score scale, 'Satisfaction score (0–100)'
-  - Native Vega-Lite tooltips with a formatted score in the HTML output
-  - Plausible, neutral survey scenario with a clear education gradient
+  - 'A true elevated oblique 3D view (30° elevation, 45° azimuth): twenty bars, each
+    with a lid and two side faces in three tones of its education color, standing
+    on their cells of a 5 by 4 base-plane grid and painted back to front, so nearer
+    bars correctly cover farther ones'
+  - 'All twenty lids stay in sight: the view angle, the 0.15-cell bar gaps and tall
+    rows at the back (Doctorate) leave no rear bar fully hidden, and every lid carries
+    its score with one decimal in dark ink, readable on the light lid tint in both
+    themes'
+  - Both categorical axes are labelled along their front edges of the floor with axis
+    titles rotated to the edge angle, and a vertical score axis from 0 to 100 stands
+    at the left corner with guide lines on the back wall
+  - 'Altair draws every mark: the projected faces, floor grid and labels are GeoJSON
+    features handed to mark_geoshape/mark_text layers under an identity projection,
+    so the polygons keep their data properties and native Vega-Lite tooltips show
+    age group, education level and score on hover in the HTML'
+  - 'Theme tokens threaded through every text and line layer: no dark-on-dark or light-on-light
+    element in either render; Imprint palette in canonical order with #009E73 first
+    and identical data colors in both renders'
   weaknesses:
-  - 'SC-01, SC-02 (both): a flat 2D grouped bar chart (age group on x, education as
-    xOffset) stands in for a 3D bar chart: there is no elevated oblique view, no base-plane
-    grid with the two categorical axes, and no bar depth or faces → draw one 3D bar
-    per (age group, education level) cell on a base-plane grid, projecting each bar''s
-    top, front and side faces at about 30° elevation and 45° azimuth (for example
-    polygons via mark_geoshape with an identity projection, or computed polygon coordinates),
-    with both categorical axes labelled on the base plane and a vertical value axis
-    from 0. Likely cause: the alt.X + alt.XOffset grouped-bar encoding.'
-  - 'Suggestion: on a 20-bar grid the Notes allow value labels on top of each bar;
-    small labels would make exact scores readable.'
+  - 'CQ-04 (code): lines 49–55 `inside()` writes out a ray-casting point-in-polygon
+    test that `matplotlib.path.Path(ring).contains_points(probes)` (a non-plotting
+    matplotlib utility, installed) computes the same way → replace the helper with
+    Path.contains_points in the lid-label occlusion test. Likely cause: a hand-rolled
+    geometry helper.'
+  - 'Suggestion: the legend box is roughly twice as tall as its four entries need;
+    tighter row spacing would bring it closer to the chart.'
+  - 'Suggestion: the band between the title and the back wall is empty; the projection
+    could use a little more of that height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas
-      Chrome: title 'bar-3d-categorical · python · altair · anyplot.ai' top-left in dark ink; y-axis 'Satisfaction score (0–100)' with ticks 0-100 by 10; x-axis 'Age group' with ticks 18–24 … 55–64; subtle grid; legend 'Education level' at the right in an elevated box. All text readable
-      Data: flat 2D grouped bars, 5 age groups x 4 education levels: High School #009E73, Bachelor's #C475FD, Master's #4467A3, Doctorate #BD8233; values about 63-84. No 3D view, no base-plane grid
+      Chrome: title 'bar-3d-categorical · python · altair · anyplot.ai' top-left in dark ink (~45% width); vertical score axis at the left corner with ticks 0–100 by 20 and the title 'Satisfaction score (0–100)'; age groups 18–24 … 55–64 along the right front floor edge with the rotated title 'Age group'; education levels High School … Doctorate along the left front edge with the rotated title 'Education level'; faint back-wall guides at each score tick; legend 'Education level' in an elevated box at the right. All text readable
+      Data: 20 oblique 3D bars on a 5x4 floor grid, each with a light lid, a mid front face and a dark side face: High School #009E73 (front row), Bachelor's #C475FD, Master's #4467A3, Doctorate #BD8233 (back row); 18–24/High School 62.8 is the nearest bar; every lid carries its value (62.8 … 84.0) in bold dark ink; all lids visible, no value hidden
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and axis titles in light ink, tick labels light grey, legend box #242420 with light text; no dark-on-dark text
-      Data: same four colors as the light render, same bars; only chrome flips
+      Chrome: title and axis titles in light ink, tick and category labels light grey, floor grid and axis lines light grey, legend box #242420 with light text; no dark-on-dark text
+      Data: same four education colors and the same face tones as the light render; bar outlines switch to the dark page color; lid values stay dark ink on the light lid tint and read clearly
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,97 +65,105 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks 10, legend 10-11 at scale 4, per
-          the library prompt; all readable in both themes
+        comment: Title 16, axis titles 12, ticks and legend 10, lid values 9 bold
+          at scale 4, per the library prompt; all readable in both themes, lid values
+          in dark ink on the light lid tint
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; 20 bars clearly separated
+        comment: No text collisions; lid labels are left out where a nearer bar would
+          cover them, none needed to be dropped here
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars and legend swatches fully visible in both themes
+        comment: All 20 bars and their three faces visible; legend swatches match
+          the bar colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues distinct; no red-green-only signal
+        comment: Four distinct Imprint hues plus position on the grid; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed); title ~49% width, balanced axis titles,
-          legend outside at right, nothing overflows
+        comment: 3200x1800 (gate passed); the 3D scene and legend fill the canvas,
+          nothing cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Satisfaction score (0–100)'' and ''Age group'': readable, scale
-          stated'
+        comment: '''Satisfaction score (0–100)'', ''Age group'', ''Education level'':
+          readable, scale stated'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order; #FAF8F1 / #1A1A17 backgrounds;
-          theme chrome correct'
+        comment: '#009E73 first, Imprint order; face tones are shades of each Imprint
+          color; #FAF8F1 / #1A1A17 backgrounds, chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline (theme tokens, Imprint, explicit fonts); small
-          corner radius adds nothing beyond it
+        passed: false
+        comment: Three-tone lid/front/side shading gives the bars volume, and axis
+          titles rotated to the floor-edge angle read as part of the scene; beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Subtle grid and no view frame meet the spine/grid rules, nothing
-          beyond
+        comment: Back-wall guides at each score tick tie the value axis to the scene,
+          page-colored bar outlines separate faces, an occlusion test keeps lid labels
+          off nearer bars
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no focal point or hierarchy chosen
+        comment: Tall rows at the back and value labels are what the Notes suggest;
+          no focal point chosen beyond them
     spec_compliance:
-      score: 9
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: Flat 2D grouped bar chart instead of 3D bars on a categorical base
-          grid (defect line)
+        passed: true
+        comment: 3D bar chart from projected faces, as the Notes describe for a library
+          without a 3D scene
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: No elevated oblique view, no base-plane grid, no depth (C2, C3, Notes
-          on viewing angle and base grid); color legend present (C4), bar gaps present
-          (defect line)
+        passed: true
+        comment: C1 bars on grid cells with a 0-based value axis; C2 elevated oblique
+          view with grid, both categorical axes and gaps; C3 all rear lids in sight;
+          C4 color with legend (education, as the change request asks); C5 lid labels
+          on their own bars; grid lines on the base plane
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Age group on x, education as xOffset/color, score on y starting at
-          0; all 20 values at their data positions
+        comment: Each bar on its (age group, education) cell, height proportional
+          to score from a zero base, ticks 0–100 readable
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,8 +180,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both categorical dimensions vary (62-85), 5x4 = 20 bars inside the
-          9-100 range
+        comment: Both categorical dimensions vary (62.8–84.0), 5x4 = 20 bars in the
+          9–100 range, with rear bars partly covered as the view implies
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,10 +193,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores 62-85 on a 0-100 scale; education gradient plausible. No Check
-          values in the spec
+        comment: Scores 62–85 on a 0–100 scale with a plausible education gradient;
+          no Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -188,7 +204,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Top to bottom; short math helpers (shade, inside, feature, project)
+          and three short layer helpers reused for several layers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,20 +217,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (PIL for the pad step)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Vectorized DataFrame build; no dead code
+        passed: false
+        comment: Hand-written ray-casting point-in-polygon test that matplotlib.path.Path.contains_points
+          computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current Altair 6 API; pad-only
-          to target
+        comment: Saves plot-{THEME}.png and .html; current Altair 6 API
     library_mastery:
       score: 5
       max: 10
@@ -222,28 +239,40 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Idiomatic encodings with escaped fields, type= and sort=None as the
-          library prompt mandates; nothing beyond
+        passed: false
+        comment: Layered alt.Chart marks over alt.Data features with field encodings
+          and native tooltips; default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Native Vega-Lite tooltips with formatted score in the HTML output
-          (+1)
+        comment: mark_geoshape with a type='identity', reflectY projection used as
+          a planar polygon renderer for the projected faces, with the scene fitted
+          through the projection's scale and translate (+1)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-21T19:53:41Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T01:40:35Z'
+  last_kept:
+    pr: 26465
+    code: no_visible_improvement
+    note: '#26465 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies:
   - pillow
   techniques:
+  - 3d-projection
+  - layer-composition
+  - custom-legend
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - grid-styling
+  - edge-highlighting
+  - publication-ready

@@ -1,7 +1,7 @@
 """ anyplot.ai
 hive-basic: Basic Hive Plot
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-05
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -83,11 +83,11 @@ df = pd.DataFrame(
         ("M3", "M25"),
         ("M5", "M27"),
         ("M9", "M29"),
-        # Internal connections
-        ("M0", "M1"),
-        ("M2", "M3"),
-        ("M10", "M11"),
-        ("M20", "M21"),
+        # Further connections between two types
+        ("M7", "M10"),
+        ("M9", "M20"),
+        ("M10", "M28"),
+        ("M18", "M20"),
     ],
     columns=[SOURCE, TARGET],
 )
@@ -137,23 +137,32 @@ for group, angle in axis_angles.items():
         color=axis_colors[group],
     )
 
-# Edges as quadratic Bezier curves pulled toward the center
+# Edges as cubic Bezier curves that leave each axis at 60 degrees
+EDGE_ANGLE = np.radians(60)  # angle between an edge and the axis where it starts
+EDGE_REACH = 0.3  # length of each end's handle, as a share of the edge's chord
 node_pos = nodes.set_index(NODE)[["x", "y"]]
-t = np.linspace(0, 1, 50)
+t = np.linspace(0, 1, 80)
 curves = []
 for edge_id, (source, target) in enumerate(zip(df[SOURCE], df[TARGET], strict=True)):
     src_x, src_y = node_pos.loc[source]
     tgt_x, tgt_y = node_pos.loc[target]
-    ctrl_x, ctrl_y = 0.1 * (src_x + tgt_x), 0.1 * (src_y + tgt_y)
-    curves.append(
-        pd.DataFrame(
-            {
-                "edge_id": edge_id,
-                "x": (1 - t) ** 2 * src_x + 2 * (1 - t) * t * ctrl_x + t**2 * tgt_x,
-                "y": (1 - t) ** 2 * src_y + 2 * (1 - t) * t * ctrl_y + t**2 * tgt_y,
-            }
-        )
+    src, tgt = np.array([src_x, src_y]), np.array([tgt_x, tgt_y])
+    # Each end leaves its axis at EDGE_ANGLE: radial part toward the other end's radius, tangential part toward its axis
+    ctrl = []
+    for here, there in ((src, tgt), (tgt, src)):
+        radial = here / np.linalg.norm(here)
+        side = np.sign(radial[0] * there[1] - radial[1] * there[0]) or 1.0
+        tangent = side * np.array([-radial[1], radial[0]])
+        toward = 1.0 if np.linalg.norm(there) > np.linalg.norm(here) else -1.0
+        direction = toward * np.cos(EDGE_ANGLE) * radial + np.sin(EDGE_ANGLE) * tangent
+        ctrl.append(here + EDGE_REACH * np.linalg.norm(tgt - src) * direction)
+    curve = (
+        np.outer((1 - t) ** 3, src)
+        + np.outer(3 * (1 - t) ** 2 * t, ctrl[0])
+        + np.outer(3 * (1 - t) * t**2, ctrl[1])
+        + np.outer(t**3, tgt)
     )
+    curves.append(pd.DataFrame({"edge_id": edge_id, "x": curve[:, 0], "y": curve[:, 1]}))
 edge_curves = pd.concat(curves, ignore_index=True)
 
 sns.lineplot(
@@ -162,9 +171,10 @@ sns.lineplot(
     y="y",
     units="edge_id",
     estimator=None,
+    sort=False,
     color=INK_SOFT,
-    alpha=0.25,
-    linewidth=0.9,
+    alpha=0.55,
+    linewidth=1.0,
     legend=False,
     ax=ax,
     zorder=2,
@@ -203,10 +213,11 @@ legend_handles = [
     )
     for g in groups
 ]
-ax.legend(
+fig.legend(
     handles=legend_handles,
     title=f"Distance from center = rank by {DEGREE.lower()}",
     loc="lower center",
+    bbox_to_anchor=(0.5, 0.02),
     fontsize=8,
     title_fontsize=8,
     framealpha=0.95,
@@ -215,10 +226,10 @@ ax.legend(
 )
 
 # Style
-ax.set_xlim(-1.5, 1.5)
-ax.set_ylim(-1.5, 1.5)
+ax.set_xlim(-1.45, 1.45)
+ax.set_ylim(-1.45, 1.45)
 ax.set_aspect("equal")
 ax.axis("off")
 ax.set_title("hive-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="bold", color=INK)
-fig.subplots_adjust(left=0.02, right=0.98, bottom=0.02, top=0.93)
+fig.subplots_adjust(left=0.02, right=0.98, bottom=0.14, top=0.93)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
