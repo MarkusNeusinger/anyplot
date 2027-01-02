@@ -4,8 +4,9 @@ The renderer builds the page a render writes (`plot-<theme>.html`; `POST /page`,
 harness in page-only mode): the library bundle, the theme's tokens, the typed table and the plot code
 inlined, under the harness's content security policy (`CONTENT_SECURITY_POLICY` in
 `automation/js-render/render.mjs`: nothing but the inlined page, no request, no `eval`, no
-form, no `<base>`). A policy stops a request, but not the page's own top-level navigation, so
-the download is not that page but `wrap_page`'s document around it (step 3g of
+form, no `<base>`), in which the page names its own scripts by their hashes (`pagePolicy`
+there). A policy stops a request, but not the page's own top-level navigation, so the download
+is not that page but `wrap_page`'s document around it (step 3g of
 agentic/specs/261024-agent-all-libraries.md):
 
 * **No script of its own**, and a policy that is the harness's plus `frame-src 'none'`
@@ -16,8 +17,10 @@ agentic/specs/261024-agent-all-libraries.md):
 * **The page in `<iframe sandbox="allow-scripts" srcdoc=...>`**: an opaque origin (`null`), so
   no cookies, storage or same-origin access; without `allow-same-origin`,
   `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-forms` and `allow-downloads`,
-  setting `top.location`, `window.open`, dialogs, forms and downloads are refused. The probe
-  (`agents/renderer/page_probe.mjs`, the renderer image's CI step) checks it.
+  setting `top.location`, `window.open`, dialogs, forms and downloads are refused. The harness
+  counts on the missing `allow-same-origin` as well: what it takes off the page's window
+  (`NO_PEER_CONNECTIONS`) stays off because a frame of the page has another origin. The probe
+  (`agents/renderer/page_probe.mjs`, the renderer image's CI step) checks both.
 * **The page in a single-quoted attribute**, with `&` and `'` written as character references
   (`frame_source`). Those two are the only characters a single-quoted attribute value treats
   specially, so the frame gets the page character for character, apart from the normalisation
@@ -47,8 +50,8 @@ PAGE_POLICY = (
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; "
     "form-action 'none'; base-uri 'none'"
 )
-"""The harness's sandbox policy, character for character (`CONTENT_SECURITY_POLICY` in `render.mjs`, pinned by a test):
-the page's own, which its frame inherits from the wrapper."""
+"""The harness's sandbox policy, character for character (`CONTENT_SECURITY_POLICY` in `render.mjs`, pinned by a test),
+which the frame inherits from the wrapper. The page's own admits only its scripts' hashes, and both apply."""
 WRAPPER_POLICY = f"{PAGE_POLICY}; frame-src 'none'"
 FRAME_SANDBOX = "allow-scripts"
 """The frame's only permission: its scripts run, in an opaque origin, with nothing else allowed."""
