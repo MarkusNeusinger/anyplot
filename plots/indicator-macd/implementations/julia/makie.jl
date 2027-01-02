@@ -6,6 +6,7 @@
 using CairoMakie
 using Colors
 using DataFrames
+using Dates
 using Random
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -33,30 +34,37 @@ function ema(values, span)
 end
 
 # Columns: set these to your table's column names
-const DAY = "Trading Day"          # role: date
+const DAY = "Date"                 # role: date
 const MACD = "MACD (12, 26)"       # role: macd
 const SIGNAL = "Signal (9)"        # role: signal
 const HISTOGRAM = "Histogram"      # role: histogram
 
 # Data: replace this block with your own table, for example df = CSV.read("macd.csv", DataFrame)
 Random.seed!(42)
+warmup_days = 35   # 26-day slow EMA plus 9-day signal EMA: computed, not drawn
 n_days = 120
-closing_prices = 150 .+ cumsum(randn(n_days) .* 1.2) .+ 8 .* sin.(range(0, 4π, length = n_days))
+n_total = warmup_days + n_days
+trading_dates = filter(d -> dayofweek(d) <= 5, Date(2024, 1, 2):Day(1):Date(2024, 12, 31))[1:n_total]
+closing_prices = 150 .+ cumsum(randn(n_total) .* 1.2) .+ 8 .* sin.(range(0, 4π, length = n_total))
 macd_values = ema(closing_prices, 12) .- ema(closing_prices, 26)
 signal_values = ema(macd_values, 9)
+shown = (warmup_days + 1):n_total
 df = DataFrame(
-    DAY => 1:n_days,
-    MACD => macd_values,
-    SIGNAL => signal_values,
-    HISTOGRAM => macd_values .- signal_values,
+    DAY => trading_dates[shown],
+    MACD => macd_values[shown],
+    SIGNAL => signal_values[shown],
+    HISTOGRAM => (macd_values .- signal_values)[shown],
 )
 
 # Plot
-trading_day = df[!, DAY]
+trading_day = 1:nrow(df)  # trading days are evenly spaced: no weekend gaps
+trading_dates_shown = df[!, DAY]
 macd_line = coalesce.(df[!, MACD], NaN)
 signal_line = coalesce.(df[!, SIGNAL], NaN)
 macd_histogram = coalesce.(df[!, HISTOGRAM], NaN)
-bar_colors = [value >= 0 ? GAIN_COLOR : LOSS_COLOR for value in macd_histogram]
+is_gain = macd_histogram .>= 0
+month_starts = [i for i in eachindex(trading_dates_shown) if i > 1 && month(trading_dates_shown[i]) != month(trading_dates_shown[i - 1])]
+month_labels = [Dates.format(trading_dates_shown[i], "u yyyy") for i in month_starts]
 
 # Crossover points (MACD line crosses the signal line) reinforce the
 # buy/sell-signal narrative called out in the spec's Applications section.
@@ -78,12 +86,12 @@ ax = Axis(
     titlecolor        = INK,
     xlabel            = DAY,
     ylabel            = "MACD Value",
-    xlabelsize        = 14,
-    ylabelsize        = 14,
+    xlabelsize        = 16,
+    ylabelsize        = 16,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
-    xticklabelsize    = 12,
-    yticklabelsize    = 12,
+    xticklabelsize    = 14,
+    yticklabelsize    = 14,
     xticklabelcolor   = INK_SOFT,
     yticklabelcolor   = INK_SOFT,
     backgroundcolor   = PAGE_BG,
@@ -91,12 +99,14 @@ ax = Axis(
     rightspinevisible = false,
     leftspinecolor    = INK_SOFT,
     bottomspinecolor  = INK_SOFT,
-    xticks            = 0:20:maximum(trading_day),
+    xticks            = (month_starts, month_labels),
     xgridvisible      = false,
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
 
-barplot!(ax, trading_day, macd_histogram; color = bar_colors, width = 0.8, strokewidth = 0)
+for (mask, color, name) in ((is_gain, GAIN_COLOR, "Histogram above zero"), (.!is_gain, LOSS_COLOR, "Histogram below zero"))
+    barplot!(ax, trading_day[mask], macd_histogram[mask]; color = color, width = 0.8, strokewidth = 0, label = name)
+end
 hlines!(ax, [0]; color = INK_SOFT, linewidth = 1.5, linestyle = :dash)
 lines!(ax, trading_day, macd_line; color = MACD_COLOR, linewidth = 3, label = MACD)
 lines!(ax, trading_day, signal_line; color = SIGNAL_COLOR, linewidth = 3, label = SIGNAL)
@@ -109,7 +119,7 @@ for (bullish, marker, color, name) in ((true, :utriangle, GAIN_COLOR, "Bullish c
     )
 end
 
-axislegend(ax; position = :lt, framevisible = false, labelcolor = INK, labelsize = 12)
+Legend(fig[2, 1], ax; orientation = :horizontal, framevisible = false, labelcolor = INK, labelsize = 14, patchlabelgap = 6, colgap = 20)
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
