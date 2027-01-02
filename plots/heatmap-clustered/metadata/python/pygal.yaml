@@ -2,51 +2,46 @@ library: pygal
 language: python
 specification_id: heatmap-clustered
 created: '2025-12-25T19:21:36Z'
-updated: '2026-11-28T11:59:24Z'
+updated: '2027-01-02T01:44:23Z'
 generated_by: claude-sonnet
-workflow_run: 46141935230
+workflow_run: 53229266757
 issue: 2021
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/pygal/plot-dark.html
-quality_score: 75
+quality_score: 84
 review:
   strengths:
-  - Both dendrograms come from SciPy Ward linkage, drawn to scale, each leaf at the
-    centre of its row or column of cells
-  - 'Rows and columns reordered by the clustering: chemotherapy drugs and targeted
-    drugs form separate red blocks'
-  - Imprint diverging field ramp with the theme's page midpoint, centred on zero by
-    a symmetric limit
+  - Both dendrograms come from SciPy Ward linkage, drawn to scale, with every leaf
+    on its row or column and both trees touching the matrix
+  - 'Cells, trees and color bar are pygal''s own XY series: closed fill=True shapes
+    per color step and one interrupted line series for both trees'
+  - The color bar reuses the cells' 48 ramp steps, runs the full matrix height and
+    carries round ticks at -20, -10, 0, 10, 20 under a title with its unit
+  - Per-point formatter dicts give every cell its own hover tooltip (activity, occupation,
+    points) in the HTML
+  - Neutral invented leisure-by-occupation scenario whose four blocks emerge clearly
+    on both sides of zero
   weaknesses:
-  - 'CQ-01 (code): line 99 `class ClusteredHeatmap(Graph)` holds the whole drawing
-    (dendrograms, cells, labels, colorbar) in its `_plot()` method → draw at the top
-    level without a Python class. Likely cause: the Graph subclass that draws into
-    pygal''s SVG tree.'
-  - 'SC-03 (both): the colorbar is labelled only at +2.3, +0.0 and -2.3, so a cell
-    value cannot be read off at round values → round ticks across the range (-2, -1,
-    0, +1, +2). Likely cause: the tick list built from ±limit only (line 197).'
-  - 'LM-01 (code): the file draws the data — rects and paths via self.svg.node in
-    `_plot` (lines 131, 157, 179, 188) beside the placeholder series `chart.add("",
-    [0])` (line 242) → hand the cells and branches to pygal as series (pygal.XY with
-    one series per branch and per color step, or StackedBar for the matrix). Likely
-    cause: the Graph subclass.'
-  - 'Suggestion: set the title in the same sans family as the labels instead of pygal''s
-    default monospace.'
+  - 'Suggestion: the y-axis line runs from the matrix up into the column-tree area;
+    hiding it (or ending it at the matrix) would tidy the left edge.'
+  - 'Suggestion: with show_legend=False a table with missing cells would show grey
+    cells without a key; a legend entry for the missing series only when it is non-empty
+    would meet the Note''s example.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800 canvas
-      Chrome: monospace title 'heatmap-clustered · python · pygal · anyplot.ai' at the top; bold drug names right of the matrix, bold cell-line names below, bold axis titles 'Drug' (rotated) and 'Cell line'; outlined colorbar titled 'Sensitivity (log IC50)' with ticks +2.3, +0.0, -2.3; all dark ink, readable
-      Data: 12x10 matrix in the Imprint diverging field ramp (#AE3030 → page → #4467A3) with 2 px page-colored gaps; row dendrogram left and column dendrogram above in #4A4A44, leaves on cell centres; chemotherapy and targeted drug red blocks visible
+      Background: warm off-white #FAF8F1, 3200x1800
+      Chrome: bold monospace title 'heatmap-clustered · python · pygal · anyplot.ai'; bold activity names left of the matrix, bold occupation names below, axis titles 'Leisure activity' (rotated) and 'Occupation'; color bar right with the wrapped title 'Difference from the average share (percentage points)' and ticks -20, -10, 0, 10, 20; all dark ink, readable
+      Data: 16x10 matrix in the Imprint diverging field ramp (#AE3030 -> page -> #4467A3) with page-colored cell gaps; column dendrogram above and row dendrogram right of the matrix in #4A4A44, leaves on the cells; four blue blocks (outdoor x manual jobs, upscale x lawyers/bankers, creative x coders/artists, home x care jobs) on a red field
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: same layout in light ink; dendrograms light grey; no dark-on-dark text
-      Data: same poles; the midpoint is the dark page, so near-zero cells sink into the background as intended
+      Chrome: same layout in light ink; tree lines light grey; no dark-on-dark text
+      Data: same red and blue poles; the fields midpoint is the dark page, so near-zero cells sink into the background as intended; blocks read as clearly as in light
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,43 +53,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px, names 40-44 px bold, readable in both themes
+        comment: Fonts set explicitly (66 px title, 40 px bold names and color bar
+          text, 48 px axis titles); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; the crowded low merges near the leaves are permitted
+          by C6
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells, 4 px dendrograms and colorbar visible in both themes
+        comment: Cells, 4 px tree lines and the stepped color bar visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging, CVD-safe
+        comment: Red-blue diverging ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Matrix fills most of the canvas; axis titles 48 px, balanced
+        comment: Matrix, both trees and the color bar fill the 3200x1800 canvas; axis
+          titles balanced, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Drug'', ''Cell line'', ''Sensitivity (log IC50)'''
+        comment: '''Leisure activity'', ''Occupation'' and a color bar title with
+          its unit (percentage points)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint DIV_FIELDS with the theme's page midpoint; backgrounds correct
+        comment: 'Imprint DIV_FIELDS with the theme''s page midpoint; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -104,21 +105,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; the monospace title clashes with the sans labels
+        comment: Style-guide baseline with bold names; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 2 px page-colored cell gaps and an outlined colorbar
+        comment: Page-colored gaps around each cell, tuned separately in x and y,
+          and a color bar the height of the matrix with a wrapped title above it
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The clustered blocks the spec asks for; no hierarchy beyond the Notes
+        comment: The clustered blocks the spec asks for; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,19 +135,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1-C4 met; C5 n/a
+        comment: C1-C4 met; C5 n/a (no row_group); missing-value handling coded, no
+          missing cells in this data
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Colorbar labelled only at +2.3, +0.0 and -2.3 (defect line)
+        passed: true
+        comment: Cells at their row and column, symmetric limit centres zero, color
+          bar ticks at -20, -10, 0, 10, 20
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; colorbar
+        comment: Mandated title; color bar as the key
     data_quality:
       score: 15
       max: 15
@@ -154,31 +159,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two drug-class blocks emerge on both sides of zero
+        comment: Four activity-by-occupation blocks emerge on both sides of zero;
+          rows and columns visibly regrouped
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real drug and cell-line names (domain terms) with invented log IC50
-          values
+        comment: Invented leisure shares by occupation; common words, no real names,
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: log IC50 within ±2.3
+        comment: Differences within about ±25 percentage points; no Check values in
+          the Notes
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: The whole drawing sits inside class ClusteredHeatmap(Graph) (defect
-          line)
+        passed: true
+        comment: Top to bottom; ramp_color, cell, cluster and step_of are short helpers
+          above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,55 +203,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: SciPy for the clustering
+        comment: SciPy linkage/dendrogram for the clustering; the _fill override is
+          the library prompt's documented way to draw closed shapes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: The file draws the data with svg.node in a Graph subclass beside
-          a placeholder series (defect line)
+        passed: true
+        comment: pygal.XY draws cells and trees as series with allow_interruptions;
+          default level
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data; no LM credit
+        comment: Per-point formatter dicts give every cell its own hover tooltip in
+          the HTML; print_labels carries the color bar ticks
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
-  rendered_at: '2026-11-28T11:55:33Z'
-  last_kept:
-    pr: 24237
-    code: regression
-    note: '#24237 was kept because the review found it worse than the live version
-      here: Column names ''Lawyers'' and ''Bankers'' now run together with no visible
-      gap; the predecessor''s column names were clearly separated (column names below
-      the matrix, both renders); Axis titles grew to the 66 px title size with a wide
-      empty band above ''Occupation'', so they dominate the 40 px names (predecessor:
-      48 px, balanced) (axis titles, both renders). Keep these as the live version
-      has them.'
-  drawn_by_file: no_data
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T01:39:48Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - colorbar
-  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
+  - long-to-wide
   dataprep:
   - hierarchical-clustering
   styling:
-  - minimal-chrome
+  - custom-colormap
