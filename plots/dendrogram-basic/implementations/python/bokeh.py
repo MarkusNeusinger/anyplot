@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 84/100 | Updated: 2026-12-19
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -37,17 +37,35 @@ FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal
 DISTANCE = "Merge distance (Ward linkage)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
-np.random.seed(42)
+# Rows 16-20, 66-70 and 116-120 of the published Iris dataset (Fisher, 1936), in cm
 species = {
-    "Setosa": ([5.0, 3.4, 1.5, 0.3], [0.3, 0.3, 0.2, 0.1]),
-    "Versicolor": ([5.9, 2.8, 4.3, 1.3], [0.4, 0.3, 0.4, 0.2]),
-    "Virginica": ([6.6, 3.0, 5.5, 2.0], [0.5, 0.3, 0.5, 0.3]),
+    "Setosa": [
+        [5.7, 4.4, 1.5, 0.4],
+        [5.4, 3.9, 1.3, 0.4],
+        [5.1, 3.5, 1.4, 0.3],
+        [5.7, 3.8, 1.7, 0.3],
+        [5.1, 3.8, 1.5, 0.3],
+    ],
+    "Versicolor": [
+        [6.7, 3.1, 4.4, 1.4],
+        [5.6, 3.0, 4.5, 1.5],
+        [5.8, 2.7, 4.1, 1.0],
+        [6.2, 2.2, 4.5, 1.5],
+        [5.6, 2.5, 3.9, 1.1],
+    ],
+    "Virginica": [
+        [6.4, 3.2, 5.3, 2.3],
+        [6.5, 3.0, 5.5, 1.8],
+        [7.7, 3.8, 6.7, 2.2],
+        [7.7, 2.6, 6.9, 2.3],
+        [6.0, 2.2, 5.0, 1.5],
+    ],
 }
 names, rows = [], []
-for name, (means, spreads) in species.items():
-    rows.append(np.array(means) + np.random.randn(5, 4) * np.array(spreads))
-    names += [f"{name}-{i + 1}" for i in range(5)]
-df = pd.DataFrame(np.vstack(rows), columns=FEATURES)
+for name, measurements in species.items():
+    rows += measurements
+    names += [f"{name}-{i + 1}" for i in range(len(measurements))]
+df = pd.DataFrame(rows, columns=FEATURES)
 df.insert(0, SAMPLE, names)
 
 # Plot: reads only df and the constants above
