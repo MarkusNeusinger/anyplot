@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 range-interval: Range Interval Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-22
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -102,12 +102,18 @@ p.scatter(
     x=MONTH,
     y=MID,
     source=source,
-    size=18,
+    size=30,
     marker="diamond",
-    color=INK_SOFT,
-    line_color=PAGE_BG,
-    line_width=2,
+    fill_color="#F0EFE8",
+    line_color="#1A1A17",
+    line_width=3,
     legend_label=MID,
+)
+
+p.add_tools(
+    HoverTool(
+        tooltips=[(MONTH, f"@{{{MONTH}}}"), ("Min (°C)", f"@{{{LOW}}}{{0.0}}"), ("Max (°C)", f"@{{{HIGH}}}{{0.0}}")]
+    )
 )
 
 # Style
@@ -141,6 +147,8 @@ p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_font_size = "30pt"
 p.legend.label_text_color = INK_SOFT
+p.legend.glyph_width = 70
+p.legend.glyph_height = 70
 p.legend.padding = 15
 p.legend.spacing = 10
 
@@ -167,6 +175,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
