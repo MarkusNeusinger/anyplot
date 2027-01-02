@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -75,7 +75,9 @@ df = pd.DataFrame({HOUR: np.arange(n_obs), VALUE: series, LAG: 1})
 # Plot: reads only df and the constants above
 lag = int(df[LAG].iloc[0])  # lag order k: plots y(t) against y(t + k)
 X_COL = VALUE
-Y_COL = f"{VALUE} at hour t + {lag}"
+Y_COL = "later"  # short fixed column name for the value at t + lag
+X_LABEL = f"{VALUE} at hour t"
+Y_LABEL = f"{VALUE} at hour t + {lag}"
 pairs = pd.DataFrame(
     {X_COL: df[VALUE].to_numpy()[:-lag], Y_COL: df[VALUE].to_numpy()[lag:], HOUR: df[HOUR].to_numpy()[:-lag]}
 )
@@ -86,8 +88,8 @@ p = figure(
     width=3200,
     height=1800,
     title="scatter-lag · python · bokeh · anyplot.ai",
-    x_axis_label=f"{VALUE} at hour t",
-    y_axis_label=Y_COL,
+    x_axis_label=X_LABEL,
+    y_axis_label=Y_LABEL,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -98,7 +100,7 @@ p = figure(
 ramp = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 cmap = linear_cmap(HOUR, palette=ramp, low=pairs[HOUR].min(), high=pairs[HOUR].max())
 
-p.scatter(
+points = p.scatter(
     x=X_COL, y=Y_COL, source=source, size=25, fill_color=cmap, line_color=PAGE_BG, line_width=0.8, fill_alpha=0.75
 )
 
@@ -138,7 +140,12 @@ p.add_layout(
 )
 
 # HoverTool: active in the HTML export
-p.add_tools(HoverTool(tooltips=[(VALUE, f"@{{{VALUE}}}{{0.00}}"), (HOUR, f"@{{{HOUR}}}")]))
+p.add_tools(
+    HoverTool(
+        renderers=[points],
+        tooltips=[(HOUR, f"@{{{HOUR}}}"), (X_LABEL, f"@{{{X_COL}}}{{0.00}}"), (Y_LABEL, f"@{{{Y_COL}}}{{0.00}}")],
+    )
+)
 
 # Style — canonical font sizes for 3200×1800 (see prompts/library/bokeh.md)
 p.title.text_font_size = "50pt"
