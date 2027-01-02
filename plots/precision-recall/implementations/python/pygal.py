@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 precision-recall: Precision-Recall Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-20
@@ -59,13 +59,18 @@ chart_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    stroke_opacity="1",
+    dot_opacity="0",
+    opacity="1",
     colors=tuple(IMPRINT_PALETTE),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    stroke_width=5,
+    stroke_width=7,
 )
 
 chart = pygal.XY(
@@ -75,11 +80,14 @@ chart = pygal.XY(
     x_title="Recall",
     y_title="Precision",
     style=chart_style,
-    show_dots=False,
+    show_dots=True,
+    dots_size=10,
     show_x_guides=True,
     show_y_guides=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=3,
+    legend_box_size=36,
+    margin_bottom=50,
     truncate_legend=-1,
     range=(0, 1),
     xrange=(0, 1),
@@ -95,14 +103,15 @@ for name in SCORES:
     precision, recall, _ = precision_recall_curve(positive, table[name])
     ap = average_precision_score(positive, table[name])
     # Stepped line: hold the previous precision until the next threshold's recall
-    points = [(float(recall[0]), float(precision[0]))]
+    steps = [(float(recall[0]), float(precision[0]))]
     for i in range(1, len(recall)):
-        points.append((float(recall[i]), float(precision[i - 1])))
-        points.append((float(recall[i]), float(precision[i])))
+        steps.append((float(recall[i]), float(precision[i - 1])))
+        steps.append((float(recall[i]), float(precision[i])))
+    points = [{"value": (r, p), "label": f"recall {r:.3f}, precision {p:.3f}"} for r, p in steps]
     chart.add(f"{name} (AP={ap:.3f})", points)
 
 chart.add(
-    f"Random baseline ({baseline:.2f})", [(0, baseline), (1, baseline)], stroke_style={"width": 4, "dasharray": "24,14"}
+    f"Random baseline ({baseline:.2f})", [(0, baseline), (1, baseline)], stroke_style={"width": 7, "dasharray": "28,16"}
 )
 
 # Output
