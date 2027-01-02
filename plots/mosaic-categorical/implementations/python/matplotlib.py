@@ -1,7 +1,7 @@
 """ anyplot.ai
 mosaic-categorical: Mosaic Plot for Categorical Association Analysis
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -27,12 +27,13 @@ PASSENGER_CLASS = "Passenger Class"  # role: category_1
 OUTCOME = "Survival Status"  # role: category_2
 PASSENGERS = "Passengers"  # role: frequency
 
-# Data: replace this block with your own table, for example df = pd.read_csv("titanic_counts.csv")
+# Data: published counts of the British Board of Trade inquiry, 1912; replace with your own table,
+# for example df = pd.read_csv("titanic_counts.csv")
 df = pd.DataFrame(
     {
         PASSENGER_CLASS: ["First", "First", "Second", "Second", "Third", "Third"],
         OUTCOME: ["Survived", "Did Not Survive"] * 3,
-        PASSENGERS: [136, 64, 87, 93, 119, 381],
+        PASSENGERS: [203, 122, 118, 167, 178, 528],
     }
 )
 
@@ -59,9 +60,9 @@ mosaic(
     statistic=False,
 )
 
-# Count labels: white for contrast against the colored cells
+# Count labels: dark ink on the mid-tone fills, identical in both themes
 for text in ax.texts:
-    text.set_color("white")
+    text.set_color("#1A1A17")
     text.set_fontsize(10)
     text.set_fontweight("bold")
 
@@ -70,18 +71,30 @@ ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad
 ax.set_xlabel(PASSENGER_CLASS, fontsize=10, color=INK, labelpad=6)
 ax.set_ylabel(OUTCOME, fontsize=10, color=INK, labelpad=6)
 ax.tick_params(length=0, labelcolor=INK_SOFT, labelsize=8)
-for spine in ax.spines.values():
-    spine.set_color(INK_SOFT)
+for axis in fig.axes:  # the mosaic adds a twin axes whose spines default to black
+    for spine in axis.spines.values():
+        spine.set_color(INK_SOFT)
 
 legend_handles = [
     mpatches.Patch(facecolor=color, edgecolor=INK_SOFT, linewidth=0.8, label=level)
     for level, color in level_colors.items()
 ]
-leg = ax.legend(handles=legend_handles, title=OUTCOME, loc="upper right", fontsize=8, title_fontsize=8)
+leg = ax.legend(
+    handles=legend_handles,
+    title=OUTCOME,
+    loc="upper left",
+    bbox_to_anchor=(1.02, 1.0),
+    borderaxespad=0,
+    fontsize=8,
+    title_fontsize=8,
+)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)
 leg.get_title().set_color(INK_SOFT)
 
-fig.subplots_adjust(left=0.15, right=0.97, top=0.9, bottom=0.11)
+fig.subplots_adjust(left=0.15, right=0.80, top=0.9, bottom=0.15)
+fig.text(
+    0.15, 0.015, "Source: British Board of Trade inquiry, 1912", fontsize=8, color=INK_SOFT, ha="left", va="bottom"
+)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
