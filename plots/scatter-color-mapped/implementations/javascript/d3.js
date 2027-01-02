@@ -117,7 +117,7 @@ g.append("text")
   .style("font-style", "italic")
   .text("Urban core");
 
-// Points: warmest stations (top quartile) render larger and more opaque
+// Points: warmest stations (top quartile) render larger; all fully opaque so each shows the bar's color
 const hotThreshold = tempMin + (tempMax - tempMin) * 0.75;
 g.selectAll("circle.station")
   .data(rows)
@@ -127,9 +127,13 @@ g.selectAll("circle.station")
   .attr("cy", (d) => y(d[NORTH]))
   .attr("r", (d) => (d[TEMP] >= hotThreshold ? 12 : 8))
   .attr("fill", (d) => color(d[TEMP]))
-  .attr("fill-opacity", (d) => (d[TEMP] >= hotThreshold ? 0.95 : 0.75))
   .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 1);
+  .attr("stroke-width", 1)
+  .append("title")
+  .text(
+    (d) =>
+      `${d[TEMP].toFixed(1)} °C at ${d3.format("+.1f")(d[EAST])} km east, ${d3.format("+.1f")(d[NORTH])} km north`,
+  );
 
 // Colorbar
 const barWidth = 22;
@@ -176,6 +180,16 @@ g.append("text")
   .attr("fill", t.ink)
   .style("font-size", "18px")
   .text(TEMP);
+
+// Size key, centered between title and plot
+svg
+  .append("text")
+  .attr("x", margin.left + iw / 2)
+  .attr("y", 82)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "18px")
+  .text(`Larger circles: ${hotThreshold.toFixed(1)} °C and above`);
 
 // Title
 svg
