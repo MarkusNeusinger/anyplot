@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 density-basic: Basic Density Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -11,9 +11,6 @@ import matplotlib.ticker as ticker
 import numpy as np
 import pandas as pd
 from matplotlib.collections import EventCollection
-from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import PathPatch
-from matplotlib.path import Path
 from scipy import stats
 
 
@@ -25,14 +22,6 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Imprint sequential ramp (fields stops): the filled area under the curve is a colored field
-SEQ_FIELDS = (
-    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
-    if THEME == "light"
-    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
-)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Columns: set these to your table's column names
 RESPONSE_TIME = "Response Time (ms)"  # role: values
@@ -56,23 +45,8 @@ top = density.max()
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# imprint_seq gradient fill clipped to the density curve via a PathPatch
-gradient = np.linspace(0, 1, 256).reshape(-1, 1)
-ax.imshow(
-    gradient,
-    extent=[x_range[0], x_range[-1], 0, top],
-    aspect="auto",
-    cmap=imprint_seq,
-    alpha=0.45,
-    origin="lower",
-    zorder=1,
-)
-verts = np.column_stack([np.concatenate([x_range, [x_range[-1], x_range[0]]]), np.concatenate([density, [0, 0]])])
-codes = [Path.MOVETO] + [Path.LINETO] * (len(verts) - 1)
-clip_path = PathPatch(Path(verts, codes), transform=ax.transData, facecolor="none", edgecolor="none")
-ax.add_patch(clip_path)
-for artist in ax.get_images():
-    artist.set_clip_path(clip_path)
+# One even translucent fill under the curve
+ax.fill_between(x_range, density, 0, color=IMPRINT_PALETTE[0], alpha=0.3, linewidth=0, zorder=1)
 
 # Density curve
 ax.plot(x_range, density, linewidth=2.5, color=IMPRINT_PALETTE[0], zorder=3)
@@ -109,7 +83,7 @@ ax.spines["bottom"].set_color(INK_SOFT)
 
 # Axis limits: the bottom margin holds the rug band, so density ticks start at zero
 ax.set_xlim(x_range[0], x_range[-1])
-ax.set_ylim(bottom=-0.148 * top)
+ax.set_ylim(-0.148 * top, 1.08 * top)
 ax.yaxis.set_major_locator(ticker.MaxNLocator(nbins="auto", min_n_ticks=3))
 y_low, y_high = ax.get_ylim()
 ax.set_yticks([t for t in ax.get_yticks() if 0 <= t <= y_high])
