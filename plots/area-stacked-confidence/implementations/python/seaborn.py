@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -90,9 +90,9 @@ for i in reversed(range(len(order))):
     name = order[i]
     color = IMPRINT_PALETTE[i]
     ax.fill_between(
-        value.index, base_edge[name] + lower[name], base_edge[name] + upper[name], color=color, alpha=0.25, linewidth=0
+        value.index, base_edge[name] + lower[name], base_edge[name] + upper[name], color=color, alpha=0.40, linewidth=0
     )
-    ax.fill_between(value.index, base_edge[name], top_edge[name], color=color, alpha=0.8, label=name)
+    ax.fill_between(value.index, base_edge[name], top_edge[name], color=color, alpha=0.55, label=name)
 
 # Stacked central value of each series as an edge line
 for i, name in enumerate(order):
@@ -104,7 +104,8 @@ ax.set_xlabel(QUARTER, fontsize=10, color=INK)
 ax.set_ylabel("Portfolio Allocation (%)", fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.tick_params(axis="x", labelrotation=45)
-ax.set_ylim(0, np.nanmax((base_edge + upper).to_numpy()) * 1.15)
+ax.set_ylim(0, 119)
+ax.set_yticks(np.arange(0, 101, 20))
 ax.margins(x=0.01)
 sns.despine(ax=ax)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
@@ -120,6 +121,7 @@ legend = ax.legend(
     fontsize=8,
     title=f"{ASSET} (shaded bands = 90% CI)",
     title_fontsize=8,
+    borderaxespad=0.6,
     framealpha=0.95,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
