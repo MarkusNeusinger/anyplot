@@ -77,13 +77,8 @@ function resetOpacities(chart) {
   });
 }
 
-function toggleSegmentVisibility(chart, name) {
-  const segmentSeries = chart.series.filter((s) => s.name === name);
-  const anyVisible = segmentSeries.some((s) => s.visible);
-  segmentSeries.forEach((s) => s.setVisible(!anyVisible, false));
-  chart.redraw();
-}
-
+// The first line of each segment is the legend entry; the other lines are
+// linked to it, so Highcharts hides and shows the whole segment together.
 const seenSegments = new Set();
 const lineSeries = data.map((row) => {
   const segment = row[SEGMENT];
@@ -91,11 +86,12 @@ const lineSeries = data.map((row) => {
   seenSegments.add(segment);
   return {
     name: segment,
+    id: firstOfSegment ? `segment-${segment}` : undefined,
+    linkedTo: firstOfSegment ? undefined : `segment-${segment}`,
     color: t.palette[segmentNames.indexOf(segment)],
     lineWidth: 1.3,
     opacity: baseOpacity,
     marker: { enabled: false },
-    showInLegend: firstOfSegment,
     data: DIMENSIONS.map((dim, d) => ({
       y: row[dim] == null ? null : (row[dim] - mins[d]) / (maxs[d] - mins[d] || 1),
       custom: { real: row[dim] },
@@ -106,10 +102,6 @@ const lineSeries = data.map((row) => {
       },
       mouseOut: function () {
         resetOpacities(this.chart);
-      },
-      legendItemClick: function () {
-        toggleSegmentVisibility(this.chart, this.name);
-        return false;
       },
     },
   };
