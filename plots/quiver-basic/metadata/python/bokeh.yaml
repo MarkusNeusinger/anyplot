@@ -2,58 +2,46 @@ library: bokeh
 language: python
 specification_id: quiver-basic
 created: '2025-12-23T18:12:43Z'
-updated: '2026-12-02T12:54:23Z'
+updated: '2027-01-02T08:30:17Z'
 generated_by: claude-sonnet
-workflow_run: 46884509611
+workflow_run: 53271524696
 issue: 1014
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
   - 'Arrows are drawn with bokeh''s own glyphs from ColumnDataSource columns: p.segment
     for the shafts and p.patches for filled triangular heads, with the tail on every
-    grid point and round line caps that keep the near-zero center vectors visible
-    as dots'
-  - Magnitude coloring uses the Imprint sequential ramp with the marks stops for each
-    theme (green→blue→aubergine on light, olive→green→lavender on dark), fed to LinearColorMapper
-    as 256 evenly sampled colors, with a ColorBar titled 'Wind speed (km/h)'
-  - One length scale for the whole field (the longest arrow is 65 % of the grid spacing,
-    derived from the data), so stronger and weaker vectors are distinguishable and
-    no arrow runs into its neighbor
-  - 'Chrome follows the theme tokens in both renders: style-guide font sizes, axis
-    lines and ticks off, a subtle 15 % grid, and a softer-ink subtitle under a normal-weight
-    title'
-  - 'Follows the six adaptable-code zones: column constants with units feed the axis
-    titles, the data block builds a tidy df, and the ranges are derived from the data
-    plus 1.2 grid spacings of padding'
+    grid point and round caps that keep the near-zero center vectors visible as dots'
+  - frame_width and frame_height pin a 1960x1960 data frame with equal x and y spans
+    on the square canvas, so one km is equally long on both axes and the rotation
+    reads with true angles and lengths
+  - Magnitude coloring uses imprint_seq with the marks stops per theme, sampled at
+    256 steps for LinearColorMapper, with a ColorBar titled 'Wind speed (km/h)'
+  - One length scale for the whole field (longest arrow 65 % of the grid spacing),
+    so stronger and weaker vectors are distinguishable and no arrow runs into its
+    neighbor
+  - A HoverTool restricted to the shaft glyph shows tail position in km and wind speed
+    in km/h with number formats in the HTML
   weaknesses:
-  - 'SC-03 (both): x and y share one unit (km) and one grid spacing (0.286 km), but
-    the frame maps about 368 px per km horizontally and about 200 px per km vertically.
-    A vertical arrow is therefore drawn about 54 % as long as a horizontal arrow of
-    the same speed: the 20 km/h arrows at (2, 0) and (0, −2) are about 45 px and 72
-    px long. Directions also tilt toward horizontal, and the grid looks non-uniform
-    (106 px against 57 px between points) → equal px per km on both axes (ratio 1.84
-    → 1.0). Likely cause: equal-span x_range and y_range on a 3200×1800 figure without
-    match_aspect=True; alternatively use the 2400×2400 square canvas or widen x_range
-    by the frame''s aspect ratio.'
-  - 'Suggestion: a HoverTool on the shaft glyph showing u, v and speed per arrow would
-    add per-vector inspection in the HTML.'
+  - 'Suggestion: the subtitle renders in bold by Bokeh''s Title default; a normal
+    weight would sit more quietly under the normal-weight title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas and the plot area. The color bar sits in a slightly lighter elevated box with a soft-ink border.
-      Chrome: the title "quiver-basic · python · bokeh · anyplot.ai" is top-left in dark ink at about 50 pt, with the subtitle "Counterclockwise vortex wind field, color encodes wind speed" below it in soft ink. The italic axis titles "East–West distance (km)" and "North–South distance (km)" and the ticks from −2 to 2 are all clearly readable. The grid is subtle. There are no axis lines or ticks. The color bar title "Wind speed (km/h)" is vertical, with ticks 0–25.
-      Data: 225 arrows on a uniform 15×15 grid forming a counterclockwise rotation. Tails sit on the grid points and filled triangular heads are at the tips. Length grows with distance from the center, where the arrows shrink to dots. Colors follow imprint_seq marks: #009E73 green at the center, deep blue mid-field and aubergine #351E45 at the corners. Because of the non-square data aspect, vertical arrows are visibly shorter than horizontal arrows of the same speed.
+      Background: warm off-white #FAF8F1 over the square 2400x2400 canvas; the color bar sits in a slightly lighter elevated box with a soft-ink border.
+      Chrome: title "quiver-basic · python · bokeh · anyplot.ai" top-left in dark ink, a soft-ink subtitle below; italic axis titles "East–West distance (km)" and "North–South distance (km)", ticks −2 to 2 on both axes, subtle grid, no axis lines. Color bar title "Wind speed (km/h)" vertical, ticks 0–25. All readable.
+      Data: 225 arrows on a uniform 15x15 grid in a counterclockwise rotation, tails on the grid points, filled heads, length growing with distance from the center where arrows shrink to dots. One km spans the same pixels on both axes, so the grid cells are square and the rotation is circular. Colors run brand green #009E73 at the center through deep blue to dark violet at the corners.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17. The color bar box is the elevated #242420.
-      Chrome: the title, axis titles and color bar title are in light ink, and the ticks and subtitle are in soft light ink. All are readable, with no dark-on-dark text. The grid is subtle but visible.
-      Data: the same 225 arrows and geometry. The continuous ramp uses the dark marks stops: olive #6F7E20 at zero, #009E73 green near the center and lavender #CDD9FF at the corners. This is the expected per-theme flip of a continuous ramp. Brand green stays visible.
+      Background: warm near-black #1A1A17; color bar box in elevated #242420.
+      Chrome: title, axis titles and color bar title in light ink, ticks and subtitle in soft light ink; no dark-on-dark text; grid subtle but visible.
+      Data: identical geometry; the continuous ramp uses the dark marks stops (olive #6F7E20 at zero, #009E73 near the center, pale blue #CDD9FF at the corners), the expected per-theme flip of a continuous ramp. Brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,47 +53,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50 pt, axis titles 42 pt, ticks and color bar 34 pt; all readable
-          in both themes
+        comment: Title 50 pt, axis titles 42 pt, ticks and color bar 34 pt, subtitle
+          28 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; arrows stay clear of their neighbors
+        comment: No text collisions; every arrow stays clear of its neighbors
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 6 px shafts with filled heads, clearly visible on both surfaces;
-          near-zero arrows show as dots
+        comment: 6 px shafts with filled triangular heads, clearly visible on both
+          pages; near-zero arrows stay visible as round dots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential lightness ramp, CVD-safe, with length as a redundant encoding
+        comment: Sequential lightness ramp, CVD-safe, with arrow length as a redundant
+          encoding of speed
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800; the field fills the frame, nothing is clipped, labels
-          are balanced
+        comment: Square 2400x2400 canvas; the equal-aspect field and color bar fill
+          it, nothing clipped, axis labels balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with km; the color bar names the quantity
-          with km/h
+        comment: Descriptive axis titles with km; the color bar names wind speed in
+          km/h
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq marks stops per theme; correct page backgrounds
+        comment: 'imprint_seq with the marks stops of each theme (green to violet
+          on light, olive to pale blue on dark); #FAF8F1 and #1A1A17 pages'
     design_excellence:
       score: 9
       max: 20
@@ -114,15 +104,17 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: The style-guide baseline with a subtitle; nothing beyond it
+        passed: true
+        comment: The style-guide baseline with a softer-ink subtitle; nothing beyond
+          it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Beyond the baseline: round line caps keep zero-speed vectors as
-          dots, and the padding is derived from the grid spacing so edge arrows breathe'
+        passed: true
+        comment: 'Beyond the baseline: round line caps keep the zero-speed center
+          vectors as dots, and the padding is derived from the grid spacing so the
+          edge arrows breathe'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,7 +122,7 @@ review:
         passed: false
         comment: The field is displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,28 +131,27 @@ review:
         max: 5
         passed: true
         comment: A genuine quiver plot with only the optional magnitude coloring;
-          no unasked layers
+          no unasked layers (C6)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Uniform grid, scaled lengths and magnitude color with a named color
-          bar; C1, C4 and C6 met. C2 and C3 on screen are scored in SC-03
+        comment: Uniform grid, one shared length scale, magnitude color with a named
+          color bar; C1-C4 and C6 met
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: 'Unequal px per km on the two axes (368 against 200) distorts screen
-          lengths and angles: vertical arrows are drawn about 54 % as long as horizontal
-          arrows of the same speed (defect line)'
+        passed: true
+        comment: One km spans the same pixels on both axes (square frame with equal
+          spans), so arrow angles and lengths are true; tails on grid points
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct mandated title; the color bar is the key and names the quantity
+        comment: Correct mandated title; the color bar is the key and names quantity
           and unit
     data_quality:
       score: 15
@@ -184,8 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: A peak of 28.3 km/h at the corners (10·√8) is a plausible brisk breeze;
-          the color bar range 0–28 matches it
+        comment: 'Checked: peak 10*sqrt(8) = 28.3 km/h at the corners, matching the
+          color bar top just above 25; a plausible brisk breeze. The spec has no Check
+          values'
     code_quality:
       score: 10
       max: 10
@@ -213,43 +205,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized arrow geometry; nothing that a shorter available call
-          replaces
+        comment: Vectorized arrow geometry; nothing a shorter available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html; current Bokeh 3 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Bokeh 3 API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: ColumnDataSource with segment and patches glyphs, plus LinearColorMapper
-          and ColorBar, as the prompt describes
+        passed: true
+        comment: ColumnDataSource with segment and patches glyphs, LinearColorMapper
+          and ColorBar, plus frame_width/frame_height pinning a square data frame
+          so the aspect is exact independent of the axis and color-bar widths
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Nothing beyond what the library prompt mandates (the HoverTool is
+          mandated there)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T12:50:14Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
+  rendered_at: '2027-01-02T08:26:41Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - colorbar
   - patches
-  - layer-composition
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - columndatasource
@@ -257,5 +251,4 @@ impl_tags:
   - normalization
   styling:
   - custom-colormap
-  - minimal-chrome
   - grid-styling

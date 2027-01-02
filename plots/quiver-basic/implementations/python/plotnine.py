@@ -1,7 +1,7 @@
 """ anyplot.ai
 quiver-basic: Basic Quiver Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -88,7 +88,7 @@ moving = df[df[MAGNITUDE] > 0]
 
 plot = (
     ggplot(moving, aes(x=X, y=Y, xend="xend", yend="yend", color=MAGNITUDE))
-    + geom_segment(arrow=arrow(length=0.08, type="closed"), size=1.0)
+    + geom_segment(arrow=arrow(angle=22, length=0.05, type="closed"), size=0.8)
     + scale_color_gradientn(colors=[c for _, c in SEQ_MARKS], values=[p for p, _ in SEQ_MARKS])
     + labs(title="quiver-basic · python · plotnine · anyplot.ai")
     + theme_minimal()

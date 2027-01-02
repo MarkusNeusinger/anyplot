@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-filled: Filled Contour Plot
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 79/100 | Updated: 2027-01-02
+// Quality: 86/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: landscape
 
@@ -67,22 +67,24 @@ const refineAxis = (arr) => {
   out.push(arr[arr.length - 1]);
   return out;
 };
-const cubicAt = (get, n, i, s) => {
-  const k = (m) => get(Math.max(0, Math.min(n - 1, m)));
-  return s === 0 ? k(i) : cubic(k(i - 1), k(i), k(i + 1), k(i + 2), s / REFINE);
-};
-const refineRows = (rows, n) => {
+const clampAt = (arr, m) => arr[Math.max(0, Math.min(arr.length - 1, m))];
+const refineCubic = (arr) => {
   const out = [];
-  for (let i = 0; i < n - 1; i++) {
-    for (let s = 0; s < REFINE; s++) out.push(rows(i, s));
+  for (let i = 0; i < arr.length - 1; i++) {
+    for (let s = 0; s < REFINE; s++) {
+      out.push(s === 0 ? arr[i] : cubic(clampAt(arr, i - 1), arr[i], arr[i + 1], clampAt(arr, i + 2), s / REFINE));
+    }
   }
-  out.push(rows(n - 1, 0));
+  out.push(arr[arr.length - 1]);
   return out;
 };
 const xR = refineAxis(xArr);
 const yR = refineAxis(yArr);
-const zAlongY = zGrid.map((col) => refineRows((j, s) => cubicAt((m) => col[m], yArr.length, j, s), yArr.length));
-const zR = refineRows((i, s) => yR.map((_, jj) => cubicAt((m) => zAlongY[m][jj], xArr.length, i, s)), xArr.length);
+const zAlongY = zGrid.map(refineCubic);
+const zR = xR.map(() => []);
+for (let jj = 0; jj < yR.length; jj++) {
+  refineCubic(zAlongY.map((col) => col[jj])).forEach((v, ii) => { zR[ii][jj] = v; });
+}
 const N = xR.length, M = yR.length;
 
 function gridFraction(v, vMin, vMax, count) {
@@ -168,22 +170,15 @@ for (const thresh of isoThresholds) {
 
 // Colorbar labels sit at every band edge
 const cbTicks = Array.from({ length: NUM_LEVELS + 1 }, (_, k) => Z_LO + k * LEVEL_STEP);
-const [RAIN_NAME, RAIN_UNIT] = RAIN.split(" (");
+const [RAIN_NAME, RAIN_UNIT = ""] = RAIN.replace(/\)$/, "").split(" (");
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-let bandCanvas = null;
-
-// Draws the level-banded raster under the isoline dataset, and the colorbar.
+// Draws the colorbar; the bands themselves are chart datasets.
 const contourPlugin = {
   id: "contourFill",
-  beforeDatasetsDraw(chart) {
-    const ca = chart.chartArea;
-    if (!bandCanvas) return;
-    chart.ctx.drawImage(bandCanvas, ca.left, ca.top, ca.right - ca.left, ca.bottom - ca.top);
-  },
   afterDraw(chart) {
     const ctx = chart.ctx;
     const ca = chart.chartArea;
@@ -220,7 +215,7 @@ const contourPlugin = {
     ctx.font = "bold 15px sans-serif";
     ctx.textAlign = "left";
     ctx.fillText(RAIN_NAME, barX - 4, ca.top - 30);
-    ctx.fillText("(" + RAIN_UNIT, barX - 4, ca.top - 10);
+    if (RAIN_UNIT) ctx.fillText("(" + RAIN_UNIT + ")", barX - 4, ca.top - 10);
 
     ctx.strokeStyle = t.inkSoft;
     ctx.fillStyle = t.inkSoft;
@@ -244,21 +239,40 @@ const TITLE_DEFAULT_SIZE = 22;
 const TITLE_FLOOR = 15;
 const titleFontSize = Math.max(TITLE_FLOOR, Math.round(TITLE_DEFAULT_SIZE * Math.min(1, 67 / TITLE.length)));
 
+// One scatter dataset per level: a square marker per grid cell, so the chart's
+// own datasets carry the bands (cell size is fixed after layout, below).
+const bandLabel = (level) => `${Z_LO + level * LEVEL_STEP}\u2013${Z_LO + (level + 1) * LEVEL_STEP} ${RAIN_UNIT}`;
+const bandSets = Array.from({ length: NUM_LEVELS }, (_, level) => ({
+  label: bandLabel(level),
+  data: [],
+  order: 1,
+  pointStyle: "rect",
+  pointRadius: 1,
+  pointHoverRadius: 1,
+  borderWidth: 0,
+  backgroundColor: `rgb(${bandRgb(level).join(",")})`,
+}));
+
 // --- Chart -------------------------------------------------------------------
 // A scatter chart carries the isolines as a line dataset on a real linear x/y
 // system; the contourFill plugin paints the band raster beneath them.
 const chart = new Chart(canvas, {
   type: "scatter",
   data: {
-    datasets: [{
-      label: "Band boundaries",
-      data: isoPoints,
-      showLine: true,
-      pointRadius: 0,
-      borderColor: t.ink + "4D",
-      borderWidth: 0.75,
-      spanGaps: false,
-    }],
+    datasets: [
+      {
+        label: "Band boundaries",
+        data: isoPoints,
+        order: 0,
+        showLine: true,
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        borderColor: t.ink + "4D",
+        borderWidth: 0.75,
+        spanGaps: false,
+      },
+      ...bandSets,
+    ],
   },
   options: {
     responsive: true,
@@ -274,6 +288,13 @@ const chart = new Chart(canvas, {
         padding: { top: 12, bottom: 16 },
       },
       legend: { display: false },
+      tooltip: {
+        filter: (item) => item.datasetIndex > 0,
+        callbacks: {
+          title: (items) => items[0].dataset.label,
+          label: (item) => `${EAST.split(" (")[0]} ${item.parsed.x.toFixed(1)} km, ${NORTH.split(" (")[0]} ${item.parsed.y.toFixed(1)} km`,
+        },
+      },
     },
     scales: {
       x: {
@@ -297,27 +318,22 @@ const chart = new Chart(canvas, {
   plugins: [contourPlugin],
 });
 
-// Band raster at a resolution matched to the chart area's aspect ratio, built
-// now that layout has settled and chartArea is known.
+// Fill the band datasets on a grid of square cells sized from the laid-out
+// chart area (about CELL css px per side).
 const area = chart.chartArea;
-const areaAspect = (area.right - area.left) / (area.bottom - area.top);
-const PIXEL_BUDGET = 520000;
-const gridH = Math.round(Math.sqrt(PIXEL_BUDGET / areaAspect));
-const gridW = Math.round(gridH * areaAspect);
-bandCanvas = document.createElement("canvas");
-bandCanvas.width = gridW;
-bandCanvas.height = gridH;
-const bandCtx = bandCanvas.getContext("2d");
-const bandImg = bandCtx.createImageData(gridW, gridH);
+const CELL = 2.5;
+const gridW = Math.round((area.right - area.left) / CELL);
+const gridH = Math.round((area.bottom - area.top) / CELL);
+const cellR = (area.right - area.left) / gridW / 2 + 1;
 for (let py = 0; py < gridH; py++) {
-  const y = Y_MAX - (py / (gridH - 1)) * (Y_MAX - Y_MIN);
+  const y = Y_MAX - ((py + 0.5) / gridH) * (Y_MAX - Y_MIN);
   for (let px = 0; px < gridW; px++) {
-    const rgb = bandRgb(levelOf(interpZ(X_MIN + (px / (gridW - 1)) * (X_MAX - X_MIN), y)));
-    if (!rgb) continue;
-    bandImg.data.set([...rgb, 255], (py * gridW + px) * 4);
+    const x = X_MIN + ((px + 0.5) / gridW) * (X_MAX - X_MIN);
+    const level = levelOf(interpZ(x, y));
+    if (Number.isFinite(level)) bandSets[level].data.push({ x, y });
   }
 }
-bandCtx.putImageData(bandImg, 0, 0);
+for (const set of bandSets) set.pointRadius = set.pointHoverRadius = cellR;
 
 chart.update("none");
 
