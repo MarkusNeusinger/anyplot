@@ -1,7 +1,7 @@
 """ anyplot.ai
 precision-recall: Precision-Recall Curve
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-20
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -67,10 +67,14 @@ title_size = round(16 * min(1.0, 67 / len(title)))
 
 chart = (
     alt.Chart(curve_df)
-    .mark_line(strokeWidth=3, interpolate="step-after")
+    .mark_line(strokeWidth=3, interpolate="step-after", point=alt.OverlayMarkDef(opacity=0, size=80))
     .encode(
         x=alt.X(
-            RECALL.translate(ESCAPE), type="quantitative", title=RECALL, scale=alt.Scale(domain=[0, 1], nice=False)
+            RECALL.translate(ESCAPE),
+            type="quantitative",
+            title=RECALL,
+            scale=alt.Scale(domain=[0, 1], nice=False),
+            axis=alt.Axis(values=[i / 10 for i in range(11)], format=".1f", labelFlush=False),
         ),
         y=alt.Y(
             PRECISION.translate(ESCAPE),
@@ -96,10 +100,17 @@ chart = (
             ),
         ),
         strokeDash=alt.StrokeDash(MODEL, type="nominal", sort=None, scale=alt.Scale(domain=legend_names, range=dashes)),
+        tooltip=[
+            alt.Tooltip(MODEL, type="nominal", title="Model"),
+            alt.Tooltip(RECALL.translate(ESCAPE), type="quantitative", title="Recall", format=".3f"),
+            alt.Tooltip(PRECISION.translate(ESCAPE), type="quantitative", title="Precision", format=".3f"),
+        ],
     )
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(title, fontSize=title_size, anchor="middle", color=INK),
     )

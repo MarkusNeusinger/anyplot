@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-30
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -20,8 +20,9 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint palette: ordered opinion scale, green #009E73 to red #AE3030 with a gray midpoint
+OPINION_COLORS = ["#009E73", "#3F7D63", "#6E6D66", "#8A4545", "#AE3030"]
+LIGHT_INK = "#F0EFE8"  # counts on the blocks, in both themes
 
 # Constants
 FONT = "'DejaVu Sans', 'Segoe UI', sans-serif"
@@ -47,7 +48,7 @@ TARGET = "Opinion in next wave"  # role: target_category
 FLOW = "Respondents"  # role: flow_count
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
-# Survey scenario: renewable energy policy, 1,000 respondents tracked over four quarters.
+# Survey scenario: open-plan office, 1,000 respondents tracked over four quarters.
 # Each matrix row is a source opinion, each column a target opinion of the next wave.
 wave_names = ["Q1 2024", "Q2 2024", "Q3 2024", "Q4 2024"]
 opinions = ["Strongly Favor", "Favor", "Neutral", "Oppose", "Strongly Oppose"]
@@ -70,16 +71,12 @@ df = pd.DataFrame(
 # Plot
 waves = list(dict.fromkeys([*df[WAVE], df[NEXT_WAVE].iloc[-1]]))
 categories = list(dict.fromkeys([*df[SOURCE], *df[TARGET]]))
-cat_colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
+cat_colors = {cat: OPINION_COLORS[i % len(OPINION_COLORS)] for i, cat in enumerate(categories)}
 
 # Respondents per category and wave: outgoing flows for every wave but the last, incoming for the last
 outgoing = df.pivot_table(index=SOURCE, columns=WAVE, values=FLOW, aggfunc="sum").reindex(index=categories)
 incoming = df.pivot_table(index=TARGET, columns=NEXT_WAVE, values=FLOW, aggfunc="sum").reindex(index=categories)
 totals = pd.concat([outgoing[waves[:-1]], incoming[[waves[-1]]]], axis=1).fillna(0)
-
-# Cross-category flows sorted by size: the top ones are drawn bolder, the large ones get a count label
-changers = df[df[SOURCE] != df[TARGET]].sort_values(FLOW, ascending=False)
-highlight_threshold = changers[FLOW].iloc[min(7, len(changers) - 1)]
 
 # Biggest swing between the first and the last wave, for the subtitle
 swing = totals[waves[-1]] - totals[waves[0]]
@@ -94,6 +91,7 @@ custom_style = Style(
     opacity=".85",
     opacity_hover=".95",
     colors=tuple(cat_colors.values()),
+    value_colors=(LIGHT_INK,) * len(categories),
     title_font_size=66,
     label_font_size=52,
     major_label_font_size=52,
@@ -116,7 +114,7 @@ chart = pygal.StackedBar(
     height=CANVAS_H,
     style=custom_style,
     title="alluvial-opinion-flow · python · pygal · anyplot.ai",
-    x_title="Renewable Energy Policy Survey · 1,000 Respondents Tracked Quarterly",
+    x_title="Open-Plan Office Survey · 1,000 Respondents Tracked Quarterly",
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=len(categories),
@@ -131,7 +129,6 @@ chart = pygal.StackedBar(
     rounded_bars=5,
     margin_bottom=40,
     margin_top=150,
-    js=[],
 )
 chart.x_labels = waves
 for cat in categories:
@@ -184,11 +181,9 @@ for wave_idx in range(len(waves) - 1):
         cx0, cx1 = x0 + 0.4 * (x1 - x0), x0 + 0.6 * (x1 - x0)
 
         if src == tgt:
-            opacity = 0.55  # stable respondents: solid
-        elif count >= highlight_threshold:
-            opacity = 0.45  # large net flows between categories
+            opacity = 0.75  # stable respondents: solid
         else:
-            opacity = max(0.35, 0.25 + count / 60.0)
+            opacity = 0.25  # respondents who changed opinion: faded
 
         layers.append(
             f'<path d="M {x0:.1f},{y0_top:.1f} C {cx0:.1f},{y0_top:.1f} {cx1:.1f},{y1_top:.1f} {x1:.1f},{y1_top:.1f} '
@@ -216,6 +211,9 @@ subtitle = (
     f"Biggest shift: {swing_cat} {int(totals.loc[swing_cat, waves[0]])}→{int(totals.loc[swing_cat, waves[-1]])}</text>"
 )
 svg_str = svg_str.replace("</svg>", f"{subtitle}</svg>")
+
+# The chart's own axis line would stand alone at the left edge: drop it
+svg_str = re.sub(r'<path d="M0\.0+ 0\.0+ v[\d.]+" class="line" />', "", svg_str, count=1)
 
 # Save
 cairosvg.svg2png(bytestring=svg_str.encode("utf-8"), write_to=f"plot-{THEME}.png")
