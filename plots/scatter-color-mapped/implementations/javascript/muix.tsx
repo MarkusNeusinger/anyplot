@@ -18,7 +18,8 @@ const COLOR = "Sea-surface temperature (°C)"; // role: color
 
 // Data: replace this block with your own records, one object per row
 // Ocean buoy network: sea-surface temperature sampled across an open North
-// Atlantic survey box. A warm-core eddy near (30°W, 36°N) fades outward.
+// Atlantic survey box. The water warms toward the south: about 24 °C at 25°N
+// falling to about 13 °C at 50°N, plus small measurement noise.
 const data = (() => {
   let seed = 42;
   const nextRandom = () => {
@@ -31,8 +32,7 @@ const data = (() => {
   for (let i = 0; i < stationCount; i += 1) {
     const longitude = -40 + nextRandom() * 20;
     const latitude = 25 + nextRandom() * 25;
-    const distanceFromCore = Math.hypot(longitude + 30, latitude - 36);
-    const temperature = 23 - 0.42 * distanceFromCore + (nextRandom() - 0.5) * 2.4;
+    const temperature = 24 - (11 / 25) * (latitude - 25) + (nextRandom() - 0.5) * 2.4;
     rows.push({
       [X]: Number(longitude.toFixed(2)),
       [Y]: Number(latitude.toFixed(2)),
@@ -57,8 +57,6 @@ const tempMax = Math.ceil(Math.max(...temperatures) * 10) / 10;
 const tickValues: number[] = [];
 for (let v = Math.ceil(tempMin / 2) * 2; v <= tempMax; v += 2) tickValues.push(v);
 
-const MARKER_ALPHA_HEX = "E0"; // ~0.88 opacity
-
 // Imprint marks ramp: [position, hex] stops, interpolated by the value's share of min..max
 const rampAt = (stops: [number, string][], v: number) => {
   if (!Number.isFinite(v)) return "transparent";
@@ -75,8 +73,7 @@ const rampAt = (stops: [number, string][], v: number) => {
           .toString(16)
           .padStart(2, "0"),
       )
-      .join("") +
-    MARKER_ALPHA_HEX
+      .join("")
   );
 };
 
@@ -188,6 +185,7 @@ export default function Chart() {
             "& .MuiChartsGrid-line": { stroke: t.grid, strokeWidth: 1 },
             "& .MuiChartsAxis-line": { stroke: t.inkSoft },
             "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
+            "& .MuiScatterChart-marker": { stroke: t.pageBg, strokeWidth: 1, strokeOpacity: 1 },
           }}
         />
         {bar &&
