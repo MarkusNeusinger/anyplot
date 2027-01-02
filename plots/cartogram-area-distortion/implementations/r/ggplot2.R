@@ -503,8 +503,7 @@ p <- ggplot(df, aes(x = .data[[X_LAYOUT]], y = .data[[Y_LAYOUT]])) +
   ) +
   scale_fill_gradientn(
     colours = SEQ_MARKS$colours,
-    values  = SEQ_MARKS$values,
-    labels  = scales::label_number(suffix = "k")
+    values  = SEQ_MARKS$values
   ) +
   guides(
     size = guide_legend(
@@ -516,8 +515,8 @@ p <- ggplot(df, aes(x = .data[[X_LAYOUT]], y = .data[[Y_LAYOUT]])) +
   coord_fixed(ratio = Y_RATIO, xlim = c(lon_lo, lon_hi), ylim = c(lat_lo, lat_hi), expand = FALSE) +
   labs(
     title = plot_title,
-    x     = LON,
-    y     = LAT,
+    x     = paste0(LON, " (°)"),
+    y     = paste0(LAT, " (°)"),
     size  = "Population\n(millions)",
     fill  = "GDP per person, 2023\n(USD thousands)"
   ) +
