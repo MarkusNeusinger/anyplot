@@ -17,7 +17,9 @@ const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const LEVEL_COUNT = 9; // filled bands between the field's minimum and maximum, evenly stepped
-const ISOLINE_INK = "#1A1A17"; // fixed ink: the bands keep their colours in both themes
+const INK_DARK = "#1A1A17"; // isoline ink on light bands
+const INK_LIGHT = "#FAF8F1"; // isoline ink on dark bands
+const LABEL_EVERY = 2; // every second isoline carries its value once per summit
 
 // Columns: set these to your data's column names
 const EASTING = "Easting (km)"; // role: x
@@ -60,11 +62,28 @@ const levelStep = (zMax - zMin) / LEVEL_COUNT;
 const levels = Array.from({ length: LEVEL_COUNT }, (_, k) => zMin + k * levelStep);
 const thresholds = levels.slice(1);
 
-// Sequential Imprint ramp t.seq[0] -> t.seq[1], one step per band
-const [seqLow, seqHigh] = t.seq.map((hex: string) => [16, 8, 0].map((shift) => (parseInt(hex.slice(1), 16) >> shift) & 255));
-const bandColors = levels.map(
-  (_, k) => `rgb(${seqLow.map((c: number, ch: number) => Math.round(c + ((seqHigh[ch] - c) * k) / (LEVEL_COUNT - 1))).join(", ")})`,
-);
+// Imprint sequential ramp for fields (the theme's stops), sampled in one even step per band
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const bandColors = levels.map((_, k) => rampAt(t.seqFields, k / (LEVEL_COUNT - 1)));
+
+// Isoline ink per level: dark or light, whichever contrasts more with the weaker of the two bands it separates
+const luminance = (hex: string) =>
+  [0, 1, 2]
+    .map((k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((s, c, k) => s + c * [0.2126, 0.7152, 0.0722][k], 0);
+const contrast = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+const isolineInks = thresholds.map((_, j) => {
+  const weakest = (ink: string) => Math.min(contrast(ink, bandColors[j]), contrast(ink, bandColors[j + 1]));
+  return weakest(INK_DARK) >= weakest(INK_LIGHT) ? INK_DARK : INK_LIGHT;
+});
 
 // Marching triangles: each grid cell splits into four triangles around its centre, which resolves
 // saddles; per level, the part of every triangle at or above the level and the cut along the level
@@ -119,6 +138,36 @@ levels.forEach((level) => {
   isolines.push(cuts);
 });
 
+// Summits: grid points at least as high as all eight neighbours and in the upper half of the range
+const summits: Pt[] = [];
+zGrid.forEach((row, j) =>
+  row.forEach((z, i) => {
+    const near = [-1, 0, 1].flatMap((dj) => [-1, 0, 1].map((di) => zGrid[j + dj]?.[i + di] ?? -Infinity));
+    if (z >= Math.max(...near) && z > zMin + (zMax - zMin) / 2) summits.push({ x: xs[i], y: ys[j], z });
+  }),
+);
+
+// Labels: each labelled isoline gets one label per summit it rings, on the cut whose direction from
+// the summit is closest to a target angle; the angle steps with the level so labels do not stack
+const labels: { x: number; y: number; text: string; k: number }[] = [];
+levels.forEach((level, k) => {
+  if (k === 0 || k % LABEL_EVERY !== 0) return;
+  summits.forEach((s, si) => {
+    if (s.z < level) return;
+    const target = ((si * 150 + (k / LABEL_EVERY) * 70 + 20) * Math.PI) / 180;
+    let best: { x: number; y: number } | null = null;
+    let bestGap = Infinity;
+    isolines[k].forEach(([a, b]) => {
+      const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const owner = summits.reduce((o, c) => (Math.hypot(c.x - m.x, c.y - m.y) < Math.hypot(o.x - m.x, o.y - m.y) ? c : o));
+      if (owner !== s) return;
+      const gap = Math.abs(Math.atan2(Math.sin(Math.atan2(m.y - s.y, m.x - s.x) - target), Math.cos(Math.atan2(m.y - s.y, m.x - s.x) - target)));
+      if (gap < bestGap) [best, bestGap] = [m, gap];
+    });
+    if (best) labels.push({ ...best, text: level.toFixed(2), k });
+  });
+});
+
 // Layout: equal px per km on both axes, the map centred with its colour bar beside it
 const { width: W, height: H } = window.ANYPLOT_SIZE;
 const HEADER_H = 84;
@@ -134,7 +183,7 @@ const surfaceW = MARGIN.left + Y_AXIS_W + plotW + MARGIN.right;
 const surfaceH = MARGIN.top + plotH + X_AXIS_H + MARGIN.bottom;
 
 const TITLE = "Survey Terrain · contour-basic · javascript · muix · anyplot.ai";
-const subtitle = `${xs.length} × ${ys.length} grid points · ${LEVEL_COUNT} levels evenly stepped by ${levelStep.toFixed(2)}`;
+const subtitle = `${xs.length} × ${ys.length} grid points · ${thresholds.length} isolines evenly stepped by ${levelStep.toFixed(2)}`;
 
 function ContourLayer() {
   const xScale = useXScale();
@@ -149,10 +198,23 @@ function ContourLayer() {
     <g>
       {bandPolygons.map((polys, k) => {
         const fill = String(colorScale(levels[k] + levelStep / 2));
-        return <path key={`band-${k}`} d={toPath(polys, true)} fill={fill} stroke={fill} strokeWidth={0.75} />;
+        const upper = k < LEVEL_COUNT - 1 ? levels[k] + levelStep : zMax;
+        return (
+          <path key={`band-${k}`} d={toPath(polys, true)} fill={fill} stroke={fill} strokeWidth={0.75}>
+            <title>{`${ELEVATION}: ${levels[k].toFixed(2)} – ${upper.toFixed(2)}`}</title>
+          </path>
+        );
       })}
-      {isolines.map((cuts, k) => (
-        <path key={`iso-${k}`} d={toPath(cuts, false)} fill="none" stroke={ISOLINE_INK} strokeOpacity={0.6} strokeWidth={1.5} />
+      {isolines.slice(1).map((cuts, j) => (
+        <path key={`iso-${j}`} d={toPath(cuts, false)} fill="none" stroke={isolineInks[j]} strokeWidth={1.6} strokeLinecap="round" />
+      ))}
+      {labels.map((l) => (
+        <g key={`label-${l.k}-${l.x}-${l.y}`} transform={`translate(${xScale(l.x)!.toFixed(1)},${yScale(l.y)!.toFixed(1)})`}>
+          <rect x={-21} y={-10} width={42} height={20} rx={10} fill={t.pageBg} stroke={t.inkSoft} strokeWidth={0.75} />
+          <text textAnchor="middle" dominantBaseline="central" fontSize={13} fontWeight={600} fill={t.ink}>
+            {l.text}
+          </text>
+        </g>
       ))}
     </g>
   );
