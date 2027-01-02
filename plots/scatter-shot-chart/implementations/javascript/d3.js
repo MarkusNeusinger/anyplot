@@ -33,6 +33,8 @@ const ARC_R = 23.75; // three-point radius at the top
 const CORNER_X = 22; // three-point line in the corners
 const CORNER_END_Y = BASKET_Y + Math.sqrt(ARC_R ** 2 - CORNER_X ** 2); // where the corner lines meet the arc
 const RIM_R = 4; // restricted-area radius
+const BOARD_Y = 4; // backboard, measured from the baseline
+const LANE_HALF_W = 8; // half the width of the paint
 
 // Data: replace this block with your own records, one object per row
 // Clusters: [cx, cy, spreadX, spreadY, madeRate, weight]
@@ -64,8 +66,10 @@ const data = d3.range(420).map(() => {
   const u1 = Math.max(rng(), 1e-9), u2 = rng();
   const mag = Math.sqrt(-2 * Math.log(u1));
   const sx = cl[0] + cl[2] * mag * Math.cos(2 * Math.PI * u2);
-  const sy = cl[1] + cl[3] * mag * Math.sin(2 * Math.PI * u2);
+  let sy = cl[1] + cl[3] * mag * Math.sin(2 * Math.PI * u2);
   if (sx < -25 || sx > 25 || sy < 0 || sy > 47) return null; // off the court: no attempt recorded
+  // Nobody shoots from behind the backboard: in the lane a shot lies at least half a foot in front of the board
+  if (Math.abs(sx) <= LANE_HALF_W && sy < BOARD_Y + 0.5) sy = 2 * (BOARD_Y + 0.5) - sy;
   const dist = Math.hypot(sx, sy - BASKET_Y);
   const isThree = dist > ARC_R || (Math.abs(sx) > CORNER_X && sy < CORNER_END_Y);
   return {
@@ -106,7 +110,7 @@ const line = d3.line().x((p) => xSc(p[0])).y((p) => ySc(p[1]));
 const COURT_LINES = [
   [[-25, 47], [-25, 0], [25, 0], [25, 47], [-25, 47]], // boundary + half-court line
   [[-8, 0], [-8, 19], [8, 19], [8, 0]], // paint / key (16 ft wide, free-throw line at 19 ft)
-  [[-3, 4], [3, 4]], // backboard
+  [[-3, BOARD_Y], [3, BOARD_Y]], // backboard (6 ft wide)
   [[-CORNER_X, 0], [-CORNER_X, CORNER_END_Y]], // left corner three
   [[CORNER_X, 0], [CORNER_X, CORNER_END_Y]], // right corner three
 ];
@@ -132,25 +136,21 @@ arcAt(0, BASKET_Y, RIM_R, Math.PI, 2 * Math.PI);
 arcAt(0, 19, 6, Math.PI, 2 * Math.PI);
 arcAt(0, 19, 6, 0, Math.PI, "7,5");
 
-// Rim (18 in diameter → 0.75 ft radius)
-g.append("circle")
-  .attr("cx", xSc(0)).attr("cy", ySc(BASKET_Y)).attr("r", 0.75 * FT)
-  .attr("fill", "none").attr("stroke", LC).attr("stroke-width", 2.5);
-
-// Zone FG% annotations, computed from the shots; drawn before markers so shots sit on top
+// Zone FG% annotations, computed from the shots; drawn before markers so shots sit on top.
+// Only 2-pointers and 3-pointers count; free throws belong to no zone.
 const zoneOf = (d) => {
   if (d[SHOT_TYPE] === "3-pointer") return "Three";
+  if (d[SHOT_TYPE] !== "2-pointer") return null;
   return Math.hypot(d[X], d[Y] - BASKET_Y) <= RIM_R ? "Rim" : "Mid";
 };
 const pct = (zone) => {
   const rows = shots.filter((d) => zoneOf(d) === zone);
-  return Math.round((100 * rows.filter((d) => d[MADE]).length) / rows.length);
+  return rows.length ? Math.round((100 * rows.filter((d) => d[MADE]).length) / rows.length) : null;
 };
-const ZONE_LABELS = [
-  { x: 0, y: 43, text: `Three-pointers · ${pct("Three")}%`, anchor: "middle" },
-  { x: 0, y: 40, text: `Mid-range · ${pct("Mid")}%`, anchor: "middle" },
-  { x: 0, y: 37, text: `At the rim · ${pct("Rim")}%`, anchor: "middle" },
-];
+const ZONE_LABELS = [["Three", "Three-pointers"], ["Mid", "Mid-range"], ["Rim", "At the rim"]]
+  .map(([zone, name]) => ({ name, value: pct(zone) }))
+  .filter((z) => z.value !== null) // a zone without shots gets no percentage
+  .map((z, i) => ({ x: 0, y: 43 - 3 * i, text: `${z.name} · ${z.value}%`, anchor: "middle" }));
 ZONE_LABELS.forEach(({ x, y, text, anchor }) => {
   const label = g.append("text")
     .attr("x", xSc(x)).attr("y", ySc(y)).attr("text-anchor", anchor)
@@ -172,13 +172,20 @@ g.selectAll(".miss").data(missedRows).join("path")
   .attr("d", crossPath)
   .attr("transform", (d) => `translate(${xSc(d[X])},${ySc(d[Y])}) rotate(45)`)
   .attr("fill", COLOR_MISSED).attr("fill-opacity", 0.65)
-  .attr("stroke", t.pageBg).attr("stroke-width", 0.8);
+  .attr("stroke", t.pageBg).attr("stroke-width", 0.8)
+  .append("title").text((d) => `Missed ${d[SHOT_TYPE]} at (${d[X].toFixed(1)}, ${d[Y].toFixed(1)}) ft`);
 
 g.selectAll(".make").data(madeRows).join("circle")
   .attr("cx", (d) => xSc(d[X])).attr("cy", (d) => ySc(d[Y]))
   .attr("r", 7)
   .attr("fill", COLOR_MADE).attr("fill-opacity", 0.85)
-  .attr("stroke", t.pageBg).attr("stroke-width", 0.8);
+  .attr("stroke", t.pageBg).attr("stroke-width", 0.8)
+  .append("title").text((d) => `Made ${d[SHOT_TYPE]} at (${d[X].toFixed(1)}, ${d[Y].toFixed(1)}) ft`);
+
+// Rim (18 in diameter → 0.75 ft radius), drawn over the shots so the basket stays visible
+g.append("circle")
+  .attr("cx", xSc(0)).attr("cy", ySc(BASKET_Y)).attr("r", 0.75 * FT)
+  .attr("fill", "none").attr("stroke", t.ink).attr("stroke-width", 3.5);
 
 // Legend, top-left of the court
 const lgX = margin.left + (iw - courtW) / 2 + 16, lgY = margin.top + (ih - courtH) / 2 + 16;
