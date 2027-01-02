@@ -1,44 +1,51 @@
 // anyplot.ai
 // parallel-basic: Basic Parallel Coordinates Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 82/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const SPECIES = "Species"; // role: category
-const DIMENSIONS = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"]; // role: dimension_
+const TURBINE_CLASS = "Turbine class"; // role: category
+const DIMENSIONS = ["Rotor diameter (m)", "Hub height (m)", "Rated power (MW)", "Annual yield (GWh)"]; // role: dimension_
+const [ROTOR, HUB, POWER, YIELD] = DIMENSIONS;
 
 // Data: replace this block with your own records, one object per row
-// Tiny fixed-seed LCG + Box-Muller so the sample is reproducible without
-// Math.random (the browser has no seeded RNG).
-let lcgSeed = 42;
+// Tiny fixed-seed LCG (the browser has no seeded RNG) + Box-Muller.
+let lcgSeed = 2024;
 function lcgRand() {
-  lcgSeed = (lcgSeed * 1103515245 + 12345) & 0x7fffffff;
-  return lcgSeed / 0x7fffffff;
+  lcgSeed = (lcgSeed * 1664525 + 1013904223) >>> 0;
+  return lcgSeed / 4294967296;
 }
 function randNormal() {
   const u1 = Math.max(lcgRand(), 1e-9);
   const u2 = lcgRand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-// Approximate per-species mean/sd for each dimension (cm), iris-inspired.
-const speciesStats = [
-  { name: "Setosa", stats: [[5.0, 0.35], [3.42, 0.38], [1.46, 0.17], [0.24, 0.11]] },
-  { name: "Versicolor", stats: [[5.94, 0.52], [2.77, 0.31], [4.26, 0.47], [1.33, 0.2]] },
-  { name: "Virginica", stats: [[6.59, 0.64], [2.97, 0.32], [5.55, 0.55], [2.03, 0.27]] },
+// Invented fleet: rotor diameter range (m) and capacity factor per class.
+const classes = [
+  { name: "Small onshore", rotorMean: 78, rotorSd: 13, capacityFactor: 0.28 },
+  { name: "Large onshore", rotorMean: 110, rotorSd: 14, capacityFactor: 0.34 },
+  { name: "Offshore", rotorMean: 140, rotorSd: 14, capacityFactor: 0.42 },
 ];
-const data = speciesStats.flatMap((sp) =>
-  Array.from({ length: 20 }, () =>
-    Object.fromEntries([
-      [SPECIES, sp.name],
-      ...DIMENSIONS.map((dim, d) => [dim, sp.stats[d][0] + sp.stats[d][1] * randNormal()]),
-    ])
-  )
+const data = classes.flatMap((c) =>
+  Array.from({ length: 15 }, () => {
+    const rotor = c.rotorMean + c.rotorSd * randNormal();
+    const hub = 0.55 * rotor + 25 + 5 * randNormal();
+    const power = (rotor / 100) ** 2 * 2.6 * (1 + 0.08 * randNormal());
+    const annual = power * 8.76 * c.capacityFactor * (1 + 0.06 * randNormal());
+    return {
+      [TURBINE_CLASS]: c.name,
+      [ROTOR]: rotor,
+      [HUB]: hub,
+      [POWER]: power,
+      [YIELD]: annual,
+    };
+  })
 );
 
 // Plot: reads only data and the constants above
-const species = [...new Set(data.map((d) => d[SPECIES]))];
+const groups = [...new Set(data.map((d) => d[TURBINE_CLASS]))];
 
 // Min-max normalize each dimension independently so all axes share one 0-1
 // scale, per the spec's normalization note.
@@ -60,13 +67,16 @@ document.getElementById("container").appendChild(canvas);
 // type); category x-axis ticks stand in for the per-dimension axes. Alpha lets
 // bundles of similar observations read darker than single lines.
 const datasets = data.map((d) => ({
+  label: d[TURBINE_CLASS],
+  row: d,
   data: DIMENSIONS.map((dim, i) =>
     d[dim] == null ? null : (d[dim] - mins[i]) / (maxs[i] - mins[i] || 1)
   ),
-  borderColor: hexToRgba(t.palette[species.indexOf(d[SPECIES])], 0.6),
+  borderColor: hexToRgba(t.palette[groups.indexOf(d[TURBINE_CLASS])], 0.6),
   borderWidth: 2,
   pointRadius: 0,
   pointHoverRadius: 0,
+  pointHitRadius: 12,
   tension: 0,
   fill: false,
 }));
@@ -79,6 +89,7 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     layout: { padding: { left: 8, right: 56, bottom: 8 } },
+    interaction: { mode: "nearest", intersect: true },
     plugins: {
       title: {
         display: true,
@@ -87,24 +98,34 @@ new Chart(canvas, {
         font: { size: 22 },
       },
       legend: {
+        title: { display: true, text: TURBINE_CLASS, color: t.ink, font: { size: 16 } },
         labels: {
           color: t.ink,
           font: { size: 16 },
           boxWidth: 24,
-          // Collapse the per-observation datasets into one entry per species.
+          // Collapse the per-observation datasets into one entry per class.
           generateLabels: () =>
-            species.map((name, i) => ({
+            groups.map((name, i) => ({
               text: name,
               fillStyle: t.palette[i],
               strokeStyle: t.palette[i],
               lineWidth: 2,
               fontColor: t.ink,
-              datasetIndex: data.findIndex((d) => d[SPECIES] === name),
+              datasetIndex: data.findIndex((d) => d[TURBINE_CLASS] === name),
             })),
         },
-        onClick: () => {},
+        onClick: null,
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          title: (items) => items[0].dataset.label,
+          // Show the turbine's real values, not the normalized ones.
+          label: (item) => {
+            const row = item.dataset.row;
+            return DIMENSIONS.map((dim) => `${dim}: ${row[dim].toFixed(1)}`);
+          },
+        },
+      },
     },
     scales: {
       x: {
@@ -119,7 +140,7 @@ new Chart(canvas, {
         grid: { display: false },
         title: {
           display: true,
-          text: "Normalized Value (min–max scaled per dimension)",
+          text: "Normalized value (min–max scaled per axis)",
           color: t.ink,
           font: { size: 16 },
         },
