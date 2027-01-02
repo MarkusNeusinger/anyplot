@@ -43,22 +43,48 @@ df[[EXPERTISE]] <- factor(df[[EXPERTISE]], levels = unique(df[[EXPERTISE]]))
 
 # Swarm layout: sideways offsets within each category-group cell (layout only,
 # values stay on the value axis). Points in the same value bin spread out evenly.
-n_groups   <- nlevels(df[[EXPERTISE]])
-dodge      <- 0.8
-slot       <- dodge / n_groups
-y_range    <- diff(range(df[[RESPONSE]]))
-bin_height <- y_range / 45
-step       <- slot * 0.075
-swarm_x    <- numeric(nrow(df))
-cell_id    <- interaction(df[[TASK]], df[[EXPERTISE]], drop = TRUE)
+n_groups <- nlevels(df[[EXPERTISE]])
+n_cats   <- nlevels(df[[TASK]])
+dodge    <- 0.9
+slot     <- dodge / n_groups
+violin_w <- slot * 0.92   # full width of each violin at its widest point
+y_range  <- diff(range(df[[RESPONSE]], na.rm = TRUE))
+
+# Approximate pixel scale of the panel, so dots are kept apart in screen space
+px_per_x <- 3200 * 0.88 / (n_cats - 1 + 1.2)
+px_per_y <- 1800 * 0.70 / (y_range * 1.1)
+dot_px   <- 20
+dot_x    <- dot_px / px_per_x
+
+swarm_x <- numeric(nrow(df))
+cell_id <- interaction(df[[TASK]], df[[EXPERTISE]], drop = TRUE)
 for (cell in levels(cell_id)) {
-  rows   <- which(cell_id == cell)
-  bins   <- floor(df[[RESPONSE]][rows] / bin_height)
+  rows <- which(cell_id == cell)
+  vals <- df[[RESPONSE]][rows]
+  # Violin half-width at each value, same density ggplot draws (scale = "width")
+  dens <- stats::density(vals, n = 512, na.rm = TRUE,
+                         from = min(vals, na.rm = TRUE), to = max(vals, na.rm = TRUE))
+  half <- stats::approx(dens$x, dens$y / max(dens$y) * violin_w / 2, xout = vals)$y
+  limit <- pmax(half - dot_x / 2, 0)
+  cand_step <- dot_x / 2
+  placed_x <- numeric(0)
+  placed_y <- numeric(0)
   offset <- numeric(length(rows))
-  for (b in unique(bins)) {
-    members <- which(bins == b)
-    k <- length(members)
-    offset[members] <- (seq_len(k) - (k + 1) / 2) * step
+  for (i in order(vals)) {
+    if (is.na(vals[i])) next
+    k <-floor(limit[i] / cand_step)
+    cands <- c(0, as.vector(rbind(seq_len(k), -seq_len(k)))) * cand_step
+    best <- cands[1]
+    best_gap <- -Inf
+    for (cx in cands) {
+      if (length(placed_x) == 0) { best <- cx; break }
+      gap <- min(sqrt(((cx - placed_x) * px_per_x)^2 + ((vals[i] - placed_y) * px_per_y)^2))
+      if (gap >= dot_px) { best <- cx; break }
+      if (gap > best_gap) { best_gap <- gap; best <- cx }
+    }
+    offset[i] <- best
+    placed_x <- c(placed_x, best)
+    placed_y <- c(placed_y, vals[i])
   }
   g <- as.integer(df[[EXPERTISE]][rows[1]])
   swarm_x[rows] <- as.integer(df[[TASK]][rows[1]]) + (g - (n_groups + 1) / 2) * slot + offset
@@ -70,7 +96,8 @@ p <- ggplot(df, aes(fill = .data[[EXPERTISE]], color = .data[[EXPERTISE]])) +
     aes(x = .data[[TASK]], y = .data[[RESPONSE]]),
     alpha = 0.4,
     linewidth = 0.4,
-    width = slot * 0.95,
+    width = violin_w * n_groups,   # position_dodge divides this among the groups
+    scale = "width",
     position = position_dodge(width = dodge)
   ) +
   geom_point(
