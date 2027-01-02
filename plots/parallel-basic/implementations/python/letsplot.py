@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -99,11 +99,11 @@ lines[TOOLTIP] = parts["name"] + ": " + pd.Series(measured, index=lines.index).r
 
 # Vertical axis bars, dimension names below them, min and max values beside them
 axes = pd.DataFrame({POSITION: range(n_axes), NORMALIZED: 0.0, AXIS_END: 1.0})
-names = pd.DataFrame({LABEL_X: range(n_axes), LABEL_Y: -0.1, LABEL: DIMENSIONS})
+names = pd.DataFrame({LABEL_X: range(n_axes), LABEL_Y: -0.13, LABEL: DIMENSIONS})
 extremes = pd.DataFrame(
     {
-        LABEL_X: [i - 0.08 for i in range(n_axes) for _ in (0, 1)],
-        LABEL_Y: [0.0, 1.0] * n_axes,
+        LABEL_X: [i for i in range(n_axes) for _ in (0, 1)],
+        LABEL_Y: [-0.045, 1.045] * n_axes,
         LABEL: [f"{v:.1f}" for i in range(n_axes) for v in (low.iloc[i], high.iloc[i])],
     }
 )
@@ -135,9 +135,9 @@ plot = (
     )
     + scale_color_manual(values=IMPRINT_PALETTE[: len(groups)])
     + geom_text(aes(x=LABEL_X, y=LABEL_Y, label=LABEL), data=names, size=8, color=INK)
-    + geom_text(aes(x=LABEL_X, y=LABEL_Y, label=LABEL), data=extremes, size=7, color=INK_SOFT, hjust=1)
+    + geom_text(aes(x=LABEL_X, y=LABEL_Y, label=LABEL), data=extremes, size=7, color=INK_SOFT)
     + scale_x_continuous(limits=(-0.45, n_axes - 0.55))
-    + scale_y_continuous(limits=(-0.2, 1.08))
+    + scale_y_continuous(limits=(-0.2, 1.12))
     + labs(title="parallel-basic · python · letsplot · anyplot.ai", color=SPECIES)
     + ggsize(800, 450)
     + anyplot_theme
