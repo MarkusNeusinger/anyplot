@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-04
@@ -6,7 +6,6 @@ Quality: 82/100 | Updated: 2026-12-04
 
 import os
 
-import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -108,11 +107,8 @@ ends = pd.DataFrame(
 )
 landmarks = pd.concat([ends.iloc[:1], landmarks, ends.iloc[1:]], ignore_index=True)
 
-# Figure layout: main profile + marginal elevation KDE strip
-fig = plt.figure(figsize=(8, 4.5), dpi=400)
-gs = gridspec.GridSpec(1, 2, width_ratios=[20, 1], wspace=0.02)
-ax = fig.add_subplot(gs[0])
-ax_kde = fig.add_subplot(gs[1], sharey=ax)
+# Figure layout: one profile axes across the full width
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
 # Gradient terrain fill — Imprint sequential cmap (green→blue, low→high elevation)
 elev_min_val, elev_max_val = np.nanmin(elevation), np.nanmax(elevation)
@@ -168,15 +164,6 @@ for _, lm in landmarks.iterrows():
         zorder=6,
     )
 
-# Marginal KDE strip — distinctive seaborn feature showing elevation distribution
-sns.kdeplot(y=df[ELEVATION], ax=ax_kde, fill=True, color=IMPRINT_PALETTE[2], alpha=0.3, linewidth=1.2)
-sns.rugplot(data=landmarks, y=ELEVATION, ax=ax_kde, color=IMPRINT_PALETTE[2], height=0.3, linewidth=1.5, alpha=0.7)
-ax_kde.set_xlabel("")
-ax_kde.set_ylabel("")
-ax_kde.tick_params(left=False, labelleft=False, bottom=False, labelbottom=False)
-ax_kde.set_facecolor(PAGE_BG)
-sns.despine(ax=ax_kde, left=True, bottom=True)
-
 # Style main axes
 title = "area-elevation-profile · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=8)
@@ -198,14 +185,18 @@ x_m_per_in = (np.nanmax(distance) - np.nanmin(distance)) * 1000 / (ax_pos.width 
 y_m_per_in = (ax.get_ylim()[1] - ax.get_ylim()[0]) / (ax_pos.height * fig.get_figheight())
 exaggeration = round(x_m_per_in / y_m_per_in, -1)
 
+# The note sits centred in the widest gap between two landmark lines, so no line crosses it
+lm_km = np.sort(landmarks[DISTANCE].to_numpy())
+widest = np.argmax(np.diff(lm_km))
+note_x = (lm_km[widest] + lm_km[widest + 1]) / 2
+
 ax.text(
-    0.98,
-    0.02,
+    note_x,
+    y_min + 0.03 * (ax.get_ylim()[1] - y_min),
     f"Vertical exaggeration ~{exaggeration:.0f}×",
-    transform=ax.transAxes,
     fontsize=7,
     color=INK_MUTED,
-    ha="right",
+    ha="center",
     va="bottom",
     style="italic",
 )
