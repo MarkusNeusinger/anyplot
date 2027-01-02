@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+import api.mcp.server as mcp_module
 from api.cache import clear_cache
 
 # Import the tool functions from the module
@@ -559,6 +560,15 @@ async def test_get_tag_values_invalid_category(mock_db_context):
     """Test get_tag_values with invalid category."""
     with pytest.raises(ValueError, match="Invalid category 'invalid'"):
         await get_tag_values("invalid")
+
+
+def test_a_failed_statement_does_not_name_its_parameters(monkeypatch):
+    """The tools' arguments are free text of the caller, and the server logs the error of a failed tool."""
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@localhost/db")
+    monkeypatch.setattr(mcp_module, "_mcp_engine", None)
+    monkeypatch.setattr(mcp_module, "_mcp_session_factory", None)
+
+    assert mcp_module._get_mcp_engine().sync_engine.hide_parameters is True
 
 
 # =============================================================================

@@ -193,6 +193,8 @@ COPY --from=builder /app/.venv ./.venv
 # every sandbox can read.
 COPY agents/__init__.py ./agents/__init__.py
 COPY agents/renderer/ ./agents/renderer/
+# The one module the renderer shares with the two other services: what a log line may carry.
+COPY core/__init__.py core/service_logs.py ./core/
 COPY --from=builder /app/VERSION ./agents/renderer/VERSION
 COPY agents/anyplot/render/harness.py /opt/anyplot/harness.py
 COPY agents/anyplot/render/convert.py /opt/anyplot/convert.py

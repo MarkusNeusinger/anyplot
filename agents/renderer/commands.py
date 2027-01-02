@@ -4,7 +4,7 @@ A render job names a language and a library (`wire.RenderRequest`). The renderer
 runs a command the request carries: it looks the pair up here, in a table it owns, and
 the request's two values only select a row. The library must be one of the catalogue's
 fifteen (`LIBRARY_LANGUAGES`, pinned equal to `core.constants.LIBRARY_LANGUAGES` by a
-test, because the renderer image has no `core`), and the language must be the one the
+test, because the renderer image lacks that module), and the language must be the one the
 catalogue files that library under.
 
 Every row is the catalogue's own CI render command (`prompts/workflow-prompts/

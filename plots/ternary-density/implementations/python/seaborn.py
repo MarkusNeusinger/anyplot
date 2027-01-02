@@ -1,7 +1,7 @@
 """ anyplot.ai
 ternary-density: Ternary Density Plot
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-02
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -12,8 +12,6 @@ import pandas as pd
 import seaborn as sns
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.patches import Polygon
-from scipy.ndimage import maximum_filter
-from scipy.stats import gaussian_kde
 
 
 # Theme tokens
@@ -34,8 +32,6 @@ sns.set_theme(style="ticks", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": 
 
 # Constants
 GRID_STEP = 0.1  # ternary grid every 10 %
-N_PEAKS = 3  # density peaks that get a label
-LABEL_OFFSET = 0.17  # distance of a peak's name box from the peak, toward the triangle's middle
 
 # Columns: set these to your table's column names
 SAND = "Sand (%)"  # role: component_a
@@ -79,7 +75,7 @@ y = H * shares[CLAY]
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
-ax.set_position([0.02, 0.03, 0.80, 0.86])
+ax.set_position([0.01, 0.06, 0.87, 0.84])
 triangle_clip = Polygon(vertices, transform=ax.transData)
 
 # Base of the lowest density color, so the whole triangle is filled up to its corners
@@ -113,12 +109,11 @@ for frac in np.arange(GRID_STEP, 1 - GRID_STEP / 2, GRID_STEP):
 ax.add_patch(Polygon(vertices, fill=False, edgecolor=INK, linewidth=1.6, zorder=15))
 
 # Colorbar: relative density
-cax = fig.add_axes([0.84, 0.30, 0.022, 0.36])
+cax = fig.add_axes([0.865, 0.33, 0.02, 0.34])
 sm = plt.cm.ScalarMappable(cmap=imprint_seq, norm=Normalize(vmin=0, vmax=1))
 sm.set_array([])
 cbar = fig.colorbar(sm, cax=cax)
-cbar.set_label("Relative Density", fontsize=10, labelpad=6, color=INK)
-cbar.ax.yaxis.set_label_position("left")
+cax.set_title("Relative\nDensity", fontsize=9, color=INK, pad=6)
 cbar.set_ticks([0, 0.5, 1.0])
 cbar.ax.set_yticklabels(["Low", "Medium", "High"])
 cbar.ax.tick_params(colors=INK_SOFT, labelsize=8)
@@ -126,8 +121,8 @@ cbar.outline.set_edgecolor(INK_SOFT)
 cbar.outline.set_linewidth(0.8)
 
 # Vertex labels from the column names
-ax.text(0, -0.07, SAND, ha="center", va="top", fontsize=12, fontweight="bold", color=INK)
-ax.text(1, -0.07, SILT, ha="center", va="top", fontsize=12, fontweight="bold", color=INK)
+ax.text(-0.02, -0.07, SAND, ha="left", va="top", fontsize=12, fontweight="bold", color=INK)
+ax.text(1.02, -0.07, SILT, ha="right", va="top", fontsize=12, fontweight="bold", color=INK)
 ax.text(0.5, H + 0.05, CLAY, ha="center", va="bottom", fontsize=12, fontweight="bold", color=INK)
 
 # Percentage tick labels along each edge
@@ -141,48 +136,16 @@ for frac in np.arange(2 * GRID_STEP, 1 - GRID_STEP / 2, 2 * GRID_STEP):
     # right side: clay share, rising with height
     ax.text(1 - 0.5 * frac + 0.025, H * frac, label, ha="left", va="center", fontsize=8, color=INK_SOFT)
 
-# Label the strongest density peaks, named by their dominant component
-gx, gy = np.meshgrid(np.linspace(0, 1, 160), np.linspace(0, H, 140))
-density = gaussian_kde(np.vstack([x, y]))(np.vstack([gx.ravel(), gy.ravel()])).reshape(gx.shape)
-clay_g = gy / H
-inside = (clay_g >= 0) & (gx >= 0.5 * clay_g) & (gx <= 1 - 0.5 * clay_g)
-density = np.where(inside, density, 0)
-is_peak = (density == maximum_filter(density, size=25)) & (density > 0.1 * density.max())
-peak_idx = np.argwhere(is_peak)
-peak_idx = peak_idx[np.argsort(-density[tuple(peak_idx.T)])][:N_PEAKS]
-names = {SAND: "Sandy soils", SILT: "Silty soils", CLAY: "Clay-rich soils"}
-for r, c in peak_idx:
-    clay_s = gy[r, c] / H
-    silt_s = gx[r, c] - 0.5 * clay_s
-    dominant = max({SAND: 1 - silt_s - clay_s, SILT: silt_s, CLAY: clay_s}.items(), key=lambda kv: kv[1])[0]
-    px, py = gx[r, c], gy[r, c]
-    toward = np.array([0.5 - px, H / 3 - py])
-    bx, by = np.array([px, py]) + LABEL_OFFSET * toward / np.hypot(*toward)
-    for lw, col, z in [(1.6, PAGE_BG, 18), (0.6, INK, 19)]:
-        ax.plot([px, bx], [py, by], color=col, linewidth=lw, zorder=z, solid_capstyle="round")
-    ax.text(
-        bx,
-        by,
-        names[dominant].replace(" ", "\n", 1),
-        ha="center",
-        va="center",
-        fontsize=8,
-        fontweight="bold",
-        color=INK,
-        zorder=20,
-        bbox={"boxstyle": "round,pad=0.3", "facecolor": PAGE_BG, "edgecolor": INK_SOFT, "alpha": 1.0},
-    )
-
 # Style
 ax.set_title(
     "Soil Composition · ternary-density · python · seaborn · anyplot.ai",
     fontsize=10.5,
     fontweight="medium",
     color=INK,
-    pad=8,
+    pad=16,
 )
-ax.set_xlim(-0.12, 1.12)
-ax.set_ylim(-0.12, H + 0.1)
+ax.set_xlim(-0.05, 1.05)
+ax.set_ylim(-0.09, H + 0.07)
 ax.set_aspect("equal")
 ax.axis("off")
 
