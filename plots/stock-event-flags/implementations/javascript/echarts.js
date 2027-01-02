@@ -10,6 +10,9 @@ const t = window.ANYPLOT_TOKENS;
 // with the candlestick's bullish and bearish colors). A type without an entry takes
 // the next free palette slot.
 const EVENT_COLORS = { earnings: t.palette[1], dividend: t.palette[2], split: t.palette[3], news: t.palette[5] };
+// Pin letters: white only on the dark blue pin, dark ink on the lighter pins
+const LETTER_DARK = "#1A1A17";
+const LETTER_COLORS = { dividend: "#FFFDF6" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // Columns: set these to your data's column names
@@ -31,21 +34,22 @@ const data = (() => {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     return seed / 0x7fffffff;
   };
+  // Quarterly results come about 90 days apart, each after its quarter has ended
   const EVENTS = {
-    12: ["earnings", "Q4 earnings beat"],
-    33: ["dividend", "$0.24 dividend"],
-    58: ["earnings", "Q1 earnings miss"],
-    75: ["news", "AI chip launch"],
-    96: ["dividend", "$0.24 dividend"],
-    105: ["earnings", "Q2 earnings beat"],
-    128: ["split", "2-for-1 split"],
-    150: ["earnings", "Q3 earnings beat"],
-    168: ["news", "Analyst upgrade"],
+    "2024-01-25": ["earnings", "Q4 earnings beat"],
+    "2024-02-16": ["dividend", "$0.24 dividend"],
+    "2024-03-22": ["news", "AI chip launch"],
+    "2024-04-25": ["earnings", "Q1 earnings miss"],
+    "2024-05-15": ["dividend", "$0.24 dividend"],
+    "2024-06-28": ["split", "2-for-1 split"],
+    "2024-07-25": ["earnings", "Q2 earnings beat"],
+    "2024-08-23": ["news", "Analyst upgrade"],
+    "2024-10-24": ["earnings", "Q3 earnings beat"],
   };
   const rows = [];
   const cursor = new Date(Date.UTC(2024, 0, 2));
   let price = 145;
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < 220; i++) {
     while (cursor.getUTCDay() === 0 || cursor.getUTCDay() === 6) {
       cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
@@ -53,14 +57,15 @@ const data = (() => {
     const close = Math.max(20, open + (rand() - 0.48) * 4.5);
     const high = Math.max(open, close) + rand() * 2.2;
     const low = Math.min(open, close) - rand() * 2.2;
-    const [type, label] = EVENTS[i] ?? [null, null];
+    const day = cursor.toISOString().slice(0, 10);
+    const [type, label] = EVENTS[day] ?? [null, null];
     rows.push({
-      [DATE]: cursor.toISOString().slice(0, 10),
+      [DATE]: day,
       [OPEN]: Number(open.toFixed(2)),
       [HIGH]: Number(high.toFixed(2)),
       [LOW]: Number(low.toFixed(2)),
       [CLOSE]: Number(close.toFixed(2)),
-      [EVENT_DATE]: type == null ? null : cursor.toISOString().slice(0, 10),
+      [EVENT_DATE]: type == null ? null : day,
       [EVENT_TYPE]: type,
       [EVENT_LABEL]: label,
     });
@@ -115,18 +120,18 @@ const eventSeries = eventTypes.map((type, k) => {
       label: {
         show: true,
         formatter: type.charAt(0).toUpperCase(),
-        color: "#FFFDF6",
+        color: LETTER_COLORS[type] ?? LETTER_DARK,
         fontSize: 14,
         fontWeight: "bold",
         offset: [0, e.lane === "upper" ? 0 : 14], // an inverted pin carries its letter in the round head
       },
       note: e.note,
     })),
-    itemStyle: { color },
+    itemStyle: { color, opacity: 1 },
     markLine: {
       silent: true,
       symbol: ["none", "none"],
-      lineStyle: { type: "dashed", color, width: 1.5, opacity: 0.6 },
+      lineStyle: { type: "dashed", color, width: 1.5, opacity: 1 },
       data: typeEvents.map((e) => [
         { coord: [e.index, e.lane === "upper" ? upperLane : lowerLane] },
         { coord: [e.index, closes[e.index]] },
