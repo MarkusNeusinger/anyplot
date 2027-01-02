@@ -1,7 +1,7 @@
 // anyplot.ai
 // stock-event-flags: Stock Chart with Event Flags
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -67,34 +67,82 @@ const priceRows = data.filter((d) => d[DATE] != null && d[CLOSE] != null);
 const events = data.filter((d) => d[EVENT_DATE] != null);
 const eventTime = (d) => new Date(d[EVENT_DATE]).getTime();
 
-// One series per event type, in legend order; marker shape and color both tell types apart
-const EVENT_STYLE = {
+// One series per event type, in legend order; marker shape and color both tell types apart.
+// Known types keep a fixed style; any further type in the table gets the next free style.
+const KNOWN_STYLE = {
   earnings: { name: "Earnings", color: t.palette[1], symbol: "triangle" },
   dividend: { name: "Dividend", color: t.palette[2], symbol: "diamond" },
   split: { name: "Stock Split", color: t.palette[3], symbol: "square" },
   news: { name: "News", color: t.palette[5], symbol: "circle" },
 };
-const eventSeries = Object.entries(EVENT_STYLE).map(([type, style]) => ({
-  name: style.name,
-  type: "scatter",
-  data: events
-    .map((d, idx) => ({ d, idx }))
-    .filter(({ d }) => d[EVENT_TYPE] === type)
-    .map(({ d, idx }) => ({
-      x: eventTime(d),
-      y: d[CLOSE],
-      label: d[EVENT_LABEL],
-      // alternate flag heights so neighbouring labels never collide
-      dataLabels: { y: idx % 2 === 0 ? -60 : -96 },
-    })),
-  color: style.color,
-  marker: { symbol: style.symbol },
-  dataLabels: { borderColor: style.color },
-  zIndex: 3,
-}));
+const SPARE_COLORS = [t.palette[4], t.palette[6], t.palette[7], t.palette[0]];
+const SPARE_SYMBOLS = ["triangle-down", "diamond", "circle", "square", "triangle"];
+const presentTypes = [...new Set(events.map((d) => d[EVENT_TYPE]))];
+const eventTypes = [
+  ...Object.keys(KNOWN_STYLE).filter((type) => presentTypes.includes(type)),
+  ...presentTypes.filter((type) => !(type in KNOWN_STYLE)),
+];
+const styleOf = (type, order) =>
+  KNOWN_STYLE[type] ?? {
+    name: type.charAt(0).toUpperCase() + type.slice(1),
+    color: SPARE_COLORS[order % SPARE_COLORS.length],
+    symbol: SPARE_SYMBOLS[order % SPARE_SYMBOLS.length],
+  };
 
 // Dashed connector from each flag down to its trading date, theme-adaptive.
+// Each connector carries the id of its event type, so the legend can hide and restore it with the type.
 const connectorColor = hexToRgba(t.ink, 0.3);
+const connectorsOf = (type) =>
+  events
+    .filter((d) => d[EVENT_TYPE] === type)
+    .map((d) => ({
+      id: `connector-${type}-${d[EVENT_DATE]}`,
+      value: eventTime(d),
+      color: connectorColor,
+      dashStyle: "Dash",
+      width: 1,
+      zIndex: 2,
+    }));
+const setConnectors = (chart, type, visible) => {
+  connectorsOf(type).forEach((line) => {
+    chart.xAxis[0].removePlotLine(line.id);
+    if (visible) chart.xAxis[0].addPlotLine(line);
+  });
+};
+
+const eventSeries = eventTypes.map((type, order) => {
+  const style = styleOf(type, order);
+  return {
+    name: style.name,
+    type: "scatter",
+    data: events
+      .map((d, idx) => ({ d, idx }))
+      .filter(({ d }) => d[EVENT_TYPE] === type)
+      .map(({ d, idx }) => ({
+        x: eventTime(d),
+        y: d[CLOSE],
+        label: d[EVENT_LABEL],
+        // alternate flag heights so neighbouring labels never collide
+        dataLabels: { y: idx % 2 === 0 ? -60 : -96 },
+      })),
+    color: style.color,
+    marker: { symbol: style.symbol },
+    dataLabels: { borderColor: style.color },
+    tooltip: {
+      headerFormat: "",
+      pointFormat: "<b>{point.label}</b>, {point.x:%b %e, %Y}, close ${point.y:.2f}",
+    },
+    events: {
+      hide() {
+        setConnectors(this.chart, type, false);
+      },
+      show() {
+        setConnectors(this.chart, type, true);
+      },
+    },
+    zIndex: 3,
+  };
+});
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -116,13 +164,7 @@ Highcharts.chart("container", {
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotLines: events.map((d) => ({
-      value: eventTime(d),
-      color: connectorColor,
-      dashStyle: "Dash",
-      width: 1,
-      zIndex: 2,
-    })),
+    plotLines: eventTypes.flatMap(connectorsOf),
   },
   yAxis: {
     title: {
