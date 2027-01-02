@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-density: Density Contour Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-09
@@ -74,6 +74,10 @@ level_colors = []
 for t in np.linspace(0, 1, len(LEVELS)):
     rgb = [round(int(SEQ_LOW[k : k + 2], 16) * (1 - t) + int(SEQ_HIGH[k : k + 2], 16) * t) for k in (1, 3, 5)]
     level_colors.append(f"#{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}")
+# Each band lies under the fills of every outer level, so level i shows FILL_OPACITY stacked i + 1 times;
+# the legend boxes get that same strength instead of the single-layer opacity
+FILL_OPACITY = 0.17
+stacked = [1 - (1 - FILL_OPACITY) ** (i + 1) for i in range(len(LEVELS))]
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -90,7 +94,7 @@ custom_style = Style(
     major_label_font_size=46,
     legend_font_size=44,
     value_font_size=36,
-    opacity=0.17,
+    opacity=FILL_OPACITY,
     opacity_hover=0.3,
     stroke_opacity=1,
     stroke_opacity_hover=1,
@@ -119,7 +123,17 @@ chart = pygal.XY(
     margin=40,
     x_value_formatter=lambda area: f"{area:,.0f}",
     value_formatter=lambda price: f"${price / 1e6:.1f}M" if abs(price) >= 1e6 else f"${price / 1000:,.0f}k",
-    css=["file://style.css", "file://graph.css", "inline:.serie-0 .dot { fill-opacity: 0.35 !important; }"],
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.serie-0 .dot { fill-opacity: 0.35 !important; }",
+        f"inline:.legends .color-1 {{ fill-opacity: {stacked[0]:.3f} !important; }}",
+        f"inline:.legends .color-2 {{ fill-opacity: {stacked[1]:.3f} !important; }}",
+        f"inline:.legends .color-3 {{ fill-opacity: {stacked[2]:.3f} !important; }}",
+        f"inline:.legends .color-4 {{ fill-opacity: {stacked[3]:.3f} !important; }}",
+        f"inline:.legends .color-5 {{ fill-opacity: {stacked[4]:.3f} !important; }}",
+        f"inline:.legends .color-6 {{ fill-opacity: {stacked[5]:.3f} !important; }}",
+    ],
 )
 
 # Scatter overlay: every observation as a small faint point at its exact value
