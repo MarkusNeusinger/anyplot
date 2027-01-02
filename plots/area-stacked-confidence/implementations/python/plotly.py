@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -33,7 +33,7 @@ ENERGY_UNIT = "Energy consumption (TWh)"
 
 # Data: replace this block with your own table, for example df = pd.read_csv("energy.csv")
 np.random.seed(42)
-quarters = [d.strftime("%Y-%m-%d") for d in pd.date_range("2020-01-01", periods=20, freq="QE")]
+quarters = [d.strftime("%Y-%m-%d") for d in pd.date_range("2020-01-01", periods=20, freq="QS")]
 n = len(quarters)
 growth = np.linspace(1, 2.5, n)  # forecast uncertainty widens over time
 trends = [(100, 110, 3, 8), (80, 150, 8, 15), (50, 120, 5, 10)]  # start, end, noise, band half-width
@@ -51,10 +51,10 @@ central = df[ENERGY]
 lower = df[LOWER].set_axis(ENERGY, axis=1)
 upper = df[UPPER].set_axis(ENERGY, axis=1)
 
-# Stack the central values and both bounds in the same order
+# Stack the central values; each band is only its own source's interval around its stacked edge
 edge = central.cumsum(axis=1)
-band_low = lower.cumsum(axis=1)
-band_high = upper.cumsum(axis=1)
+band_low = edge - (central - lower)
+band_high = edge + (upper - central)
 
 
 fig = go.Figure()
@@ -103,6 +103,9 @@ fig.update_layout(
         title=dict(text=QUARTER, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         showgrid=False,
+        tick0=x[0],
+        dtick="M12",
+        tickformat="%Y",
         linecolor=INK_SOFT,
         zerolinecolor=INK_SOFT,
     ),
@@ -118,7 +121,9 @@ fig.update_layout(
     ),
     legend=dict(
         font=dict(size=9, color=INK_SOFT),
-        title=dict(text=f"{SERIES} (band = lower<br>to upper bound)", font=dict(size=9, color=INK_SOFT)),
+        title=dict(
+            text=f"{SERIES} (band = source's own<br>90% prediction interval)", font=dict(size=9, color=INK_SOFT)
+        ),
         x=1.01,
         xanchor="left",
         y=1,
