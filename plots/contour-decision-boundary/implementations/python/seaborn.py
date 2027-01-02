@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-decision-boundary: Decision Boundary Classifier Visualization
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -39,7 +39,7 @@ OUTCOME = "Prediction"  # role: extra
 CONDITIONS = ["Healthy", "Worn"]
 features, labels = make_moons(n_samples=200, noise=0.25, random_state=42)
 df = pd.DataFrame(
-    {X1: 4.0 + 2.5 * features[:, 0], X2: 60.0 + 15.0 * features[:, 1], CLASS: [CONDITIONS[c] for c in labels]}
+    {X1: 4.0 + 2.5 * features[:, 0], X2: 67.0 - 15.0 * (features[:, 1] - 0.25), CLASS: [CONDITIONS[c] for c in labels]}
 )
 
 # Plot
@@ -101,12 +101,12 @@ sns.scatterplot(
 accuracy = is_correct[observed].mean() * 100
 ax.text(
     0.02,
-    0.97,
-    f"SVM accuracy: {accuracy:.1f}%",
+    0.03,
+    f"SVM training accuracy: {accuracy:.1f}%",
     transform=ax.transAxes,
     fontsize=9,
     fontweight="bold",
-    va="top",
+    va="bottom",
     color=INK,
     bbox={"boxstyle": "round", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT},
 )
@@ -115,7 +115,7 @@ ax.set_title("contour-decision-boundary · python · seaborn · anyplot.ai", fon
 ax.set_xlabel(X1, fontsize=10)
 ax.set_ylabel(X2, fontsize=10)
 ax.tick_params(axis="both", labelsize=8)
-ax.legend(fontsize=8, title_fontsize=8, loc="upper right")
+ax.legend(fontsize=8, title_fontsize=8, loc="lower right")
 sns.despine(ax=ax)
 
 # Save
