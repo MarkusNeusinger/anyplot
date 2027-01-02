@@ -1,7 +1,7 @@
 """ anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-03
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
@@ -48,15 +48,14 @@ Z_REAL = "Resistance (ohm)"  # role: z_real
 Z_IMAG = "Reactance (ohm)"  # role: z_imag
 
 # Data: replace this block with your own table, for example df = pd.read_csv("s11_sweep.csv")
-# Antenna impedance sweep, 1-6 GHz
-sweep_hz = np.linspace(1e9, 6e9, 50)
-df = pd.DataFrame(
-    {
-        FREQUENCY: sweep_hz,
-        Z_REAL: 50 + 30 * np.sin(2 * np.pi * (sweep_hz - 1e9) / 2e9) + 10 * np.cos(4 * np.pi * (sweep_hz - 1e9) / 5e9),
-        Z_IMAG: 20 * np.cos(2 * np.pi * (sweep_hz - 1e9) / 1.5e9) + 15 * np.sin(3 * np.pi * (sweep_hz - 1e9) / 5e9),
-    }
-)
+# Passive antenna feed, 1-6 GHz: a series R-L-C branch (10 ohm, 3 nH, 0.5 pF)
+# in series with a parallel R-L-C resonance (120 ohm, 1 nH, 2 pF)
+sweep_hz = np.linspace(1e9, 6e9, 101)
+omega = 2 * np.pi * sweep_hz
+z_series = 10 + 1j * omega * 3e-9 + 1 / (1j * omega * 0.5e-12)
+z_parallel = 1 / (1 / 120 + 1 / (1j * omega * 1e-9) + 1j * omega * 2e-12)
+z_load = z_series + z_parallel
+df = pd.DataFrame({FREQUENCY: sweep_hz, Z_REAL: z_load.real, Z_IMAG: z_load.imag})
 
 # Plot: reflection coefficient from the normalized impedance
 z_norm = (df[Z_REAL] + 1j * df[Z_IMAG]).to_numpy() / Z0
@@ -146,7 +145,7 @@ ax.scatter(
     zorder=7,
 )
 # Label offsets in points, one per key point in sweep order, chosen to clear the locus
-LABEL_OFFSETS = [(30, 35), (-65, 5), (60, -35), (10, -45), (-10, -55)]
+LABEL_OFFSETS = [(15, -36), (0, -42), (60, -35), (-30, -45), (45, 35)]
 for idx, offset in zip(key_indices, LABEL_OFFSETS, strict=False):
     gx, gy = gamma.real[idx], gamma.imag[idx]
     ax.annotate(
