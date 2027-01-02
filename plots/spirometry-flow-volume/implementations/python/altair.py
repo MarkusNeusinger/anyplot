@@ -1,7 +1,7 @@
 """ anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 91/100 | Updated: 2026-12-04
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
@@ -27,7 +27,6 @@ PEF_RED = "#AE3030"  # Imprint matte red — focal Peak Expiratory Flow marker
 FEV1_BLUE = "#4467A3"  # Imprint blue — FEV1 reference
 
 # Constants
-FEV1_FVC_RATIO = 0.67  # share of the forced vital capacity exhaled in the first second (no time axis in the loop)
 FLOW_TITLE = "Flow (L/s)"
 
 # Columns: set these to your table's column names
@@ -99,9 +98,13 @@ df_all = pd.concat(loops, ignore_index=True)
 df_all["order"] = df_all.groupby("curve").cumcount()
 df_measured = df_all[df_all["curve"] == "Measured"]
 
-# Clinical values: FVC is the loop's width, PEF its peak, FEV1 a share of FVC
+# Clinical values: FVC is the loop's width, PEF its peak, FEV1 the volume exhaled after one second
 fvc = df[VOLUME].max()
-fev1 = fvc * FEV1_FVC_RATIO
+step_volume = df[VOLUME].diff()
+step_flow = (df[FLOW_EXPIRATORY] + df[FLOW_EXPIRATORY].shift()) / 2  # mean flow over each volume step
+valid = step_volume.notna() & step_flow.gt(0)
+elapsed = (step_volume[valid] / step_flow[valid]).cumsum()  # seconds since the start of the blow
+fev1 = float(np.interp(1.0, elapsed, df[VOLUME][valid]))
 pef_idx = df[FLOW_EXPIRATORY].idxmax()
 pef_vol = df.loc[pef_idx, VOLUME]
 pef_flow = df.loc[pef_idx, FLOW_EXPIRATORY]
@@ -218,7 +221,7 @@ fev1_line = (
 )
 fev1_label = (
     alt.Chart(df_fev1_label)
-    .mark_text(fontSize=12, fontWeight="bold", color=FEV1_BLUE, align="left", dx=8)
+    .mark_text(fontSize=12, fontWeight="bold", color=FEV1_BLUE, align="right", dx=-8)
     .encode(x="volume:Q", y="flow:Q", text="label:N")
 )
 
