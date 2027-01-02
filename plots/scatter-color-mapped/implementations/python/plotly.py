@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-09
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -19,9 +19,12 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette and its sequential colormap (single-polarity continuous data)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_seq = [[0.0, "#009E73"], [1.0, "#4467A3"]]
+# Imprint sequential marks ramp (colored points sit on the page), strong end = warm stations
+imprint_seq = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Columns: set these to your table's column names
 LONGITUDE = "Longitude (°)"  # role: x
@@ -51,7 +54,6 @@ fig.add_trace(
             "size": 10,
             "color": df[TEMPERATURE],
             "colorscale": imprint_seq,
-            "reversescale": True,
             "cmin": df[TEMPERATURE].min(),
             "cmax": df[TEMPERATURE].max(),
             "colorbar": {
@@ -61,7 +63,7 @@ fig.add_trace(
                 "len": 0.85,
                 "outlinewidth": 0,
             },
-            "opacity": 0.85,
+            "opacity": 1,
             "line": {"width": 0.8, "color": INK_SOFT},
         },
         hovertemplate=(
