@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-filled: Filled Contour Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-22
@@ -23,8 +23,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint sequential colormap for a single-signed field
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint sequential colormap, fields stops (colored bands fill the plot), per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Configure seaborn theme
 sns.set_theme(
@@ -45,25 +50,30 @@ sns.set_theme(
 )
 
 # Constants
-N_LEVELS = 15  # number of contour levels (spec: typically 10-20)
+LEVEL_STEP = 5  # °C between contour levels, cut at round values
 
 # Columns: set these to your table's column names
-LONGITUDE = "Longitude (°E)"  # role: x
-LATITUDE = "Latitude (°N)"  # role: y
-TEMPERATURE = "Temperature (°C)"  # role: z
+LONGITUDE = "Model longitude (°E)"  # role: x
+LATITUDE = "Model latitude (°N)"  # role: y
+TEMPERATURE = "Model temperature (°C)"  # role: z
 
 # Data: replace this block with your own table, for example df = pd.read_csv("field.csv")
-lon, lat = np.meshgrid(np.linspace(-180, 180, 80), np.linspace(-90, 90, 80))
-warm_east = 25 * np.exp(-((lon - 60) ** 2 + (lat - 30) ** 2) / 1200)
-warm_west = 20 * np.exp(-((lon + 80) ** 2 + (lat + 40) ** 2) / 1500)
-cold_trough = -15 * np.exp(-((lon - 40) ** 2 + (lat - 60) ** 2) / 800)
-df = pd.DataFrame(
-    {LONGITUDE: lon.ravel(), LATITUDE: lat.ravel(), TEMPERATURE: (warm_east + warm_west + cold_trough + 10).ravel()}
-)
+# Invented planet: about 27 °C at the equator, about -25 °C at both poles,
+# warm bulge in the eastern half and a cold one in the western half
+lon, lat = np.meshgrid(np.linspace(-180, 180, 100), np.linspace(-90, 90, 100))
+lat_rad = np.radians(lat)
+zonal_mean = -25 + 49 * np.cos(lat_rad) ** 2
+hemisphere_bulge = 3 * np.sin(np.radians(lon)) * np.cos(lat_rad) ** 2
+df = pd.DataFrame({LONGITUDE: lon.ravel(), LATITUDE: lat.ravel(), TEMPERATURE: (zonal_mean + hemisphere_bulge).ravel()})
 
 # Plot: reads only df and the constants above
 grid = df.pivot_table(index=LATITUDE, columns=LONGITUDE, values=TEMPERATURE)
-levels = np.linspace(np.nanmin(grid.to_numpy()), np.nanmax(grid.to_numpy()), N_LEVELS)
+z_min, z_max = np.nanmin(grid.to_numpy()), np.nanmax(grid.to_numpy())
+levels = np.arange(
+    np.floor(round(z_min / LEVEL_STEP, 6)) * LEVEL_STEP,
+    (np.ceil(round(z_max / LEVEL_STEP, 6)) + 0.5) * LEVEL_STEP,
+    LEVEL_STEP,
+)
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -71,7 +81,7 @@ ax.set_facecolor(PAGE_BG)
 contourf = ax.contourf(grid.columns, grid.index, grid.to_numpy(), levels=levels, cmap=imprint_seq)
 ax.contour(grid.columns, grid.index, grid.to_numpy(), levels=levels, colors=INK_SOFT, linewidths=0.4, alpha=0.5)
 
-cbar = fig.colorbar(contourf, ax=ax, shrink=0.85, pad=0.02)
+cbar = fig.colorbar(contourf, ax=ax, ticks=levels, shrink=0.95, pad=0.02)
 cbar.set_label(TEMPERATURE, fontsize=10, color=INK)
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
@@ -81,7 +91,7 @@ ax.set_xlabel(LONGITUDE, fontsize=10, color=INK)
 ax.set_ylabel(LATITUDE, fontsize=10, color=INK)
 ax.set_title("contour-filled · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
-ax.set_aspect("equal")
 ax.grid(False)
 
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
