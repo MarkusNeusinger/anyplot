@@ -19,12 +19,13 @@ const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const IMPRINT_SEQ = THEME == "light" ?
     cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
     cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
-const PROJECTED_SHARE = 0.55  # weight of the ramp color in a projected cell; the rest is the page
+const DARK_INK  = colorant"#1A1A17"  # text and hatching on light cells
+const LIGHT_INK = colorant"#F0EFE8"  # text and hatching on dark cells
 
 # Columns: set these to your table's column names
 const ACCIDENT_YEAR = "Accident year"                     # role: accident_year
 const DEV_PERIOD    = "Development period (years)"        # role: development_period
-const CUMULATIVE    = "Cumulative paid claims (USD thousand)"  # role: cumulative_amount
+const CUMULATIVE    = "Cumulative paid claims (USD thousands)"  # role: cumulative_amount
 const IS_PROJECTED  = "Projected"                          # role: is_projected
 
 # Data: replace this block with your own table, for example df = CSV.read("triangle.csv", DataFrame)
@@ -80,12 +81,19 @@ Label(fig[1, 1],
     fontsize  = 20,
     color     = INK,
     font      = :bold,
+    padding   = (0, 0, 2, 0),
+    tellwidth = false,
+)
+
+Label(fig[2, 1], CUMULATIVE;
+    fontsize  = 16,
+    color     = INK_SOFT,
     padding   = (0, 0, 8, 0),
     tellwidth = false,
 )
 
 ax = Axis(
-    fig[2, 1];
+    fig[3, 1];
     backgroundcolor   = PAGE_BG,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
@@ -110,31 +118,49 @@ ax = Axis(
     yreversed         = true,
 )
 
-# One rectangle per cell: one sequential scale for every amount; projected cells are the same
-# color tinted toward the page and outlined, so intensity always rises with the amount
+# One sequential scale for every amount, projected cells included: they keep the full ramp color
+# and are told apart by thin diagonal hatching, so intensity always rises with the amount
+rel_lum(c) = (l = [x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055)^2.4 for x in (red(c), green(c), blue(c))];
+              0.2126 * l[1] + 0.7152 * l[2] + 0.0722 * l[3])
+ink_on(c) = (rel_lum(c) + 0.05) / (rel_lum(DARK_INK) + 0.05) >= (rel_lum(LIGHT_INK) + 0.05) / (rel_lum(c) + 0.05) ?
+    DARK_INK : LIGHT_INK
+
 half = 0.46
-for k in eachindex(values)
-    v = values[k]
-    isnan(v) && continue
-    ramp_color = RGB(IMPRINT_SEQ[(v - lo) / span])
-    fill_color = proj[k] ? weighted_color_mean(PROJECTED_SHARE, ramp_color, PAGE_BG) : ramp_color
-    poly!(ax,
-        Point2f[(cols[k] - half, rows[k] - half), (cols[k] + half, rows[k] - half),
-                (cols[k] + half, rows[k] + half), (cols[k] - half, rows[k] + half)];
-        color       = fill_color,
-        strokecolor = proj[k] ? INK_SOFT : PAGE_BG,
-        strokewidth = proj[k] ? 1.2 : 1.5,
-    )
-    lum = 0.299 * red(fill_color) + 0.587 * green(fill_color) + 0.114 * blue(fill_color)
-    amount = round(Int, v)
-    label_str = replace(string(amount), r"(?<=\d)(?=(\d{3})+$)" => ",")
-    text!(ax, cols[k], rows[k];
-        text  = label_str,
-        fontsize = 12,
-        color = lum > 0.45 ? colorant"#1A1A17" : colorant"#F0EFE8",
-        align = (:center, :center),
-    )
+keep = findall(!isnan, values)
+fills = [RGB(IMPRINT_SEQ[(values[k] - lo) / span]) for k in keep]
+inks = ink_on.(fills)
+
+poly!(ax,
+    [Rect2f(cols[k] - half, rows[k] - half, 2half, 2half) for k in keep];
+    color       = fills,
+    strokecolor = PAGE_BG,
+    strokewidth = 1.5,
+)
+
+# Hatching: parallel diagonals across each projected cell, clipped to the cell
+offsets = collect(-1.5half:0.2:1.5half)
+hatch_pts = Point2f[]
+hatch_colors = eltype(inks)[]
+for (n, k) in enumerate(keep)
+    proj[k] || continue
+    for c in offsets
+        u0 = max(0.0, -c)
+        u1 = min(2half, 2half - c)
+        u1 > u0 || continue
+        push!(hatch_pts,
+            Point2f(cols[k] - half + u0, rows[k] - half + u0 + c),
+            Point2f(cols[k] - half + u1, rows[k] - half + u1 + c))
+        push!(hatch_colors, inks[n], inks[n])
+    end
 end
+linesegments!(ax, hatch_pts; color = hatch_colors, linewidth = 1.2)
+
+text!(ax, cols[keep], rows[keep];
+    text     = [replace(string(round(Int, values[k])), r"(?<=\d)(?=(\d{3})+$)" => ",") for k in keep],
+    fontsize = 18,
+    color    = inks,
+    align    = (:center, :center),
+)
 
 # Evaluation boundary: staircase between the last observed and first projected cell of every row
 last_obs = [maximum(cols[(rows .== i) .& .!proj]; init = 0) for i in eachindex(years)]
@@ -151,7 +177,7 @@ ylims!(ax, length(years) + 0.5, 0.5)
 
 # Factor row, aligned under the columns each factor links
 ax_f = Axis(
-    fig[3, 1];
+    fig[4, 1];
     backgroundcolor   = PAGE_BG,
     ylabel            = "Age-to-age factor",
     ylabelcolor       = INK_SOFT,
@@ -177,9 +203,14 @@ text!(ax_f, collect(1:length(factors)) .+ 0.5, fill(0.5, length(factors));
     align    = (:center, :center),
 )
 
-Legend(fig[4, 1],
-    [PolyElement(color = IMPRINT_SEQ[0.5], strokecolor = :transparent),
-     PolyElement(color = weighted_color_mean(PROJECTED_SHARE, RGB(IMPRINT_SEQ[0.5]), PAGE_BG), strokecolor = INK_SOFT, strokewidth = 1.2),
+mid_color = RGB(IMPRINT_SEQ[0.5])
+mid_ink = ink_on(mid_color)
+Legend(fig[5, 1],
+    [PolyElement(color = mid_color, strokecolor = :transparent),
+     [PolyElement(color = mid_color, strokecolor = :transparent),
+      LineElement(color = mid_ink, linewidth = 1.2, linepoints = Point2f[(0, 0), (1, 1)]),
+      LineElement(color = mid_ink, linewidth = 1.2, linepoints = Point2f[(0, 0.5), (0.5, 1)]),
+      LineElement(color = mid_ink, linewidth = 1.2, linepoints = Point2f[(0.5, 0), (1, 0.5)])],
      LineElement(color = INK, linewidth = 3)],
     ["Actual (observed)", "Projected (IBNR estimate)", "Latest evaluation diagonal"];
     orientation     = :horizontal,
@@ -192,8 +223,8 @@ Legend(fig[4, 1],
     padding         = (10, 10, 6, 6),
 )
 
-rowsize!(fig.layout, 2, Auto(1.0))
-rowsize!(fig.layout, 3, Fixed(40))
+rowsize!(fig.layout, 3, Auto(1.0))
+rowsize!(fig.layout, 4, Fixed(40))
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
