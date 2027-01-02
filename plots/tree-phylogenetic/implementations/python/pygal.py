@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-phylogenetic: Phylogenetic Tree Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-09
@@ -103,6 +103,7 @@ custom_style = Style(
     major_label_font_size=46,
     legend_font_size=46,
     value_font_size=8,
+    tooltip_font_size=46,
     value_label_font_size=50,
     opacity=1,
     opacity_hover=1,
@@ -112,6 +113,7 @@ custom_style = Style(
 )
 
 max_depth = max(depth.values())
+unit = BRANCH.partition("(")[2].rstrip(")")  # the hover box gives the distance with the unit named in the column
 chart = pygal.XY(
     width=3200,
     height=1800,
@@ -132,6 +134,8 @@ chart = pygal.XY(
     truncate_legend=-1,
     spacing=24,
     margin=40,
+    # the legend only names the clades: a click must not hide a series, so branches, dots and names stay together
+    css=("file://style.css", "file://graph.css", "inline:.legends .legend { pointer-events: none; }"),
 )
 
 for clade in clades:
@@ -139,10 +143,10 @@ for clade in clades:
 chart.add(None, segments[None])
 for clade in clades:
     # two no-break spaces keep the species name clear of its tip marker
-    tip_points = [
-        {"value": (depth[tip], height[tip]), "label": f"  {tip}"} for tip in tips if clade_of[tip] == clade
-    ]
-    chart.add(None, tip_points, stroke=False, show_dots=True, dots_size=14)
+    tip_points = [{"value": (depth[tip], height[tip]), "label": f"  {tip}"} for tip in tips if clade_of[tip] == clade]
+    chart.add(
+        None, tip_points, stroke=False, show_dots=True, dots_size=14, formatter=lambda point: f"{point[0]:.3f} {unit}"
+    )
 
 # Save
 chart.render_to_file(f"plot-{THEME}.html")
