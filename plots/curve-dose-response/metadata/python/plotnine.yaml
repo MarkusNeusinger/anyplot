@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: curve-dose-response
 created: '2026-03-18T22:29:46Z'
-updated: '2027-01-02T05:24:35Z'
+updated: '2027-01-02T05:31:47Z'
 generated_by: claude-sonnet
-workflow_run: 53253204515
+workflow_run: 53253995339
 issue: 4556
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,13 +12,13 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-dos
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - EC50 value labels drawn at 8 pt bold in each compound's color, so the potency
-    difference reads directly off the chart in both themes
   - 95% CI bands from a delta-method propagation of the curve_fit covariance with
-    a Student t value for each fit's 4 degrees of freedom, named by the subtitle
+    a Student t value for each fit's degrees of freedom, named by the subtitle
+  - EC50 values drawn at 8 pt bold in each compound's color, staggered so they clear
+    curves, bands and legend, making the potency gap readable in both themes
   - 'All reference lines dashed and subordinate (alpha 0.3-0.5): EC50 crosshairs meet
     each curve at its half-maximal response, asymptote lines sit at the fitted plateaus
     in each compound''s color'
@@ -28,9 +28,6 @@ review:
   - 'Theme tokens threaded through every chrome element; Imprint #009E73 / #C475FD
     identical in both renders'
   weaknesses:
-  - 'DQ-02 (both): the compounds are labelled ''Inhibitor 1'' and ''Inhibitor 2'',
-    numbered placeholders → invented compound codes that read like a screening series
-    (for example ''AXR-217'', ''AXR-309''). Likely cause: the keys of true_params.'
   - 'Suggestion: map color=Compound on one geom_segment and one geom_hline layer fed
     from the EC50 table instead of adding a layer per compound in a loop.'
   - 'Suggestion: the y limit of 110 leaves an empty band above the top plateau; a
@@ -38,14 +35,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: left-aligned title "curve-dose-response · python · plotnine · anyplot.ai" in dark ink with the subtitle "Shaded bands: 95% confidence interval of the fit" in soft grey below; axis titles "Concentration (M)" and "Response (%)"; x ticks 10⁻⁹, 10⁻⁷, 10⁻⁵ on a log axis, y ticks 0-100 in steps of 20; subtle horizontal grid only; framed legend "Compound" (Inhibitor 1, Inhibitor 2) inside the panel at lower right. All text readable.
-      Data: Inhibitor 1 in #009E73, Inhibitor 2 in #C475FD; white-filled hollow points with SEM error bars over smooth 4PL sigmoids, each in a translucent 95% CI band (green band reaching about -3 to 101 at its ends); dashed EC50 crosshairs (vertical at ~9.7e-8 and ~6.2e-7 M, horizontal at ~50 % and ~48 %), faint dashed top/bottom asymptote lines per compound; bold colored labels "EC₅₀=9.7×10⁻⁸ M" upper left of the green curve and "EC₅₀=6.2×10⁻⁷ M" right of the purple curve just above the legend.
+      Chrome: left-aligned title "curve-dose-response · python · plotnine · anyplot.ai" in dark ink, subtitle "Shaded bands: 95% confidence interval of the fit" in soft grey; axis titles "Concentration (M)" and "Response (%)"; log x ticks 10⁻⁹, 10⁻⁷, 10⁻⁵, y ticks 0-100 in steps of 20; subtle horizontal grid only; framed legend "Compound" (AXR-217, AXR-309) inside the panel at lower right. All text readable.
+      Data: AXR-217 in #009E73, AXR-309 in #C475FD; white-filled hollow points with SEM error bars over smooth 4PL sigmoids, each inside a translucent 95% CI band; dashed EC50 crosshairs (vertical at ~9.7e-8 and ~6.2e-7 M, horizontal at ~50 % and ~48 %); faint dashed top/bottom asymptote lines per compound (~96/5 and ~87/10); bold colored labels "EC₅₀=9.7×10⁻⁸ M" upper left of the green curve and "EC₅₀=6.2×10⁻⁷ M" right of the purple curve just above the legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles in light ink, tick labels light grey, legend text light on an elevated dark box with a light frame; no dark-on-dark text.
-      Data: same #009E73 and #C475FD as the light render; CI bands as dark translucent tints with curves, white-filled points and dashed lines clearly visible through them; EC50 labels readable.
+      Chrome: title, subtitle and axis titles in light ink, tick labels light grey, legend text light on an elevated dark box with a light frame; no dark-on-dark text.
+      Data: the same #009E73 and #C475FD as the light render; CI bands as dark translucent tints with curves, white-filled points and dashed lines visible through them; EC50 labels readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,35 +55,35 @@ review:
         max: 8
         passed: true
         comment: All text explicitly sized (title 12, subtitle 9, axis titles 10,
-          ticks 8, EC50 labels 8 pt bold) and readable in both themes
+          ticks 8, EC50 labels 8 pt bold, legend 8/9) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; EC50 labels clear of curves, bands and legend
-          box
+        comment: No text collisions; the EC50 labels clear the curves, bands and the
+          legend box
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Prominent hollow markers for 8 points per compound; legend keys show
-          band, line and point, visible in both themes
+        comment: 8 points per compound drawn as prominent hollow markers with SEM
+          bars; legend keys show band, line and point in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender differ in hue and lightness; compounds also separated
+        comment: Green and lavender differ in hue and lightness; curves also separated
           by position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; drawing fills the canvas, legend inside the panel at lower
-          right, nothing cut off
+        comment: 3200x1800 (canvas gate passed); the drawing fills the canvas, legend
+          inside the panel in empty space, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,8 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First compound #009E73, second #C475FD in both renders; #FAF8F1
-          / #1A1A17 backgrounds; chrome theme-correct'
+        comment: 'First compound #009E73, second #C475FD, identical in both renders;
+          #FAF8F1 / #1A1A17 backgrounds, chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -109,15 +106,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Superscript log ticks, white-filled hollow markers and bold series-colored
-          EC50 labels form a typographic hierarchy beyond the baseline
+        comment: Superscript log tick labels, white-filled hollow markers and bold
+          series-colored EC50 values give a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: EC50 labels staggered (above-left / below-right) so they clear curves,
-          bands and legend; reference lines kept faint at alpha 0.3-0.5
+        comment: EC50 labels staggered above-left / below-right so they clear curves,
+          bands and legend; reference lines kept faint (alpha 0.3-0.5) under the curves
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -142,13 +139,13 @@ review:
         passed: true
         comment: Log x, 4PL fit, dashed EC50 crosshairs meeting each curve at half-max,
           SEM error bars, dashed top/bottom asymptotes colored per compound, 2 compounds,
-          legend, 95% CI bands named by the subtitle (C1-C5 all met)
+          legend, 95% CI bands named by the subtitle; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; axes show all data; ticks readable
+        comment: Marks at their values; axes show all data; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -156,7 +153,7 @@ review:
         passed: true
         comment: Title format correct; legend 'Compound' names both compounds
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -164,23 +161,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Compounds differ in EC50, Hill slope and plateaus; CI and SEM both
-          shown
+        comment: Compounds differ in EC50, Hill slope and plateaus; CI bands and SEM
+          bars both shown
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Plausible pharmacology scenario, but 'Inhibitor 1' / 'Inhibitor 2'
-          are numbered placeholder labels (defect line)
+        comment: Plausible pharmacology screening scenario with invented compound
+          codes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: fitted EC50 9.7e-8 and 6.2e-7 M (generated 1e-7 / 5e-7);
-          half-max lines at ~50 % and ~48 %, halfway between plateaus (~5/96, ~10/87);
-          95% band uses Student t for 4 degrees of freedom (t=2.78)'
+        comment: 'Checked: fitted EC50 9.7e-8 and 6.2e-7 M (generated 1e-7 / 5e-7),
+          read off the labels and crosshairs; half-max lines at ~50 % and ~48 %, halfway
+          between the fitted plateaus (~5/96 and ~10/87); band from the fit covariance
+          with Student t for 4 degrees of freedom. No ''Check values:'' in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -190,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only the short logistic_4pl helper
+        comment: Top to bottom; only the short logistic_4pl helper above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,8 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Delta-method CI via finite-difference Jacobian is domain-appropriate;
-          no fake UI
+        comment: Delta-method CI via a finite-difference Jacobian of the curve_fit
+          covariance is domain-appropriate; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,32 +224,32 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Layered grammar with shared color/fill mapping; EC50 segments and
-          asymptote hlines added per compound in loops with fixed colors rather than
-          one mapped layer
+        comment: 'Layered grammar with shared color/fill mapping, but EC50 segments
+          and asymptote hlines are added per compound in loops with fixed colors rather
+          than one mapped layer: default'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: scale_x_log10 with a superscript label function, guide_legend(override_aes),
-          show_legend=False on the text layer
+        comment: guide_legend(override_aes) keys combine band, line and point, scale_x_log10
+          with a superscript label function
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
-  rendered_at: '2027-01-02T05:21:02Z'
+  rendered_at: '2027-01-02T05:28:28Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
   - layer-composition
-  - manual-ticks
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - regression
   styling:
-  - alpha-blending
   - publication-ready
+  - alpha-blending
