@@ -106,23 +106,6 @@ const crosswordGrid = {
     const { x, y } = scales;
     if (!x || !y) return;
 
-    // Cell fills — drawn here directly (not left to Chart.js's own point
-    // renderer) so every element in this plugin — fills, grid lines, and
-    // numbers — shares one pixel mapping computed in the same pass. Letting
-    // Chart.js draw the points separately risked them reading a stale scale
-    // state from before the afterLayout square-crop above, which desynced
-    // the fills from the grid lines drawn here.
-    ctx.save();
-    data.forEach((cell) => {
-      const left = x.getPixelForValue(cell.x - 0.5);
-      const right = x.getPixelForValue(cell.x + 0.5);
-      const top = y.getPixelForValue(cell.y + 0.5);
-      const bottom = y.getPixelForValue(cell.y - 0.5);
-      ctx.fillStyle = cell.isBlocked ? PAPER_BLOCK : PAPER_ENTRY;
-      ctx.fillRect(left, top, right - left, bottom - top);
-    });
-    ctx.restore();
-
     // Uniform grid lines separating every cell (spec: "Clean, uniform grid
     // lines separating all cells").
     ctx.save();
@@ -185,19 +168,19 @@ new Chart(canvas, {
         data,
         showLine: false,
         pointStyle: "rect",
-        // Invisible — the crosswordGrid plugin draws the actual cell fills
-        // (see afterDatasetsDraw) so fills and grid lines share one pixel
-        // mapping. These points exist only to give the tooltip a hit target.
-        backgroundColor: "transparent",
+        // Each point is one square cell: the scatter dataset draws the fills,
+        // the crosswordGrid plugin adds grid lines, numbers and the frame.
+        backgroundColor: (ctx) => (ctx.raw?.isBlocked ? PAPER_BLOCK : PAPER_ENTRY),
         pointBorderWidth: 0,
         pointRadius: (ctx) => {
           const { x, y } = ctx.chart.scales;
           if (!x || !y) return 8;
           const pxPerCol = Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0));
           const pxPerRow = Math.abs(y.getPixelForValue(1) - y.getPixelForValue(0));
-          return Math.min(pxPerCol, pxPerRow) / 2;
+          // a "rect" point has a side of radius * sqrt(2)
+          return Math.min(pxPerCol, pxPerRow) * Math.SQRT1_2;
         },
-        pointHoverBackgroundColor: "transparent",
+        pointHoverBackgroundColor: (ctx) => (ctx.raw?.isBlocked ? PAPER_BLOCK : PAPER_ENTRY),
         pointHoverBorderColor: t.palette[0],
         pointHoverBorderWidth: 2,
       },
