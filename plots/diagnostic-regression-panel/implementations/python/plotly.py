@@ -1,7 +1,7 @@
 """ anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-02
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -172,10 +172,12 @@ for k, level in enumerate(COOK_LEVELS):
         )
 
 # Observation-index labels beside the most influential points, one per panel
+# A point in the sparse right end of the fitted range takes its label to its left, where it is clear of the next point
+edge_aware = ["middle left" if f > 0.8 * fitted.max() else "middle right" for f in fitted[top]]
 label_panels = [
-    (fitted[top], resid[top], 1, 1, "middle right"),
-    (theo[rank[top]], ordered[rank[top]], 1, 2, ["top left" if v > 0 else "bottom right" for v in sr[top]]),
-    (fitted[top], sqrt_abs_sr[top], 2, 1, "middle right"),
+    (fitted[top], resid[top], 1, 1, edge_aware),
+    (theo[rank[top]], ordered[rank[top]], 1, 2, ["top left" if v > 0 else "middle right" for v in sr[top]]),
+    (fitted[top], sqrt_abs_sr[top], 2, 1, edge_aware),
     (lev[top], sr[top], 2, 2, "middle right"),
 ]
 for lx, ly, row, col, position in label_panels:
@@ -183,7 +185,8 @@ for lx, ly, row, col, position in label_panels:
         go.Scatter(
             x=lx,
             y=ly,
-            mode="text",
+            mode="markers+text",
+            marker=dict(size=14, opacity=0),
             text=labels,
             textposition=position,
             textfont=dict(size=10, color=INK_MUTED),
