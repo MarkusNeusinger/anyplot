@@ -149,9 +149,15 @@ async def request_validation_exception_handler(request: Request, exc: RequestVal
 
     Same ``{"detail": [{loc, msg, type, input, ...}]}`` shape as FastAPI's default
     handler, but rendered ASCII-safe: that default echoes the offending ``input``,
-    and a lone surrogate in it made the encode fail, turning a 422 into a 500.
+    and a lone surrogate in it made the encode fail, turning a 422 into a 500. An
+    ``input`` that JSON cannot carry is left out with its context, so the handler
+    itself cannot fail.
     """
-    return AsciiJSONResponse(status_code=422, content={"detail": jsonable_encoder(exc.errors())})
+    try:
+        return AsciiJSONResponse(status_code=422, content={"detail": jsonable_encoder(exc.errors())})
+    except ValueError, RecursionError:
+        detail = [{key: error[key] for key in ("type", "loc", "msg")} for error in exc.errors()]
+        return AsciiJSONResponse(status_code=422, content={"detail": detail})
 
 
 async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
@@ -159,7 +165,8 @@ async def generic_exception_handler(request: Request, exc: Exception) -> JSONRes
 
     Never reflects the raw exception text back to clients — `str(exc)` can leak
     DSN fragments, table names, file-path traceback fragments, and other internal
-    state. The full traceback goes to the server log instead.
+    state. The traceback goes to the server log instead, on Cloud Run without the
+    message (`core.service_logs`).
 
     Stamps the security headers itself. `ServerErrorMiddleware` wraps every user
     middleware, so this response is built OUTSIDE the http middleware stack and
