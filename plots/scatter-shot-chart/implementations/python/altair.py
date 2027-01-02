@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-02
@@ -28,12 +28,16 @@ THREE_TOP = 23.75  # three-point arc radius at the top
 THREE_CORNER = 22.0  # three-point distance in the corners
 PAINT_HALF = 8.0  # the paint is 16 ft wide
 FT_LINE_Y = 13.75  # free-throw line, 15 ft from the backboard
+FT_TYPE = "free-throw"  # the shot type that counts apart from field goals
 BASELINE_Y = -5.25
 HALFCOURT_Y = 41.75
 SIDELINE_X = 25.0
-X_DOMAIN = [-26, 26]  # equal 52-unit spans on both axes keep the court 1:1
-Y_DOMAIN = [-7, 45]
-ZONE_LABEL_Y = {"paint": -3.2, "mid": 21.8, "three": 33.0}
+VIEW_W, VIEW_H = 626, 560  # pixels; the data spans below keep 1 ft the same length on both axes
+Y_DOMAIN = [-6, 42.5]
+_x_half = (Y_DOMAIN[1] - Y_DOMAIN[0]) * VIEW_W / VIEW_H / 2
+X_DOMAIN = [-_x_half, _x_half]
+ZONE_LABEL_X = {"paint": 0.0, "mid": 15.0, "three": 0.0}  # label spots in floor the shots never reach
+ZONE_LABEL_Y = {"paint": -3.2, "mid": -3.2, "three": 33.0}
 
 # Columns: set these to your table's column names
 SHOT_X = "Court x (ft)"  # role: x
@@ -50,7 +54,7 @@ close_dist = np.random.uniform(1.5, 8, 100)
 mid_angles = np.random.uniform(0.2, np.pi - 0.2, 100)
 mid_dist = np.random.uniform(8, 22, 100)
 three_angles = np.random.uniform(0.35, np.pi - 0.35, 80)
-three_dist = np.random.uniform(23.5, 27, 80)
+three_dist = np.random.uniform(24, 27, 80)
 ft_angles = np.random.uniform(np.pi / 2 - 0.08, np.pi / 2 + 0.08, 20)
 ft_dist = np.full(20, 13.75) + np.random.normal(0, 0.3, 20)
 
@@ -71,7 +75,7 @@ shot_y = np.concatenate(
     ]
 )
 
-shot_type = ["2-pointer"] * 200 + ["3-pointer"] * 80 + ["free-throw"] * 20
+shot_type = ["2-pointer"] * 200 + ["3-pointer"] * 80 + [FT_TYPE] * 20
 make_probs = np.concatenate([np.full(100, 0.55), np.full(100, 0.40), np.full(80, 0.35), np.full(20, 0.80)])
 made = np.random.binomial(1, make_probs).astype(bool)
 
@@ -117,22 +121,38 @@ for xs, ys, seg_name in segments:
 court_df = pd.DataFrame(court_rows)
 
 # Zone shooting percentages, from where each shot was taken
-in_paint = (shots_df[SHOT_Y] < FT_LINE_Y) & (shots_df[SHOT_X].abs() < PAINT_HALF)
+is_ft = shots_df[SHOT_TYPE] == FT_TYPE
+is_field = ~is_ft  # only 2- and 3-pointers count toward field goals and zones
+in_paint = is_field & (shots_df[SHOT_Y] < FT_LINE_Y) & (shots_df[SHOT_X].abs() < PAINT_HALF)
 dist = np.hypot(shots_df[SHOT_X], shots_df[SHOT_Y])
 beyond_arc = np.where(shots_df[SHOT_X].abs() > THREE_CORNER, dist >= THREE_CORNER, dist >= THREE_TOP)
-is_three = pd.Series(beyond_arc, index=shots_df.index) & ~in_paint
-is_mid = ~in_paint & ~is_three
+is_three = is_field & pd.Series(beyond_arc, index=shots_df.index) & ~in_paint
+is_mid = is_field & ~in_paint & ~is_three
 
 
-def pct(mask):
-    return f"{100 * shots_df.loc[mask, MADE].mean():.0f}%"
+def rate(mask):
+    """Percentage text; empty when the group has no attempts."""
+    return f"{100 * shots_df.loc[mask, MADE].mean():.0f}%" if mask.any() else ""
 
+
+def counted(mask):
+    return f"{rate(mask)} ({int(shots_df.loc[mask, MADE].sum())} of {int(mask.sum())})"
+
+
+def tagged(name, mask):
+    return f"{name}: {rate(mask)}" if mask.any() else name
+
+
+subtitle = " · ".join(
+    ["Invented Player Shot Chart"]
+    + [f"{name} {counted(mask)}" for name, mask in (("FG", is_field), ("FT", is_ft)) if mask.any()]
+).replace("Chart ·", "Chart —", 1)
 
 zone_df = pd.DataFrame(
     [
-        {"label": f"Paint: {pct(in_paint)}", "zx": 0.0, "zy": ZONE_LABEL_Y["paint"]},
-        {"label": f"Mid-Range: {pct(is_mid)}", "zx": 0.0, "zy": ZONE_LABEL_Y["mid"]},
-        {"label": f"3PT: {pct(is_three)}", "zx": 0.0, "zy": ZONE_LABEL_Y["three"]},
+        {"label": tagged("Paint", in_paint), "zx": ZONE_LABEL_X["paint"], "zy": ZONE_LABEL_Y["paint"]},
+        {"label": tagged("Mid-Range", is_mid), "zx": ZONE_LABEL_X["mid"], "zy": ZONE_LABEL_Y["mid"]},
+        {"label": tagged("3PT", is_three), "zx": ZONE_LABEL_X["three"], "zy": ZONE_LABEL_Y["three"]},
     ]
 )
 
@@ -165,7 +185,7 @@ shots = (
             title=RESULT,
             scale=alt.Scale(domain=["Made", "Missed"], range=[IMPRINT_PALETTE[0], IMPRINT_PALETTE[4]]),
             legend=alt.Legend(
-                titleFontSize=14, labelFontSize=12, symbolSize=120, orient="none", legendX=455, legendY=115, padding=8
+                titleFontSize=14, labelFontSize=12, symbolSize=120, orient="none", legendX=465, legendY=110, padding=8
             ),
         ),
         shape=alt.Shape(
@@ -196,8 +216,8 @@ zones = (
 chart = (
     alt.layer(court, shots, zones)
     .properties(
-        width=600,
-        height=600,
+        width=VIEW_W,
+        height=VIEW_H,
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         padding=10,
         background=PAGE_BG,
@@ -205,7 +225,7 @@ chart = (
             TITLE,
             fontSize=16,
             color=INK,
-            subtitle=f"NBA Player Shot Chart — {len(df)} Attempts (FG {100 * df[MADE].mean():.0f}%)",
+            subtitle=subtitle,
             subtitleFontSize=12,
             subtitleColor=INK_SOFT,
             subtitlePadding=6,
