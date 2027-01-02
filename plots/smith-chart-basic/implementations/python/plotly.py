@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -201,8 +201,8 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font=dict(color=INK),
-    xaxis=dict(range=[-1.2, 1.2], scaleanchor="y", scaleratio=1, visible=False),
-    yaxis=dict(range=[-1.2, 1.2], visible=False),
+    xaxis=dict(range=[-1.16, 1.16], scaleanchor="y", scaleratio=1, visible=False),
+    yaxis=dict(range=[-1.16, 1.16], visible=False),
     legend=dict(
         x=0.02,
         y=1.0,
@@ -212,7 +212,7 @@ fig.update_layout(
         bordercolor=INK_SOFT,
         borderwidth=1,
     ),
-    margin=dict(l=60, r=60, t=80, b=60),
+    margin=dict(l=50, r=50, t=65, b=35),
 )
 
 fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
