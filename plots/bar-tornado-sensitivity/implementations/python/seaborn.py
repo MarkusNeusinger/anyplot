@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -49,7 +49,8 @@ BASE_VALUE = "Base case NPV ($M)"  # role: base_value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("sensitivity.csv")
 # NPV sensitivity of a capital investment: resulting NPV when each parameter is set to its low / high value.
-# Some parameters invert (lower material cost or tax rate -> higher NPV).
+# Some parameters invert (a lower discount rate, labor cost, investment, working capital, material cost
+# or tax rate -> higher NPV).
 df = pd.DataFrame(
     {
         PARAMETER: [
@@ -64,8 +65,8 @@ df = pd.DataFrame(
             "Working Capital",
             "Inflation Rate",
         ],
-        LOW_VALUE: 120.0 + np.array([-38, -30, 22, -18, 10, -14, -10, -8, -5, -3], dtype=float),
-        HIGH_VALUE: 120.0 + np.array([32, 28, -18, 22, -8, 11, 13, 9, 6, 4], dtype=float),
+        LOW_VALUE: 120.0 + np.array([32, -30, 22, 22, 10, 11, -10, -8, 6, -3], dtype=float),
+        HIGH_VALUE: 120.0 + np.array([-38, 28, -18, -18, -8, -14, 13, 9, -5, 4], dtype=float),
         BASE_VALUE: 120.0,
     }
 )
