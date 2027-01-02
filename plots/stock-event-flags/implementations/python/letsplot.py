@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stock-event-flags: Stock Chart with Event Flags
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -130,6 +130,7 @@ anyplot_theme = theme(
     legend_text=element_text(color=INK_SOFT, size=10),
     legend_title=element_text(color=INK, size=11),
     legend_position="right",
+    axis_tooltip="blank",
 )
 
 plot = (
@@ -141,6 +142,7 @@ plot = (
         alpha=0.09,
         color="#AE3030",
         size=0,
+        tooltips="none",
     )
     + geom_text(
         aes(x=SPAN_START, y=BAND_YMAX, label=EVENT_LABEL),
@@ -152,13 +154,13 @@ plot = (
         color=INK_SOFT,
         fontface="italic",
     )
-    + geom_area(aes(x=DATE, y=CLOSE), data=df, fill=INK_SOFT, alpha=0.12)
+    + geom_area(aes(x=DATE, y=CLOSE), data=df, fill=INK_SOFT, alpha=0.12, tooltips="none")
     + geom_line(
         aes(x=DATE, y=CLOSE),
         data=df,
         color=INK_SOFT,
         size=1.3,
-        tooltips=layer_tooltips().line(f"@{{{DATE}}}").line(f"Price: $@{{{CLOSE}}}"),
+        tooltips=layer_tooltips().format("^x", "%d %b %Y").format("^y", ".2f").line("^x, $^y"),
     )
     + geom_segment(
         aes(x=EVENT_DATE, y=CLOSE, xend=EVENT_DATE, yend=FLAG_Y),
@@ -168,17 +170,18 @@ plot = (
         linetype="dashed",
     )
     + geom_point(
-        aes(x=EVENT_DATE, y=FLAG_Y, color=EVENT_TYPE, shape=EVENT_TYPE),
+        aes(x=EVENT_DATE, y=FLAG_Y, color=EVENT_TYPE, shape=EVENT_TYPE, group=CLOSE),
         data=events_df,
         size=6,
         tooltips=layer_tooltips()
+        .format("^x", "%d %b %Y")
+        .format("^group", ".2f")
         .title(f"@{{{EVENT_TYPE}}}")
         .line(f"@{{{EVENT_LABEL}}}")
-        .line(f"Date: @{{{EVENT_DATE}}}")
-        .line(f"Price: $@{{{CLOSE}}}"),
+        .line("^x, $^group"),
     )
     + geom_text(aes(x=EVENT_DATE, y=FLAG_Y, label=EVENT_LABEL), data=events_df, vjust=-1.5, size=4, color=INK)
-    + geom_point(aes(x=EVENT_DATE, y=CLOSE), data=events_df, color=INK_MUTED, size=2.5)
+    + geom_point(aes(x=EVENT_DATE, y=CLOSE), data=events_df, color=INK_MUTED, size=2.5, tooltips="none")
     + scale_color_manual(values=EVENT_COLORS, name=EVENT_TYPE)
     + scale_shape_manual(values=EVENT_SHAPES, name=EVENT_TYPE)
     + scale_x_datetime(breaks=list(month_starts), format="%b %Y")
