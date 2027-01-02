@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
 Library: bokeh 3.10.1 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-09
@@ -242,7 +242,12 @@ p.add_tools(
         tooltips=[
             (COMPANY, f"@{{{COMPANY}}}"),
             (SECTOR, f"@{{{SECTOR}}}"),
-            *[(metric, f"@value_{i}{{0.0[0]}}") for i, metric in enumerate(METRICS)],
+            (METRICS[0], "@value_0{0.0[0]}"),
+            (METRICS[1], "@value_1{0.0[0]}"),
+            (METRICS[2], "@value_2{0.0[0]}"),
+            (METRICS[3], "@value_3{0.0[0]}"),
+            (METRICS[4], "@value_4{0.0[0]}"),
+            (METRICS[5], "@value_5{0.0[0]}"),
         ],
     )
 )
