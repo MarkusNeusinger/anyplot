@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -26,7 +26,7 @@ LOSS = "#AE3030"  # matte red — semantic anchor for flow deficit / shortfall
 PREDICTED = INK_MUTED  # muted neutral — reference / predicted-normal overlay
 
 # Constants
-FEV1_SHARE = 0.73  # FEV1 as a share of FVC at which the FEV1 point is marked on the expiratory limb
+FEV1_TIME = 1.0  # seconds of forced expiration after which FEV1 is read off the expiratory limb
 
 # Columns: set these to your table's column names
 VOLUME = "Volume (L)"  # role: volume
@@ -152,7 +152,11 @@ ax.annotate(
 )
 
 # Mark FEV1 point on the measured expiratory curve
-fev1_measured = FEV1_SHARE * fvc_measured
+exp_limb = df[[VOLUME, FLOW_EXP]].dropna()
+vol_steps = np.diff(exp_limb[VOLUME].to_numpy())
+mean_flow = (exp_limb[FLOW_EXP].to_numpy()[1:] + exp_limb[FLOW_EXP].to_numpy()[:-1]) / 2
+elapsed = np.concatenate([[0], np.cumsum(vol_steps / mean_flow)])  # seconds since the start of the blow
+fev1_measured = np.interp(FEV1_TIME, elapsed, exp_limb[VOLUME].to_numpy())
 fev1_flow = np.interp(fev1_measured, volume, flow_measured)
 fev1_df = pd.DataFrame({VOLUME: [fev1_measured], FLOW: [fev1_flow]})
 sns.scatterplot(
@@ -171,7 +175,7 @@ sns.scatterplot(
 ax.annotate(
     f"FEV₁ = {fev1_measured:.1f} L",
     xy=(fev1_measured, fev1_flow),
-    xytext=(fev1_measured + 0.5, fev1_flow + 0.7),
+    xytext=(fev1_measured + 0.2, fev1_flow + 2.3),
     fontsize=9,
     fontweight="semibold",
     color=BRAND,
@@ -197,6 +201,7 @@ ax.text(
     color=INK,
     verticalalignment="bottom",
     horizontalalignment="right",
+    multialignment="left",
     bbox=props,
     family="monospace",
     zorder=6,
