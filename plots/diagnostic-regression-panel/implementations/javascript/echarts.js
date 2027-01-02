@@ -1,7 +1,7 @@
 // anyplot.ai
 // diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -255,8 +255,24 @@ const scaleLocationLowess = lowess(
 );
 
 // --- Subplot 4: Residuals vs Leverage, with Cook's distance contours --------
+// A flagged point that lies just under a Cook's contour gets its label on the
+// left, so the label stays clear of the dashed line above the point.
+const LABEL_CLEARANCE = 0.5; // standardized-residual units needed above a point
+const contourLevels = [0.5, 1.0];
+function leverageLabelPosition(h, y) {
+  const closeUnderContour = contourLevels.some((level) => {
+    const contourY = Math.sqrt((level * NUM_PARAMS * (1 - h)) / h);
+    return y >= 0 && contourY > y && contourY - y < LABEL_CLEARANCE;
+  });
+  return closeUnderContour ? "left" : "top";
+}
 const residualsVsLeverageData = data.map((_, i) =>
-  withInfluentialLabel(leverage[i], standardizedResiduals[i], i),
+  withInfluentialLabel(
+    leverage[i],
+    standardizedResiduals[i],
+    i,
+    leverageLabelPosition(leverage[i], standardizedResiduals[i]),
+  ),
 );
 const maxLeverage = Math.max(...leverage);
 const maxAbsStdResid = Math.max(...standardizedResiduals.map(Math.abs));
@@ -311,6 +327,14 @@ chart.setOption({
       textStyle: { color: t.ink, fontSize: 16, fontWeight: 500 },
     })),
   ],
+  tooltip: {
+    trigger: "item",
+    confine: true,
+    formatter: (p) => {
+      const [x, y] = Array.isArray(p.value) ? p.value : p.data.value;
+      return `x: ${x.toFixed(3)}<br/>y: ${y.toFixed(3)}`;
+    },
+  },
   grid: gridBoxes.map((box) => ({ ...box, containLabel: true })),
   xAxis: [
     {
