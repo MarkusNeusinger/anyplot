@@ -163,6 +163,37 @@ def test_a_file_that_writes_the_webgl_type_keeps_its_traces(use: str) -> None:
     assert any(reason.startswith("webgl: Scattergl") for reason in result.reasons)
 
 
+@pytest.mark.parametrize("name", ["Scattergl", "Scatter"])
+@pytest.mark.parametrize(
+    "binding",
+    [
+        "NAME = dict",
+        "NAME: type = dict",
+        "if (NAME := dict):\n    pass",
+        "for NAME in (dict, list):\n    pass",
+        "def draw(NAME, x):\n    return NAME(x=x)",
+        "draw = lambda NAME: NAME(x=[1])",
+        "def draw():\n    NAME = dict\n    return NAME(x=[1])",
+        "def NAME(x):\n    return x",
+        "class NAME:\n    pass",
+        "def draw[NAME](x: NAME) -> NAME:\n    return x",
+        "import helpers as NAME",
+        "from helpers import NAME",
+        "from plotly.graph_objects import Bar as NAME",
+        "try:\n    pass\nexcept ValueError as NAME:\n    pass",
+        "match [1]:\n    case [NAME]:\n        pass",
+        "del NAME",
+    ],
+)
+def test_a_file_that_binds_the_name_of_a_plotly_scatter_keeps_its_traces(binding: str, name: str) -> None:
+    """The name then stands for something else in a part of the file, which a change by its spelling would mix up."""
+    use = "a = Scattergl(x=[1])\nb = Scatter(x=[1])\nc = go.Scattergl(x=[1])"
+    code = f"{GO}\nfrom plotly.graph_objects import Scatter, Scattergl\n\n{use}\n"
+
+    assert "gl(" not in normalise(code, library="plotly")
+    assert normalise(own := f"{code}{binding.replace('NAME', name)}\n", library="plotly") == own
+
+
 BOKEH_SELENIUM = source("""
     import io
     import os

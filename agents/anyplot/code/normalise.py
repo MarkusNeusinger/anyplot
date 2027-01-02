@@ -1520,6 +1520,8 @@ def _binding_sites(tree: ast.Module) -> list[tuple[str, int, ast.AST]]:
             sites.append((node.arg, node.lineno, node))
         elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
             sites.append((node.name, node.lineno, node))
+        elif isinstance(node, ast.TypeVar | ast.ParamSpec | ast.TypeVarTuple):
+            sites.append((node.name, node.lineno, node))
         elif isinstance(node, ast.alias) and node.name != "*":
             sites.append(((node.asname or node.name).split(".")[0], node.lineno, node))
         elif isinstance(node, ast.ExceptHandler | ast.MatchAs | ast.MatchStar) and node.name:
@@ -2248,10 +2250,22 @@ def _plotly_render_mode(code: str) -> StepResult:
 def _plotly_svg_scatter(code: str) -> StepResult:
     """plotly's WebGL scatter as its SVG twin, which takes the same arguments (`SVG_TWINS`): the class where a
     module-level import gives the name, and the `add_` method where it is called. A file that writes the trace's type
-    (`scattergl`) stays as it is: what compares, selects or styles the traces by their type would miss the twin."""
+    (`scattergl`) stays as it is: what compares, selects or styles the traces by their type would miss the twin. So does
+    a file where anything but an import from plotly binds the name of a class or of its twin, in any scope, since the
+    name then stands for something else in a part of the file."""
     if re.search(r"\bscattergl\b", code):
         return code, [], []
     tree = ast.parse(code)
+    imported = {
+        alias
+        for stmt in tree.body
+        if isinstance(stmt, ast.ImportFrom) and stmt.module == "plotly.graph_objects" and stmt.level == 0
+        for alias in stmt.names
+        if alias.asname in (None, alias.name)
+    }
+    classes = {"Scattergl", SVG_TWINS["Scattergl"]}
+    if any(name in classes and site not in imported for name, _, site in _binding_sites(tree)):
+        return code, [], []
     index = SourceIndex(code)
     imports = _import_targets(tree.body)
     ends = {  # where an import writes the class
