@@ -2,92 +2,88 @@ library: matplotlib
 language: python
 specification_id: bar-3d-categorical
 created: '2026-05-15T09:00:40Z'
-updated: '2026-11-21T20:08:48Z'
+updated: '2027-01-02T01:44:27Z'
 generated_by: claude-sonnet
-workflow_run: 44944136469
+workflow_run: 53230261805
 issue: 5248
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-3d-categorical/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - 'Value is mapped to imprint_seq (#009E73 -> #4467A3) with a ScalarMappable colorbar
-    in its own axes, and data colours are identical in both renders'
-  - computed_zorder=False with zorder=10 keeps every value label on top of its bar,
-    so all 16 values stay readable in the oblique view
+  - Bars are painted far to near with computed_zorder=False and an explicit zorder
+    per bar, so every nearer bar covers the ones behind it in both renders
+  - Each value label is placed by projecting its lid with proj3d and testing it against
+    the projected faces of nearer bars, so all 16 values stand whole on a visible
+    part of their own bar
+  - Value labels sit on small page-coloured boxes that flip with the theme, readable
+    on every lid colour at 8 pt
   - Data flows through one tidy DataFrame and pivot_table(sort=False); ticks, limits
-    and colour norm all come from the table
+    and colour norm come from the table
   - Plausible wheat-yield scenario (2.4-7.2 t/ha) with a clear fertilizer effect across
     fields
   weaknesses:
-  - 'VQ-01 (both): the Field and Fertilizer tick labels are at 6.5 pt and the bar
-    value labels at 7 pt, below the style guide''s 8 pt tick/annotation reference,
-    and read small beside the 9 pt axis titles → 8 pt (+1.5 pt ticks, +1 pt value
-    labels). Likely cause: set_xticks/set_yticks fontsize=6.5 and ax.text fontsize=7.'
-  - 'CQ-03 (code): `from mpl_toolkits.mplot3d import Axes3D  # noqa: F401` is unused;
-    projection="3d" needs no import since matplotlib 3.2 → delete the line and the
-    noqa. Likely cause: legacy 3D boilerplate.'
-  - 'CQ-04 (code): IMPRINT_PALETTE (line 23) is defined and never read; the plot uses
-    only imprint_seq → delete the constant. Likely cause: copied template block.'
-  - 'Suggestion: an elevation nearer the Notes'' ~30° would give the bars more visible
-    height while keeping the rear tops in sight.'
+  - 'VQ-07 (both): bars use the two-stop imprint_seq #009E73 -> #4467A3, which the
+    style guide no longer lists, at alpha=0.92 → the theme''s SEQ_MARKS stops (light:
+    #009E73 -> #024582 -> #351E45; dark: #6F7E20 -> #009E73 -> #CDD9FF), drawn opaque
+    (alpha 1.0). Likely cause: LinearSegmentedColormap.from_list("imprint_seq", ["#009E73",
+    "#4467A3"]) and bar3d alpha=0.92.'
+  - 'Suggestion: an elevation nearer the Notes'' ~30 deg would show more of the bar
+    heights if the rear tops stay in sight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, unfilled 3D panes with soft INK_SOFT edges and a faint grid.
-      Chrome: title 'Crop Yield by Field & Fertilizer · bar-3d-categorical · python · matplotlib · anyplot.ai' in dark ink; axis titles Field, Fertilizer, Wheat yield (t/ha) dark; tick labels North/River/Hill/Orchard Field and Control/Nitrogen/Phosphate/Compost in INK_SOFT, readable but small; z ticks 0-8; colorbar 'Wheat yield (t/ha)' 3-7 on the right.
-      Data: 16 bars on a 4x4 grid coloured on the imprint_seq ramp from brand green #009E73 (2.4 Hill-Control) to blue (7.2 Orchard-Nitrogen); dark value labels on every bar top, none colliding.
-      Legibility verdict: PASS (tick and value labels slightly below reference size)
+      Background: warm off-white #FAF8F1; unfilled 3D panes with soft INK_SOFT edges and a faint grid on the base plane and back walls.
+      Chrome: title 'Crop Yield by Field & Fertilizer · bar-3d-categorical · python · matplotlib · anyplot.ai' in dark ink; axis titles Field, Fertilizer, Wheat yield (t/ha) dark; tick labels North/River/Hill/Orchard Field, Control/Nitrogen/Phosphate/Compost and z ticks 0-8 in INK_SOFT at 8 pt; colorbar 'Wheat yield (t/ha)' 3-7 on the right.
+      Data: 16 shaded bars on a 4x4 grid, elevation 52 deg, coloured green #009E73 (2.4 Hill-Control) to blue (7.2 Orchard-Nitrogen); nearer bars cover farther ones everywhere (7.2 in front of 5.0 and 3.3); every value label sits whole on its own lid in a page-coloured box, none colliding.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, pane edges and grid in light ink at low alpha.
-      Chrome: title, axis titles in light ink; tick labels in light INK_SOFT; colorbar ticks and label light; no dark-on-dark text.
-      Data: bar colours identical to the light render; value labels switch to light ink and stay readable on the bar tops.
+      Background: warm near-black #1A1A17; pane edges and grid in light ink at low alpha.
+      Chrome: title and axis titles in light ink, ticks in light INK_SOFT, colorbar ticks/label light; no dark-on-dark text.
+      Data: bar colours identical to the light render (the two-stop ramp does not take theme stops); value labels switch to light ink on near-black boxes and stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis titles and colorbar text readable in both themes; categorical
-          tick labels at 6.5 pt and value labels at 7 pt sit below the 8 pt reference
-          (defect line)
+        comment: Tick and value labels at 8 pt, axis titles 9 pt, title scaled; value
+          labels sit on page-coloured boxes and read in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Value labels drawn above all bars (computed_zorder=False, zorder=10)
-          never collide with each other or with axis text
+        comment: Each value label stands whole on its own lid; no text collides with
+          text or nearer bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 16 bars at 0.55 footprint with shade=True read clearly in both themes;
-          colorbar ramp visible
+        comment: 16 shaded bars at a 0.55 footprint read clearly in both themes; colorbar
+          ramp visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp is CVD-safe and every bar also carries a numeric
-          label
+        comment: Green-to-blue ramp is CVD-safe and every bar carries its value
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, chart, z-label and colorbar fit with no overflow
-          or clipping
+        comment: 3200x1800, chart, z label and colorbar fit with nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,35 +92,36 @@ review:
         comment: Field, Fertilizer, Wheat yield (t/ha) with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) for the value; #FAF8F1 / #1A1A17
-          backgrounds and theme-token chrome in both renders'
+        comment: 'Value mapped to the two-stop imprint_seq (#009E73 -> #4467A3), which
+          the style guide no longer lists, instead of the theme''s SEQ_MARKS stops,
+          and drawn at alpha=0.92 (defect line); backgrounds and chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, Imprint ramp, explicit sizes;
-          nothing beyond it'
+        comment: Value labels on small page-coloured rounded boxes that follow the
+          theme, so they read on every lid colour; otherwise the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Unfilled panes and a faint grid meet the baseline; nothing beyond
+        passed: true
+        comment: Label positions chosen per bar so each sits on a visible patch of
+          its own lid; elevation 52 deg keeps the rear tops in view
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with labels on every bar; no hierarchy chosen beyond
-          the Notes
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,22 +137,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Bar spacing, colour by value, oblique elevated view, base-plane grid,
-          value labels on a 16-bar grid, colorbar - all Notes and C1-C5 met
+        comment: Bar spacing, colour by value with colorbar, elevated oblique view,
+          base-plane grid, value labels on a 16-bar grid; C1-C5 met, nearer bars drawn
+          in front of farther ones
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Field on x, fertilizer on y, yield on z from 0; all 16 bars at their
-          cells
+        comment: Field on x, fertilizer on y, yield on z from 0 with integer ticks;
+          bars at their cells
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Crop Yield by Field & Fertilizer · bar-3d-categorical · python
-          · matplotlib · anyplot.ai'; colorbar labelled with the value
+        comment: Title with descriptive prefix and mandated segments; colorbar labelled
+          Wheat yield (t/ha)
     data_quality:
       score: 15
       max: 15
@@ -165,23 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full grid with clear variation across both factors (Nitrogen high,
-          Hill Field low)
+        comment: Full 4x4 grid with clear variation on both factors, rear tops visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Wheat yield by field and fertilizer treatment - plausible, neutral
-          agronomy scenario
+        comment: Wheat yield by field and fertilizer treatment, neutral agronomy
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 2.4-7.2 t/ha is realistic for wheat; z axis 0-8.6
+        comment: 2.4-7.2 t/ha is realistic for wheat; z axis 0 to about 8.6; no Check
+          values in the Notes
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -189,7 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear constants -> data -> plot -> save, no functions
+        comment: Constants -> data -> plot -> save; one short screen() projection
+          helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,24 +196,25 @@ review:
         comment: Hard-coded deterministic table
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Unused Axes3D import kept alive with noqa (defect line)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: IMPRINT_PALETTE defined and never used (defect line); otherwise straightforward
+        comment: Painter's order plus an occlusion test for label placement is the
+          complexity the task needs; no available call replaces it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 with default bbox; current API
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -223,19 +222,21 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pivot_table(sort=False) feeding bar3d, view_init, ScalarMappable
-          colorbar in its own axes
+        comment: pivot_table feeding bar3d, view_init, ScalarMappable colorbar in
+          its own axes, proj3d.proj_transform with ax.get_proj and transData for screen
+          positions
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: computed_zorder=False to keep value labels above the bars, 3D pane
-          styling
+        passed: true
+        comment: computed_zorder=False with explicit per-bar zorder for a correct
+          far-to-near paint order, and matplotlib Path.contains_points occlusion tests
+          on projected faces
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
-  rendered_at: '2026-11-21T20:04:45Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-9e27273498
+  rendered_at: '2027-01-02T01:40:17Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -245,10 +246,8 @@ impl_tags:
   - manual-ticks
   patterns:
   - long-to-wide
-  - explicit-figure
-  - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
-  - alpha-blending
   - grid-styling
+  - alpha-blending
