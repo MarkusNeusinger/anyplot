@@ -1,7 +1,7 @@
 """ anyplot.ai
 errorbar-basic: Basic Error Bar Plot
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -14,7 +14,6 @@ import pandas as pd
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -52,15 +51,22 @@ ax.errorbar(
     x,
     df[WEIGHT],
     yerr=[df[ERROR], df[ERROR_UP]],
-    fmt="o",
-    markersize=8,
-    color=IMPRINT_PALETTE[0],
+    fmt="none",
     ecolor=IMPRINT_PALETTE[0],
     elinewidth=2.5,
     capsize=7,
     capthick=2.5,
+)
+ax.plot(
+    x,
+    df[WEIGHT],
+    linestyle="none",
+    marker="o",
+    markersize=8,
+    color=IMPRINT_PALETTE[0],
     markeredgecolor=PAGE_BG,
     markeredgewidth=0.8,
+    zorder=3,
 )
 
 # Style
