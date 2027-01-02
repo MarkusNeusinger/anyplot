@@ -2,53 +2,50 @@ library: chartjs
 language: javascript
 specification_id: contour-decision-boundary
 created: '2026-09-04T23:05:08Z'
-updated: '2026-12-15T06:30:44Z'
+updated: '2027-01-02T10:51:36Z'
 generated_by: claude-sonnet
-workflow_run: 49478941057
+workflow_run: 53286238976
 issue: 2921
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/chartjs/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
-  - Translucent (alpha 0.25) predicted-class regions tile the whole feature plane
-    edge to edge via a beforeDatasetsDraw plugin and scale.getPixelForValue, so the
-    points stay the strongest marks
+  - 'The decision regions are now a smooth curve: vote shares on a 160x160 mesh are
+    lightly box-blurred and bilinearly interpolated per device pixel, so the S-shaped
+    15-NN boundary shows no mesh stair-steps in either render'
+  - Translucent (alpha 0.25) class regions tile the whole chart area via a beforeDatasetsDraw
+    plugin drawn beneath the scatter datasets, so the training points stay the strongest
+    marks
   - Training points keep their true-class color with a page-colored (light) / ink
-    (dark) outline, readable on both regions in both themes
+    (dark) outline and stay visible on both regions in both themes
   - Misclassified points use pointStyle 'triangle' with an ink border and a lower
-    dataset order, so they render above the circles and a point of one class on the
-    other's region reads at a glance
-  - Legend uses usePointStyle, so it explains both class colors and the circle vs
-    triangle marker styles
-  - Seeded make_moons-style data with a 15-NN classifier gives a genuinely curved
-    non-linear boundary, framed as Normal vs Faulty machine vibration
+    dataset order, so they render on top and read as one class lying on the other's
+    region
+  - Legend uses usePointStyle, explaining both class colors and the circle vs triangle
+    marker styles
+  - Seeded make_moons-style data with a 15-NN classifier framed as Normal vs Faulty
+    machine vibration; scatter points carry hover tooltips in the HTML view
   weaknesses:
-  - 'SC-02 (both): the curved k-NN boundary still shows the mesh as regular stair-steps
-    about 15 px wide (C4), most visibly along the S-curve between x = -0.9 and 1.5
-    → a boundary without visible grid steps, e.g. paint the class grid once into an
-    offscreen nx x ny canvas and draw it scaled with ctx.drawImage and imageSmoothingEnabled,
-    or classify a mesh matched to the plot''s pixel aspect. Likely cause: 200x200
-    fillRect tiling in decisionRegionPlugin.'
   - 'Suggestion: list the two class entries before the misclassified ones in the legend
     (legend.labels.sort by dataset index), so the classes read first.'
   - 'Suggestion: round axis bounds (e.g. -2 to 3, -1.5 to 2) would avoid the irregular
-    -1.8 / 2.9 edge ticks.'
+    -1.8 / 2.9 and -1.3 / 1.7 edge ticks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 outside the plot area; plot area fully tiled by translucent mint (Normal) and pale lavender (Faulty) predicted-class regions.
-      Chrome: bold dark title 'contour-decision-boundary · javascript · chartjs · anyplot.ai'; legend below it with triangle glyphs for 'Normal (misclassified)' and 'Faulty (misclassified)' and circle glyphs for 'Normal' and 'Faulty'; axis titles 'Vibration amplitude (z-score)' / 'Vibration frequency (z-score)'; ticks -1.8..2.9 and -1.3..1.7 in soft ink; subtle gridlines. All readable.
-      Data: about 220 circles in #009E73 and lavender with cream outlines trace two interleaving crescents; a curved 15-NN boundary with visible ~15 px mesh stair-steps separates the regions; three misclassified triangles (two Faulty near (-0.15, 0.65) and (0.15, 0.62), one Normal near (1.2, -0.27)) with dark outlines, all drawn on top of the circles.
+      Background: warm off-white #FAF8F1 outside the plot area; the plot area is fully filled by translucent mint (Normal) and pale lavender (Faulty) predicted-class regions.
+      Chrome: bold dark title 'contour-decision-boundary · javascript · chartjs · anyplot.ai'; legend below it with triangle glyphs for 'Normal (misclassified)' / 'Faulty (misclassified)' and circle glyphs for 'Normal' / 'Faulty'; axis titles 'Vibration amplitude (z-score)' / 'Vibration frequency (z-score)'; ticks -1.8..2.9 and -1.3..1.7 in soft ink; subtle gridlines. All readable.
+      Data: about 220 circles in #009E73 and Imprint lavender with cream outlines trace two interleaving crescents; a smooth curved S-shaped boundary (no stair-steps) separates the regions; three misclassified triangles (two Faulty near (-0.15, 0.65) and (0.15, 0.62), one Normal near (1.2, -0.27)) with dark outlines sit on the other class's region, drawn above the circles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; regions become deep green and muted purple, clearly distinct.
       Chrome: title, legend and axis titles in light ink, ticks in light gray; no dark-on-dark text.
-      Data: point colors identical to the light render; circle outlines flip to dark ink, triangle outlines to light ink, all triangles visible above the circles.
+      Data: point colors identical to the light render (#009E73 and lavender); circle outlines flip to dark, triangle outlines to light ink; boundary equally smooth.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,15 +64,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; overlap between circles in dense clusters stays
-          readable through the page-/ink-colored outlines
+        comment: No text collisions; overlapping circles in dense clusters stay readable
+          through their outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 220 points at radius 9 with outlines; misclassified triangles drawn
-          on top (order 0) and visible in both themes; legend glyphs match the marks
+          on top and visible in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -129,7 +126,7 @@ review:
         comment: Misclassified triangles are the Notes' own option; no hierarchy chosen
           beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,12 +138,11 @@ review:
           training points'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C3, C5 met (legend now shows circle vs triangle styles);
-          C4 missed: the curved boundary still shows 200x200 mesh stair-steps of about
-          15 px (defect line)'
+        passed: true
+        comment: 'C1-C5 met: full-plane regions, true-class points, matchable colors,
+          smooth boundary without mesh steps, legend with marker styles'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -183,8 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: z-score ranges about -1.3..1.7 and -1.2..2.4 are sensible; noise
-          0.18 gives a few genuine misclassifications. No Check values in the spec
+        comment: z-score ranges about -1.3..1.7 and -1.2..2.4 sensible; noise 0.18
+          gives a few genuine misclassifications. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,7 +191,7 @@ review:
         max: 3
         passed: true
         comment: Flat top-to-bottom script; short helpers (rand, gaussian, knnPredict,
-          hexToRgba, pointsOf) and the Chart.js plugin cost nothing
+          hexToRgb, pointsOf) and the Chart.js plugin cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,8 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: k-NN written out because Chart.js has no statistics helpers (library
-          prompt Computation line); generalized to N classes without bloat
+        comment: k-NN and box blur written out because Chart.js has no statistics
+          helpers (library prompt Computation line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,7 +227,7 @@ review:
         max: 5
         passed: false
         comment: 'Scatter datasets with per-dataset pointStyle and order, plus a beforeDatasetsDraw
-          plugin using scale.getPixelForValue: default level'
+          plugin: default level'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -241,19 +237,18 @@ review:
           serves the spec's C5
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:27:33Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b1e3579983
+  rendered_at: '2027-01-02T10:48:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
   - edge-highlighting
