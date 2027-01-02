@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Label
+from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -58,6 +58,7 @@ def ramp_color(stops, t):
     )
 
 
+STEEP_NAME = "dark blue" if THEME == "light" else "pale blue"
 IMPRINT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 
 # Columns: set these to your table's column names
@@ -84,7 +85,7 @@ elevation = np.maximum(elevation, 450)
 
 landmarks = [
     (0.0, "Bergdorf"),
-    (21.0, "Hochgrat"),
+    (21.0, "Falbgrat"),
     (44.1, "Talbach"),
     (54.6, "Westgrat"),
     (79.7, "Mittelalp"),
@@ -114,6 +115,7 @@ elev_max = float(np.nanmax(elevation))
 y_floor = max(0, elev_min - 100)
 x_min = float(np.nanmin(distance))
 x_span = float(np.nanmax(distance)) - x_min
+x_drawn_span = 1.2 * x_span  # the drawn x range adds 10 % of the span on each side
 
 # Slope-colored line segments: colour follows the local steepness
 abs_slope = np.abs(np.gradient(elevation, distance))
@@ -146,15 +148,17 @@ p = figure(
     min_border_right=300,  # extra room for the right-edge landmark label
 )
 
-# Layered terrain fills: green terrain over a blue depth layer
+# One terrain fill from the profile down to the axis
 p.varea(x=DISTANCE, y1=y_floor, y2=ELEVATION, source=source, fill_color=PRIMARY, fill_alpha=0.18)
-p.varea(x=distance, y1=y_floor, y2=(elevation + y_floor) / 2, fill_color=SECONDARY, fill_alpha=0.12)
 
 # Slope-colored profile line
 p.multi_line(xs=seg_xs, ys=seg_ys, line_color=seg_colors, line_width=5, line_alpha=0.95)
 
+# Invisible line on the samples: the hover target of the profile (landmarks have their own tooltip below)
+profile_hit = p.line(x=DISTANCE, y=ELEVATION, source=source, line_alpha=0, line_width=20)
 p.add_tools(
     HoverTool(
+        renderers=[profile_hit],
         tooltips=[
             (DISTANCE, f"@{{{DISTANCE}}}{{0.0}}"),
             (ELEVATION, f"@{{{ELEVATION}}}{{0}}"),
@@ -163,6 +167,7 @@ p.add_tools(
         mode="vline",
     )
 )
+landmark_hits = []
 
 # Landmarks: vertical marker up to its label, label clear of the profile, dot on the profile; the highest gets a star
 LABEL_REACH = 6.0  # km either side of a landmark that its label may span
@@ -192,11 +197,12 @@ for i, (lm_dist, lm_elev, lm_name) in enumerate(zip(marks[DISTANCE], marks[ELEVA
         line_alpha=0.4,
         line_dash="dashed",
     )
+    lm_rounded = round(lm_elev)
     p.add_layout(
         Label(
             x=lm_dist,
             y=label_y,
-            text=f"{lm_name}\n{int(lm_elev)} m",
+            text=f"{lm_name}\n{lm_rounded} m",
             text_font_size="28pt",
             text_color=INK,
             text_font_style="bold",
@@ -207,20 +213,32 @@ for i, (lm_dist, lm_elev, lm_name) in enumerate(zip(marks[DISTANCE], marks[ELEVA
     )
 
     is_peak = i == peak_pos
-    p.scatter(
-        x=[lm_dist],
-        y=[lm_elev],
-        size=30 if is_peak else 22,
-        fill_color=PEAK_COLOR if is_peak else SECONDARY,
-        line_color=PAGE_BG,
-        line_width=3,
-        marker="star" if is_peak else "circle",
+    landmark_hits.append(
+        p.scatter(
+            x=DISTANCE,
+            y=ELEVATION,
+            size=50 if is_peak else 22,
+            fill_color=PEAK_COLOR if is_peak else SECONDARY,
+            line_color=PAGE_BG,
+            line_width=3,
+            marker="star" if is_peak else "circle",
+            source=ColumnDataSource({DISTANCE: [lm_dist], ELEVATION: [lm_elev], LANDMARK: [lm_name]}),
+        )
     )
 
-# Annotation notes; the exaggeration is the ratio of metres per pixel on x to metres per pixel on y
+p.add_tools(
+    HoverTool(
+        renderers=landmark_hits,
+        tooltips=[(LANDMARK, f"@{{{LANDMARK}}}"), (ELEVATION, f"@{{{ELEVATION}}}{{0}}")],
+        mode="mouse",
+    )
+)
+
+# Annotation notes; the exaggeration is the ratio of metres per pixel on x to metres per pixel on y,
+# over the ranges as drawn, with the empty stretches left and right of the profile
 FRAME_W = 3200 - 180 - 300  # canvas minus the left and right borders
 FRAME_H = 1800 - 110 - 160  # canvas minus the top and bottom borders
-exaggeration = (x_span * 1000 / FRAME_W) / ((elev_max * 1.22 - y_floor) / FRAME_H)
+exaggeration = (x_drawn_span * 1000 / FRAME_W) / ((elev_max * 1.22 - y_floor) / FRAME_H)
 p.add_layout(
     Label(
         x=x_min + 0.04 * x_span,
@@ -235,7 +253,7 @@ p.add_layout(
     Label(
         x=x_min + 0.04 * x_span,
         y=elev_max * 1.09,
-        text="Profile color: flat (green) → steep (dark blue); lighter on the dark theme",
+        text=f"Profile color: flat (green) → steep ({STEEP_NAME})",
         text_font_size="26pt",
         text_color=INK_MUTED,
         text_font_style="italic",
@@ -271,6 +289,7 @@ p.ygrid.grid_line_alpha = 0.12
 p.ygrid.grid_line_dash = [4, 4]
 p.ygrid.grid_line_color = INK
 
+p.x_range = Range1d(x_min - 0.1 * x_span, x_min + 1.1 * x_span)  # the default 10 % padding, explicit
 p.y_range.start = y_floor
 p.y_range.end = elev_max * 1.22
 
