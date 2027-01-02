@@ -1,7 +1,7 @@
 // anyplot.ai
 // streamline-basic: Basic Streamline Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-16
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -42,6 +42,8 @@ data.forEach((d) => {
     vGrid[j][i] = d[V];
   }
 });
+const bilinear = (g, i, j, a, b) =>
+  (1 - b) * ((1 - a) * g[j][i] + a * g[j][i + 1]) + b * ((1 - a) * g[j + 1][i] + a * g[j + 1][i + 1]);
 const velocity = (x, y) => {
   const nx = xs.length - 1;
   const ny = ys.length - 1;
@@ -49,10 +51,7 @@ const velocity = (x, y) => {
   const fy = Math.min(ny - 0.001, Math.max(0, ((y - ys[0]) / (ys[ny] - ys[0])) * ny));
   const i = Math.floor(fx);
   const j = Math.floor(fy);
-  const a = fx - i;
-  const b = fy - j;
-  const at = (g) => (1 - b) * ((1 - a) * g[j][i] + a * g[j][i + 1]) + b * ((1 - a) * g[j + 1][i] + a * g[j + 1][i + 1]);
-  return [at(uGrid), at(vGrid)];
+  return [bilinear(uGrid, i, j, fx - i, fy - j), bilinear(vGrid, i, j, fx - i, fy - j)];
 };
 
 const MAX_SPEED = Math.max(1e-9, ...data.map((d) => Math.hypot(d[U], d[V]) || 0));
@@ -120,25 +119,49 @@ const plotH = window.ANYPLOT_SIZE.height - GRID.top - GRID.bottom;
 const pxX = plotW / (2 * AXIS_LIMIT);
 const pxY = plotH / (2 * AXIS_LIMIT);
 
-// --- Color + width by mean speed along each streamline ------------------
+// --- Color + width by local speed, piece by piece ------------------------
+// Each loop is cut into short pieces of about PIECE_LEN data units. Neighbouring
+// pieces share their end point, so the curve stays smooth and closed; each piece
+// takes the color and width of the speed at its middle.
+const PIECE_LEN = 0.08;
 const streamlines = [];
 const arrows = [];
 seeds.forEach(([sx, sy], n) => {
   const path = traceStreamline(sx, sy, 4000, 0.02 / MAX_SPEED);
-  const meanSpeed = path.reduce((sum, [px, py]) => sum + speedAt(px, py), 0) / path.length;
-  const f = Math.max(0, Math.min(1, meanSpeed / MAX_SPEED));
-  const color = rampAt(t.seqMarks, f);
-  const width = 1.6 + (4 - 1.6) * f;
-  streamlines.push({ coords: path, lineStyle: { color, width, opacity: 1 } });
+  const pieces = [];
+  let start = 0;
+  let run = 0;
+  for (let i = 1; i < path.length; i += 1) {
+    run += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+    if (run >= PIECE_LEN || i === path.length - 1) {
+      pieces.push(path.slice(start, i + 1));
+      start = i;
+      run = 0;
+    }
+  }
+  const pieceSpeeds = pieces.map((p) => {
+    const mid = p[Math.floor(p.length / 2)];
+    return Math.min(1, speedAt(mid[0], mid[1]) / MAX_SPEED);
+  });
+  pieces.forEach((coords, m) => {
+    const f = pieceSpeeds[m];
+    streamlines.push({
+      coords,
+      speed: f,
+      lineStyle: { color: rampAt(t.seqMarks, f), width: 1.6 + (4 - 1.6) * f, opacity: 1, cap: "round", join: "round" },
+    });
+  });
 
-  // One arrowhead per loop, staggered along the loop so neighbours never stack
+  // One arrowhead per loop, staggered along the loop so neighbours never stack.
+  // It sits at the middle of a piece and takes that piece's speed, so its color
+  // is the color of the line under it.
   const k = n % radii.length;
   const cell = Math.floor(n / radii.length);
-  const idx = Math.floor(path.length * ((0.15 + 0.12 * k + 0.06 * cell) % 0.97));
-  const [ax, ay] = path[idx];
-  const [u, v] = velocity(ax, ay);
+  const m = Math.floor(pieces.length * ((0.15 + 0.12 * k + 0.06 * cell) % 0.97));
+  const mid = pieces[m][Math.floor(pieces[m].length / 2)];
+  const [u, v] = velocity(mid[0], mid[1]);
   const angle = (Math.atan2(v * pxY, u * pxX) * 180) / Math.PI;
-  arrows.push({ value: [ax, ay, speedAt(ax, ay) / MAX_SPEED], symbolRotate: angle - 90 });
+  arrows.push({ value: [mid[0], mid[1], pieceSpeeds[m]], symbolRotate: angle - 90 });
 });
 
 // --- Init ------------------------------------------------------------------
@@ -155,6 +178,10 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22 },
   },
   grid: GRID,
+  tooltip: {
+    trigger: "item",
+    formatter: (p) => `Speed: ${(p.seriesType === "lines" ? p.data.speed : p.value[2]).toFixed(2)}`,
+  },
   xAxis: {
     type: "value",
     min: -AXIS_LIMIT,
@@ -163,7 +190,7 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, showMinLabel: false, showMaxLabel: false },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
@@ -175,7 +202,7 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 50,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, showMinLabel: false, showMaxLabel: false },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
@@ -190,7 +217,7 @@ chart.setOption({
     top: "middle",
     itemWidth: 22,
     itemHeight: 320,
-    text: ["Speed 1.0", "0.0"],
+    text: ["Speed\n1.0", "0.0"],
     textGap: 14,
     textStyle: { color: t.ink, fontSize: 16 },
     inRange: { color: Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k / 255)) },

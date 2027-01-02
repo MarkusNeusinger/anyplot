@@ -2,29 +2,29 @@ library: chartjs
 language: javascript
 specification_id: streamline-basic
 created: '2026-09-09T18:57:07Z'
-updated: '2026-12-16T19:46:47Z'
+updated: '2027-01-02T08:53:43Z'
 generated_by: claude-sonnet
-workflow_run: 49887361636
+workflow_run: 53274134657
 issue: 2861
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 88
 review:
   strengths:
-  - Field is supplied as a gridded u/v table and traced with RK4 on bilinear interpolation,
-    so the 18 streamlines are smooth, never cross and close behind the cylinder, tracing
-    the wake to the right edge (C1, C2)
-  - Line color comes from the theme's imprint_seq marks stops (t.seqMarks) and line
-    width grows with the same speed ratio, so the two encodings agree (C4)
-  - An inline Chart.js plugin's afterDraw hook draws the color bar from chartArea
-    geometry; it names the quantity 'Mean speed (free stream = 1)' and its ticks sit
-    at round 0.02 steps placed at their own values
-  - Descriptive axis titles with the unit, theme tokens on every chrome element, readable
-    in both themes, animation off
+  - 'Field supplied as a gridded u/v table and traced with RK4 on bilinear interpolation:
+    18 smooth streamlines that never cross, bend around the cylinder and close behind
+    it (C1, C2)'
+  - Chart.js segment scriptable options color and widen every short segment by its
+    own local speed, so the fast shoulders over and under the cylinder and the slow
+    stagnation stretches read directly (C4)
+  - Color bar titled 'Speed (free stream = 1)' spans the full 0.48-1.9 range with
+    ticks every 0.2, drawn by an inline afterDraw plugin from t.seqMarks
+  - Tooltip callback shows the local speed at the hovered point in the HTML view;
+    theme tokens on every chrome element, readable in both themes
   weaknesses:
   - 'Suggestion: the x-axis tick labels ''3'' and ''3.2'' sit close together at the
     right end; stopping the axis at a whole tick would tidy it.'
@@ -33,14 +33,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1.
-      Chrome: Bold dark title "Flow Around a Cylinder · streamline-basic · javascript · chartjs · anyplot.ai" centered at the top; axis titles "x position (cylinder radii)" / "y position (cylinder radii)" in dark ink; soft-ink ticks -3.2…3.2 and -1.8…1.8; subtle grid. Vertical color bar at the right titled "Mean speed / (free stream = 1)" with round ticks 0.98, 1.00, 1.02, 1.04, 1.06, fully inside the canvas. All text readable.
-      Data: 18 smooth streamlines enter at the left edge and bend symmetrically around the undrawn unit cylinder (empty lens at the origin), rejoining behind it and running to the right edge; the four outer corner lines leave through the top and bottom edges. Colors run the light imprint_seq marks ramp: green (#009E73-like) for the slowest, teal and deep blue to dark navy for the fastest; widths grow with speed. No lines cross.
+      Chrome: Bold dark title "Flow Around a Cylinder · streamline-basic · javascript · chartjs · anyplot.ai" centered; axis titles "x position (cylinder radii)" / "y position (cylinder radii)" in dark ink; soft-ink ticks -3.2...3.2 and -1.8...1.8; subtle grid. Vertical color bar at the right titled "Speed / (free stream = 1)" with ticks 0.6 to 1.8 every 0.2. All text readable.
+      Data: 18 smooth streamlines enter at the left edge and bend symmetrically around the undrawn unit cylinder, rejoining behind it. Color and width change along each line: green and thin in front of and behind the cylinder near y = ±0.1 (slow, about 0.5), teal in the free stream, deep blue to dark navy and widest over the crest and under the bottom of the cylinder (about 1.9). No lines cross.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
       Chrome: Title, axis titles, ticks and color-bar labels in light ink, all readable; no dark-on-dark text; grid subtle.
-      Data: Identical geometry. The continuous ramp uses the dark marks stops (olive for the slowest, green, teal, pale blue to pale lavender for the fastest), as a continuous ramp should; the color bar shows the same dark stops with the same round ticks. The olive corner lines are the dimmest marks but stay visible.
+      Data: Identical geometry and widths. The continuous ramp uses the dark marks stops: olive at the slow stagnation stretches, green and teal in the free stream, pale blue to pale lavender at the fast crest, matching the dark color bar.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,71 +53,77 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title scaled from 22 px, ticks 14, axis titles 16,
-          color-bar labels 14/16); all text readable in both themes
+          color-bar labels 14/16); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; color bar and its two-line title sit clear of
-          the plot area
+        comment: No text collisions; the color bar and its two-line title sit clear
+          of the plot area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 18 streamlines at 2-3.5 px clearly visible; the dim olive slow corner
-          lines in the dark render still read
+        comment: 18 streamlines at 2-4 px clearly visible in both themes; the slowest
+          olive stretches on dark still read
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp with monotonic lightness, CVD-safe, doubled by line
-          width
+        comment: Sequential imprint_seq ramp with monotonic lightness, CVD-safe, doubled
+          by line width
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the landscape canvas; color bar and its title fully
-          inside; nothing cut off
+        comment: Plot area fills the landscape canvas; color bar fully inside; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with the unit (cylinder radii); color bar
-          named 'Mean speed (free stream = 1)'
+        comment: Axis titles 'x/y position (cylinder radii)' with the unit; color
+          bar named
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Lines and color bar from t.seqMarks with the theme''s stops; backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'Lines and color bar from t.seqMarks with the theme''s marks stops;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline; nothing beyond it
+        comment: 'One step above baseline: descriptive title prefix and a two-line
+          color-bar title set in ink above soft-ink ticks, a deliberate type hierarchy
+          for the guide'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Spine and grid rules met; nothing beyond
+        comment: 'Beyond the spine/grid baseline: axes fitted exactly to the grid
+          extent with no padding, the color bar aligned inside the plot height with
+          fine tick marks, round caps and joins on the lines'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Color and width vary along each line from the same local speed, so
+          the fast band over and under the cylinder becomes the focal point and the
+          slow stagnation stretches recede
     spec_compliance:
       score: 15
       max: 15
@@ -127,30 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Streamline plot of a single field; no excluded additions (cylinder
-          not drawn, no quiver, no reference lines)
+        comment: Streamline plot of one field; cylinder not drawn, no quiver, no reference
+          lines
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 smooth non-crossing curves, C2 seeds across the full domain height
-          tracing the deflection and wake, C4 speed color with a named color bar and
-          width growing with speed
+        comment: C1 smooth non-crossing curves, C2 seeds across the full domain height,
+          C4 local speed colors each segment with a color bar 'Speed (free stream
+          = 1)' and width grows with it; C3 arrows not drawn (optional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes cover the whole grid; marks sit on the traced paths; color-bar
-          ticks at round 0.02 steps (0.98-1.06), each at its own value position
+        comment: Axes cover the whole grid; lines sit on their RK4-traced paths; color-bar
+          ticks sit at their own values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; speed color keyed by
-          a named color bar; single series, legend N/A
+        comment: Title format correct with descriptive prefix; color keyed by a named
+          color bar; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -160,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Deflection around the obstacle, convergence over its shoulders and
-          the closing wake are all shown
+        comment: Deflection around the obstacle, acceleration over the shoulders,
+          slow-down at the stagnation regions and the closing wake are all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,8 +180,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Unit cylinder in a unit free stream; mean speeds 0.97-1.07 are plausible
-          for these paths (checked: u = 1 - (x^2 - y^2)/r^4, v = -2xy/r^4 in code)'
+        comment: 'Checked: u = 1-(x^2-y^2)/r^4, v = -2xy/r^4 in code; color bar spans
+          about 0.48-1.9, the top near 1+1/1.05^2 = 1.91 for the innermost line at
+          the crest and the bottom at the slow front/back stretches, ticks every 0.2'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +193,7 @@ review:
         max: 3
         passed: true
         comment: Top-to-bottom zones; velocity / rk4Step / traceStreamline are math
-          helpers and colorBar is a Chart.js plugin, none of which CQ-01 deducts
+          helpers and colorBar is a Chart.js plugin, none deducted
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,14 +205,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No unused imports or constants
+        comment: No imports; every constant used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; Chart.js has no streamline integration to
-          call
+        comment: Chart.js has no streamline integration; the written-out RK4 and bilinear
+          interpolation are the needed computation
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,39 +221,42 @@ review:
         comment: 'Mount-node contract into #container, animation: false, current v4
           API'
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Scriptable segment options (segment.borderColor / borderWidth reading
+          ctx.p0DataIndex / p1DataIndex) vary style along a line dataset, Chart.js's
+          own idiom for per-segment styling
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Line datasets on linear scales with per-dataset borderColor/borderWidth;
-          the default idiomatic level
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: true
-        comment: An inline plugin object with an afterDraw hook draws the color bar
-          from chartArea geometry on chart.ctx, Chart.js's own extension mechanism
-          for a guide it lacks
+        comment: Per-segment scriptable styling, an inline plugin's afterDraw hook
+          for the color bar and a tooltip callback reading a custom dataset field
+          for the local speed
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-16T19:43:50Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b1e3579983
+  rendered_at: '2027-01-02T08:49:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   - matrix-construction
   dataprep:
   - interpolation
   - normalization
   styling:
   - custom-colormap
+  - gradient-fill
