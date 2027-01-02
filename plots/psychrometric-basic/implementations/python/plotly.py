@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-01
@@ -37,7 +37,7 @@ T_MIN, T_MAX = -10, 50  # dry-bulb range of the chart, deg C
 W_MAX = 30.0  # y-axis ceiling, g/kg dry air
 COMFORT_T = (20.0, 26.0)  # ASHRAE comfort zone, dry-bulb range
 COMFORT_RH = (0.30, 0.60)  # ASHRAE comfort zone, relative-humidity range
-PROCESS_STATES = [(32.0, 0.60), (24.0, 0.50)]  # (dry-bulb, RH) start and end of the example process
+PROCESS_STATES = [(32.0, 0.60), (13.0, 0.95)]  # (dry-bulb, RH): hot air in, coil-leaving air near saturation
 
 # Data: saturation pressure over a fine dry-bulb grid (ASHRAE 2017 Ch.1), computed once,
 # then np.interp reuses it everywhere instead of re-deriving the formula per loop.
@@ -87,6 +87,7 @@ for rh_pct in range(10, 100, 10):
             mode="lines",
             line={"color": f"rgba({RH[0]},{RH[1]},{RH[2]},{alpha:.2f})", "width": 2.0},
             showlegend=False,
+            legendgroup="rh",
             customdata=np.column_stack([h_vals, np.full_like(t_plot, rh_pct)]),
             hovertemplate=(
                 "<b>%{customdata[1]:.0f}% RH</b><br>"
@@ -107,6 +108,7 @@ for rh_pct in range(10, 100, 10):
             xshift=14,
             yshift=2,
             bgcolor=LABEL_BG,
+            name="fam-rh",
         )
 
 # --- Wet-bulb temperature lines (constant t_wb, labeled near the saturation end) ---
@@ -126,6 +128,7 @@ for t_wb in range(0, 35, 5):
                 mode="lines",
                 line={"color": f"rgba({WB[0]},{WB[1]},{WB[2]},0.75)", "width": 1.8, "dash": "dash"},
                 showlegend=False,
+                legendgroup="wb",
                 hovertemplate=(
                     f"<b>Wet-Bulb: {t_wb} °C</b><br>"
                     "Dry-Bulb: %{x:.1f} °C<br>"
@@ -145,6 +148,7 @@ for t_wb in range(0, 35, 5):
             xshift=18,
             yshift=-16,
             bgcolor=LABEL_BG,
+            name="fam-wb",
         )
 
 # --- Constant-enthalpy lines (kJ/kg), labeled at the upper-left saturation end ---
@@ -162,6 +166,7 @@ for h in range(20, 120, 10):
                 mode="lines",
                 line={"color": f"rgba({ENTH[0]},{ENTH[1]},{ENTH[2]},0.65)", "width": 1.5, "dash": "dot"},
                 showlegend=False,
+                legendgroup="enth",
                 hovertemplate=(
                     f"<b>Enthalpy: {h} kJ/kg</b><br>"
                     "Dry-Bulb: %{x:.1f} °C<br>"
@@ -180,6 +185,7 @@ for h in range(20, 120, 10):
                 yshift=20,
                 bgcolor=LABEL_BG,
                 textangle=-38,
+                name="fam-enth",
             )
 
 # --- Constant specific-volume lines (m³/kg dry air) ---
@@ -199,6 +205,7 @@ for v_100 in range(80, 96, 2):
                 mode="lines",
                 line={"color": f"rgba({VOL[0]},{VOL[1]},{VOL[2]},0.60)", "width": 1.5, "dash": "dashdot"},
                 showlegend=False,
+                legendgroup="vol",
                 hovertemplate=(
                     f"<b>Specific Volume: {v:.2f} m³/kg</b><br>"
                     "Dry-Bulb: %{x:.1f} °C<br>"
@@ -220,6 +227,7 @@ for v_100 in range(80, 96, 2):
                 yshift=10,
                 bgcolor=LABEL_BG,
                 textangle=-68,
+                name="fam-vol",
             )
 
 # --- Saturation curve (100% RH) — prominent upper boundary, drawn on top ---
@@ -263,12 +271,11 @@ fig.add_trace(
     )
 )
 fig.add_annotation(
-    x=float(COMFORT_T[0] + 0.4 * (COMFORT_T[1] - COMFORT_T[0])),
-    y=float(cw[0] + 0.22 * (cw[2] - cw[0])),
+    x=float(np.mean(ct)),
+    y=float(np.mean(cw)),
     text="<b>Comfort<br>Zone</b>",
     showarrow=False,
-    font={"size": 14, "color": INK},
-    bgcolor=LABEL_BG,
+    font={"size": 12, "color": INK},
 )
 
 # --- HVAC process path: cooling & dehumidification (32 °C/60% RH → 24 °C/50% RH) ---
@@ -332,19 +339,19 @@ fig.add_annotation(
     arrowhead=0,
     arrowwidth=1.5,
     arrowcolor=PROC,
-    ax=72,
-    ay=56,
+    ax=-28,
+    ay=-62,
     font={"size": 13, "color": PROC},
     bgcolor=LABEL_BG,
     borderpad=4,
 )
 
 # --- Legend proxies for the unlabeled property families ---
-for lname, lrgb, ldash in [
-    ("Relative Humidity (%)", RH, "solid"),
-    ("Wet-Bulb Temp (°C)", WB, "dash"),
-    ("Enthalpy (kJ/kg)", ENTH, "dot"),
-    ("Specific Volume (m³/kg)", VOL, "dashdot"),
+for lname, lrgb, ldash, lgroup in [
+    ("Relative Humidity (%)", RH, "solid", "rh"),
+    ("Wet-Bulb Temp (°C)", WB, "dash", "wb"),
+    ("Enthalpy (kJ/kg)", ENTH, "dot", "enth"),
+    ("Specific Volume (m³/kg)", VOL, "dashdot", "vol"),
 ]:
     fig.add_trace(
         go.Scatter(
@@ -353,6 +360,7 @@ for lname, lrgb, ldash in [
             mode="lines",
             line={"color": f"rgb({lrgb[0]},{lrgb[1]},{lrgb[2]})", "width": 2.5, "dash": ldash},
             name=lname,
+            legendgroup=lgroup,
         )
     )
 
@@ -406,4 +414,20 @@ fig.update_layout(
 
 # Save
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
-fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
+# A legend click on a family also hides or shows that family's labels (annotations
+# are not traces, so they follow the clicked group by their "fam-" name).
+LEGEND_SCRIPT = """
+var gd = document.getElementById('{plot_id}');
+gd.on('plotly_legendclick', function(ev) {
+    var trace = gd._fullData[ev.curveNumber];
+    var group = trace.legendgroup;
+    var show = trace.visible === 'legendonly';
+    var update = {};
+    (gd.layout.annotations || []).forEach(function(a, i) {
+        if (a.name === 'fam-' + group) { update['annotations[' + i + '].visible'] = show; }
+    });
+    if (Object.keys(update).length) { Plotly.relayout(gd, update); }
+    return true;
+});
+"""
+fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn", post_script=LEGEND_SCRIPT)
