@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frequency-polygon-basic: Frequency Polygon for Distribution Comparison
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 71/100 | Updated: 2026-11-22
@@ -18,7 +18,9 @@ from lets_plot import (
     ggplot,
     ggsize,
     labs,
+    layer_tooltips,
     scale_color_manual,
+    scale_x_continuous,
     theme,
     theme_minimal,
 )
@@ -66,13 +68,26 @@ anyplot_theme = theme(
     axis_line=element_line(color=INK_SOFT, size=0.5),
     plot_title=element_text(size=16, color=INK),
     legend_position="right",
+    legend_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     legend_text=element_text(size=10, color=INK_SOFT),
     legend_title=element_text(size=12, color=INK),
 )
 
+# Shared bins for every group: 23 bins span the data, plus one empty bin on each side so each line closes on 0
+BIN_WIDTH = (df[RESPONSE_TIME].max() - df[RESPONSE_TIME].min()) / 22.9
+X_MIN = df[RESPONSE_TIME].min() - BIN_WIDTH
+X_MAX = X_MIN + 25 * BIN_WIDTH
+
 plot = (
     ggplot(df, aes(x=RESPONSE_TIME, color=CONDITION))
-    + geom_freqpoly(bins=25, size=1.2, alpha=0.9)
+    + geom_freqpoly(
+        binwidth=BIN_WIDTH,
+        boundary=X_MIN,
+        size=1.2,
+        alpha=0.9,
+        tooltips=layer_tooltips().title(f"@{{{CONDITION}}}").line(f"{RESPONSE_TIME}|^x").line("Frequency|^y"),
+    )
+    + scale_x_continuous(limits=[X_MIN, X_MAX])
     + scale_color_manual(values=IMPRINT_PALETTE)
     + labs(y="Frequency", title="frequency-polygon-basic · python · letsplot · anyplot.ai")
     + theme_minimal()
