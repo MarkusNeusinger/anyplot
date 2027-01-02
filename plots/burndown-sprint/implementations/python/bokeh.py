@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -27,8 +27,8 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]  # actual remaining (green)
 IDEAL_CLR = INK_SOFT  # ideal burndown: theme's soft ink, stays visible on both pages
-# Red for scope change and "behind"; lighter on the dark page to keep 3:1 contrast
-SCOPE_CLR = IMPRINT_PALETTE[4] if THEME == "light" else "#D06060"
+# Imprint matte red for scope change and "behind", identical in both themes
+SCOPE_CLR = IMPRINT_PALETTE[4]
 
 # Constants
 WEEKEND_FIRST = 5  # weekday number of Saturday: non-working days start here
