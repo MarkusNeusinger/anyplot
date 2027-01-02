@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frontier-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/python/altair/plot-dark.html
-quality_score: 89
+quality_score: 84
 review:
   strengths:
   - 'Theme tokens threaded through every chrome element: both renders readable, no
@@ -27,25 +27,38 @@ review:
   - Shared x/y encodings reused across three layers with resolve_scale giving each
     layer its own legend; tooltips for the HTML view
   weaknesses:
-  - 'Suggestion: compute the efficient frontier by mean-variance optimization over
-    the asset universe so the curve extends past the sample''s highest-return portfolio.'
+  - 'DQ-01 (both): the efficient frontier is the upper convex hull of the 300 random
+    portfolios, not the lowest risk for each return computed from the assets'' returns
+    and covariances as the Notes ask; it starts at the least risky random portfolio
+    (about 16.8 % risk instead of the true minimum variance near 16.4 %), stops at
+    the highest random return (16.2 % at 30 % instead of running to the 18 % asset)
+    and shows kinks instead of a smooth curve → compute the frontier with scipy.optimize.minimize
+    from ASSET returns and covariance (long-only, weights summing to 1, about 80 target
+    returns from the minimum variance portfolio to the highest-return asset). Likely
+    cause: ConvexHull(points) plus the chord filter on cloud_df.'
+  - 'VQ-04 (both): the 300 Sharpe-colored points are drawn at opacity 0.4, so their
+    colors mix with the page and no longer match the color bar, and the low end of
+    the dark marks ramp (#6F7E20) nearly vanishes on #1A1A17 → ramp-colored marks
+    opaque (opacity 1, +0.6), answering density with the small size 25 already used
+    and a thin page-colored edge where they pile up. Likely cause: mark_circle(size=25,
+    opacity=0.4).'
   - 'Suggestion: tighten the Sharpe color bar''s gradient length so its framed legend
     does not stand taller than the two legends below it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800, chart fitted to the canvas.
-      Chrome: title 'frontier-efficient · python · altair · anyplot.ai' in dark ink, axis titles 'Risk (standard deviation)' and 'Expected return', axes in percent (0-30 %, 0-18 %), subtle grid; three framed legends on the right (Sharpe ratio gradient with ticks 0.46-0.54 every 0.02, curve legend, Key portfolios). All text readable.
-      Data: 300 translucent circles (opacity 0.4) colored by Sharpe ratio on the light imprint_seq marks ramp (#009E73 -> #024582 -> #351E45); thick near-black frontier along the upper-left edge of the cloud; dashed #009E73 CML from the ochre triangle at 0 risk / 2 % through the blue square (max Sharpe, ~19 % / 12.3 %); purple diamond at the frontier's left end (min variance, ~16.8 % / 10.4 %). Single portfolios distinguishable in the core.
+      Background: warm off-white #FAF8F1, 3200x1800, chart fitted to the canvas with the legends on the right.
+      Chrome: title 'frontier-efficient · python · altair · anyplot.ai' in dark ink; axis titles 'Risk (standard deviation)' (0-30 %) and 'Expected return' (0-18 %), percent ticks every 2 %; subtle grid; three framed legends (Sharpe ratio gradient 0.46-0.54, curve legend, Key portfolios). All text readable.
+      Data: 300 translucent circles (opacity 0.4) colored by Sharpe ratio on the light imprint_seq marks ramp; thick near-black frontier drawn as the upper hull of the cloud, a polyline with visible kinks from the purple minimum variance diamond (about 16.8 % / 10.4 %) to the highest random portfolio (30 % / 16.2 %); blue max Sharpe square at about 19 % / 12.3 %; dashed #009E73 CML from the ochre risk-free triangle (0 %, 2 %) through the square.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis titles in light ink, ticks #B8B7B0, legends on #242420 with light text; no dark-on-dark.
-      Data: categorical colors identical to light (purple diamond, blue square, ochre triangle, green CML); frontier flips to light ink; Sharpe cloud on the dark marks stops (#6F7E20 -> #009E73 -> #CDD9FF), high-Sharpe points pale blue near the frontier.
+      Data: categorical colors identical to light (purple diamond, blue square, ochre triangle, green CML); frontier flips to light ink; Sharpe cloud on the dark marks stops (#6F7E20 -> #009E73 -> #CDD9FF), the lowest-Sharpe olive points dim at opacity 0.4.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -53,36 +66,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks and legend labels 10, legend titles
-          10 at scale 4; all readable in both themes
+        comment: Title 16, axis titles 12, ticks, legend titles and labels 10 at scale
+          4; all readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legends outside the plot area; key markers carry
-          page-colored outlines over the cloud
+        comment: No text collisions; three legends outside the plot area; key markers
+          carry page-colored outlines over the cloud and the curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 300 points at size 25 / opacity 0.4, in the 300+ guideline band;
-          single portfolios stay distinguishable in the core along the frontier (dense
-          core permitted by C6); key markers at size 170 prominent
+        comment: 300 points at size 25 stay distinguishable along the frontier (dense
+          core permitted by C6); key markers at size 170 prominent; legend glyphs
+          match their marks in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Key portfolios told apart by shape and color; CML dashed, frontier
-          solid; no red-green sole signal
+        passed: false
+        comment: 'The Sharpe-colored points are drawn at opacity 0.4, against the
+          style guide''s Opacity rule for ramp-colored marks; the low end of the dark
+          marks ramp (#6F7E20) fades into the #1A1A17 page (defect line). Key portfolios
+          told apart by shape and color, CML dashed against the solid frontier'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Fitted chart fills 3200x1800; legends stacked next to the plot; the
+        comment: Chart fitted to 3200x1800 with the legends stacked beside it; the
           empty region left of the frontier is permitted by C6 and needed for the
           CML intercept
       - id: VQ-06
@@ -90,17 +105,18 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Risk (standard deviation)'' and ''Expected return'', both in percent'
+        comment: '''Risk (standard deviation)'' and ''Expected return'', both formatted
+          in percent'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Sharpe cloud uses imprint_seq marks stops per theme (light #009E73-#024582-#351E45,
+        comment: 'Sharpe cloud on the per-theme imprint_seq marks stops (light #009E73-#024582-#351E45,
           dark #6F7E20-#009E73-#CDD9FF); key portfolios Imprint positions 2-4, CML
-          #009E73, frontier in ink token; backgrounds #FAF8F1/#1A1A17, chrome theme-correct'
+          #009E73, frontier in the ink token; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,22 +124,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: redundant shape+color coding of key portfolios
-          with page-colored outlines, ink-colored frontier set above the colored cloud'
+        comment: 'Beyond baseline: key portfolios coded redundantly by shape and color
+          with page-colored outlines; ink-colored frontier set above the colored cloud'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: page-colored strokes separating key markers from
-          the cloud, compact stack of three framed legends aligned beside the plot'
+        comment: 'Beyond baseline: page-colored strokes separating the key markers
+          from the cloud and the curves; compact aligned stack of three framed legends'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: The ink frontier as the dominant line over a translucent gradient
-          cloud, with large key markers, gives a clear focal hierarchy
+        comment: 'The ink frontier dominates a translucent gradient cloud with large
+          key markers: a clear focal hierarchy chosen beyond the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -133,57 +149,62 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter of random portfolios with the frontier curve and the optional
-          CML
+        comment: Scatter of random portfolios with the efficient frontier curve, key
+          portfolios and the optional CML
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Frontier distinguished by a thick ink line (C2), scatter cloud with
-          Sharpe color bar (C3), min-variance at the frontier's left end and max-Sharpe
-          at the CML tangency told apart (C4), CML through the risk-free rate above
-          the frontier (C5)
+        comment: 'All Notes bullets met: risk on x / return on y, frontier distinguished
+          by a thick ink line (C2), random scatter with a Sharpe color bar (C3), min
+          variance and max Sharpe marked and told apart (C4), CML through the risk-free
+          rate and tangent (C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Risk on x, return on y, every portfolio at its own value (C1); zero
-          risk needed for the CML intercept; color bar labelled 0.46-0.54 in steps
-          of 0.02
+        comment: Every portfolio at its own risk and return (C1); zero on both axes
+          needed for the CML's risk-free intercept; percent ticks every 2 %; color
+          bar ticks 0.46-0.54 every 0.02
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'frontier-efficient · python · altair · anyplot.ai'; legend
-          titles and entries readable; every encoding keyed
+        comment: Title 'frontier-efficient · python · altair · anyplot.ai'; color
+          bar, curve legend and key-portfolio legend explain every encoding in reader
+          text
     data_quality:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: Cloud below the frontier, both key portfolios, CML through the risk-free
-          rate
+        passed: false
+        comment: 'The frontier is the upper convex hull of the 300 random portfolios,
+          not the lowest risk for each return computed from the assets'' returns and
+          covariances, as the Notes ask: it starts at the least risky random point
+          (about 16.8 %) and stops at the highest random return (about 16.2 % / 30
+          %), with visible kinks (defect line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Five-asset universe with 8-18 % returns and a plausible covariance;
-          neutral
+        comment: Five-asset universe with 8-18 % expected returns and a plausible
+          covariance matrix; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: returns 10-16 %, risk 17-30 %, risk-free 2 % at zero risk
-          read off the axes; CML passes 2 % at 0 and touches the frontier at the tangency
+        comment: 'Checked off the render: hull frontier from about 16.8 % / 10.4 %
+          to 30 % / 16.2 %, max Sharpe square at about 19 % / 12.3 %, risk-free 2
+          % at zero risk; the CML passes 2 % at 0 and touches the frontier at the
           square; no Check values in the spec'
     code_quality:
       score: 10
@@ -194,13 +215,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script top to bottom, adaptable Data block ending in df
+        comment: 'Flat script: imports, theme tokens, constants, data block, frontier
+          computation, layers, save; lambdas passed to scipy.optimize.minimize only'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.default_rng(42)
+        comment: np.random.default_rng(42); the SLSQP optimization is deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -219,8 +241,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png padded to 3200x1800 plus plot-{THEME}.html; Altair
-          6 API
+        comment: Saves plot-{THEME}.png padded to 3200x1800 and plot-{THEME}.html;
+          current Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -230,20 +252,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Shared x/y encoding objects reused across three layers, typed escaped
-          fields, tooltips, scale domain/range/interpolate for the ramp
+        comment: 'Beyond defaults: shared x/y encoding objects reused across three
+          layers, typed escaped field names, scale domain/range/interpolate mapping
+          the ramp stops, tooltips for the HTML view'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: resolve_scale gives each layer an independent color/shape/strokeDash
-          legend; strokeDash channel drives the curve legend; legend values for the
-          gradient ticks
+        comment: 'Beyond defaults: resolve_scale gives each layer an independent color/shape/strokeDash
+          legend; strokeDash channel drives the curve legend; legend values set the
+          gradient ticks'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
   rendered_at: '2026-12-03T23:49:20Z'
+  last_kept:
+    pr: 27257
+    code: no_defect_improvement
+    note: '#27257 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies:
   - scipy
