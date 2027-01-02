@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ternary-density: Ternary Density Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-22
@@ -21,9 +21,13 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: density runs along the single-polarity Imprint ramp (green to blue)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+# Imprint palette: density is a filled area, so it runs along the single-polarity Imprint fields ramp
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Constants
 SQ3H = np.sqrt(3) / 2  # height of the unit equilateral triangle
@@ -83,7 +87,7 @@ Z = kde(np.vstack([Xi.ravel(), Yi.ravel()])).reshape(Xi.shape)
 Z = np.where(inside, Z, np.nan)
 
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
-ax = fig.add_axes([0.0, 0.0, 0.84, 0.92])
+ax = fig.add_axes([0.0, 0.0, 1.0, 0.93])
 ax.set_facecolor(PAGE_BG)
 
 # Density surface and contour lines
@@ -101,7 +105,7 @@ for lv in GRID_LEVELS:
     ax.plot([0.5 * (1 - lv), 1 - lv], [SQ3H * (1 - lv), 0], **grid_style)  # constant Sand
 
 # Colorbar, centered vertically on the triangle
-cax = fig.add_axes([0.86, 0.22, 0.025, 0.5])
+cax = fig.add_axes([0.85, 0.5, 0.025, 0.36])
 cbar = fig.colorbar(density_plot, cax=cax)
 cbar.set_label("Density", fontsize=10, color=INK)
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
@@ -120,7 +124,7 @@ for lv in GRID_LEVELS:
     ax.text(0.5 + 0.5 * lv + 0.03, SQ3H * (1 - lv), pct, fontsize=8, ha="left", va="center", color=INK_MUTED)  # Silt
 
 # Axis labels outside each edge
-ax.text(0.5, -0.12, SAND, fontsize=10, ha="center", va="top", color=INK_SOFT, style="italic")
+ax.text(0.5, -0.105, SAND, fontsize=10, ha="center", va="top", color=INK_SOFT, style="italic")
 ax.text(0.15, SQ3H * 0.55, CLAY, fontsize=10, ha="center", va="center", color=INK_SOFT, style="italic", rotation=60)
 ax.text(0.85, SQ3H * 0.55, SILT, fontsize=10, ha="center", va="center", color=INK_SOFT, style="italic", rotation=-60)
 
@@ -128,8 +132,8 @@ ax.text(0.85, SQ3H * 0.55, SILT, fontsize=10, ha="center", va="center", color=IN
 title = "Sediment Composition · ternary-density · python · matplotlib · anyplot.ai"
 fig.text(0.5, 0.955, title, fontsize=max(8, round(11 * 67 / len(title))), ha="center", va="center", color=INK)
 
-ax.set_xlim(-0.14, 1.14)
-ax.set_ylim(-0.2, SQ3H + 0.08)
+ax.set_xlim(-0.1, 1.1)
+ax.set_ylim(-0.16, SQ3H + 0.07)
 ax.set_aspect("equal")
 ax.axis("off")
 
