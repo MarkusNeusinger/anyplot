@@ -6,3 +6,8 @@
   a part of the same picture. Four more catalogue plots become eligible:
   curve-hype-maturity, mindmap-basic, and sequence-diagram-uml in ggplot2, and
   edge-bundling-hierarchical in D3.
+- **The chat draws plotly's large scatter plots as SVG.** The browser of the
+  renderer has no WebGL, so a catalogue file that draws its points with
+  `Scattergl` was refused. The form the chat works on now has `Scatter` in its
+  place, which draws the same picture. This opens bifurcation-basic, whose
+  200,000 points take about five seconds, and manhattan-gwas.

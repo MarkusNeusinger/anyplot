@@ -96,6 +96,40 @@ def test_plotly_express_keeps_a_render_mode_it_names() -> None:
     assert 'b = ln(x=[1], render_mode="svg")' in result and "c = px.bar(x=[1])\n" in result
 
 
+@pytest.mark.parametrize(
+    ("trace", "drawn"),
+    [
+        ('fig = go.Figure(go.Scattergl(x=[1], mode="markers"))', 'fig = go.Figure(go.Scatter(x=[1], mode="markers"))'),
+        ("fig.add_scattergl(x=[1])", "fig.add_scatter(x=[1])"),
+        ("fig.add_trace({'type': 'scattergl', 'x': [1]})", "fig.add_trace({'type': \"scatter\", 'x': [1]})"),
+        ('fig.update_traces(selector=dict(type="scattergl"))', 'fig.update_traces(selector=dict(type="scatter"))'),
+    ],
+)
+def test_plotlys_webgl_scatter_becomes_its_svg_twin(trace: str, drawn: str) -> None:
+    code = f"import plotly.graph_objects as go\n\n{trace}\n"
+    report = normalise_report(code, library="plotly")
+
+    assert report.code == f"import plotly.graph_objects as go\n\n{drawn}\n"
+    assert any("catter" in change for change in report.changes)
+    assert normalise(report.code, library="plotly") == report.code
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'label = "scattergl"',
+        'fig.add_trace({"name": "scattergl"})',
+        "fig = go.Figure(go.Scatter3d(x=[1]))",
+        "fig = go.Figure(go.Scatterpolargl(r=[1]))",
+        "fig = go.Figure(go.Scatter(x=[1]))",
+    ],
+)
+def test_plotlys_other_traces_and_texts_stay(body: str) -> None:
+    code = f"import plotly.graph_objects as go\n\n{body}\n"
+
+    assert normalise(code, library="plotly") == code
+
+
 BOKEH_SELENIUM = source("""
     import io
     import os

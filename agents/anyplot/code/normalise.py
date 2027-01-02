@@ -99,13 +99,15 @@ bokeh) and makes these rewrites, in the order `_steps` runs them, each only when
    files; the other 7 save a single-theme `"plot.png"`). Every plotly express
    `scatter`, `line`, `scatter_polar`, `line_polar` and `ecdf` without `render_mode` gets
    `render_mode="svg"`: above 1,000 points they switch to WebGL, which the figure mode's
-   browser lacks. bokeh: the first module-level `save(p)`, `export_png(p, ...)` or `show(p)`
-   (also as `bokeh.io.save`, an alias bound to it, or through `bokeh.plotting`) becomes `with
-   open(f"plot-{THEME}.json", "w", encoding="utf-8") as figure_file: json.dump(json_item(p),
-   figure_file)`, and every module-level statement after it goes: the PNG is the plot as that
-   save saw it, and what follows is the catalogue's screenshot block (the HTML save,
-   Selenium's browser, the PIL crop and padding; 306 files). `output_file(...)` before it
-   goes, an alias of a saving name that nothing reads goes, unread imports of the block's
+   browser lacks. `Scattergl` (also as `add_scattergl` or a trace's `type`), which draws with
+   WebGL always, becomes `Scatter`, the same marks as SVG (2 catalogue files; the larger one
+   draws 200,000 points in 5 seconds). bokeh: the first module-level `save(p)`, `export_png(p,
+   ...)` or `show(p)` (also as `bokeh.io.save`, an alias bound to it, or through
+   `bokeh.plotting`) becomes `with open(f"plot-{THEME}.json", "w", encoding="utf-8") as
+   figure_file: json.dump(json_item(p), figure_file)`, and every module-level statement after
+   it goes: the PNG is the plot as that save saw it, and what follows is the catalogue's
+   screenshot block (the HTML save, Selenium's browser, the PIL crop and padding; 306
+   files). `output_file(...)` before it goes, an alias of a saving name that nothing reads goes, unread imports of the block's
    modules (`selenium`, `PIL`, `io`, `time`, `base64`, `pathlib`, `bokeh.io`, ...) go, unread
    names leave a `from bokeh.io` or `bokeh.plotting` import, and `import json` and `from
    bokeh.embed import json_item` are added in sorted order (321 of 325 files). For both, the
@@ -284,6 +286,9 @@ PLOTLY_EXPORT_MODULES = frozenset({"kaleido", "plotly.io", "plotly.offline"})
 PX_RENDER_MODE = frozenset({"scatter", "line", "scatter_polar", "line_polar", "ecdf"})
 """The plotly express functions with `render_mode`, which is WebGL above 1,000 points unless it says `"svg"` (plotly
 7.1.0); the figure mode's browser has no WebGL (PB-1)."""
+SVG_TWINS = {"Scattergl": "Scatter", "add_scattergl": "add_scatter"}
+"""plotly's WebGL scatter and the trace that draws the same marks as SVG, from the same arguments; no other WebGL trace
+of the catalogue has such a twin."""
 BOKEH_SAVES = frozenset(
     {
         f"bokeh.{module}.{name}"
@@ -421,6 +426,7 @@ def _steps(library: str) -> list[tuple[str, Step]]:
     ]
     if library == "plotly":
         steps += [("figure save", _plotly_figure_save), ("render mode", _plotly_render_mode)]
+        steps.append(("svg scatter", _plotly_svg_scatter))
     if library == "bokeh":
         steps.append(("figure save", _bokeh_figure_save))
     if library in FIGURE_LIBRARIES:
@@ -2234,6 +2240,32 @@ def _plotly_render_mode(code: str) -> StepResult:
         changes.append(f'added render_mode="svg" to {ast.unparse(func)} at {index.node_span(node).lines()}')
     if not edits:
         return code, [], []
+    return _apply(code, edits), changes, []
+
+
+def _plotly_svg_scatter(code: str) -> StepResult:
+    """plotly's WebGL scatter as its SVG twin, which takes the same arguments (`SVG_TWINS`): the class and the `add_`
+    method by name, and the trace type as a text (`{"type": "scattergl"}`, `dict(type="scattergl")`)."""
+    tree = ast.parse(code)
+    index = SourceIndex(code)
+    edits: list[TextEdit] = []
+    changes: list[str] = []
+    for node in ast.walk(tree):
+        texts: list[ast.expr] = []
+        if isinstance(node, ast.Attribute) and node.attr in SVG_TWINS:
+            span = index.node_span(node)
+            edits.append((span.end - len(node.attr), span.end, SVG_TWINS[node.attr]))
+            changes.append(f"{node.attr} -> {SVG_TWINS[node.attr]} at {span.lines()}")
+        elif isinstance(node, ast.Dict):
+            pairs = zip(node.keys, node.values, strict=True)
+            texts = [value for key, value in pairs if isinstance(key, ast.Constant) and key.value == "type"]
+        elif isinstance(node, ast.Call):
+            texts = [keyword.value for keyword in node.keywords if keyword.arg == "type"]
+        for text in texts:
+            if isinstance(text, ast.Constant) and text.value == "scattergl":
+                span = index.node_span(text)
+                edits.append((span.start, span.end, '"scatter"'))
+                changes.append(f"scattergl -> scatter at {span.lines()}")
     return _apply(code, edits), changes, []
 
 
