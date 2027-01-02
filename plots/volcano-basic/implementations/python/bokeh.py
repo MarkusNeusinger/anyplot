@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-21
@@ -31,22 +31,33 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 P_THRESHOLD = 0.05  # significance cutoff on the p-value
 FC_THRESHOLD = 1.0  # log2(2): a 2-fold change in either direction
-UP, DOWN, NS = "Up-regulated", "Down-regulated", "Not significant"
+UP, DOWN, NS = "Increased", "Decreased", "Not significant"
 STATUS_COLORS = {NS: INK_MUTED, DOWN: IMPRINT_PALETTE[2], UP: IMPRINT_PALETTE[4]}  # gray, blue, red
+TITLE = "Waiting Times at Junctions · volcano-basic · python · bokeh · anyplot.ai"
 
 # Columns: set these to your table's column names
-LOG2_FC = "Log₂ Fold Change"  # role: log2_fold_change
-NEG_LOG_P = "-Log₁₀ (P-value)"  # role: neg_log10_pvalue
+JUNCTION = "Junction"  # role: label
+LOG2_FC = "Log₂ change in waiting time (after vs. before the new signal timing)"  # role: log2_fold_change
+NEG_LOG_P = "-Log₁₀ p-value"  # role: neg_log10_pvalue
 
-# Data: replace this block with your own table, for example df = pd.read_csv("de_results.csv")
-np.random.seed(42)
-n_genes = 2000
-fold_change = np.random.normal(0, 1.5, n_genes)
-base_pvals = np.random.uniform(0.001, 1, n_genes)
-fold_effect = np.abs(fold_change) / np.max(np.abs(fold_change))
-pvals = base_pvals * (1 - 0.7 * fold_effect) + 0.01 * np.random.random(n_genes)
-pvals = np.clip(pvals, 1e-50, 1)
-df = pd.DataFrame({LOG2_FC: fold_change, NEG_LOG_P: -np.log10(pvals)})
+# Data: replace this block with your own table, for example df = pd.read_csv("junctions.csv")
+# Invented waiting times at 1,500 junctions after a new signal timing
+rng = np.random.default_rng(22)
+n_junctions, n_decreased, n_increased = 1500, 110, 46
+n_changed = n_decreased + n_increased
+magnitude = 0.5 + rng.gamma(2.0, 0.55, n_changed)
+sign = np.r_[-np.ones(n_decreased), np.ones(n_increased)]
+changed_fc = sign * magnitude
+changed_nlp = 4.6 * (magnitude - 0.3) * rng.uniform(0.3, 1, n_changed) + rng.gamma(
+    1.5, 0.4, n_changed
+)  # significance grows with the change
+n_unchanged = n_junctions - n_changed
+unchanged_fc = rng.normal(0, 0.4, n_unchanged)
+unchanged_nlp = -np.log10(1 - rng.random(n_unchanged))  # p-values spread evenly from 0 to 1
+codes = [f"J-{i:04d}" for i in rng.permutation(n_junctions) + 1]
+df = pd.DataFrame(
+    {JUNCTION: codes, LOG2_FC: np.r_[changed_fc, unchanged_fc], NEG_LOG_P: np.r_[changed_nlp, unchanged_nlp]}
+)
 
 # Plot: reads only df and the constants above
 p_cutoff = -np.log10(P_THRESHOLD)
@@ -59,7 +70,7 @@ df[STATUS] = np.select(
 p = figure(
     width=3200,
     height=1800,
-    title="volcano-basic · python · bokeh · anyplot.ai",
+    title=TITLE,
     x_axis_label=LOG2_FC,
     y_axis_label=NEG_LOG_P,
     toolbar_location=None,
@@ -84,16 +95,16 @@ for status, size, alpha in ((NS, 12, 0.5), (DOWN, 16, 0.7), (UP, 16, 0.7)):
             legend_label=status,
         )
     )
-p.add_tools(
-    HoverTool(
-        renderers=glyphs,
-        tooltips=[
-            (STATUS, f"@{{{STATUS}}}"),
-            (LOG2_FC, f"@{{{LOG2_FC}}}{{0.00}}"),
-            (NEG_LOG_P, f"@{{{NEG_LOG_P}}}{{0.00}}"),
-        ],
-    )
+
+# Hover box as one styled block, as large as the tick labels
+tooltip_html = (
+    f'<div style="font-size:34pt; line-height:1.3; padding:8px 14px; color:{INK}; background:{ELEVATED_BG};">'
+    f"<b>@{{{JUNCTION}}}</b><br>"
+    f"Change: @{{{LOG2_FC}}}{{0.00}}<br>"
+    f"{NEG_LOG_P}: @{{{NEG_LOG_P}}}{{0.00}}"
+    "</div>"
 )
+p.add_tools(HoverTool(renderers=glyphs, tooltips=tooltip_html))
 
 # Threshold lines
 for location, dimension in ((p_cutoff, "width"), (FC_THRESHOLD, "height"), (-FC_THRESHOLD, "height")):
@@ -131,8 +142,9 @@ p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = INK_SOFT
 
-p.legend.location = "top_right"
-p.legend.label_text_font_size = "30pt"
+# Legend right of the plot
+p.add_layout(p.legend[0], "right")
+p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.glyph_height = 36
 p.legend.glyph_width = 36
@@ -162,6 +174,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
