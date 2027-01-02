@@ -1,7 +1,7 @@
 # anyplot.ai
 # stock-event-flags: Stock Chart with Event Flags
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 84/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -17,12 +17,11 @@ const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint palette positions 1→3 for event types; position 5 for negative reactions
+# Imprint palette positions 1→3 for event types
 const IMPRINT_PALETTE = [
     colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
-const COLOR_LOSS = colorant"#AE3030"  # 5 — matte red (negative price reaction)
 const MARKERS    = [:utriangle, :diamond, :circle, :rect, :dtriangle, :star5, :hexagon, :cross]
 
 # Columns: set these to your table's column names
@@ -42,7 +41,7 @@ dt     = 1.0 / 252
 
 log_returns = (mu - 0.5 * sigma^2) * dt .+ sigma * sqrt(dt) .* randn(n_days)
 closes      = 150.0 .* exp.(cumsum(log_returns))
-trading_days = Date(2024, 1, 1) .+ Day.(round.(Int, (0:n_days-1) .* 365 / n_days))
+trading_days = filter(d -> dayofweek(d) <= 5, Date(2024, 1, 2) .+ Day.(0:400))[1:n_days]
 
 # Events by trading day: (day, event type, label); the event columns are missing on the other rows
 events = [
@@ -91,7 +90,7 @@ y_max   = maximum(filter(isfinite, prices))
 p_range = y_max - y_min
 flag_lo = y_max + 0.12 * p_range
 flag_hi = y_max + 0.27 * p_range
-y_top   = y_max + 0.48 * p_range
+y_top   = y_max + 0.52 * p_range
 y_bot   = y_min - 0.05 * p_range
 
 # Post-earnings price reactions: 3-day post vs 2-day pre window
@@ -116,6 +115,9 @@ fig = Figure(
 
 ax = Axis(fig[1, 1];
     title             = title_str,
+    subtitle          = "Percentages: price change from 2 trading days before to 3 trading days after $(window_type)",
+    subtitlesize      = 14,
+    subtitlecolor     = INK_SOFT,
     titlesize         = title_fontsize,
     titlecolor        = INK,
     xlabel            = "Month ($(Dates.year(first(dates))))",
@@ -169,23 +171,16 @@ for (i, (day, etype, label)) in enumerate(events)
     lines!(ax, [day, day], [price, flag_y]; color = col, linewidth = 1.3, linestyle = :dash)
     scatter!(ax, [day], [price]; color = col, markersize = 8,  strokewidth = 0)
     scatter!(ax, [day], [flag_y]; color = col, marker = mkr, markersize = 17, strokewidth = 0)
+    # Earnings flags carry their price reaction as a second label line, same size and colour
+    if etype == window_type
+        pct   = reactions[day]
+        label = label * "\n" * (pct >= 0 ? "+" : "−") * string(round(abs(pct) * 100; digits = 1)) * "%"
+    end
     text!(ax, label;
           position = (Float64(day), flag_y + 0.04 * p_range),
           align    = (:center, :bottom),
           fontsize = 12,
           color    = INK)
-
-    # Earnings reaction annotation: green/red % shows how the market responded
-    if etype == window_type
-        pct     = reactions[day]
-        pct_str = (pct >= 0 ? "+" : "") * string(round(pct * 100; digits = 1)) * "%"
-        ann_y   = max(price - 0.08 * p_range, y_bot + 0.02 * p_range)
-        text!(ax, pct_str;
-              position = (Float64(day), ann_y),
-              align    = (:center, :top),
-              fontsize = 9,
-              color    = pct >= 0 ? event_colors[etype] : COLOR_LOSS)
-    end
 end
 
 ylims!(ax, y_bot, y_top)
