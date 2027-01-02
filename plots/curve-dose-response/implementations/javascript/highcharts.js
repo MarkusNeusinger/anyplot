@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-dose-response: Pharmacological Dose-Response Curve
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-02
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -11,68 +11,160 @@ const COMPOUND = "Compound"; // role: compound
 const CONCENTRATION = "Concentration (M)"; // role: concentration
 const RESPONSE = "Response (%)"; // role: response
 const SEM = "SEM (%)"; // role: response_sem
-const BOTTOM = "Bottom (%)"; // fit parameter (lower plateau of the compound's 4PL fit)
-const TOP = "Top (%)"; // fit parameter (upper plateau)
-const EC50 = "EC50 (M)"; // fit parameter (half-maximal concentration)
-const HILL = "Hill slope"; // fit parameter (steepness)
 
 // Data: replace this block with your own records, one object per row
 const data = [
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-9, [RESPONSE]: 2.93, [SEM]: 4.62, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-9, [RESPONSE]: 6.76, [SEM]: 4.57, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-8, [RESPONSE]: 3.1, [SEM]: 3.28, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-8, [RESPONSE]: 18.47, [SEM]: 3.41, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-7, [RESPONSE]: 51.62, [SEM]: 5.33, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-7, [RESPONSE]: 82.31, [SEM]: 3.19, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-6, [RESPONSE]: 97.57, [SEM]: 2.72, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-6, [RESPONSE]: 86.11, [SEM]: 4.22, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-5, [RESPONSE]: 95.97, [SEM]: 3.02, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-4, [RESPONSE]: 97.51, [SEM]: 3.01, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-9, [RESPONSE]: 5.34, [SEM]: 3.16, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-9, [RESPONSE]: 9.2, [SEM]: 3.71, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-8, [RESPONSE]: 6.95, [SEM]: 5.06, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-8, [RESPONSE]: 9.49, [SEM]: 2.91, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-7, [RESPONSE]: 26, [SEM]: 3.52, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-7, [RESPONSE]: 43.32, [SEM]: 4.08, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-6, [RESPONSE]: 53.6, [SEM]: 3.38, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-6, [RESPONSE]: 69.33, [SEM]: 3.06, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-5, [RESPONSE]: 84.08, [SEM]: 4.59, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-4, [RESPONSE]: 79.91, [SEM]: 2.6, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-9, [RESPONSE]: 2.93, [SEM]: 4.62 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 3e-9, [RESPONSE]: 6.76, [SEM]: 4.57 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-8, [RESPONSE]: 3.1, [SEM]: 3.28 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 3e-8, [RESPONSE]: 18.47, [SEM]: 3.41 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-7, [RESPONSE]: 51.62, [SEM]: 5.33 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 3e-7, [RESPONSE]: 82.31, [SEM]: 3.19 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-6, [RESPONSE]: 97.57, [SEM]: 2.72 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 3e-6, [RESPONSE]: 86.11, [SEM]: 4.22 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-5, [RESPONSE]: 95.97, [SEM]: 3.02 },
+  { [COMPOUND]: "AX-217", [CONCENTRATION]: 1e-4, [RESPONSE]: 97.51, [SEM]: 3.01 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-9, [RESPONSE]: 5.34, [SEM]: 3.16 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 3e-9, [RESPONSE]: 9.2, [SEM]: 3.71 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-8, [RESPONSE]: 6.95, [SEM]: 5.06 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 3e-8, [RESPONSE]: 9.49, [SEM]: 2.91 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-7, [RESPONSE]: 26, [SEM]: 3.52 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 3e-7, [RESPONSE]: 43.32, [SEM]: 4.08 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-6, [RESPONSE]: 53.6, [SEM]: 3.38 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 3e-6, [RESPONSE]: 69.33, [SEM]: 3.06 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-5, [RESPONSE]: 84.08, [SEM]: 4.59 },
+  { [COMPOUND]: "AX-309", [CONCENTRATION]: 1e-4, [RESPONSE]: 79.91, [SEM]: 2.6 },
 ];
 
 // Plot: reads only data and the constants above
 
-// 4-parameter logistic (4PL) sigmoid
-function fourPL(c, bottom, top, ec50, hill) {
-  return bottom + (top - bottom) / (1 + Math.pow(ec50 / c, hill));
-}
+// 4-parameter logistic in log10 concentration; p = [bottom, top, log10 EC50, Hill slope]
+const fourPL = (x, p) => p[0] + (p[1] - p[0]) / (1 + Math.pow(10, p[3] * (p[2] - x)));
+
+// Gradient of the model with respect to p
+const gradient = (x, p) => {
+  const u = Math.pow(10, p[3] * (p[2] - x));
+  const s = 1 / (1 + u);
+  const k = -(p[1] - p[0]) * s * s * u * Math.LN10;
+  return [1 - s, s, k * p[3], k * (p[2] - x)];
+};
+
+// Inverse of a small square matrix by Gauss-Jordan elimination with partial pivoting
+const invert = (m) => {
+  const n = m.length;
+  const a = m.map((row, i) => [...row, ...row.map((_, j) => (i === j ? 1 : 0))]);
+  for (let c = 0; c < n; c++) {
+    const piv = a.reduce((best, _, r) => (r >= c && Math.abs(a[r][c]) > Math.abs(a[best][c]) ? r : best), c);
+    [a[c], a[piv]] = [a[piv], a[c]];
+    const d = a[c][c];
+    a[c] = a[c].map((v) => v / d);
+    a.forEach((row, r) => {
+      if (r !== c) {
+        const f = row[c];
+        a[r] = row.map((v, j) => v - f * a[c][j]);
+      }
+    });
+  }
+  return a.map((row) => row.slice(n));
+};
+
+// Sum of squared residuals of the model at parameters q
+const sse = (xs, ys, q) => xs.reduce((sum, x, i) => sum + (ys[i] - fourPL(x, q)) ** 2, 0);
+
+// Normal equations (JtJ and Jtr) of the least-squares problem at parameters q
+const normalEquations = (xs, ys, q) => {
+  const J = xs.map((x) => gradient(x, q));
+  const JtJ = q.map((_, i) => q.map((__, j) => J.reduce((sum, g) => sum + g[i] * g[j], 0)));
+  const Jtr = q.map((_, i) => J.reduce((sum, g, k) => sum + g[i] * (ys[k] - fourPL(xs[k], q)), 0));
+  return { JtJ, Jtr };
+};
+
+// Least-squares 4PL fit by Levenberg-Marquardt; returns the parameters and their covariance
+const fitLeastSquares = (xs, ys) => {
+  const sorted = [...xs].sort((a, b) => a - b);
+  let p = [Math.min(...ys), Math.max(...ys), sorted[Math.floor(xs.length / 2)], 1];
+  let lambda = 1e-3;
+  for (let iter = 0; iter < 500; iter++) {
+    const { JtJ, Jtr } = normalEquations(xs, ys, p);
+    const damped = JtJ.map((row, i) => row.map((v, j) => (i === j ? v * (1 + lambda) : v)));
+    const inv = invert(damped);
+    const trial = p.map((v, i) => v + inv[i].reduce((sum, w, j) => sum + w * Jtr[j], 0));
+    if (sse(xs, ys, trial) < sse(xs, ys, p)) {
+      p = trial;
+      lambda = Math.max(lambda / 3, 1e-12);
+    } else {
+      lambda *= 4;
+    }
+  }
+  const dof = xs.length - p.length;
+  const cov = invert(normalEquations(xs, ys, p).JtJ).map((row) => row.map((v) => (v * sse(xs, ys, p)) / dof));
+  return { p, cov, dof };
+};
+
+// Two-sided 95% Student-t quantile by degrees of freedom
+const T975 = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228];
+const tCrit = (dof) => (dof <= 10 ? T975[dof - 1] : 1.96 + 2.4 / dof);
+
+// Concentration in M as a readable nM / µM / mM string
+const CONC_UNITS = [["mM", 1e-3], ["µM", 1e-6], ["nM", 1e-9], ["pM", 1e-12]];
+const formatConc = (c) => {
+  const [name, size] = CONC_UNITS.find(([, s]) => c >= s * 0.999) ?? CONC_UNITS[CONC_UNITS.length - 1];
+  return +(c / size).toPrecision(2) + " " + name;
+};
 
 const compounds = [...new Set(data.map((d) => d[COMPOUND]))];
-const rowsOf = (name) => data.filter((d) => d[COMPOUND] === name);
+// Only rows with a usable concentration and response are fitted and drawn
+const usable = data.filter((d) => d[CONCENTRATION] > 0 && Number.isFinite(d[RESPONSE]));
+const rowsOf = (name) => usable.filter((d) => d[COMPOUND] === name);
 const fits = compounds.map((name) => {
-  const first = rowsOf(name)[0];
-  return { name, bottom: first[BOTTOM], top: first[TOP], ec50: first[EC50], hill: first[HILL] };
+  const rows = rowsOf(name);
+  const fit = fitLeastSquares(rows.map((d) => Math.log10(d[CONCENTRATION])), rows.map((d) => d[RESPONSE]));
+  return { name, rows, ...fit, bottom: fit.p[0], top: fit.p[1], ec50: Math.pow(10, fit.p[2]) };
 });
 
 // Fitted curves: 201 log-spaced points across the measured concentration range
-const concs = data.map((d) => d[CONCENTRATION]);
+const concs = usable.map((d) => d[CONCENTRATION]);
 const logMin = Math.log10(Math.min(...concs));
 const logMax = Math.log10(Math.max(...concs));
-const curves = fits.map((f) =>
-  Array.from({ length: 201 }, (_, i) => {
-    const c = Math.pow(10, logMin + ((logMax - logMin) * i) / 200);
-    return [c, fourPL(c, f.bottom, f.top, f.ec50, f.hill)];
-  })
-);
+const xs = Array.from({ length: 201 }, (_, i) => logMin + ((logMax - logMin) * i) / 200);
+const curves = fits.map((f) => xs.map((x) => [Math.pow(10, x), fourPL(x, f.p)]));
 
-// 95% CI band for the first compound: ±8 response units around the fit,
-// drawn as a transparent base area plus a stacked band of the CI width
-const CI_W = 8;
-const ciLower = curves[0].map(([x, y]) => [x, Math.max(0, y - CI_W)]);
-const ciWidth = curves[0].map(([x, y]) => [x, Math.min(100, y + CI_W) - Math.max(0, y - CI_W)]);
+// 95% confidence band of the fitted curve (delta method), first compound:
+// a transparent base area plus a stacked band of the interval width
+const halfWidth = (f, x) => {
+  const g = gradient(x, f.p);
+  const variance = g.reduce((sum, gi, i) => sum + gi * g.reduce((s, gj, j) => s + gj * f.cov[i][j], 0), 0);
+  return tCrit(f.dof) * Math.sqrt(variance);
+};
+const halves = xs.map((x) => halfWidth(fits[0], x));
+const ciLower = curves[0].map(([c, y], i) => [c, y - halves[i]]);
+const ciWidth = curves[0].map(([c], i) => [c, 2 * halves[i]]);
+
+// SEM error bars with caps as one null-separated line per compound (a cap is 0.015 decades wide)
+const CAP = Math.pow(10, 0.015);
+const errorBars = (rows) =>
+  rows.filter((d) => Number.isFinite(d[SEM])).flatMap((d) => {
+    const c = d[CONCENTRATION];
+    const lo = d[RESPONSE] - d[SEM];
+    const hi = d[RESPONSE] + d[SEM];
+    return [[c, lo], [c, hi], null, [c / CAP, hi], [c * CAP, hi], null, [c / CAP, lo], [c * CAP, lo], null];
+  });
 
 const yTop = Math.max(...fits.map((f) => f.top));
-const half = (f) => (f.bottom + f.top) / 2;
+const yMin = -yTop * 0.05;
+const yMax = yTop * 1.12;
+const xLo = Math.min(...concs);
+const xHi = Math.max(...concs);
+
+// Reference lines are series linked to their fit, so the legend hides them with the compound
+const refLine = (f, i, extra) => ({
+  type: "line",
+  linkedTo: "fit" + i,
+  color: t.palette[i],
+  marker: { enabled: false },
+  enableMouseTracking: false,
+  ...extra,
+});
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -81,33 +173,9 @@ Highcharts.chart("container", {
     animation: false,
     style: { fontFamily: "inherit" },
     marginTop: 90,
-    marginRight: 50,
+    marginRight: 210,
     marginBottom: 90,
     marginLeft: 80,
-    events: {
-      // Error bars (SEM) with caps, drawn through the SVG renderer on every render
-      render: function () {
-        const c = this;
-        if (c._errorBars) c._errorBars.forEach((el) => el.destroy());
-        c._errorBars = [];
-        c.series
-          .filter((s) => s.options.custom && s.options.custom.errorBars)
-          .forEach((s) => {
-            s.points.forEach((pt) => {
-              if (pt.plotX === undefined || pt.plotY === undefined) return;
-              const px = pt.plotX + c.plotLeft;
-              const topY = c.yAxis[0].toPixels(pt.y + pt.options.sem, false);
-              const botY = c.yAxis[0].toPixels(pt.y - pt.options.sem, false);
-              const cap = 5;
-              const path = c.renderer
-                .path(["M", px, topY, "L", px, botY, "M", px - cap, topY, "L", px + cap, topY, "M", px - cap, botY, "L", px + cap, botY])
-                .attr({ stroke: s.color, "stroke-width": 2, zIndex: 10, "stroke-linecap": "round" })
-                .add();
-              c._errorBars.push(path);
-            });
-          });
-      },
-    },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -117,7 +185,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Shaded band: 95% CI for " + compounds[0] + "  |  Dashed lines: EC₅₀ and asymptote references",
+    text: "Lines: least-squares 4PL fits  |  Shaded band: 95% CI of the fit for " + compounds[0] + "  |  Dashed lines: EC₅₀ and asymptotes",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
 
@@ -127,6 +195,10 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineWidth: 0,
+    min: xLo / 1.25,
+    max: xHi * 1.25,
+    startOnTick: false,
+    endOnTick: false,
     tickInterval: 1,
     labels: {
       style: { color: t.inkSoft, fontSize: "14px" },
@@ -135,21 +207,6 @@ Highcharts.chart("container", {
         return "10<sup>" + Math.round(Math.log10(this.value)) + "</sup>";
       },
     },
-    plotLines: fits.map((f, i) => ({
-      value: f.ec50,
-      color: t.palette[i],
-      dashStyle: "ShortDash",
-      width: 1.5,
-      zIndex: 5,
-      label: {
-        text: "EC₅₀ " + String(f.name).split(" ").pop(),
-        style: { color: t.palette[i], fontSize: "13px", fontWeight: "600" },
-        align: i === 0 ? "right" : "left",
-        x: i === 0 ? -6 : 6,
-        y: 16,
-        rotation: 0,
-      },
-    })),
   },
 
   yAxis: {
@@ -159,19 +216,12 @@ Highcharts.chart("container", {
     gridLineColor: t.grid,
     gridLineWidth: 1,
     labels: { style: { color: t.inkSoft, fontSize: "14px" }, format: "{value}%" },
-    min: -yTop * 0.05,
-    max: yTop * 1.12,
+    min: yMin,
+    max: yMax,
     startOnTick: false,
     endOnTick: false,
     tickInterval: 10,
     reversedStacks: false,
-    plotLines: fits.flatMap((f, i) => [
-      // EC50 half-maximal response, meeting the vertical EC50 line on the curve
-      { value: half(f), color: t.palette[i], dashStyle: "ShortDash", width: 1.5, zIndex: 5 },
-      // Top and bottom asymptotes of this compound's fit
-      { value: f.top, color: t.palette[i], dashStyle: "LongDash", width: 1, zIndex: 4 },
-      { value: f.bottom, color: t.palette[i], dashStyle: "LongDash", width: 1, zIndex: 4 },
-    ]),
   },
 
   legend: {
@@ -189,42 +239,82 @@ Highcharts.chart("container", {
     symbolWidth: 24,
   },
 
+  tooltip: {
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink, fontSize: "14px" },
+    formatter: function () {
+      return this.series.options.custom.compound + ", " + formatConc(this.x) + ", response " + this.y.toFixed(1) + " %";
+    },
+  },
+
   plotOptions: {
-    series: { animation: false },
+    series: { animation: false, cropThreshold: Infinity },
     spline: { lineWidth: 3, marker: { enabled: false } },
     area: { stacking: "normal", lineWidth: 0, marker: { enabled: false }, enableMouseTracking: false },
   },
 
-  series: [
-    ...fits.flatMap((f, i) => {
-      const fitSeries = {
+  series: fits.flatMap((f, i) => {
+    const vertical = refLine(f, i, {
+      name: f.name + " EC₅₀",
+      dashStyle: "ShortDash",
+      lineWidth: 1.5,
+      zIndex: 5,
+      data: [
+        [f.ec50, yMin],
+        {
+          x: f.ec50,
+          y: yMax,
+          dataLabels: {
+            enabled: true,
+            format: "EC₅₀ " + String(f.name).split(" ").pop(),
+            align: i === 0 ? "right" : "left",
+            x: i === 0 ? -6 : 6,
+            y: 26,
+            allowOverlap: true,
+            crop: false,
+            overflow: "allow",
+            style: { color: t.palette[i], fontSize: "13px", fontWeight: "600", textOutline: "none" },
+          },
+        },
+      ],
+    });
+    const band =
+      i === 0
+        ? [
+            // Transparent base up to the lower bound, then the band of interval width on top of it
+            { type: "area", linkedTo: "fit0", name: f.name + " lower bound", data: ciLower, color: "transparent", fillColor: "transparent", zIndex: 1 },
+            { type: "area", linkedTo: "fit0", name: f.name + " 95% CI", data: ciWidth, color: t.palette[0], fillColor: "rgba(0,158,115,0.18)", zIndex: 1 },
+          ]
+        : [];
+    return [
+      {
         type: "spline",
         id: "fit" + i,
         name: f.name + " (fit)",
         data: curves[i],
         color: t.palette[i],
         zIndex: 5,
-      };
-      const points = {
+        custom: { compound: f.name },
+      },
+      ...band,
+      {
         type: "scatter",
         name: f.name + " (data)",
-        data: rowsOf(f.name).map((d) => ({ x: d[CONCENTRATION], y: d[RESPONSE], sem: d[SEM] })),
+        data: f.rows.map((d) => ({ x: d[CONCENTRATION], y: d[RESPONSE] })),
         color: t.palette[i],
         marker: { radius: 6, symbol: i % 2 === 0 ? "circle" : "square", lineWidth: 1.5, lineColor: t.pageBg },
-        custom: { errorBars: true },
         zIndex: 8,
         linkedTo: "fit" + i,
-        enableMouseTracking: false,
-      };
-      const band =
-        i === 0
-          ? [
-              // Transparent base up to the lower bound, then the band of CI width on top of it
-              { type: "area", name: f.name + " lower bound", data: ciLower, color: "transparent", fillColor: "transparent", showInLegend: false, zIndex: 1 },
-              { type: "area", name: f.name + " 95% CI", data: ciWidth, color: t.palette[0], fillColor: "rgba(0,158,115,0.18)", zIndex: 1 },
-            ]
-          : [];
-      return [fitSeries, ...band, points];
-    }),
-  ],
+        custom: { compound: f.name },
+      },
+      refLine(f, i, { name: f.name + " SEM", data: errorBars(f.rows), lineWidth: 2, zIndex: 7 }),
+      vertical,
+      // EC50 half-maximal response, meeting the vertical EC50 line on the curve
+      refLine(f, i, { name: f.name + " half response", dashStyle: "ShortDash", lineWidth: 1.5, zIndex: 5, data: [[xLo, (f.bottom + f.top) / 2], [xHi, (f.bottom + f.top) / 2]] }),
+      // Top and bottom asymptotes of this compound's fit
+      refLine(f, i, { name: f.name + " top", dashStyle: "LongDash", lineWidth: 1, zIndex: 4, data: [[xLo, f.top], [xHi, f.top]] }),
+      refLine(f, i, { name: f.name + " bottom", dashStyle: "LongDash", lineWidth: 1, zIndex: 4, data: [[xLo, f.bottom], [xHi, f.bottom]] }),
+    ];
+  }),
 });
