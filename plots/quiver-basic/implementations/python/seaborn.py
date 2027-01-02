@@ -1,7 +1,7 @@
 """ anyplot.ai
 quiver-basic: Basic Quiver Plot
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -48,8 +48,7 @@ imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Constants
 LONGEST_SHARE = 0.85  # longest arrow as a share of the grid spacing (one scale for the field)
-HEAD_SHARE = 0.32  # head length as a share of an arrow's own length
-MIN_HEAD_SHARE = 0.24  # head length floor as a share of the grid spacing, so every head reads
+HEAD_PX = 22  # head length in canvas pixels; never longer than the arrow itself
 HEAD_HALF_ANGLE = 0.55  # radians
 
 # Columns: set these to your table's column names
@@ -75,47 +74,8 @@ spacing = np.diff(np.sort(df[EAST].dropna().unique())).min()
 arrow_scale = LONGEST_SHARE * spacing / df[SPEED].max()
 speed_norm = Normalize(0, df[SPEED].max())
 
-# Shafts: two rows per arrow (tail, tip) for sns.lineplot, one hue-mapped line per arrow
-tails = df[[EAST, NORTH, SPEED]].assign(arrow=df.index, order=0)
-tips = tails.assign(order=1)
-tips[EAST] = df[EAST] + arrow_scale * df[U_EAST]
-tips[NORTH] = df[NORTH] + arrow_scale * df[V_NORTH]
-shafts = pd.concat([tails, tips], ignore_index=True).sort_values(["arrow", "order"])
-
-# Heads: filled triangles at each tip, colored like their shaft
-min_head = MIN_HEAD_SHARE * spacing
-head_patches = []
-for tip_x, tip_y, u_i, v_i, speed in zip(tips[EAST], tips[NORTH], df[U_EAST], df[V_NORTH], df[SPEED], strict=True):
-    angle = np.arctan2(v_i, u_i)
-    head_length = max(HEAD_SHARE * speed * arrow_scale, min_head)
-    half_width = head_length * np.tan(HEAD_HALF_ANGLE)
-    base_x = tip_x - head_length * np.cos(angle)
-    base_y = tip_y - head_length * np.sin(angle)
-    left = (base_x - half_width * np.sin(angle), base_y + half_width * np.cos(angle))
-    right = (base_x + half_width * np.sin(angle), base_y - half_width * np.cos(angle))
-    head_patches.append(
-        Polygon([(tip_x, tip_y), left, right], closed=True, facecolor=imprint_seq(speed_norm(speed)), edgecolor="none")
-    )
-
 # Square canvas: the vector field has no preferred horizontal axis
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
-
-sns.lineplot(
-    data=shafts,
-    x=EAST,
-    y=NORTH,
-    hue=SPEED,
-    hue_norm=speed_norm,
-    units="arrow",
-    estimator=None,
-    sort=False,
-    palette=imprint_seq,
-    linewidth=1.6,
-    legend=False,
-    ax=ax,
-)
-for head in head_patches:
-    ax.add_patch(head)
 
 # Colorbar for speed
 sm = plt.cm.ScalarMappable(cmap=imprint_seq, norm=speed_norm)
@@ -138,7 +98,56 @@ ax.spines["left"].set_color(INK_SOFT)
 ax.spines["bottom"].set_color(INK_SOFT)
 ax.set_xlim(np.nanmin(df[EAST]) - spacing, np.nanmax(df[EAST]) + spacing)
 ax.set_ylim(np.nanmin(df[NORTH]) - spacing, np.nanmax(df[NORTH]) + spacing)
+plt.tight_layout()
+fig.canvas.draw()
+
+# Pixels per data unit on the final canvas, to size heads in pixels
+px_per_unit = np.subtract(*ax.transData.transform([(1, 0), (0, 0)])[:, 0])
+
+# Heads: filled triangles at each tip, at most as long as their arrow, colored like their shaft
+length = arrow_scale * df[SPEED]
+head_length = np.minimum(HEAD_PX / px_per_unit, length)
+angle = np.arctan2(df[V_NORTH], df[U_EAST])
+tip_x = df[EAST] + length * np.cos(angle)
+tip_y = df[NORTH] + length * np.sin(angle)
+base_x = tip_x - head_length * np.cos(angle)
+base_y = tip_y - head_length * np.sin(angle)
+
+# Shafts: two rows per arrow (tail, head base) for sns.lineplot, one hue-mapped line per arrow
+tails = df[[EAST, NORTH, SPEED]].assign(arrow=df.index, order=0)
+bases = tails.assign(order=1)
+bases[EAST] = base_x
+bases[NORTH] = base_y
+shafts = pd.concat([tails, bases], ignore_index=True).sort_values(["arrow", "order"])
+
+sns.lineplot(
+    data=shafts,
+    x=EAST,
+    y=NORTH,
+    hue=SPEED,
+    hue_norm=speed_norm,
+    units="arrow",
+    estimator=None,
+    sort=False,
+    palette=imprint_seq,
+    linewidth=1.2,
+    solid_capstyle="butt",
+    legend=False,
+    ax=ax,
+)
+
+half_width = head_length * np.tan(HEAD_HALF_ANGLE)
+for i in df.index:
+    left = (base_x[i] - half_width[i] * np.sin(angle[i]), base_y[i] + half_width[i] * np.cos(angle[i]))
+    right = (base_x[i] + half_width[i] * np.sin(angle[i]), base_y[i] - half_width[i] * np.cos(angle[i]))
+    ax.add_patch(
+        Polygon(
+            [(tip_x[i], tip_y[i]), left, right],
+            closed=True,
+            facecolor=imprint_seq(speed_norm(df[SPEED][i])),
+            edgecolor="none",
+        )
+    )
 
 # Save
-plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

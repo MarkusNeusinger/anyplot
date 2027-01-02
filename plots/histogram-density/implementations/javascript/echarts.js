@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-density: Density Histogram
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -46,26 +46,36 @@ reactionTimes.forEach((value) => {
   counts[idx] += 1;
 });
 
-const binCenters = counts.map((_, i) => minValue + (i + 0.5) * binWidth);
-const binLabels = binCenters.map((c) => Math.round(c).toString());
+const binEdges = counts.map((_, i) => minValue + i * binWidth);
 const densities = counts.map((count) => count / (sampleCount * binWidth));
+// One row per bar: left edge, right edge, density (value x axis, bars span their edges).
+const barRows = densities.map((d, i) => [binEdges[i], binEdges[i] + binWidth, d]);
 
-// Theoretical normal PDF fit to the sample, evaluated at the same bin centers.
-const normalPdf = binCenters.map((x) => {
+// Theoretical normal PDF fit to the sample, on a fine grid that includes the mean.
+const normalPdf = (x) => {
   const z = (x - sampleMean) / sampleStd;
   return Math.exp(-0.5 * z * z) / (sampleStd * Math.sqrt(2 * Math.PI));
-});
+};
+const gridSteps = 240;
+const gridX = Array.from(
+  { length: gridSteps + 1 },
+  (_, i) => minValue + (i * (maxValue - minValue)) / gridSteps,
+);
+gridX.push(sampleMean);
+gridX.sort((a, b) => a - b);
+const curveRows = gridX.map((x) => [x, normalPdf(x)]);
 
-// Nearest-bin lookups drive the mean/±1σ annotations below.
-const nearestBinIndex = (target) =>
-  binCenters.reduce(
-    (best, c, i) =>
-      Math.abs(c - target) < Math.abs(binCenters[best] - target) ? i : best,
-    0,
-  );
-const meanBinLabel = binLabels[nearestBinIndex(sampleMean)];
-const lowStdBinLabel = binLabels[nearestBinIndex(sampleMean - sampleStd)];
-const highStdBinLabel = binLabels[nearestBinIndex(sampleMean + sampleStd)];
+// Density axis: evenly spaced ticks, top of the axis leaves headroom for the "Mean" label.
+const densityStep = 0.001;
+const peakDensity = Math.max(...densities, normalPdf(sampleMean));
+const densityMax = Math.ceil((peakDensity * 1.12) / densityStep) * densityStep;
+const xTickStep = 50;
+const xTicks = Array.from(
+  { length: Math.floor(maxValue / xTickStep) - Math.ceil(minValue / xTickStep) + 1 },
+  (_, i) => (Math.ceil(minValue / xTickStep) + i) * xTickStep,
+);
+const isMultiple = (value, step) =>
+  Math.abs(value / step - Math.round(value / step)) < 1e-6;
 
 // --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -73,6 +83,13 @@ const chart = echarts.init(document.getElementById("container"));
 // --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
+  tooltip: {
+    trigger: "item",
+    formatter: (p) =>
+      p.seriesType === "custom"
+        ? `${p.value[0].toFixed(0)}–${p.value[1].toFixed(0)} ms<br/>Density: ${p.value[2].toFixed(5)}`
+        : `${p.value[0].toFixed(0)} ms<br/>Normal fit: ${p.value[1].toFixed(5)}`,
+  },
   color: t.palette,
   backgroundColor: "transparent",
   title: {
@@ -89,13 +106,19 @@ chart.setOption({
   },
   grid: { left: 100, right: 60, top: 120, bottom: 90 },
   xAxis: {
-    type: "category",
-    data: binLabels,
+    type: "value",
+    min: minValue,
+    max: maxValue,
     name: REACTION_TIME,
     nameLocation: "center",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    axisLabel: {
+      color: t.inkSoft,
+      fontSize: 14,
+      customValues: xTicks,
+      formatter: (value) => String(Math.round(value)),
+    },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
@@ -109,19 +132,34 @@ chart.setOption({
     axisLabel: {
       color: t.inkSoft,
       fontSize: 14,
-      formatter: (value) => value.toFixed(3),
+      formatter: (value) => (isMultiple(value, densityStep) ? value.toFixed(3) : ""),
     },
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
-    // Headroom above the tallest bar/curve keeps the "Mean" markLine label clear of the data.
-    max: (value) => value.max * 1.18,
+    min: 0,
+    max: densityMax,
+    interval: densityStep,
   },
   series: [
     {
       name: "Observed density",
-      type: "bar",
-      data: densities,
-      barCategoryGap: "0%",
+      type: "custom",
+      data: barRows,
+      encode: { x: [0, 1], y: 2 },
+      renderItem: (params, api) => {
+        const topLeft = api.coord([api.value(0), api.value(2)]);
+        const bottomRight = api.coord([api.value(1), 0]);
+        return {
+          type: "rect",
+          shape: {
+            x: topLeft[0],
+            y: topLeft[1],
+            width: bottomRight[0] - topLeft[0],
+            height: bottomRight[1] - topLeft[1],
+          },
+          style: api.style({ stroke: t.palette[0], lineWidth: 1 }),
+        };
+      },
       itemStyle: { color: t.palette[0] },
       z: 2,
       markArea: {
@@ -134,7 +172,7 @@ chart.setOption({
           color: t.inkSoft,
           fontSize: 14,
         },
-        data: [[{ xAxis: lowStdBinLabel }, { xAxis: highStdBinLabel }]],
+        data: [[{ xAxis: sampleMean - sampleStd }, { xAxis: sampleMean + sampleStd }]],
       },
       markLine: {
         silent: true,
@@ -148,14 +186,14 @@ chart.setOption({
           position: "end",
           distance: 8,
         },
-        data: [{ xAxis: meanBinLabel }],
+        data: [{ xAxis: sampleMean }],
       },
     },
     {
       name: "Normal fit",
       type: "line",
-      data: normalPdf,
-      smooth: true,
+      data: curveRows,
+      smooth: false,
       symbol: "none",
       itemStyle: { color: t.ink },
       lineStyle: { color: t.ink, width: 3, type: "dashed" },

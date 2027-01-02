@@ -1,8 +1,8 @@
 // anyplot.ai
 // quiver-basic: Basic Quiver Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-16
-//# anyplot-orientation: landscape
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2027-01-02
+//# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -44,6 +44,15 @@ const xMax = Math.ceil(Math.max(...xs)) + 1;
 const yMin = Math.floor(Math.min(...ys)) - 1;
 const yMax = Math.ceil(Math.max(...ys)) + 1;
 
+// Equal scale on both axes: one data unit is 75 CSS px (150 px in the 2x PNG) in x and y,
+// so the plot area is sized from the axis ranges and centered on the square canvas
+const UNIT = 75;
+const { width: canvasW } = window.ANYPLOT_SIZE;
+const gridW = (xMax - xMin) * UNIT;
+const gridH = (yMax - yMin) * UNIT;
+const gridLeft = Math.round((canvasW - gridW) / 2) + 15;
+const gridTop = 90;
+
 // Imprint ramp stops -> 256 evenly spaced colors (visualMap takes even steps only)
 const rampAt = (stops, v) => {
   if (!Number.isFinite(v)) return "transparent";
@@ -79,8 +88,12 @@ function renderArrow(_params, api) {
   }
 
   const angle = Math.atan2(dy, dx);
-  const headLength = Math.min(11, length * 0.4);
-  const headAngle = Math.PI / 7;
+  // Head of at least 7 CSS px (14 px in the PNG) where the arrow allows it, never longer than the arrow
+  const headLength = Math.min(11, length);
+  const headAngle = Math.PI / 6;
+  const ux = dx / length;
+  const uy = dy / length;
+  const baseInset = headLength * 0.8;
   const left = [
     end[0] - headLength * Math.cos(angle - headAngle),
     end[1] - headLength * Math.sin(angle - headAngle),
@@ -95,7 +108,7 @@ function renderArrow(_params, api) {
     children: [
       {
         type: "line",
-        shape: { x1: start[0], y1: start[1], x2: end[0], y2: end[1] },
+        shape: { x1: start[0], y1: start[1], x2: end[0] - ux * baseInset, y2: end[1] - uy * baseInset },
         style: { stroke: color, lineWidth: 2.5 },
       },
       {
@@ -119,7 +132,7 @@ chart.setOption({
     left: "center",
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
-  grid: { left: 90, right: 190, top: 100, bottom: 90 },
+  grid: { left: gridLeft, width: gridW, top: gridTop, height: gridH },
   xAxis: {
     type: "value",
     name: W1,
@@ -146,16 +159,22 @@ chart.setOption({
     axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
+  tooltip: {
+    trigger: "item",
+    formatter: (p) =>
+      `${W1}: ${p.value[0]}<br>${W2}: ${p.value[1]}<br>${DW1}: ${p.value[2].toFixed(2)}<br>${DW2}: ${p.value[3].toFixed(2)}<br>${MAGNITUDE}: ${p.value[4].toFixed(2)}`,
+  },
   visualMap: {
     type: "continuous",
     dimension: 4,
     seriesIndex: 0,
     min: 0,
     max: maxMagnitude,
-    right: 30,
-    top: "middle",
+    orient: "horizontal",
+    left: "center",
+    bottom: 60,
     itemWidth: 18,
-    itemHeight: 280,
+    itemHeight: 400,
     text: [maxMagnitude.toFixed(1), "0.0"],
     textStyle: { color: t.inkSoft, fontSize: 14 },
     inRange: { color: ramp },
@@ -171,9 +190,9 @@ chart.setOption({
   graphic: [
     {
       type: "text",
-      right: 30,
-      top: 290 - 70,
-      style: { text: MAGNITUDE.replace(" ", "\n"), fill: t.ink, font: "16px sans-serif", lineHeight: 20 },
+      left: "center",
+      bottom: 60 + 18 + 30,
+      style: { text: MAGNITUDE, fill: t.ink, font: "16px sans-serif", textAlign: "center" },
     },
   ],
 });
