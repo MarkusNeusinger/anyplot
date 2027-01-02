@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-26
@@ -23,9 +23,6 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.2)" if THEME == "light" else "rgba(240,239,232,0.2)"
 
-# Imprint palette (all eight positions); the ridges use the continuous marks ramp below
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
 # Imprint imprint_seq marks ramp as (position, hex) stops, low -> high
 SEQ_MARKS = (
     [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
@@ -44,13 +41,13 @@ style_params = {
     "Slow ballad": (170, 70, 7, 0.0),
     "Reggae": (150, 80, 8, 0.12),
     "Hip-hop": (240, 90, 9, 0.12),
-    "Soul": (160, 100, 9, 0.0),
-    "Pop": (280, 108, 12, 0.0),
-    "Rock": (270, 118, 22, 0.0),
-    "Disco": (130, 120, 6, 0.0),
-    "House": (120, 124, 2.5, 0.0),
-    "Techno": (140, 130, 4, 0.0),
-    "Punk rock": (140, 165, 10, 0.0),
+    "Soul": (160, 100, 7, 0.0),
+    "Pop": (280, 108, 9, 0.0),
+    "Rock": (270, 116, 11, 0.0),
+    "Disco": (130, 120, 5.5, 0.0),
+    "House": (120, 125, 5, 0.0),
+    "Techno": (140, 134, 6, 0.0),
+    "Punk rock": (140, 165, 8, 0.0),
 }
 rows = []
 for style, (songs, centre, spread, share) in style_params.items():
