@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 timeseries-forecast-uncertainty: Time Series Forecast with Uncertainty Band
-Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-22
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
