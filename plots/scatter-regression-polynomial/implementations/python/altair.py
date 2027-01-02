@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -32,10 +32,10 @@ CROP_YIELD = "Crop Yield (tons/ha)"  # role: y
 # Data: replace this block with your own table, for example df = pd.read_csv("yields.csv")
 rng = np.random.default_rng(42)
 n_points = 80
-fertilizer = np.linspace(0.5, 10, n_points)
-# Diminishing returns: yield rises, then plateaus and declines at high doses
-expected = -0.6 * fertilizer**2 + 7.5 * fertilizer + 8
-crop_yield = np.clip(expected + rng.normal(0, 2.5, n_points), 1, 36)
+fertilizer = np.sort(rng.uniform(0, 250, n_points))
+# Diminishing returns: wheat yield rises to a top near 180 kg/ha and declines at higher doses
+expected = 10.4 - 7.4 * ((fertilizer - 180) / 180) ** 2
+crop_yield = expected + rng.normal(0, 0.6, n_points)
 df = pd.DataFrame({FERTILIZER: fertilizer, CROP_YIELD: crop_yield})
 
 # Plot: reads only df and the constants above
@@ -51,14 +51,15 @@ ss_res = np.sum((y - np.polyval(coeffs, x)) ** 2)
 r_squared = 1 - ss_res / np.sum((y - y.mean()) ** 2)
 band_halfwidth = BAND_Z * np.sqrt(ss_res / (len(valid) - DEGREE - 1))
 a, b, c = coeffs
-equation = f"y = {a:.2f}x² + {b:.2f}x + {c:.2f}"
+equation = f"y = {a:.3g}x² {'−' if b < 0 else '+'} {abs(b):.3g}x {'−' if c < 0 else '+'} {abs(c):.3g}"
 
 # Vertex of the fitted parabola: the focal point (only meaningful when the fit opens downward)
 x_peak = -b / (2 * a)
 peak_in_range = a < 0 and x.min() <= x_peak <= x.max()
 
-X_SCALE = alt.Scale(zero=False, domain=[x.min() - 0.3, x.max() + 0.3], nice=False)
-Y_SCALE = alt.Scale(zero=False, domain=[y.min() - 3.5, y.max() * 1.22], nice=False)
+x_span, y_span = x.max() - x.min(), y.max() - y.min()
+X_SCALE = alt.Scale(zero=False, domain=[x.min() - 0.03 * x_span, x.max() + 0.03 * x_span], nice=False)
+Y_SCALE = alt.Scale(zero=False, domain=[y.min() - 0.22 * y_span, y.max() + 0.3 * y_span], nice=False)
 x_smooth = np.linspace(x.min(), x.max(), 200)
 y_smooth = np.polyval(coeffs, x_smooth)
 df_curve = pd.DataFrame(
@@ -86,7 +87,10 @@ scatter = (
         y=alt.Y(Y_FIELD, type="quantitative", scale=Y_SCALE, title=CROP_YIELD),
         size=alt.condition(hover, alt.value(260), alt.value(110)),
         opacity=alt.condition(hover, alt.value(0.95), alt.value(0.65)),
-        tooltip=[alt.Tooltip(X_FIELD, title=FERTILIZER), alt.Tooltip(Y_FIELD, title=CROP_YIELD)],
+        tooltip=[
+            alt.Tooltip(X_FIELD, type="quantitative", title=FERTILIZER, format=".1f"),
+            alt.Tooltip(Y_FIELD, type="quantitative", title=CROP_YIELD, format=".2f"),
+        ],
     )
     .add_params(hover)
 )
@@ -102,7 +106,7 @@ layers = [band, scatter, curve]
 if peak_in_range:
     y_peak = np.polyval(coeffs, x_peak)
     peak_df = pd.DataFrame(
-        {FERTILIZER: [x_peak], CROP_YIELD: [y_peak], "label": [f"Peak: {y_peak:.1f} t/ha @ {x_peak:.1f} kg/ha"]}
+        {FERTILIZER: [x_peak], CROP_YIELD: [y_peak], "label": [f"Peak: {y_peak:.1f} t/ha @ {x_peak:.0f} kg/ha"]}
     )
     peak_marker = (
         alt.Chart(peak_df)
@@ -113,7 +117,7 @@ if peak_in_range:
     )
     peak_label = (
         alt.Chart(peak_df)
-        .mark_text(align="center", baseline="bottom", dy=-40, fontSize=15, fontWeight="bold", color=INK)
+        .mark_text(align="right", baseline="bottom", dx=-12, dy=-34, fontSize=15, fontWeight="bold", color=INK)
         .encode(
             x=alt.X(X_FIELD, type="quantitative", scale=X_SCALE),
             y=alt.Y(Y_FIELD, type="quantitative", scale=Y_SCALE),
