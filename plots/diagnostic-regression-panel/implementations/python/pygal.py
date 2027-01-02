@@ -1,7 +1,7 @@
 """ anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-21
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -84,7 +84,7 @@ W, H = 1600, 850
 HEADER_H = 1800 - 2 * H
 
 POINT = IMPRINT_PALETTE[0]
-SMOOTH = IMPRINT_PALETTE[4]
+SMOOTH = IMPRINT_PALETTE[3]
 REFERENCE = INK_MUTED
 
 
@@ -97,12 +97,14 @@ def make_style(colors, title_size=40):
         foreground_subtle=INK_MUTED,
         colors=tuple(colors),
         title_font_size=title_size,
-        label_font_size=32,
+        label_font_size=28,
         major_label_font_size=28,
         legend_font_size=26,
         value_font_size=30,
         value_colors=tuple([INK] * len(colors)),
-        stroke_width=3.5,
+        stroke_width=5,
+        guide_stroke_color=INK_MUTED,
+        major_guide_stroke_color=INK_MUTED,
     )
 
 
@@ -112,10 +114,17 @@ def line_xy(xs, ys):
 
 def panel(title, x_title, y_title, xs, ys, lines, extra_labels=None):
     """One XY panel: all points, labeled influential points, then (name, points, color) lines."""
-    colors = [POINT, POINT] + [c for _, _, c in lines]
+    colors = [c for _, _, c in lines] + [POINT, POINT]
+    if extra_labels:
+        colors.append(INK)
     labels = {(round(float(xs[i]), 9), round(float(ys[i]), 9)): str(i) for i in influential}
     labels.update(extra_labels or {})
+    all_x = np.concatenate([np.asarray(xs, float)] + [[p[0] for p in pts] for _, pts, _ in lines])
+    all_y = np.concatenate([np.asarray(ys, float)] + [[p[1] for p in pts] for _, pts, _ in lines])
+    x_span, y_span = np.nanmax(all_x) - np.nanmin(all_x), np.nanmax(all_y) - np.nanmin(all_y)
     chart = pygal.XY(
+        xrange=(float(np.nanmin(all_x) - 0.02 * x_span), float(np.nanmax(all_x) + 0.05 * x_span)),
+        range=(float(np.nanmin(all_y) - 0.09 * y_span), float(np.nanmax(all_y) + 0.05 * y_span)),
         style=make_style(colors),
         width=W,
         height=H,
@@ -132,10 +141,12 @@ def panel(title, x_title, y_title, xs, ys, lines, extra_labels=None):
         show_y_guides=True,
         margin=20,
     )
-    chart.add("Observations", line_xy(xs, ys))
-    chart.add("Influential", line_xy(xs[influential], ys[influential]), dots_size=8)
     for name, pts, _ in lines:
         chart.add(name, pts, stroke=True, dots_size=0)
+    chart.add("Observations", line_xy(xs, ys))
+    chart.add("Influential", line_xy(xs[influential], ys[influential]), dots_size=8)
+    if extra_labels:
+        chart.add("Labels", list(extra_labels), stroke=False, dots_size=0)
     return chart
 
 
@@ -190,7 +201,11 @@ for lvl, color in zip(COOK_LEVELS, cook_colors, strict=False):
         continue
     contours.append((f"Cook's D = {lvl:g}", upper, color))
     contours.append((f"Cook's D = {lvl:g} (lower)", lower, color))
-    contour_labels[(round(upper[0][0], 9), round(upper[0][1], 9))] = f"Cook's D = {lvl:g}"
+    # label anchor near the right end of the upper contour: D = 1 sits above it, D = 0.5 below it
+    xs_up = np.array([p[0] for p in upper])
+    at = min(int(np.searchsorted(xs_up, h_grid.max() * 0.72)), len(upper) - 1)
+    gap = 1.0 if lvl == max(COOK_LEVELS) else -0.2
+    contour_labels[(round(upper[at][0], 9), round(upper[at][1] + gap, 9))] = f"Cook's D = {lvl:g}"
 chart4 = panel("Residuals vs Leverage", LEVERAGE, STD_RESIDUALS, leverage, std_res, contours, contour_labels)
 
 charts = [chart1, chart2, chart3, chart4]

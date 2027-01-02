@@ -1,7 +1,7 @@
 # anyplot.ai
 # curve-power-duration: Mean-Maximal Power Duration Curve
 # Library: makie 0.24.16 | Julia 1.13.6
-# Quality: 82/100 | Updated: 2027-01-02
+# Quality: 84/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -33,6 +33,19 @@ const REF_LABELS = ["5 s", "1 min", "5 min", "20 min (FTP)"]
 const TICK_DUR   = [1.0, 5.0, 30.0, 60.0, 300.0, 1_200.0, 3_600.0, 18_000.0]
 const TICK_LABELS = ["1 s", "5 s", "30 s", "1 min", "5 min", "20 min", "1 h", "5 h"]
 
+# Monotone cubic (PCHIP) interpolation: smooth through the anchors, never overshooting between them
+function pchip(x, y, xq)
+    h = diff(x)
+    d = diff(y) ./ h
+    n = length(x)
+    m = [d[1]; [d[i - 1] * d[i] <= 0 ? 0.0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]) for i in 2:n - 1]; d[end]]
+    return map(xq) do q
+        i = min(max(searchsortedlast(x, q), 1), n - 1)
+        s = (q - x[i]) / h[i]
+        (2s^3 - 3s^2 + 1) * y[i] + (s^3 - 2s^2 + s) * h[i] * m[i] + (-2s^3 + 3s^2) * y[i + 1] + (s^3 - s^2) * h[i] * m[i + 1]
+    end
+end
+
 # Columns: set these to your table's column names
 const DURATION = "Duration"                     # role: duration_s
 const POWER    = "Power (W)"                    # role: power_w
@@ -46,12 +59,10 @@ w_prime = 20_000.0  # J — anaerobic work capacity (W′)
 p_max   = 1_100.0   # W — neuromuscular peak at 1 s
 n_emp   = 45
 dur     = exp.(range(log(1.0), log(18_000.0); length = n_emp))
-# Mean-maximal power anchors (duration in s, power in W); the curve is interpolated log-log between them
+# Mean-maximal power anchors (duration in s, power in W); the curve is smoothed log-log through them (PCHIP)
 anchor_t = [1.0, 5.0, 30.0, 60.0, 120.0, 300.0, 1_200.0, 18_000.0]
-anchor_p = [p_max, 920.0, 720.0, 560.0, 435.0, 342.0, 296.0, 270.0]
-seg      = [min(findlast(<=(t), anchor_t), length(anchor_t) - 1) for t in dur]
-frac     = [(log(t) - log(anchor_t[i])) / (log(anchor_t[i + 1]) - log(anchor_t[i])) for (t, i) in zip(dur, seg)]
-base     = [exp(log(anchor_p[i]) + f * (log(anchor_p[i + 1]) - log(anchor_p[i]))) for (f, i) in zip(frac, seg)]
+anchor_p = [p_max, 925.0, 690.0, 560.0, 440.0, 342.0, 296.0, 270.0]
+base     = exp.(pchip(log.(anchor_t), log.(anchor_p), log.(dur)))
 # A longer effort contains every shorter one, so the best power can only fall: small dips, then a running minimum
 power   = accumulate(min, base .- abs.(randn(n_emp)) .* 3.0 .* (dur .> 1.0))
 df = DataFrame(
