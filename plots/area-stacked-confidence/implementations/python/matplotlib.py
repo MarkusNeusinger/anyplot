@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -60,8 +60,8 @@ ax.set_facecolor(PAGE_BG)
 
 for i, name in enumerate(values.columns):
     color = IMPRINT_PALETTE[i]
-    ax.fill_between(x, base[name], stack[name], color=color, alpha=0.85, label=name, zorder=3)
-    ax.fill_between(x, band_lo[name], band_hi[name], color=color, alpha=0.35, linewidth=0, zorder=3.5)
+    ax.fill_between(x, base[name], stack[name], color=color, alpha=0.55, label=name, zorder=3)
+    ax.fill_between(x, band_lo[name], band_hi[name], color=color, alpha=0.40, linewidth=0, zorder=3.5)
     ax.plot(x, band_lo[name], color=color, linewidth=0.5, alpha=0.5, linestyle=":", zorder=1)
     ax.plot(x, band_hi[name], color=color, linewidth=0.5, alpha=0.5, linestyle=":", zorder=1)
     ax.plot(x, stack[name], color=color, linewidth=1.8, zorder=4, solid_capstyle="round")
@@ -101,12 +101,15 @@ legend.get_title().set_color(INK)
 # Callout: the lowest layer, drawn only when it grew over the period
 first, last = values.iloc[0, 0], values.iloc[-1, 0]
 if last > first:
-    mid = len(x) // 2
+    box_i = len(x) - 1 - max(1, round(len(x) * 0.16))  # box left of the last point, inside the layer
+    span = f"{x[0].year} Q{x[0].quarter}: {first:.0f} TWh\n{x[-1].year} Q{x[-1].quarter}: {last:.0f} TWh"
     ax.annotate(
-        f"{values.columns[0]} up {last / first - 1:.0%}",
-        xy=(x[mid], stack.iloc[mid, 0] * 0.5),
-        xytext=(40, -4),
-        textcoords="offset points",
+        f"{values.columns[0]} up {last / first - 1:.0%}\n{span}",
+        xy=(x[-1], stack.iloc[-1, 0]),
+        xytext=(x[box_i], stack.iloc[box_i, 0] * 0.3),
+        textcoords="data",
+        ha="center",
+        va="center",
         fontsize=8,
         color=INK,
         bbox={
