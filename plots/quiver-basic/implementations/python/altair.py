@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 quiver-basic: Basic Quiver Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 75/100 | Updated: 2026-12-02
@@ -18,9 +18,6 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: first position is the brand color
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
 # Imprint sequential ramp for marks (position, hex), low -> high
 SEQ_MARKS = (
     [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
@@ -29,15 +26,16 @@ SEQ_MARKS = (
 )
 
 # Constants
-LENGTH_RANGE = (0.28, 0.77)  # shortest and longest arrow, as a share of the grid spacing
+MAX_LENGTH = 0.77  # longest arrow, as a share of the grid spacing; every other arrow scales from it
+STROKE = 2.2  # one stroke width for every arrow
 HEAD_SHARE = 0.35  # arrowhead size as a share of the arrow length
 HEAD_ANGLE = 0.4  # half-opening of the arrowhead, in radians
-VIEW_ASPECT = 1.17  # plot area height over width under the fit layout: equal units on x and y
-MARGIN_STEPS = 2.1  # empty border around the grid, in grid spacings
+VIEW_ASPECT = 0.86  # plot area height over width under the fit layout: equal units on x and y
+MARGIN_STEPS = 0.4  # empty border beyond the arrows, in grid spacings
 
 # Columns: set these to your table's column names
-X = "X position"  # role: x
-Y = "Y position"  # role: y
+X = "X position (km)"  # role: x
+Y = "Y position (km)"  # role: y
 U = "Horizontal component (u)"  # role: u
 V = "Vertical component (v)"  # role: v
 MAGNITUDE = "Magnitude"  # role: extra
@@ -55,14 +53,14 @@ ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 magnitude = np.hypot(df[U], df[V])
 step = np.diff(np.sort(df[X].unique())).min()
 
-# Unit direction (a zero vector points along +x, so it still draws a short stub)
-safe = magnitude.where(magnitude > 0, 1.0)
-unit_u = (df[U] / safe).where(magnitude > 0, 1.0)
-unit_v = (df[V] / safe).where(magnitude > 0, 0.0)
+# The zero vector has no direction, so it is left out of the arrows
+moving = magnitude > 0
+safe = magnitude.where(moving, 1.0)
+unit_u = df[U] / safe
+unit_v = df[V] / safe
 
-# Arrow length rescaled into LENGTH_RANGE so weak vectors stay visible
-share = magnitude / magnitude.max()
-length = (LENGTH_RANGE[0] + share * (LENGTH_RANGE[1] - LENGTH_RANGE[0])) * step
+# Arrow length strictly proportional to magnitude on one shared scale
+length = magnitude / magnitude.max() * MAX_LENGTH * step
 x2 = df[X] + unit_u * length
 y2 = df[Y] + unit_v * length
 
@@ -75,22 +73,24 @@ for sign in (-1, 1):
         (x2, y2, x2 - head * np.cos(angle + sign * HEAD_ANGLE), y2 - head * np.sin(angle + sign * HEAD_ANGLE))
     )
 arrows = pd.concat(
-    [pd.DataFrame({"x": a, "y": b, "x2": c, "y2": d, MAGNITUDE: magnitude}) for a, b, c, d in segments],
+    [pd.DataFrame({"x": a, "y": b, "x2": c, "y2": d, MAGNITUDE: magnitude})[moving] for a, b, c, d in segments],
     ignore_index=True,
 )
 
-# Equal span on both axes so the rotation field renders as a circle
-half = max(df[X].max() - df[X].min(), df[Y].max() - df[Y].min()) / 2 + MARGIN_STEPS * step
-x_mid = (df[X].max() + df[X].min()) / 2
-y_mid = (df[Y].max() + df[Y].min()) / 2
+# Equal units on both axes: the view ends shortly beyond the arrows on all four sides
+x_lo, x_hi = arrows[["x", "x2"]].min().min(), arrows[["x", "x2"]].max().max()
+y_lo, y_hi = arrows[["y", "y2"]].min().min(), arrows[["y", "y2"]].max().max()
+half_x = max((x_hi - x_lo) / 2, (y_hi - y_lo) / 2 / VIEW_ASPECT) + MARGIN_STEPS * step
+half_y = half_x * VIEW_ASPECT
+x_mid, y_mid = (x_lo + x_hi) / 2, (y_lo + y_hi) / 2
 
 lo, hi = magnitude.min(), magnitude.max()
 chart = (
     alt.Chart(arrows)
-    .mark_rule()
+    .mark_rule(strokeWidth=STROKE)
     .encode(
-        x=alt.X("x:Q", title=X, scale=alt.Scale(domain=[x_mid - half, x_mid + half])),
-        y=alt.Y("y:Q", title=Y, scale=alt.Scale(domain=[y_mid - half * VIEW_ASPECT, y_mid + half * VIEW_ASPECT])),
+        x=alt.X("x:Q", title=X, scale=alt.Scale(domain=[x_mid - half_x, x_mid + half_x])),
+        y=alt.Y("y:Q", title=Y, scale=alt.Scale(domain=[y_mid - half_y, y_mid + half_y])),
         x2="x2:Q",
         y2="y2:Q",
         color=alt.Color(
@@ -100,10 +100,16 @@ chart = (
             scale=alt.Scale(
                 domain=[lo + p * (hi - lo) for p, _ in SEQ_MARKS], range=[c for _, c in SEQ_MARKS], interpolate="rgb"
             ),
-            legend=alt.Legend(titleFontSize=10, labelFontSize=10, padding=8),
-        ),
-        strokeWidth=alt.StrokeWidth(
-            MAGNITUDE.translate(ESCAPE), type="quantitative", scale=alt.Scale(range=[1.4, 3.2]), legend=None
+            legend=alt.Legend(
+                titleFontSize=10,
+                labelFontSize=10,
+                padding=8,
+                orient="bottom",
+                direction="horizontal",
+                gradientLength=300,
+                gradientThickness=12,
+                titleAnchor="middle",
+            ),
         ),
         tooltip=[
             alt.Tooltip("x:Q", title=X, format=".2f"),
