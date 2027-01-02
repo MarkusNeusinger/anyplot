@@ -1,9 +1,10 @@
-""" anyplot.ai
+"""anyplot.ai
 pie-basic: Basic Pie Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
 """
 
+import math
 import os
 
 import pandas as pd
@@ -25,10 +26,10 @@ SERVICE = "Service"  # role: category
 SHARE = "Market share (%)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("shares.csv")
-# Global streaming video platform market share (2024 estimates)
+# Invented market shares of a fictional streaming video market
 df = pd.DataFrame(
     {
-        SERVICE: ["Netflix", "Amazon Prime Video", "YouTube Premium", "Disney+", "Apple TV+", "Others"],
+        SERVICE: ["Streamoor", "Cineharbor", "Vidalune", "Plotwick", "Reelbank", "Others"],
         SHARE: [29.5, 22.2, 18.6, 14.1, 7.8, 7.8],
     }
 )
@@ -79,15 +80,20 @@ chart = pygal.Pie(
     margin=80,
     margin_bottom=120,
     truncate_legend=-1,
+    # pygal writes text-anchor="left" (invalid), so the values start at the slice middle; center them on it
+    css=["file://style.css", "file://graph.css", "inline:.value{text-anchor:middle;dominant-baseline:central}"],
 )
 
+EXPLODE_PX = 80
 largest = df[SHARE].idxmax()
 for i, (service, value) in enumerate(zip(df[SERVICE], df[SHARE], strict=True)):
     # Page-colored stroke gives a clean gap between slices in both themes
     slice_data = {"value": value, "style": f"stroke: {PAGE_BG}; stroke-width: 4"}
-    # Pull the largest slice slightly out of the circle
+    # Pull the largest slice out along its own middle line, so both neighbors keep the same gap
     if i == largest:
-        slice_data["node"] = {"transform": "translate(0, -80)"}
+        middle = (df[SHARE].iloc[:i].sum() + value / 2) / df[SHARE].sum() * 2 * math.pi
+        dx, dy = EXPLODE_PX * math.sin(middle), -EXPLODE_PX * math.cos(middle)
+        slice_data["node"] = {"transform": f"translate({dx:.1f}, {dy:.1f})"}
     chart.add(str(service), [slice_data])
 
 chart.render_to_png(f"plot-{THEME}.png")
