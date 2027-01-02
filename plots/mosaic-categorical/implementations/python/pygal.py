@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 mosaic-categorical: Mosaic Plot for Categorical Association Analysis
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 80/100 | Updated: 2027-01-02
@@ -146,10 +146,10 @@ for j, col in enumerate(col_labels):
         text_fill = "#1A1A17" if (0.299 * r + 0.587 * g + 0.114 * b) > 150 else "#FFFFFF"
         cx = x + col_w / 2
         if h > 90 and col_w > 120:
-            size = min(58, int(min(col_w, h) * 0.26))
+            size = max(36, min(58, int(min(col_w, h) * 0.26)))
             if h > 150 and col_w > 180:
                 parts.append(text(cx, y + h / 2 - size * 0.3, f"{freq:,.0f}", size, text_fill, 700))
-                pct_size = max(int(size * 0.65), 28)
+                pct_size = max(int(size * 0.65), 36)
                 parts.append(text(cx, y + h / 2 + size * 0.55, f"{share * 100:.0f}%", pct_size, text_fill, 500))
             else:
                 parts.append(text(cx, y + h / 2, f"{freq:,.0f}", size, text_fill, 700))
