@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gain-curve: Cumulative Gains Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-21
@@ -55,7 +55,7 @@ positive_rate = total_positives / n_rows * 100
 perfect_x = [0, positive_rate, 100]
 perfect_y = [0, 100, 100]
 
-fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 ax.plot(population_pct, gains, color=IMPRINT_PALETTE[0], linewidth=2.5, label="Model", zorder=3)
