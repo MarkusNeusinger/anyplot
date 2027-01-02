@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-projections: World Map with Different Projections
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 88/100 | Updated: 2027-01-02
@@ -200,8 +200,8 @@ for kind, panel_title in PROJECTIONS:
         ys="ys",
         source=ColumnDataSource({"xs": [xy[0] for xy in grat_xy], "ys": [xy[1] for xy in grat_xy], "name": grat_names}),
         line_color=INK_SOFT,
-        line_width=2,
-        line_alpha=0.5,
+        line_width=1,
+        line_alpha=0.35,
     )
 
     # Outline of the map: the ±180° meridians and the bounding parallels
@@ -291,8 +291,8 @@ legend_fig.line(
     x=[0, 1],
     y=[0, 1],
     line_color=INK_SOFT,
-    line_width=2,
-    line_alpha=0.5,
+    line_width=1,
+    line_alpha=0.35,
     legend_label=f"Graticule, every {GRATICULE_STEP}°",
 )
 legend_fig.patch(
