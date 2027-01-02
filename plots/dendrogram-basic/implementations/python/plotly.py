@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-19
@@ -6,7 +6,6 @@ Quality: 86/100 | Updated: 2026-12-19
 
 import os
 
-import numpy as np
 import pandas as pd
 import plotly.figure_factory as ff
 from scipy.cluster.hierarchy import linkage
@@ -40,11 +39,25 @@ SAMPLE = "Iris flower sample"  # role: labels
 FEATURES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]  # role: feature_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
-np.random.seed(42)
-setosa = np.random.randn(5, 4) * np.array([0.25, 0.40, 0.15, 0.12]) + np.array([5.0, 3.4, 1.5, 0.2])
-versicolor = np.random.randn(5, 4) * np.array([0.55, 0.35, 0.50, 0.28]) + np.array([5.9, 2.8, 4.3, 1.3])
-virginica = np.random.randn(5, 4) * np.array([0.50, 0.30, 0.55, 0.32]) + np.array([6.6, 3.0, 5.5, 2.0])
-df = pd.DataFrame(np.vstack([setosa, versicolor, virginica]), columns=FEATURES)
+# Rows 11-15, 61-65 and 111-115 of the published Iris dataset (Fisher, 1936), in cm
+measurements = [
+    [5.4, 3.7, 1.5, 0.2],
+    [4.8, 3.4, 1.6, 0.2],
+    [4.8, 3.0, 1.4, 0.1],
+    [4.3, 3.0, 1.1, 0.1],
+    [5.8, 4.0, 1.2, 0.2],
+    [5.0, 2.0, 3.5, 1.0],
+    [5.9, 3.0, 4.2, 1.5],
+    [6.0, 2.2, 4.0, 1.0],
+    [6.1, 2.9, 4.7, 1.4],
+    [5.6, 2.9, 3.6, 1.3],
+    [6.5, 3.2, 5.1, 2.0],
+    [6.4, 2.7, 5.3, 1.9],
+    [6.8, 3.0, 5.5, 2.1],
+    [5.7, 2.5, 5.0, 2.0],
+    [5.8, 2.8, 5.1, 2.4],
+]
+df = pd.DataFrame(measurements, columns=FEATURES)
 df.insert(0, SAMPLE, [f"{name}-{i}" for name in ("Setosa", "Versicolor", "Virginica") for i in range(1, 6)])
 
 # Plot - Ward linkage dendrogram with Imprint cluster colouring
