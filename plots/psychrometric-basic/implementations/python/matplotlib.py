@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-17
@@ -35,6 +35,7 @@ W_MAX = 30.0  # g/kg, top of plotted humidity-ratio range
 # Data — psychrometric properties from ASHRAE/Buck formulas (deterministic)
 t_db = np.linspace(-10, 50, 500)
 ps_db = 611.21 * np.exp((18.678 - t_db / 234.5) * (t_db / (257.14 + t_db)))
+ws_db = 0.621945 * ps_db / (P_ATM - ps_db) * 1000  # saturation humidity ratio, g/kg
 
 # Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -83,7 +84,7 @@ for t_wb in np.arange(0, 35, 5):
     t_r = np.linspace(t_wb, min(t_wb + 30, 50), 200)
     ps_wb = 611.21 * np.exp((18.678 - t_wb / 234.5) * (t_wb / (257.14 + t_wb)))
     ws_wb = 0.621945 * ps_wb / (P_ATM - ps_wb)
-    w = np.maximum(ws_wb - 1.006e3 * (t_r - t_wb) / (2501e3 + 1.86e3 * t_r - 4.186e3 * t_wb), 0) * 1000
+    w = (ws_wb - 1.006e3 * (t_r - t_wb) / (2501e3 + 1.86e3 * t_r - 4.186e3 * t_wb)) * 1000
     mask = (w >= 0) & (w <= W_MAX) & (t_r >= -10) & (t_r <= 50)
     t_p, w_p = t_r[mask], w[mask]
     if len(t_p) < 3:
@@ -108,41 +109,46 @@ for t_wb in np.arange(0, 35, 5):
 # Enthalpy lines (kJ/kg) — labelled at their upper-left ends
 for h in np.arange(20, 120, 10):
     w = (h - 1.006 * t_db) / (2501 + 1.86 * t_db) * 1000
-    mask = (w >= 0) & (w <= W_MAX) & (t_db >= -10) & (t_db <= 50)
+    mask = (w >= 0) & (w <= W_MAX) & (w <= ws_db)
     t_p, w_p = t_db[mask], w[mask]
     if len(t_p) < 3:
         continue
     ax.plot(t_p, w_p, color=ENTH_COLOR, linewidth=1.0, alpha=0.7, linestyle="-.")
-    # Enthalpy lines descend left→right; high-h lines enter at the top edge, so
-    # anchor the label at the first point at/below 26.5 g/kg to clear the title
-    below = np.nonzero(w_p <= 26.5)[0]
-    li = below[0] if len(below) else len(t_p) // 2
-    li = min(max(li, 1), len(t_p) - 2)
-    ang = np.degrees(np.arctan2(w_p[li + 1] - w_p[li - 1], t_p[li + 1] - t_p[li - 1]))
+    # Enthalpy lines descend left→right and start at the saturation curve. The
+    # value stands just above that end, in the empty area; a line that starts at
+    # the top edge is labelled inside the chart below 26.5 g/kg to clear the title
+    ang_i = 1
+    ang = np.degrees(np.arctan2(w_p[ang_i + 1] - w_p[ang_i - 1], t_p[ang_i + 1] - t_p[ang_i - 1]))
+    if w_p[0] <= 26.5:
+        lx, ly, lha, lva = t_p[0], w_p[0] + 0.15, "right", "bottom"
+    else:
+        li = min(max(np.nonzero(w_p <= 26.5)[0][0], 1), len(t_p) - 2)
+        ang = np.degrees(np.arctan2(w_p[li + 1] - w_p[li - 1], t_p[li + 1] - t_p[li - 1]))
+        lx, ly, lha, lva = t_p[li] + 0.3, w_p[li] - 0.1, "left", "top"
     ax.text(
-        t_p[li] + 0.3,
-        w_p[li] - 0.1,
+        lx,
+        ly,
         f"{int(h)}",
         fontsize=LABEL_FS,
         color=ENTH_COLOR,
         rotation=ang,
         rotation_mode="anchor",
         transform_rotates_text=True,
-        ha="left",
-        va="top",
+        ha=lha,
+        va=lva,
         path_effects=halo,
     )
 
 # Specific-volume lines (m3/kg) — steep; labelled at their lower ends
 for v in np.arange(0.78, 0.96, 0.02):
     w = (v * P_ATM / (287.055 * (t_db + 273.15)) - 1) / 1.6078 * 1000
-    mask = (w >= 0) & (w <= W_MAX) & (t_db >= -10) & (t_db <= 50)
+    mask = (w >= 0) & (w <= W_MAX) & (w <= ws_db)
     t_p, w_p = t_db[mask], w[mask]
     if len(t_p) < 3:
         continue
     ax.plot(t_p, w_p, color=VOL_COLOR, linewidth=1.0, alpha=0.65, linestyle=":")
     # anchor above the x axis so the label never lands on the tick labels
-    inside = np.nonzero(w_p >= 2.2)[0]
+    inside = np.nonzero(w_p >= min(7.0, 0.6 * w_p.max()))[0]
     i = min(max(inside[-1] if len(inside) else len(t_p) - 1, 1), len(t_p) - 1)
     ang = np.degrees(np.arctan2(w_p[i] - w_p[i - 1], t_p[i] - t_p[i - 1]))
     ax.text(
