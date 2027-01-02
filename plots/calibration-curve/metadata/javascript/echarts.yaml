@@ -2,17 +2,17 @@ library: echarts
 language: javascript
 specification_id: calibration-curve
 created: '2026-09-02T14:19:13Z'
-updated: '2026-12-13T17:03:04Z'
+updated: '2027-01-02T09:36:52Z'
 generated_by: claude-sonnet
-workflow_run: 49137181947
+workflow_run: 53278666907
 issue: 2331
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - Dual-grid ECharts composition (gridIndex/xAxisIndex/yAxisIndex) puts the calibration
@@ -20,91 +20,84 @@ review:
     axes with identical left/right margins so the bins line up under the curve
   - Brier score and ECE computed from the data and shown in the subtitle, clearly
     tied to the single model
-  - 'Theme tokens threaded through every chrome element: the reference diagonal flips
-    ink, the histogram uses the tertiary token, #009E73 constant across renders'
-  - 'Adaptable structure: role constants, one Data block of records, plot code reading
-    only data and constants; fixed-seed LCG'
-  - 'animation: false and size-free echarts.init follow the mount-node contract'
+  - 'Theme tokens threaded through every chrome element: the reference diagonal and
+    its dashed legend glyph flip ink, #009E73 constant across renders'
+  - The largest-gap bin is labelled in ink at the tick-label size right at its point,
+    a focal point computed from the data
+  - 'Item tooltips give predicted probability, fraction of positives and bin count
+    in the HTML view; animation: false and size-free echarts.init follow the mount-node
+    contract'
   weaknesses:
-  - 'VQ-01 (light): the largest-gap pin''s ''-0.15'' label is 11 px page-colored text
-    (#FAF8F1) on the #DDCC77 amber fill and is barely readable on the light render
-    → ink-colored text (t.ink) so the label follows the light fill, at the 14 px tick
-    reference (+3 px). Likely cause: markPoint.label.color t.pageBg, fontSize 11.'
-  - 'VQ-03 (both): the Perfect calibration legend glyph is a solid filled ink rectangle
-    while the reference line is a 2 px dashed ink line → a line-shaped glyph that
-    shows the dash. Likely cause: legend data icon ''rect'' with itemHeight 12 for
-    the reference series.'
   - 'Suggestion: the bins'' markers vary in size by bin count; a note in the subtitle
     would let a reader read that encoding without the histogram.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "calibration-curve · javascript · echarts · anyplot.ai" in dark ink centred at top, subtitle "Fraud-detection classifier · Brier score 0.211 · ECE 0.106" in soft ink, legend top-right (green circle Model calibration, solid ink block Perfect calibration), y-axis "Fraction of Positives" 0-1, main x ticks 0-1, histogram panel below on its own 0-1 value axis with ticks aligned to the main panel, "Count" axis 0-500, x title "Mean Predicted Probability". All chrome text dark and readable at 14-22 px.
-      Data: #009E73 calibration line with ten white-edged markers sized by bin count, above the black dashed diagonal at low probabilities and below it at high ones; amber pin "-0.15" at the 0.85 bin with near-white text on amber that is barely readable; muted grey histogram bars, U-shaped distribution.
-      Legibility verdict: PASS (only the pin label is faint)
+      Chrome: title "calibration-curve · javascript · echarts · anyplot.ai" in dark ink centred at top, subtitle "Fraud-detection classifier · Brier score 0.211 · ECE 0.106" in soft ink, legend top-right (green circle Model calibration, short dashed ink line Perfect calibration), y-axis "Fraction of Positives" 0-1, histogram panel below on a 0-1 value axis aligned with the main panel, "Count" 0-500, x title "Mean Predicted Probability". All text dark and readable.
+      Data: #009E73 calibration line with ten page-edged markers sized by bin count, above the black dashed diagonal at low probabilities and below it at high ones (inverted S); "largest gap −0.15" in dark ink under the 0.85 bin point; muted grey histogram bars, U-shaped distribution.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout; title, subtitle, legend, axis titles and ticks in light ink; no dark-on-dark text; subtle grid.
-      Data: green line and markers identical to light; diagonal flips to white dashed; histogram bars flip to light grey; amber pin with dark text, readable; legend block flips to light ink.
+      Chrome: same layout; title, subtitle, legend, axis titles, ticks and the gap label in light ink; no dark-on-dark text; subtle grid.
+      Data: green line and markers identical to the light render; diagonal and its legend glyph flip to white dashed; histogram bars flip to light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Sizes explicitly set; the largest-gap label is ink text at the 14
+          px tick size, readable in both themes; all chrome readable
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, subtitle, legend, the pin, the two tick
-          rows and the data
+        comment: No collisions between title, subtitle, legend, the largest-gap label,
+          the two tick rows and the data
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Bin markers and line clearly visible; the Perfect calibration legend
+          glyph is a dashed line matching the reference line
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green curve against an ink dashed diagonal: separated by hue, lightness
-          and dash pattern, CVD-safe'
+        comment: Green curve against an ink dashed diagonal, separated by hue, lightness
+          and dash; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Two-panel layout fills the 3200x1800 canvas with balanced margins;
-          mandated title at about 30 % of the width; nothing cut off
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Fraction of Positives / Mean Predicted Probability / Count: descriptive;
-          probabilities are unitless'
+        comment: Fraction of Positives / Mean Predicted Probability / Count; probabilities
+          are unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Model curve #009E73 in both renders; diagonal in theme ink, histogram
-          in the tertiary token; #FAF8F1 / #1A1A17 backgrounds'
-      - id: VQ-01
-        name: Text Legibility
-        score: 7
-        max: 8
-        passed: false
-        comment: Sizes explicitly set, histogram ticks now at the 14 px reference;
-          the pin's '-0.15' in page-colored text on the amber fill is faint in the
-          light render (defect line)
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: false
-        comment: Bin markers and line clearly visible; the Perfect calibration legend
-          glyph is a solid ink block while the line is dashed (defect line)
+          in a muted neutral; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,16 +112,15 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Both grids share exact left/right margins, and the secondary panel
-          is held to about 30 % of the plot height in a muted neutral fill so it never
-          competes with the curve
+        comment: Both grids share exact left/right margins and the secondary panel
+          is held small in a muted neutral so it never competes with the curve
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'A focal point the implementation chose itself: an amber pin marks
-          the bin with the largest calibration gap (-0.15), and the muted histogram
+        comment: 'A focal point the implementation chose itself: the bin with the
+          largest calibration gap (-0.15) is labelled at its point; the muted histogram
           keeps the curve as the focal layer'
     spec_compliance:
       score: 15
@@ -140,13 +132,21 @@ review:
         max: 5
         passed: true
         comment: Correct reliability diagram with the optional prediction histogram
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Diagonal, 10 equal-width bins, Brier and ECE in the subtitle (C3),
+          histogram as a smaller panel on the shared 0-1 probability scale (C4); C1,
+          C2 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = mean predicted probability, y = fraction of positives, both 0-1;
-          points sit at their computed bin pairs, straight segments
+          points at their computed bin pairs, straight segments
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -154,13 +154,6 @@ review:
         passed: true
         comment: Mandated title exact; legend names the curve and the reference (single
           model)
-      - id: SC-02
-        name: Required Features
-        score: 4
-        max: 4
-        passed: true
-        comment: Diagonal, 10 equal-width bins, Brier and ECE in the subtitle, histogram
-          on a 0-1 value axis sharing the curve's probability scale (C4)
     data_quality:
       score: 15
       max: 15
@@ -209,6 +202,13 @@ review:
         max: 2
         passed: true
         comment: Only the echarts global and the harness tokens
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Binning and metrics written out, which ECharts does not compute;
+          custom renderItem places the bars on the value axis
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,25 +216,10 @@ review:
         passed: true
         comment: 'Mount-node contract: echarts.init on #container without size, animation:
           false'
-      - id: CQ-04
-        name: Code Elegance
-        score: 2
-        max: 2
-        passed: true
-        comment: Binning and metrics written out, which ECharts does not compute;
-          custom renderItem places the bars on the value axis, as the library prompt
-          allows
     library_mastery:
       score: 6
       max: 10
       items:
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
-        max: 5
-        passed: true
-        comment: markPoint pin bound to a data coordinate and a custom renderItem
-          series for the bin rectangles are ECharts-native
       - id: LM-01
         name: Idiomatic Usage
         score: 4
@@ -242,15 +227,24 @@ review:
         passed: true
         comment: Idiomatic multi-grid composition with gridIndex/xAxisIndex/yAxisIndex,
           value axes on both panels, per-item legend icons
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: markPoint bound to a data coordinate and a custom renderItem series
+          for the bin rectangles are ECharts-native
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T16:59:30Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-0ac379fdea
+  rendered_at: '2027-01-02T09:33:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
+  - hover-tooltips
+  - layer-composition
   - custom-legend
   - html-export
   patterns:
@@ -258,4 +252,4 @@ impl_tags:
   dataprep:
   - binning
   styling:
-  - publication-ready
+  - edge-highlighting
