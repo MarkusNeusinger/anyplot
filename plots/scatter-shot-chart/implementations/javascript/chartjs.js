@@ -48,9 +48,10 @@ const data = Array.from({ length: 350 }, () => {
     type = "free-throw";
   } else if (z < 0.30) {
     // At the rim and in the paint
-    const d = lcg() * 7, a = lcg() * 2 * Math.PI;
+    // Upper half-plane only: no attempt comes from behind the backboard
+    const d = lcg() * 7, a = lcg() * Math.PI;
     x = BX + d * Math.cos(a);
-    y = Math.max(0.3, BY + d * Math.sin(a));
+    y = BY + d * Math.sin(a);
     made = lcg() < 0.63;
     type = "2-pointer";
   } else if (z < 0.50) {
@@ -145,7 +146,7 @@ new Chart(canvas, {
     datasets: courtDatasets.concat([
       {
         label: "Made",
-        data: made.map((d) => ({ x: d[X], y: d[Y] })),
+        data: made.map((d) => ({ x: d[X], y: d[Y], type: d[SHOT_TYPE] })),
         backgroundColor: t.palette[0] + "cc",
         borderColor: t.palette[0],
         borderWidth: 1,
@@ -156,7 +157,7 @@ new Chart(canvas, {
       },
       {
         label: "Missed",
-        data: missed.map((d) => ({ x: d[X], y: d[Y] })),
+        data: missed.map((d) => ({ x: d[X], y: d[Y], type: d[SHOT_TYPE] })),
         backgroundColor: "transparent",
         borderColor: t.palette[4],
         borderWidth: 2,
@@ -179,6 +180,14 @@ new Chart(canvas, {
         font: { size: 22, weight: "500" },
         padding: { top: 12, bottom: 8 },
       },
+      tooltip: {
+        filter: (item) => item.datasetIndex >= courtDatasets.length,
+        callbacks: {
+          title: () => "",
+          label: (item) =>
+            `${item.dataset.label} ${item.raw.type}, x ${item.raw.x.toFixed(1)} ft, y ${item.raw.y.toFixed(1)} ft`,
+        },
+      },
       legend: {
         display: true,
         labels: {
@@ -195,9 +204,10 @@ new Chart(canvas, {
         },
       },
     },
+    // y span 49.84 ft over the plot area's height equals 54 ft of x over its width: one foot is as long in both directions
     scales: {
       x: { type: "linear", min: -27, max: 27, display: false, grid: { display: false } },
-      y: { type: "linear", min: -2, max: 49, display: false, grid: { display: false } },
+      y: { type: "linear", min: -2, max: 47.84, display: false, grid: { display: false } },
     },
     layout: { padding: { top: 10, bottom: 20, left: 20, right: 20 } },
   },
