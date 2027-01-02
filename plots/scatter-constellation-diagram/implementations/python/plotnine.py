@@ -1,7 +1,7 @@
 """anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
