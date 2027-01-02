@@ -13,8 +13,8 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Imprint diverging ramp (fields): matte red ↔ page color ↔ blue, midpoint flips with the theme
-const IMPRINT_DIV = cgrad([colorant"#AE3030", PAGE_BG, colorant"#4467A3"])
+# Imprint diverging ramp (fields): blue (cold) ↔ page color (0 °C) ↔ matte red (warm), midpoint flips with the theme
+const IMPRINT_DIV = cgrad([colorant"#4467A3", PAGE_BG, colorant"#AE3030"])
 
 # Columns: set these to your table's column names
 const LON     = "Longitude (°E)"             # role: x
