@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-02
@@ -68,7 +68,7 @@ norm = (df[features] - df[features].min()) / span  # every variable on a common 
 groups = list(dict.fromkeys(df[SPECIES]))
 species_colors = {g: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, g in enumerate(groups)}
 grid_rows = int(np.ceil(len(df) / GRID_COLS))
-scale = 0.42
+scale = 0.58
 theta = np.linspace(0, 2 * np.pi, 50)
 theta_eye = np.linspace(0, 2 * np.pi, 20)
 
@@ -127,7 +127,7 @@ for idx in range(len(df)):
     parts.append(part_frame("nose", [cx, cx], [cy + scale * 0.02, cy - scale * 0.08], idx))
 
     # Name below the chin
-    label_rows.append({"x": cx, "y": cy - 0.27, "label": str(df[OBSERVATION].iloc[idx])})
+    label_rows.append({"x": cx, "y": cy - 0.36, "label": str(df[OBSERVATION].iloc[idx])})
 
 faces_df = pd.concat(parts, ignore_index=True)
 info = df[[OBSERVATION, SPECIES, *VARIABLES]].assign(face_id=range(len(df)))
