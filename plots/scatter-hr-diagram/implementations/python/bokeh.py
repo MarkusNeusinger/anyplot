@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -102,13 +102,15 @@ luminosities = []
 spectral_types = []
 regions = []
 
-# Main sequence (~210 stars — L ~ T^4 below 10000 K, steeper above where radius grows with mass)
+# Main sequence (~210 stars) along the Data section's anchors, interpolated in log-log:
+# (temperature K, log10 luminosity) = 3000 → -2.5, 5772 → 0, 10000 → 1.6, 35000 → 5, 50000 → 5.6
+MS_LOG_T = np.log10([2400, 3000, 5772, 10000, 35000, 50000])
+MS_LOG_L = [-3.2, np.log10(0.003), 0.0, np.log10(40), 5.0, 5.6]
 for spec_type, (t_min, t_max) in SPECTRAL_RANGES.items():
     temps = np.random.uniform(t_min, t_max, 30)
     for t in temps:
         temperatures.append(t)
-        log_lum = 4.0 * np.log10(min(t, 10000) / 5778) + 6.5 * np.log10(max(t, 10000) / 10000)
-        log_lum += np.random.normal(0, 0.3)
+        log_lum = np.interp(np.log10(t), MS_LOG_T, MS_LOG_L) + np.random.normal(0, 0.15)
         luminosities.append(10**log_lum)
         spectral_types.append(spec_type)
         regions.append("Main Sequence")
@@ -131,10 +133,11 @@ for _ in range(20):
     spectral_types.append(spectral_class(t, "BAFGK") if t > 3700 else "M")
     regions.append("Supergiants")
 
-# White dwarfs (~30 stars)
+# White dwarfs (~30 stars): a narrow sloping band through 0.02 L☉ at 20000 K and 0.0015 L☉ at 10000 K
+WD_SLOPE = (np.log10(0.02) - np.log10(0.0015)) / np.log10(2)
 for _ in range(30):
-    t = np.random.uniform(5000, 40000)
-    lum = 10 ** np.random.uniform(-4, -1.5)
+    t = 10 ** np.random.uniform(np.log10(8000), np.log10(38000))
+    lum = 10 ** (np.log10(0.02) + WD_SLOPE * np.log10(t / 20000) + np.random.normal(0, 0.2))
     temperatures.append(t)
     luminosities.append(lum)
     spectral_types.append(spectral_class(t, "OBAFG") if t > 6000 else "G")
