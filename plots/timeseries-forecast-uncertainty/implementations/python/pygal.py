@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timeseries-forecast-uncertainty: Time Series Forecast with Uncertainty Band
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-08
@@ -26,7 +26,7 @@ RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"  # historical observations
 FORECAST_COLOR = "#C475FD"  # forecast line; its bands are translucent tints of the same lavender
 BAND_95 = "rgba(196, 117, 253, 0.20)" if THEME == "light" else "rgba(196, 117, 253, 0.22)"
-BAND_80 = "rgba(196, 117, 253, 0.45)" if THEME == "light" else "rgba(196, 117, 253, 0.42)"
+BAND_80 = "rgba(196, 117, 253, 0.32)" if THEME == "light" else "rgba(196, 117, 253, 0.42)"
 
 # Constants
 TICK_COUNT = 7  # about this many date ticks along the x axis
