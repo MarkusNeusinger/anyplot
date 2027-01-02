@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 streamline-basic: Basic Streamline Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-21
@@ -19,85 +19,117 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: continuous speed uses the single-polarity sequential ramp
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-IMPRINT_SEQ = [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]]
+# Imprint palette: continuous speed uses the sequential ramp for marks (lines on the page)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Disable data row limit
 alt.data_transformers.disable_max_rows()
 
 # Columns: set these to your table's column names
-X_POS = "X position (units)"  # role: x
-Y_POS = "Y position (units)"  # role: y
-U_VEL = "Velocity u (units/s)"  # role: u
-V_VEL = "Velocity v (units/s)"  # role: v
-SPEED = "Flow speed (units/s)"  # role: extra
+X_POS = "X position (m)"  # role: x
+Y_POS = "Y position (m)"  # role: y
+U_VEL = "Velocity u (m/s)"  # role: u
+V_VEL = "Velocity v (m/s)"  # role: v
+SPEED = "Flow speed (m/s)"  # role: extra
 LINE_ID = "Streamline"  # role: extra
 STEP = "Step"  # role: extra
 
 # Data: replace this block with your own table, one row per streamline point, for example df = pd.read_csv("streamlines.csv")
-# Vortex flow field (u = -y, v = x), streamlines traced by Euler integration
-np.random.seed(42)
+# Vortex flow field (u = -y, v = x): its streamlines are closed circles, traced from the exact solution
 radii = [0.4, 0.7, 1.0, 1.4, 1.8, 2.2, 2.6, 3.0]
-n_per_radius = 6
-dt = 0.03
-bound = 3.2
+n_points = 360  # points per orbit; the last point repeats the first, so every orbit closes exactly
 
 rows = []
-line_id = 0
-for r in radii:
-    for i in range(n_per_radius):
-        angle = 2 * np.pi * i / n_per_radius + (r * 0.1)
-        x = r * np.cos(angle)
-        y = r * np.sin(angle)
-        points = [(x, y)]
-        for _ in range(int(2 * np.pi * r / n_per_radius / dt) + 1):  # one arc per line, so lines never overlap
-            u = -y
-            v = x
-            mag = np.sqrt(u**2 + v**2)
-            if mag < 1e-6:
-                break
-            x_new = x + dt * u / mag
-            y_new = y + dt * v / mag
-            if abs(x_new) > bound or abs(y_new) > bound:
-                break
-            x, y = x_new, y_new
-            points.append((x, y))
-        if len(points) > 5:
-            for step, (px, py) in enumerate(points):
-                # In this vortex the speed equals the distance from the center
-                rows.append(
-                    {X_POS: px, Y_POS: py, U_VEL: -py, V_VEL: px, SPEED: np.hypot(px, py), LINE_ID: line_id, STEP: step}
-                )
-            line_id += 1
+for line_id, r in enumerate(radii):
+    phase = 0.1 * r
+    for step, theta in enumerate(np.linspace(0, 2 * np.pi, n_points + 1)):
+        px = r * np.cos(theta + phase)
+        py = r * np.sin(theta + phase)
+        # In this vortex the speed equals the distance from the center
+        rows.append(
+            {
+                X_POS: px,
+                Y_POS: py,
+                U_VEL: -py,
+                V_VEL: px,
+                SPEED: round(float(np.hypot(px, py)), 6),
+                LINE_ID: line_id,
+                STEP: step,
+            }
+        )
 
 df = pd.DataFrame(rows)
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 title = "streamline-basic · python · altair · anyplot.ai"
-lim = float(np.ceil(df[[X_POS, Y_POS]].abs().to_numpy().max() * 2) / 2)
+lim = float(np.ceil(df[[X_POS, Y_POS]].abs().to_numpy().max() * 2 * 1.4) / 2)
 
-# Color each streamline by its mean speed
-df["mean_speed"] = df.groupby(LINE_ID)[SPEED].transform("mean")
+# Three arrowheads per orbit, spread evenly and kept away from the start of the curve
+arrows = df[df[STEP].isin([df[STEP].max() // 6, df[STEP].max() // 2, 5 * df[STEP].max() // 6])].copy()
+arrows["Heading"] = np.degrees(np.arctan2(arrows[U_VEL], arrows[V_VEL]))  # clockwise from up, along the flow
 
-chart = (
+lo, hi = df[SPEED].min(), df[SPEED].max()
+speed_color = alt.Color(
+    SPEED.translate(ESCAPE),
+    type="quantitative",
+    title=SPEED,
+    scale=alt.Scale(
+        domain=[lo + p * (hi - lo) for p, _ in SEQ_MARKS], range=[c for _, c in SEQ_MARKS], interpolate="rgb"
+    ),
+    legend=alt.Legend(
+        titleFontSize=12,
+        labelFontSize=11,
+        type="gradient",
+        orient="top-right",
+        direction="vertical",
+        symbolSize=120,
+        rowPadding=2,
+        offset=6,
+    ),
+)
+speed_tip = alt.Tooltip(SPEED.translate(ESCAPE), type="quantitative", title=SPEED, format=".1f")
+x_enc = alt.X(X_POS.translate(ESCAPE), type="quantitative", title=X_POS, scale=alt.Scale(domain=[-lim, lim]))
+y_enc = alt.Y(Y_POS.translate(ESCAPE), type="quantitative", title=Y_POS, scale=alt.Scale(domain=[-lim, lim]))
+
+lines = (
     alt.Chart(df)
-    .mark_line(strokeWidth=2.5)
+    .mark_line(strokeWidth=3)
     .encode(
-        x=alt.X(X_POS.translate(ESCAPE), type="quantitative", title=X_POS, scale=alt.Scale(domain=[-lim, lim])),
-        y=alt.Y(Y_POS.translate(ESCAPE), type="quantitative", title=Y_POS, scale=alt.Scale(domain=[-lim, lim])),
-        color=alt.Color(
-            "mean_speed",
-            type="quantitative",
-            title=SPEED,
-            scale=alt.Scale(range=IMPRINT_SEQ),
-            legend=alt.Legend(titleFontSize=11, labelFontSize=10, gradientLength=160, gradientThickness=14),
-        ),
+        x=x_enc,
+        y=y_enc,
+        color=speed_color,
         detail=alt.Detail(LINE_ID.translate(ESCAPE), type="nominal"),
         order=alt.Order(STEP.translate(ESCAPE), type="quantitative"),
+        tooltip=speed_tip,
     )
-    .properties(width=370, height=370, title=alt.Title(title, fontSize=16, anchor="middle"), background=PAGE_BG)
+)
+heads = (
+    alt.Chart(arrows)
+    .mark_point(shape="triangle", filled=True, size=160, opacity=1, stroke=PAGE_BG, strokeWidth=1)
+    .encode(
+        x=x_enc,
+        y=y_enc,
+        color=speed_color.copy().legend(None),
+        angle=alt.Angle("Heading", type="quantitative", scale=alt.Scale(domain=[0, 360], range=[0, 360]), legend=None),
+        tooltip=speed_tip,
+    )
+)
+
+chart = (
+    alt.layer(lines, heads)
+    .properties(
+        width=570,  # with autosize "fit" the view is what remains inside this box; a 570x600 box leaves it square
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
+        title=alt.Title(title, fontSize=18, anchor="middle"),
+        background=PAGE_BG,
+    )
     .configure_view(fill=PAGE_BG, stroke=INK_SOFT)
     .configure_axis(
         domainColor=INK_SOFT,
@@ -106,8 +138,9 @@ chart = (
         gridOpacity=0.10,
         labelColor=INK_SOFT,
         titleColor=INK,
-        labelFontSize=11,
-        titleFontSize=13,
+        labelFontSize=12,
+        titleFontSize=14,
+        tickCount=8,
     )
     .configure_title(color=INK)
     .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, padding=8)
