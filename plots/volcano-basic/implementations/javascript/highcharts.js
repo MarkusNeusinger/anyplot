@@ -9,10 +9,7 @@ const t = window.ANYPLOT_TOKENS;
 const MUTED = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
 const GRAY_ALPHA = 0.35; // gray products: translucent, so overlaps read as density
 const COLOR_ALPHA = 0.9; // colored products: nearly opaque, stronger than any gray one
-const rgba = (hex, a) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return `rgba(${r}, ${g}, ${b}, ${a})`;
-};
+const rgba = (hex, a) => Highcharts.color(hex).setOpacity(a).get();
 
 // Constants
 const FC_THRESHOLD = 1; // log2 fold change cutoff (2-fold)
