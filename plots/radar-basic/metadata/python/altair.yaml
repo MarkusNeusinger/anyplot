@@ -12,40 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/altair/plot-dark.html
-quality_score: 77
+quality_score: 76
 review:
   strengths:
-  - 'Polygons built idiomatically: melt to long form and mark_line(interpolate=''linear-closed'')
+  - 'Polygons built idiomatically: melt to long form, and mark_line(interpolate=''linear-closed'')
     closes fills and outlines.'
   - One shared Imprint color scale merges fills and outlines into one legend.
   - 'The hexagonal grid is regular: the x domain is widened by the view''s aspect.'
   - 'Native Vega-Lite interactivity: selection_point click highlighting and tooltips.'
   weaknesses:
-  - 'VQ-02 (both): the ''80'' ring value is crossed by both polygon outlines and its
-    right edge sits about 15 px from ''100'', so the scale reads as ''80100'' → place
-    the ring values where no outline passes, with at least a character width between
-    neighbours. Likely cause: ring_labels at y=0 on the right-hand gap, where both
-    series score 75-90.'
-  - 'VQ-05 (both): the web spans about 40 % of the canvas width with an empty band
-    of about 600 px below ''Communication'' → grow the drawing until the outer labels
+  - 'VQ-02, SC-02 (both): the ''80'' ring value is crossed by both polygon outlines
+    and its right edge sits about 15 px from ''100'', so the scale reads as ''80100''
+    → place the ring values where no outline passes, with at least a character width
+    between neighbours. Likely cause: ring_labels at y=0 on the right-hand gap, where
+    both series score 75-90.'
+  - 'VQ-05 (both): the web spans under half of the canvas width, with empty bands
+    at the left and below ''Communication'' → grow the drawing until the outer labels
     reach near the frame (domain about ±1.35 instead of ±1.55). Likely cause: domain_y
     = [-1.55, 1.55] with the labels at 1.24.'
-  - 'SC-02 (both): no title, subtitle or scale title names the kind of number (the
-    Notes and C3 ask for, for example, ''score from 0 to 100''), and the spokes start
-    at the bottom and run counter-clockwise instead of from the top clockwise in table
-    order → add a subtitle naming the measure and scale, and start at the top running
-    clockwise. Likely cause: title without subtitle; angle = 2πi/n − π/2.'
+  - 'SC-02 (both): no title, subtitle or scale title names the kind of number (C3
+    asks for, for example, ''score from 0 to 100''), and the spokes start at the bottom
+    and run counter-clockwise instead of from the top clockwise in table order → add
+    a subtitle naming the measure and scale, and start at the top running clockwise.
+    Likely cause: title without subtitle; angle = 2πi/n − π/2.'
   - 'DQ-02 (both): the profiles are two named persons (''Alice'', ''Bob'') in an employee
     review, where the spec asks for invented products, places or processes rather
-    than persons → rename to two invented products or processes rated by one survey
-    or test. Likely cause: the SCORES column names and the skill scenario.'
-  - 'Suggestion: derive the view''s aspect from the fit layout instead of the typed
-    VIEW_ASPECT = 1.105.'
+    than persons → two invented products or processes rated by one survey or test.
+    Likely cause: the SCORES column names and the skill scenario.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 over the full 2400x2400 canvas, not pure white.
-      Chrome: bold near-black title 'radar-basic · python · altair · anyplot.ai' (~90 % width); six bold dark skill names at the spoke ends (Problem Solving top, Teamwork upper right, Technical Skills lower right, Communication bottom, Creativity lower left, Leadership upper left); muted grey ring values 20/40/60/80/100 in one row right of the center, '80' crossed by both outlines and nearly touching '100'; regular hexagonal rings and spokes, subtle; legend card top right ('Employee', Alice, Bob). No subtitle naming the measure. Empty band of ~600 px below 'Communication'.
-      Data: two translucent filled hexagons with 3.5 px outlines and large markers — Alice #009E73 (first series), Bob #C475FD.
+      Chrome: bold near-black title 'radar-basic · python · altair · anyplot.ai' (~90 % width), no subtitle; six bold dark skill names at the spoke ends (Communication at the bottom, then counter-clockwise Technical Skills, Teamwork, Problem Solving at the top, Leadership, Creativity); muted grey ring values 20/40/60/80/100 in one row right of the center, '80' crossed by both outlines and running into '100'; regular hexagonal rings and spokes, subtle; legend card top right ('Employee': Alice, Bob). The web spans under half of the canvas width, with empty bands at the left and bottom.
+      Data: two translucent filled hexagons with 3.5 px outlines and large markers - Alice #009E73 (first series), Bob #C475FD.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -55,7 +53,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -69,8 +67,8 @@ review:
         score: 4
         max: 6
         passed: false
-        comment: The '80' ring value is crossed by both outlines and nearly touches
-          '100' (defect line)
+        comment: The '80' ring value is crossed by both outlines and runs into '100'
+          (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -83,20 +81,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender separate by hue and lightness; CVD-safe
+        comment: Green vs lavender differ in hue and lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: The web spans about 40 % of the width with an empty band of about
-          600 px below 'Communication' (defect line)
+        comment: The web spans under half the canvas width, with empty bands at the
+          left and bottom and a corner legend (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Readable skill names; ring values give the scale
+        comment: Readable skill names; ring values give the range
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -105,22 +103,22 @@ review:
         comment: 'Alice #009E73, Bob #C475FD in Imprint order; correct backgrounds;
           colors identical across themes'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Bold INK labels, INK_MUTED ring values, elevated rounded legend card
+        comment: 'The style-guide baseline: bold INK names, muted ring values, elevated
+          legend card'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Grid opacities follow the baseline; the ring values crowd into one
-          row
+        comment: Spine and grid rules met; ring values crowded into one row
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,8 +140,9 @@ review:
         score: 2
         max: 4
         passed: false
-        comment: No title, subtitle or scale title names the kind of number (C3),
-          and the spokes start at the bottom and run counter-clockwise (defect line)
+        comment: No text names the kind of number (C3), the ring values are hard to
+          read (C3), and the spokes start at the bottom and run counter-clockwise
+          (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,7 +156,7 @@ review:
         passed: true
         comment: Mandated title; legend 'Employee' with Alice / Bob
     data_quality:
-      score: 13
+      score: 12
       max: 15
       items:
       - id: DQ-01
@@ -168,12 +167,11 @@ review:
         comment: Two series crossing on several axes
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Profiles two named persons (Alice, Bob) in a competency review; the
-          spec asks for products, places or processes rather than persons (defect
-          line)
+        comment: Profiles two named persons in an employee review, where the spec
+          asks for products, places or processes (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -233,16 +231,16 @@ review:
         comment: selection_point with alt.condition opacity, Vega-Lite tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
   rendered_at: '2026-12-02T12:53:37Z'
   last_kept:
-    pr: 24424
+    pr: 26609
     code: regression
-    note: '#24424 was kept because the review found it worse than the live version
-      here: Ring values are no longer at their rings: each now sits about halfway
-      between its ring and the next, where the predecessor''s stood on its ring (ring
-      values 2-10 on the bottom edge, both renders). Keep these as the live version
-      has them.'
+    note: '#26609 was kept because the review found it worse than the live version
+      here: The web is no longer regular: the rings are pentagons stretched about
+      23 % horizontally, so the same value lies farther out on the side spokes (C1);
+      the predecessor''s hexagonal grid was regular (rings. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - pillow
