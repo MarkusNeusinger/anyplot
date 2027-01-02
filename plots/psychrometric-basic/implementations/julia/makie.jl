@@ -1,7 +1,7 @@
 # anyplot.ai
 # psychrometric-basic: Psychrometric Chart for HVAC
 # Library: makie 0.24.16 | Julia 1.13.6
-# Quality: 85/100 | Updated: 2027-01-02
+# Quality: 87/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -175,7 +175,7 @@ for twb in (5.0, 15.0, 25.0)
               color = WB_BLUE, fontsize = 15, align = (:right, :top), font = :bold)
     else
         text!(ax, dry_bulb[j] + 0.4, Wc[j]; text = "$(round(Int, twb))",
-              color = WB_BLUE, fontsize = 15, align = (:left, :center), font = :bold)
+              color = WB_BLUE, fontsize = 15, align = (:left, :center), offset = (8, 0), font = :bold)
     end
 end
 
@@ -186,7 +186,7 @@ for v in (0.80, 0.86, 0.92)
     isempty(valid) && continue
     m = valid[cld(length(valid), 2)]
     text!(ax, dry_bulb[m], Wv[m]; text = "$(v)", color = VOL_CYAN, fontsize = 15,
-          align = (:center, :bottom), font = :bold)
+          align = (:left, :bottom), offset = (7, 5), font = :bold)
 end
 
 # --- Example HVAC process: cooling + dehumidification ------------------------
