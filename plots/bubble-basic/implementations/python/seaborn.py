@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -42,7 +42,7 @@ sns.set_theme(
 )
 
 # Columns: set these to your table's column names
-SPENDING = "Healthcare Spending ($ / year)"  # role: x
+SPENDING = "Healthcare Spending ($ per person per year)"  # role: x
 MORTALITY = "Child Mortality (per 1,000 births)"  # role: y
 POPULATION = "Population (M)"  # role: size
 TIER = "Income Tier"  # role: extra
@@ -72,6 +72,9 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 tiers = list(df[TIER].unique())
+MAX_AREA = 650  # marker area (pt²) of the largest population
+BUBBLE_ALPHA = 0.58
+EDGE_WIDTH = 1.0
 
 sns.scatterplot(
     data=df,
@@ -80,13 +83,13 @@ sns.scatterplot(
     size=POPULATION,
     hue=TIER,
     hue_order=tiers,
-    sizes=(0, 650),
+    sizes=(0, MAX_AREA),
     size_norm=(0, df[POPULATION].max()),
-    alpha=0.58,
+    alpha=BUBBLE_ALPHA,
     palette=IMPRINT_PALETTE[: len(tiers)],
     edgecolor=PAGE_BG,
-    linewidth=1.0,
-    legend="brief",
+    linewidth=EDGE_WIDTH,
+    legend=False,
     ax=ax,
 )
 
@@ -116,31 +119,79 @@ ax.spines["bottom"].set_color(INK_SOFT)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8)
 ax.xaxis.grid(True, alpha=0.15, linewidth=0.8)
 
-# Move legend first, then configure the resulting object to avoid losing changes.
-# Tightened padding (borderpad/labelspacing/handletextpad) and a smaller
-# markerscale keep the combined hue+size legend from dominating the upper-right
-# quadrant, since the size legend's largest swatch tracks the 650pt max marker.
-sns.move_legend(ax, "upper right", frameon=True, borderpad=0.5, labelspacing=0.35, handletextpad=0.5, markerscale=0.85)
-legend = ax.get_legend()
-legend.set_title("Income Tier / Population (M)", prop={"size": 8})
-legend.get_title().set_fontweight("semibold")
-legend.get_title().set_color(INK)
-tier_names = set(tiers)
-for handle, text_obj in zip(legend.legend_handles, legend.texts, strict=False):
-    text_obj.set_fontsize(8)
-    text_obj.set_color(INK)
-    # Size handles (non-tier labels): the combined hue+size legend renders these
-    # as Line2D markers, not patches, so recolor via the marker face/edge setters.
-    # alpha matches the data marks so the swatch reads like a bubble.
-    if text_obj.get_text() not in tier_names:
-        handle.set_markerfacecolor(INK_SOFT)
-        handle.set_markeredgecolor(INK_SOFT)
-        handle.set_alpha(0.58)
-legend.set_frame_on(True)
-legend.get_frame().set_alpha(0.92)
-legend.get_frame().set_edgecolor(INK_SOFT)
-legend.get_frame().set_facecolor(ELEVATED_BG)
+# Two legends, built by hand so that the size key is drawn exactly like the data:
+# a marker of diameter d points has area d², the same unit as the scatter's `s`.
+LEGEND_FONT = 8
+tier_handles = [
+    plt.Line2D(
+        [],
+        [],
+        ls="",
+        marker="o",
+        markersize=8,
+        markerfacecolor=color,
+        markeredgecolor=PAGE_BG,
+        markeredgewidth=EDGE_WIDTH,
+        alpha=BUBBLE_ALPHA,
+    )
+    for color in IMPRINT_PALETTE[: len(tiers)]
+]
+pop_max = df[POPULATION].max()
+size_levels = np.arange(10, pop_max, 20)
+diameters = np.sqrt(MAX_AREA * size_levels / pop_max)
+size_handles = [
+    plt.Line2D(
+        [],
+        [],
+        ls="",
+        marker="o",
+        markersize=d,
+        markerfacecolor=INK_SOFT,
+        markeredgecolor=PAGE_BG,
+        markeredgewidth=EDGE_WIDTH,
+        alpha=BUBBLE_ALPHA,
+    )
+    for d in diameters
+]
+
+legend_style = {
+    "frameon": True,
+    "facecolor": ELEVATED_BG,
+    "edgecolor": INK_SOFT,
+    "framealpha": 0.92,
+    "fontsize": LEGEND_FONT,
+    "labelcolor": INK,
+    "borderpad": 0.7,
+    "borderaxespad": 0.6,
+}
+tier_legend = ax.legend(
+    tier_handles, tiers, title=TIER, loc="upper right", handletextpad=0.5, labelspacing=0.5, **legend_style
+)
+ax.add_artist(tier_legend)
+
+# Rows tall enough for the largest reference bubble, so no two circles touch each other or the frame
+key_height = diameters.max() / LEGEND_FONT
+size_legend = ax.legend(
+    size_handles,
+    [f"{level:g}" for level in size_levels],
+    title=POPULATION,
+    loc="upper right",
+    handleheight=key_height,
+    handlelength=key_height,
+    handletextpad=0.5,
+    labelspacing=0.45,
+    **legend_style,
+)
+for leg in (tier_legend, size_legend):
+    leg.get_title().set_fontsize(LEGEND_FONT)
+    leg.get_title().set_fontweight("semibold")
+    leg.get_title().set_color(INK)
+
+# Place the size legend directly left of the tier legend
+plt.tight_layout()
+fig.canvas.draw()
+tier_box = tier_legend.get_window_extent().transformed(ax.transAxes.inverted())
+size_legend.set_bbox_to_anchor((tier_box.x0 - 0.015, 1.0), transform=ax.transAxes)
 
 # Save — no bbox_inches='tight' to preserve exact 3200×1800 canvas
-plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
