@@ -10,6 +10,7 @@ from agents.anyplot.code.profiles.r.normalise import normalise
 from agents.anyplot.code.profiles.r.validate import (
     LIBRARY_ALLOWLIST,
     NAMESPACE_FUNCTIONS,
+    WIDTH_ARGUMENTS,
     denied,
     validate_adaptation,
     validate_security,
@@ -36,10 +37,17 @@ def rules(findings: list[Finding]) -> set[str]:
     return {finding.rule for finding in findings}
 
 
-def test_systemfonts_admits_the_font_lookup_and_the_glyph_outlines_alone() -> None:
+def test_systemfonts_admits_the_font_lookup_the_glyph_outlines_and_the_width_of_a_text_alone() -> None:
     """A new systemfonts name is a security decision, never a stray: the package also downloads and registers fonts."""
-    assert NAMESPACE_FUNCTIONS["systemfonts"] == {"match_fonts", "glyph_info", "glyph_outline"}
+    assert NAMESPACE_FUNCTIONS["systemfonts"] == {"match_fonts", "glyph_info", "glyph_outline", "string_width"}
     assert "systemfonts" not in LIBRARY_ALLOWLIST
+
+
+def test_no_position_of_a_measured_text_reaches_the_font_file() -> None:
+    """A call has one text and a pipe adds one more. With every admitted argument given by name, both still end before
+    `path`, which follows these arguments in systemfonts 1.3."""
+    before_path = ["strings", "family", "italic", "weight", "width", "size", "res", "include_bearing"]
+    assert [name for name in before_path if name not in WIDTH_ARGUMENTS] == ["strings", "include_bearing"]
 
 
 def test_the_normalised_catalogue_file_in_miniature_passes() -> None:
@@ -146,6 +154,18 @@ def test_a_minimal_program_passes() -> None:
             'font <- list(path = "x.ttf", index = 0)\no <- systemfonts::glyph_outline(1L, path = font$path, index = font$index)',
             "banned-call",
         ),
+        # the width of a text, in no font file the call names
+        ('w <- systemfonts::string_width("A", path = "x.ttf")', "banned-call"),
+        ('w <- systemfonts::string_width("A", pa = "x.ttf")', "banned-call"),
+        ('w <- systemfonts::string_width("A", index = 1)', "banned-call"),
+        ('w <- systemfonts::string_width("A", "Sans")', "banned-call"),
+        ('w <- systemfonts::string_width("A", strings = "B")', "banned-call"),
+        ("f <- function(...) systemfonts::string_width(...)", "banned-call"),
+        ('COLS <- c("a", "b")\nd <- dplyr::mutate(d, w = systemfonts::string_width(!!!COLS))', "banned-call"),
+        ('COLS <- c("a", "b")\nd <- dplyr::mutate(d, w = systemfonts::string_width((!!!COLS)))', "banned-call"),
+        ('w <- systemfonts:::string_width("A")', "banned-import"),
+        ("f <- systemfonts::string_width", "banned-call"),
+        ('w <- lapply("A", systemfonts::string_width, path = "x.ttf")', "banned-call"),
         ("require(curl)", "banned-import"),
         # the save and its names
         ('ggsave("other.png", p)', "savefig-target"),
@@ -198,6 +218,10 @@ def test_refused(body: str, rule: str) -> None:
         FONT + 'i <- systemfonts::glyph_info("A", path = font$path, index = font$index, size = 100)$index',
         FONT + "o <- systemfonts::glyph_outline(1L, path = font$path, index = font$index, size = 100)",
         FONT + "f <- function(l) systemfonts::glyph_outline(l, path = font$path, index = font$index)",
+        'w <- systemfonts::string_width(c(parts, " "), size = 8, res = 72)',
+        'd <- dplyr::mutate(d, w = systemfonts::string_width(label, weight = dplyr::if_else(top, "bold", "normal")))',
+        'w <- labels |> systemfonts::string_width(family = "Sans", italic = TRUE, size = 8)',
+        'COL <- "a"\nd <- dplyr::mutate(d, w = systemfonts::string_width(!!COL, size = 8))',
         "x <- Sys.time()",
         'x <- format(Sys.Date(), "%Y")',
         "x <- !TRUE",

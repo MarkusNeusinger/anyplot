@@ -63,12 +63,13 @@ SECURITY rules (rule ids in parentheses):
   `pkg::name` takes a package of that list or `utils`, `tools` and `systemfonts`, with
   per-package rules (`NAMESPACE_FUNCTIONS`: `utils::head`, `tools::toTitleCase`,
   `gridExtra::arrangeGrob` only, owner decision of 2026-10-29; `ragg::agg_png` only as the
-  protected save's device; `systemfonts::match_fonts`, `glyph_info` and `glyph_outline`
-  only, the font lookup and glyph outlines a plot that draws letters as shapes needs, and
-  none of the package's font downloads or registrations: each only where it is called,
-  and the two glyph readers, which open the file their `path` names, only on the font a
-  `match_fonts()` call found, `GLYPH_FONT_FIELDS`), and its name passes the denied-name
-  rule; `:::` is refused.
+  protected save's device; `systemfonts::match_fonts`, `glyph_info` and `glyph_outline`,
+  the font lookup and glyph outlines a plot that draws letters as shapes needs, and
+  `string_width`, which measures a label, only, and none of the package's font downloads
+  or registrations: each only where it is called, the two glyph readers, which open the
+  file their `path` names, only on the font a `match_fonts()` call found,
+  `GLYPH_FONT_FIELDS`, and `string_width`, which has such a `path` too, only without one,
+  `WIDTH_ARGUMENTS`), and its name passes the denied-name rule; `:::` is refused.
 * **Callees and functions** (`banned-call`): a call names its function. Refused callees
   (review of 2026-10-29, after measuring the catalogue): a string (`"system"("id")`, which
   R's parser turns into a call of `system`), a parenthesised value, a function literal
@@ -216,12 +217,13 @@ NAMESPACE_FUNCTIONS: dict[str, frozenset[str]] = {
     "tools": frozenset({"toTitleCase"}),
     "gridExtra": frozenset({"arrangeGrob"}),
     "ragg": frozenset({"agg_png"}),
-    "systemfonts": frozenset({"match_fonts", "glyph_info", "glyph_outline"}),
+    "systemfonts": frozenset({"match_fonts", "glyph_info", "glyph_outline", "string_width"}),
 }
 """`pkg::name` of these packages takes only these names; every other package of `NAMESPACES` takes any name that
 the denied-name rule passes. `ragg::agg_png` only as the protected save's device. `systemfonts` (installed with ragg)
-only for the font lookup and the glyph outlines of a plot that draws letters as shapes; `library(systemfonts)` stays
-refused, so `pkg::name` reaches no other function of the package (font downloads, registrations)."""
+only for the font lookup, the glyph outlines of a plot that draws letters as shapes and the width of a text;
+`library(systemfonts)` stays refused, so `pkg::name` reaches no other function of the package (font downloads,
+registrations)."""
 FONT_FINDER = "systemfonts::match_fonts"
 """The call whose result alone may name the font file a glyph reader opens."""
 GLYPH_FONT_FIELDS = ("path", "index")
@@ -231,6 +233,13 @@ names and the plot code may name no file of its own."""
 GLYPH_ARGUMENTS = frozenset({*GLYPH_FONT_FIELDS, "size"})
 """The named arguments a glyph reader takes, besides its one positional glyph: an exact list, because R matches a
 partial argument name (`pa = `) to `path`."""
+TEXT_MEASURE = "string_width"
+"""The systemfonts function that measures a text in a font found by its family's name."""
+WIDTH_ARGUMENTS = frozenset({"family", "italic", "weight", "width", "size", "res"})
+"""The named arguments `TEXT_MEASURE` takes, besides its one positional text. It opens a font file of its own too, from
+`path`, so no argument may reach that one: not by its name or a part of it, not by position (`include_bearing` stands
+before `path` and is not in this list, so a second text, which a pipe adds, ends there), and not out of `...` or
+`!!!`."""
 NAMESPACES = LIBRARY_ALLOWLIST | frozenset(NAMESPACE_FUNCTIONS)
 LOGGED_PACKAGES = NAMESPACES | frozenset(
     {
@@ -1093,8 +1102,9 @@ class _Scan:
             self.add("banned-name", f"'{package}::{name}' is not allowed: {self.reason(name)}", node)
 
     def check_font_call(self, visit: Visit, name: str) -> None:
-        """`systemfonts::<name>` only where it is called, and a glyph reader only on the font `FONT_FINDER` found: one
-        positional glyph, then `GLYPH_ARGUMENTS` by their full names, `path` and `index` from that font."""
+        """`systemfonts::<name>` only where it is called, `TEXT_MEASURE` only with `WIDTH_ARGUMENTS`, and a glyph reader
+        only on the font `FONT_FINDER` found: one positional glyph, then `GLYPH_ARGUMENTS` by their full names, `path`
+        and `index` from that font."""
         call = visit.parent if visit.parent is not None and visit.parent.type == "call" else None
         if call is None or visit.field != "function":
             self.add("banned-call", f"'systemfonts::{name}' is only ever called where it is named", visit.node)
@@ -1104,6 +1114,12 @@ class _Scan:
         arguments = r_arguments(self.source, call)
         positional = [argument for argument in arguments if argument.name is None]
         named = {argument.name: argument for argument in arguments if argument.name is not None}
+        if name == TEXT_MEASURE:
+            if len(positional) > 1 or not set(named) <= WIDTH_ARGUMENTS or any(map(self.is_spliced, arguments)):
+                takes = ", ".join(sorted(WIDTH_ARGUMENTS))
+                message = f"'systemfonts::{name}' takes one text, then only {takes} by name; it opens no font file"
+                self.add("banned-call", message, call)
+            return
         from_font = all(field in named and self.is_font_field(named[field].value, field) for field in GLYPH_FONT_FIELDS)
         one_glyph = len(positional) == 1 and positional[0].value is not None
         if not one_glyph or not set(named) <= GLYPH_ARGUMENTS or not from_font:
@@ -1113,6 +1129,17 @@ class _Scan:
                 "path = <font>$path, index = <font>$index and size",
                 call,
             )
+
+    def is_spliced(self, argument: Argument) -> bool:
+        """Whether an argument stands for several, whose names the call doesn't show: `...`, or `!!!x`, which a data mask
+        takes in any call inside it."""
+        value = r_unwrap(argument.value) if argument.value is not None else None
+        for _ in range(3):
+            if value is None or value.type != "unary_operator" or r_operator(self.source, value) != "!":
+                return value is not None and value.type == "dots"
+            inner = value.child_by_field_name("rhs")
+            value = r_unwrap(inner) if inner is not None else None
+        return True
 
     def is_font_field(self, value: Node | None, field: str) -> bool:
         """Whether `value` is `<font>$<field>` of a top-level name bound exactly once (no replacement form either) to

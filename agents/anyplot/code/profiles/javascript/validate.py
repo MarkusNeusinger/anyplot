@@ -130,17 +130,19 @@ SECURITY rules (rule ids in parentheses):
 * **Writes that load or navigate** (`banned-statement`, `banned-call`): a member `src` or
   `href` is written, by assignment or by a setter (`ATTRIBUTE_SETTERS`: the DOM's, D3's),
   only with a data URL the code drew (`canvas.toDataURL()` or a `const` declared with one:
-  the catalogue's raster heatmaps), and `location`, `action`, `cookie`, `srcdoc` and
-  `formAction` are never written, nor is a member of a `location` (a data field of that name
-  is only read). A setter's attribute name is checked for every text it
-  can be (`flag ? "x" : "href"`), a name that is not decided in every case is refused (no
-  catalogue file has one), and an inline handler attribute (`setAttribute("onerror", ...)`, any case)
-  is refused, because the attribute compiles its text. The same names are checked on an
-  object that writes them onto an element (`check_written_source`): every `Object.assign`
-  source whose target is no fresh `{}`, a `const` holding one, the objects spread into it,
-  and Highcharts' `attr({...})`, where `innerHTML`, `outerHTML` and a handler property
-  without a function written in place are refused too (Copilot review of #12473). In the
-  exported page a content security policy stops a request but not a top-level navigation.
+  the catalogue's raster heatmaps), and the attribute `href` also with a text written in
+  place that begins with `#`, a reference inside the same picture (`own_reference`: a text
+  along a path). `location`, `action`, `cookie`, `srcdoc` and `formAction` are never
+  written, nor is a member of a `location` (a data field of that name is only read). A
+  setter's attribute name is checked for every text it can be (`flag ? "x" : "href"`), a
+  name that is not decided in every case is refused (no catalogue file has one), and an
+  inline handler attribute (`setAttribute("onerror", ...)`, any case) is refused, because
+  the attribute compiles its text. The same names are checked on an object that writes
+  them onto an element (`check_written_source`): every `Object.assign` source whose target
+  is no fresh `{}`, a `const` holding one, the objects spread into it, and Highcharts'
+  `attr({...})`, where `innerHTML`, `outerHTML` and a handler property without a function
+  written in place are refused too. In the exported page a content security policy stops a
+  request but not a top-level navigation.
 * **Imports** (`banned-import`): a Chart.js, D3, ECharts or Highcharts snippet is a
   classic script inside the harness's `try` block, so it imports and exports nothing (the
   library is the page's global). A MUI X module imports, and re-exports, only bare
@@ -1617,6 +1619,12 @@ class _Scan:
             return self.is_const(value) and inner is not None and self.drawn_url(inner)
         return value.type == "call_expression" and self.method_of(value) == DRAWN_URL
 
+    def own_reference(self, value: Node) -> bool:
+        """Whether a value is a text written in place that begins with `#`. Such a URL names a part of the page it stands
+        in, whatever follows, so a template may fill in the rest (`` `#arc-${i}` ``)."""
+        value = js_unwrap(value)
+        return value.type in ("string", "template_string") and self.source.text(value)[1:2] == "#"
+
     def is_local_function(self, node: Node) -> bool:
         """Whether a name is a function the file declares (`function draw() {}`, `const draw = () => ...`) and never
         writes again, so a timer cannot be handed a string under its name."""
@@ -1668,8 +1676,9 @@ class _Scan:
     def check_written_name(self, name: str, value: Node | None, node: Node, *, attribute: bool) -> None:
         """One name a write sets on an element, as an attribute (`setAttribute`, D3's and Highcharts' `attr`, any case)
         or as a property (`Object.assign(el, {...})`): a navigation, a form's target, a cookie or a frame's document
-        never; a URL only as a data URL the code drew; markup by a hidden name never; an inline handler never as an
-        attribute, which compiles its string, and as a property only with a function written in place."""
+        never; a URL only as a data URL the code drew, and the attribute `href` also as a reference inside the picture
+        (`own_reference`); markup by a hidden name never; an inline handler never as an attribute, which compiles its
+        string, and as a property only with a function written in place."""
         key = name.strip()
         folded = key.lower()
         if (
@@ -1681,8 +1690,11 @@ class _Scan:
                 "banned-call", f"'{key}' is never set: it navigates, submits, sets a cookie or holds a document", node
             )
         elif folded in URL_ATTRIBUTES or key in URL_MEMBERS:
-            if value is None or not self.drawn_url(value):
+            reference = attribute and folded == "href"
+            if value is None or not (self.drawn_url(value) or (reference and self.own_reference(value))):
                 message = f"'{key}' takes only a data URL the code drew (canvas.toDataURL())"
+                if reference:
+                    message += " or a text written in place that begins with '#', a part of the same picture"
                 self.add("banned-call", message, node)
         elif key in MARKUP_MEMBERS or key == REACT_MARKUP:
             self.add("banned-call", f"'{key}' set by its name writes markup that runs; write the elements", node)

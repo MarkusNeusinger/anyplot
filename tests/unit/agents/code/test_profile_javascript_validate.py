@@ -255,6 +255,16 @@ def test_the_head_alone_passes() -> None:
         'el.setAttributeNS(null, "href", name);',
         'd3.select(el).append("a").attr("href", name);',
         'd3.select(el).append("image").attr("xlink:href", name);',
+        # a reference inside the picture begins with a `#` that stands in the text, and is an attribute
+        'd3.select(el).append("a").attr("href", "#" + name);',
+        'd3.select(el).append("a").attr("href", `${name}#a`);',
+        'd3.select(el).append("a").attr("href", " #a");',
+        'd3.select(el).append("a").attr("href", name ? "#a" : name);',
+        'd3.select(el).append("a").attr("href", tag`#a`);',
+        'd3.select(el).append("image").attr("src", "#a");',
+        'd3.select(el).append("a").property("href", "#a");',
+        'el.href = "#a";',
+        'Object.assign(el, { href: "#a" });',
         # tags handed on by a name or written as a string
         'const tag2 = "iframe";\nd3.select("body").append(tag2);',
         'const tag2 = "link";\nd3.select("body").append(tag2);',
@@ -459,6 +469,11 @@ def test_a_banned_import_carries_a_closed_label() -> None:
         ("d3", 'd3.select(el).append("image").attr("href", document.createElement("canvas").toDataURL());'),
         ("chartjs", 'const img = document.createElement("img");\nimg.src = el.toDataURL();'),
         ("chartjs", 'el.setAttribute("d", "M0 0L1 1");'),
+        # a reference inside the picture (edge-bundling-hierarchical's names along their arcs in D3)
+        ("d3", 'd3.select(el).append("textPath").attr("href", `#arc-${name}`);'),
+        ("d3", 'd3.select(el).append("use").attr("href", "#mark");'),
+        ("chartjs", 'el.setAttribute("href", "#mark");'),
+        ("chartjs", 'el.setAttributeNS(null, "href", "#mark");'),
         # words that are tags only where a tag is made
         ("d3", 'const s = "link";\nconst b2 = "base";\nconst o = "object";\nd3.selectAll(".link");'),
         ("chartjs", "const loc = { location: 'Berlin' };\nconst where = loc.location;"),

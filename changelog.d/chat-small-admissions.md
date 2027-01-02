@@ -1,0 +1,8 @@
+### Changed
+
+- **The chat accepts R plots that measure their labels and D3 plots that set text
+  along a path.** The validator of the chat admits systemfonts' `string_width`,
+  as long as the call names no font file, and an `href` attribute that refers to
+  a part of the same picture. Four more catalogue plots become eligible:
+  curve-hype-maturity, mindmap-basic, and sequence-diagram-uml in ggplot2, and
+  edge-bundling-hierarchical in D3.
