@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 density-rug: Density Plot with Rug Marks
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-22
@@ -60,7 +60,7 @@ fig.add_trace(
         mode="lines",
         fill="tozeroy",
         fillcolor=f"rgba({BRAND_RGB}, 0.35)",
-        line=dict(color=BRAND, width=2),
+        line=dict(color=BRAND, width=2, simplify=False),
         name="Density",
         hovertemplate="Time: %{x:.1f} ms<br>Density: %{y:.4f}<extra></extra>",
     )
