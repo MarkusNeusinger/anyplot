@@ -33,18 +33,24 @@ category_names <- c(
 meanlog_by_cat <- c(src = 5.2, tests = 4.3, docs = 4.0, assets = 6.1, config = 3.0, scripts = 4.1)
 sdlog_by_cat   <- c(src = 0.55, tests = 0.6, docs = 0.7, assets = 0.9, config = 0.5, scripts = 0.6)
 file_pool <- list(
-  src     = c("router", "auth", "database", "utils", "server", "api", "cache", "logger", "parser", "scheduler"),
-  tests   = c("test_auth", "test_api", "test_database", "test_utils", "test_router", "test_cache"),
-  docs    = c("readme", "architecture", "api-guide", "changelog", "contributing", "faq"),
-  assets  = c("logo", "banner", "icon-set", "hero-image", "background", "favicon"),
-  config  = c("app", "database", "logging", "ci", "docker", "eslint"),
-  scripts = c("deploy", "build", "migrate", "seed", "backup", "release")
+  src     = c("router", "auth", "database", "utils", "server", "api", "cache", "logger", "parser",
+              "scheduler", "session"),
+  tests   = c("test_auth", "test_api", "test_database", "test_utils", "test_router", "test_cache",
+              "test_logger", "test_parser", "test_server", "test_session", "test_scheduler"),
+  docs    = c("readme", "architecture", "api-guide", "changelog", "contributing", "faq",
+              "install", "roadmap", "security", "tutorial", "glossary"),
+  assets  = c("logo", "banner", "icon-set", "hero-image", "background", "favicon",
+              "avatar", "sprite-sheet", "footer-art", "splash", "pattern"),
+  config  = c("app", "database", "logging", "ci", "docker", "eslint",
+              "nginx", "redis", "secrets", "linting", "env"),
+  scripts = c("deploy", "build", "migrate", "seed", "backup", "release",
+              "lint", "rollback", "cleanup", "bootstrap", "healthcheck")
 )
 file_ext <- c(src = ".R", tests = ".R", docs = ".md", assets = ".png", config = ".yaml", scripts = ".sh")
 
 df <- bind_rows(lapply(category_keys, function(key) {
   n_files <- sample(6:11, 1)
-  names   <- sample(file_pool[[key]], n_files, replace = TRUE)
+  names   <- sample(file_pool[[key]], n_files)
   tibble(
     !!NODE_ID := paste0(key, "_", sprintf("%02d", seq_len(n_files))),
     !!PARENT  := category_names[[key]],
@@ -54,91 +60,180 @@ df <- bind_rows(lapply(category_keys, function(key) {
 }))
 
 # Plot: reads only df and the constants above
-# --- Circle packing: force-relaxation algorithm -------------------------
-# Places circles of given radii tangent to their neighbours without
-# overlap (spec: "Pack circles efficiently using force simulation"),
-# then recenters the cluster on its own centroid.
-pack_children <- function(radii, iterations = 500) {
-  n <- length(radii)
-  if (n == 1) {
-    return(tibble(x = 0, y = 0, r = radii))
-  }
+# --- Layout helpers -----------------------------------------------------
+# Fraction of the square canvas the root circle spans, and the panel's side
+# in points (6 in canvas minus margins and title); both turn a font size in
+# points into data units for the label boxes.
+FIT_LIM   <- 1.04
+PANEL_PT  <- 374
+FOLDER_PT <- 10      # folder name size
+FILE_MIN_PT <- 6.5   # smallest file name that is still drawn
+FILE_MAX_PT <- 10
 
-  ord      <- order(radii, decreasing = TRUE)
-  r_sorted <- radii[ord]
-  padding  <- 0.03 * mean(r_sorted)
-
-  golden_angle <- pi * (3 - sqrt(5))
-  idx    <- seq_len(n)
-  spread <- sum(r_sorted) * 0.5
-  x <- spread * sqrt(idx / n) * cos(idx * golden_angle)
-  y <- spread * sqrt(idx / n) * sin(idx * golden_angle)
-
-  for (iter in seq_len(iterations)) {
-    for (i in seq_len(n - 1)) {
-      for (j in seq(i + 1, n)) {
-        dx   <- x[j] - x[i]
-        dy   <- y[j] - y[i]
-        dist <- sqrt(dx^2 + dy^2)
-        min_dist <- r_sorted[i] + r_sorted[j] + padding
-        if (dist < min_dist) {
-          if (dist < 1e-9) {
-            dx <- runif(1, -1, 1); dy <- runif(1, -1, 1)
-            dist <- sqrt(dx^2 + dy^2)
-          }
-          overlap <- (min_dist - dist) / 2
-          ux <- dx / dist; uy <- dy / dist
-          x[i] <- x[i] - ux * overlap; y[i] <- y[i] - uy * overlap
-          x[j] <- x[j] + ux * overlap; y[j] <- y[j] + uy * overlap
-        }
-      }
+# Can a circle of radius rk (with an optional label box above it, wk wide and
+# hk high) sit at each candidate centre without touching the placed items?
+spot_is_free <- function(cx, cy, rk, wk, hk, px, py, pr, pw, ph, pad) {
+  free <- rep(TRUE, length(cx))
+  for (j in seq_along(px)) {
+    free <- free & sqrt((cx - px[j])^2 + (cy - py[j])^2) >= rk + pr[j] + pad - 1e-7
+    if (wk > 0) {
+      dx <- pmax(cx - wk / 2 - px[j], 0, px[j] - cx - wk / 2)
+      dy <- pmax(cy + rk - py[j], 0, py[j] - cy - rk - hk)
+      free <- free & dx^2 + dy^2 >= (pr[j] + 0.5 * pad)^2
     }
-    x <- x - mean(x) * 0.02
-    y <- y - mean(y) * 0.02
+    if (pw[j] > 0) {
+      dx <- pmax(px[j] - pw[j] / 2 - cx, 0, cx - px[j] - pw[j] / 2)
+      dy <- pmax(py[j] + pr[j] - cy, 0, cy - py[j] - pr[j] - ph[j])
+      free <- free & dx^2 + dy^2 >= (rk + 0.5 * pad)^2
+    }
+    if (wk > 0 && pw[j] > 0) {
+      free <- free & !(abs(cx - px[j]) < (wk + pw[j]) / 2 &
+                       cy + rk < py[j] + pr[j] + ph[j] & py[j] + pr[j] < cy + rk + hk)
+    }
   }
+  free
+}
 
-  x <- x - mean(x)
-  y <- y - mean(y)
+# Centres that touch one placed circle, on a ring of angles around it
+tangent_ring <- function(px, py, pr, rk, pad, extra) {
+  ang <- seq(0, 2 * pi, length.out = 73)[-73]
+  dist <- rep(pr + rk + pad + extra, each = length(ang))
+  list(
+    x = rep(px, each = length(ang)) + dist * rep(cos(ang), times = length(px)),
+    y = rep(py, each = length(ang)) + dist * rep(sin(ang), times = length(px))
+  )
+}
+
+# Centres that touch two placed circles i and j (two per pair)
+tangent_pairs <- function(px, py, pr, rk, pad) {
+  pairs <- t(utils::combn(seq_along(px), 2))
+  i <- pairs[, 1]
+  j <- pairs[, 2]
+  d  <- sqrt((px[j] - px[i])^2 + (py[j] - py[i])^2)
+  di <- pr[i] + rk + pad
+  dj <- pr[j] + rk + pad
+  ok <- d > 0 & d <= di + dj & d >= abs(di - dj)
+  i <- i[ok]; j <- j[ok]; d <- d[ok]; di <- di[ok]; dj <- dj[ok]
+  a  <- (di^2 - dj^2 + d^2) / (2 * d)
+  h  <- sqrt(pmax(di^2 - a^2, 0))
+  ux <- (px[j] - px[i]) / d
+  uy <- (py[j] - py[i]) / d
+  bx <- px[i] + a * ux
+  by <- py[i] + a * uy
+  list(x = c(bx - h * uy, bx + h * uy), y = c(by + h * ux, by - h * ux))
+}
+
+# Front placement: the largest circle first, then each next one touching two
+# placed circles, at the free spot nearest to the centroid of what is placed.
+# lab_w / lab_h describe an optional label box standing on top of a circle.
+pack_circles <- function(radii, pad, lab_w = 0 * radii, lab_h = 0 * radii) {
+  n   <- length(radii)
+  ord <- order(radii, decreasing = TRUE)
+  r <- radii[ord]; w <- lab_w[ord]; h <- lab_h[ord]
+  x <- numeric(n); y <- numeric(n)
+  for (k in seq_len(n)[-1]) {
+    idx <- seq_len(k - 1)
+    cand <- if (k == 2) tangent_ring(x[1], y[1], r[1], r[k], pad, 0) else tangent_pairs(x[idx], y[idx], r[idx], r[k], pad)
+    ok <- spot_is_free(cand$x, cand$y, r[k], w[k], h[k], x[idx], y[idx], r[idx], w[idx], h[idx], pad)
+    extra <- 0
+    while (!any(ok)) {
+      extra <- extra + 0.25 * mean(r)
+      cand <- tangent_ring(x[idx], y[idx], r[idx], r[k], pad, extra)
+      ok <- spot_is_free(cand$x, cand$y, r[k], w[k], h[k], x[idx], y[idx], r[idx], w[idx], h[idx], pad)
+    }
+    gx <- sum(x[idx] * r[idx]^2) / sum(r[idx]^2)
+    gy <- sum(y[idx] * r[idx]^2) / sum(r[idx]^2)
+    score <- sqrt((cand$x - gx)^2 + (cand$y - gy)^2)
+    score[!ok] <- Inf
+    best <- which.min(score)
+    x[k] <- cand$x[best]
+    y[k] <- cand$y[best]
+  }
   tibble(x = x[order(ord)], y = y[order(ord)], r = radii)
 }
 
-circle_points <- function(id, cx, cy, r, n = 72) {
+# Largest distance from a centre p to the far edge of any circle
+reach <- function(p, x, y, r) max(sqrt((x - p[1])^2 + (y - p[2])^2) + r)
+
+# Smallest circle around the given circles (points are circles of radius 0)
+enclose <- function(x, y, r) {
+  p <- c(sum(x * (r + 1e-9)) / sum(r + 1e-9), sum(y * (r + 1e-9)) / sum(r + 1e-9))
+  for (pass in 1:3) {
+    p <- optim(p, reach, x = x, y = y, r = r, method = "Nelder-Mead",
+               control = list(reltol = 1e-13, maxit = 4000))$par
+  }
+  c(x = p[1], y = p[2], r = reach(p, x, y, r))
+}
+
+circle_points <- function(id, cx, cy, r, n = 120) {
   theta <- seq(0, 2 * pi, length.out = n)
   tibble(id = id, x = cx + r * cos(theta), y = cy + r * sin(theta))
 }
 
-# Level 1: pack leaf circles inside each category (area-accurate radius)
-categories <- unique(df[[PARENT]])
+# File name on two lines, broken after "-" or "_" or before the extension
+two_lines <- function(s) {
+  n    <- nchar(s)
+  cuts <- unique(c(gregexpr("[-_]", s)[[1]], gregexpr("\\.", s)[[1]] - 1))
+  cuts <- cuts[cuts >= 2 & cuts <= n - 2]
+  if (length(cuts) == 0) cuts <- floor(n / 2)
+  cut <- cuts[which.min(pmax(cuts, n - cuts))]
+  paste0(substr(s, 1, cut), "\n", substr(s, cut + 1, n))
+}
+
+# Largest font size (pt) at which the text block fits inside a circle of radius r_pt
+fit_pt <- function(text, r_pt) {
+  lines <- strsplit(text, "\n")[[1]]
+  half_w <- 0.31 * max(nchar(lines))
+  half_h <- 0.5 * length(lines)
+  min(FILE_MAX_PT, 0.9 * r_pt / sqrt(half_w^2 + half_h^2))
+}
+
+# --- Level 1: pack the files of each folder; the folder is the smallest circle around them
 leaves <- df %>%
   filter(!is.na(.data[[SIZE_KB]]), .data[[SIZE_KB]] > 0) %>%
   mutate(
     id       = .data[[NODE_ID]],
     category = .data[[PARENT]],
     label    = .data[[LABEL]],
-    value    = .data[[SIZE_KB]]
+    value    = .data[[SIZE_KB]],
+    r        = sqrt(value / pi)
   )
-categories <- categories[categories %in% leaves$category]
+categories <- unique(leaves$category)
+pad_leaf <- 0.04 * median(leaves$r)
+
 leaves_packed <- leaves %>%
   group_by(category) %>%
-  group_modify(~ bind_cols(.x, pack_children(sqrt(.x$value / pi)))) %>%
+  group_modify(~ {
+    p <- pack_circles(.x$r, pad_leaf)
+    e <- enclose(p$x, p$y, p$r)
+    bind_cols(.x, tibble(x = p$x - e[["x"]], y = p$y - e[["y"]], enclose_r = e[["r"]]))
+  }) %>%
   ungroup()
 
-# Level 2: derive each category's outer radius from its packed children,
-# then pack the categories inside the root with the same algorithm
 category_stats <- leaves_packed %>%
   group_by(category) %>%
-  summarise(enclose_r = max(sqrt(x^2 + y^2) + r), .groups = "drop") %>%
-  mutate(
-    draw_r = enclose_r * 1.15,
-    label  = category
-  ) %>%
+  summarise(draw_r = first(enclose_r) + 1.5 * pad_leaf, .groups = "drop") %>%
   arrange(match(category, categories))
 
-cat_positions <- pack_children(category_stats$draw_r)
-category_stats$x_cat <- cat_positions$x
-category_stats$y_cat <- cat_positions$y
-
-root_r <- max(sqrt(category_stats$x_cat^2 + category_stats$y_cat^2) + category_stats$draw_r) * 1.14
+# --- Level 2: pack the folders, each with its name standing right above it, and
+# take the smallest root circle around folders and names. The size of a name in
+# data units depends on the root's size, so the layout settles in a few passes.
+u <- 0.3
+for (pass in 1:5) {
+  name_w <- nchar(category_stats$category) * 0.62 * FOLDER_PT * u
+  name_h <- rep(1.3 * FOLDER_PT * u, nrow(category_stats))
+  pos <- pack_circles(category_stats$draw_r, 5 * pad_leaf, name_w, name_h)
+  top <- pos$y + pos$r + name_h
+  root <- enclose(
+    c(pos$x, pos$x - name_w / 2, pos$x + name_w / 2),
+    c(pos$y, top, top),
+    c(pos$r, 0 * name_w, 0 * name_w)
+  )
+  root_r <- root[["r"]] * 1.025
+  u <- 2 * FIT_LIM * root_r / PANEL_PT
+}
+category_stats$x_cat <- pos$x - root[["x"]]
+category_stats$y_cat <- pos$y - root[["y"]]
 
 leaves_final <- leaves_packed %>%
   left_join(category_stats %>% select(category, x_cat, y_cat), by = "category") %>%
@@ -160,26 +255,11 @@ leaf_polys <- bind_rows(Map(
 )) %>%
   left_join(leaves_final %>% select(id, category), by = "id")
 
+# Folder names sit centred right above their own circle
 cat_labels <- category_stats %>%
   mutate(
-    dist_from_root = pmax(sqrt(x_cat^2 + y_cat^2), 1e-6),
-    dir_x          = x_cat / dist_from_root,
-    dir_y          = y_cat / dist_from_root,
-    label_x        = x_cat + dir_x * (draw_r + root_r * 0.035),
-    label_y        = y_cat + dir_y * (draw_r + root_r * 0.035),
-    label_size     = 2.6 + 1.1 * (draw_r / max(draw_r)),
-    # anchor the text edge (not its center) to the outward point, so the
-    # whole label clears the circle boundary regardless of approach angle
-    label_hjust = case_when(
-      abs(dir_x) < abs(dir_y) ~ 0.5,
-      dir_x >= 0               ~ 0,
-      TRUE                     ~ 1
-    ),
-    label_vjust = case_when(
-      abs(dir_y) <= abs(dir_x) ~ 0.5,
-      dir_y >= 0                ~ 0,
-      TRUE                      ~ 1
-    )
+    label_x = x_cat,
+    label_y = y_cat + draw_r + 0.3 * FOLDER_PT * u
   )
 
 # --- Title (fontsize scales with title length) ---------------------------
@@ -192,30 +272,32 @@ fill_values <- setNames(IMPRINT_PALETTE[seq_along(categories)], categories)
 
 # Text color per category chosen for contrast against that category's fill
 # (data-tied, so — like the fill colors themselves — it does not flip with
-# THEME).
+# THEME): dark ink on the light fills, light ink on the dark ones.
 pal_rgb        <- col2rgb(fill_values)
 pal_luma       <- (0.299 * pal_rgb["red", ] + 0.587 * pal_rgb["green", ] + 0.114 * pal_rgb["blue", ]) / 255
-leaf_label_ink <- ifelse(pal_luma < 0.5, "#FAF8F1", "#1A1A17")
+leaf_label_ink <- ifelse(pal_luma < 0.4, "#FAF8F1", "#1A1A17")
 
-# --- Leaves large enough to hold their file name ----------------------
-# categories, so every labeled circle is actually large enough to hold its
-# text: a small category's own biggest leaf can still be too tiny to read.
-leaf_top <- leaves_final %>%
+# --- File names: one or two lines, whichever fits larger; drawn from 6.5 pt up
+leaf_names <- leaves_final %>%
   mutate(
-    # size so the file name fits inside its circle (bold glyph width ~0.7 x size)
-    label_size = pmin(3.2, 0.9 * (2 * r / (2 * root_r * 1.12)) * 148 / (nchar(label) * 0.7)),
+    r_pt      = r / u,
+    one_line  = label,
+    two_line  = vapply(label, two_lines, character(1)),
+    pt_one    = mapply(fit_pt, one_line, r_pt),
+    pt_two    = mapply(fit_pt, two_line, r_pt),
+    shown     = ifelse(pt_two > pt_one, two_line, one_line),
+    label_pt  = pmax(pt_one, pt_two),
+    label_size = label_pt / .pt,
     text_color = leaf_label_ink[category]
   ) %>%
-  # label only leaves whose circle holds the name at 2.5 mm or more
-  filter(label_size >= 2.5) %>%
-  slice_max(order_by = r, n = 4, with_ties = FALSE)
+  filter(label_pt >= FILE_MIN_PT)
 
 # --- Plot ------------------------------------------------------------------
 p <- ggplot() +
   geom_polygon(data = root_poly, aes(x, y), fill = ELEVATED_BG, color = NA) +
   geom_polygon(
     data = cat_polys, aes(x, y, group = id),
-    fill = NA, color = INK_SOFT, linewidth = 0.45, alpha = 0.7
+    fill = NA, color = INK_SOFT, linewidth = 0.45
   ) +
   geom_polygon(
     data = leaf_polys, aes(x, y, group = id, fill = category),
@@ -223,20 +305,20 @@ p <- ggplot() +
   ) +
   geom_text(
     data = cat_labels,
-    aes(label_x, label_y, label = label, size = label_size, hjust = label_hjust, vjust = label_vjust),
-    color = INK, fontface = "bold"
+    aes(label_x, label_y, label = category),
+    size = FOLDER_PT / .pt, hjust = 0.5, vjust = 0, color = INK, fontface = "bold"
   ) +
   geom_text(
-    data = leaf_top,
-    aes(abs_x, abs_y, label = label, size = label_size, color = text_color),
-    fontface = "bold"
+    data = leaf_names,
+    aes(abs_x, abs_y, label = shown, size = label_size, color = text_color),
+    fontface = "bold", lineheight = 0.9
   ) +
   scale_fill_manual(values = fill_values, guide = "none") +
   scale_color_identity() +
   scale_size_identity(guide = "none") +
   coord_fixed(
-    xlim = c(-root_r * 1.12, root_r * 1.12),
-    ylim = c(-root_r * 1.12, root_r * 1.12),
+    xlim = c(-root_r * FIT_LIM, root_r * FIT_LIM),
+    ylim = c(-root_r * FIT_LIM, root_r * FIT_LIM),
     expand = FALSE
   ) +
   labs(title = plot_title) +
