@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 calibration-curve: Calibration Curve
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 77/100 | Updated: 2026-11-20
@@ -26,20 +26,22 @@ N_BINS = 10  # equal-width probability bins, 0.0-0.1, 0.1-0.2, ...
 MARKERS = ["o", "s", "^", "D", "v", "P", "X", "*"]  # one shape per model, so color is not the only cue
 
 # Columns: set these to your table's column names
-OUTCOME = "Actual outcome (0 or 1)"  # role: y_true
-MODELS = ["Well-calibrated", "Overconfident", "Underconfident"]  # role: y_prob
+OUTCOME = "Loan defaulted (0 or 1)"  # role: y_true
+MODELS = ["Logistic regression", "Naive Bayes", "Random forest"]  # role: y_prob
 
 # Data: replace this block with your own table, for example df = pd.read_csv("predictions.csv")
-rng = np.random.default_rng(42)
-n_samples = 2000
-y_true = rng.binomial(1, 0.35, n_samples)
-signal = y_true * 2 - 1
+# Each borrower has a true default risk; the logistic regression reports it, naive Bayes
+# exaggerates it (overconfident) and the random forest shrinks it toward the middle (underconfident)
+rng = np.random.default_rng(19)
+n_samples = 10000
+risk_logit = rng.normal(-0.9, 1.5, n_samples)
+risk = 1 / (1 + np.exp(-risk_logit))
 df = pd.DataFrame(
     {
-        OUTCOME: y_true,
-        MODELS[0]: 1 / (1 + np.exp(-(1.2 * signal + rng.normal(0, 1.0, n_samples)))),
-        MODELS[1]: 1 / (1 + np.exp(-(2.0 * signal + rng.normal(0, 0.5, n_samples)))),
-        MODELS[2]: 1 / (1 + np.exp(-(0.5 * signal + rng.normal(0, 0.8, n_samples)))),
+        OUTCOME: rng.binomial(1, risk),
+        MODELS[0]: risk,
+        MODELS[1]: 1 / (1 + np.exp(-(2.0 * risk_logit + rng.normal(0, 0.6, n_samples)))),
+        MODELS[2]: 1 / (1 + np.exp(-(0.45 * risk_logit - 0.4 + rng.normal(0, 0.4, n_samples)))),
     }
 )
 
@@ -77,9 +79,10 @@ for i, model in enumerate(MODELS):
         color=IMPRINT_PALETTE[i],
         linewidth=1.8,
         markersize=5,
+        clip_on=False,
         label=f"{model} (Brier {brier:.3f})",
     )
-    ax2.hist(prob, bins=2 * N_BINS, range=(0, 1), alpha=0.6, color=IMPRINT_PALETTE[i], edgecolor=PAGE_BG, linewidth=0.3)
+    ax2.hist(prob, bins=2 * N_BINS, range=(0, 1), histtype="step", color=IMPRINT_PALETTE[i], linewidth=1.6)
 
 # Style
 ax1.set_title("calibration-curve · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
@@ -87,7 +90,7 @@ ax1.set_ylabel("Fraction of positives", fontsize=10, color=INK)
 ax2.set_xlabel("Mean predicted probability", fontsize=10, color=INK)
 ax2.set_ylabel("Count", fontsize=10, color=INK)
 ax1.set_xlim(0, 1)
-ax1.set_ylim(0, 1)
+ax1.set_ylim(-0.03, 1.03)
 
 leg = ax1.legend(fontsize=8, loc="lower right")
 leg.get_frame().set_facecolor(ELEVATED_BG)
