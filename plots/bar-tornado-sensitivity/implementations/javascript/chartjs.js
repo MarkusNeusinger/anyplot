@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -97,6 +97,15 @@ new Chart(canvas, {
         color: t.ink,
         font: { size: 22, weight: "bold" },
         padding: { top: 10, bottom: 18 },
+      },
+      tooltip: {
+        callbacks: {
+          label: (ctx) => {
+            const value = ctx.datasetIndex === 0 ? ctx.raw[0] : ctx.raw[1];
+            const name = ctx.datasetIndex === 0 ? "Low case" : "High case";
+            return `${name}: $${value.toFixed(1)}M`;
+          },
+        },
       },
       legend: {
         position: "bottom",
