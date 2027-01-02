@@ -29,6 +29,13 @@ MM_PER_S  <- 25
 MM_PER_MV <- 10
 ROW_GAP   <- 42      # mm between clinical rows
 CAL_MV    <- 1       # calibration pulse height, mV
+CAL_W_MM  <- 5       # calibration pulse width, mm (0.2 s at 25 mm/s)
+# Normal intervals (s): PR = P onset to QRS onset, QRS = QRS duration, QT = QRS onset to T end
+PR_S      <- 0.18
+QRS_S     <- 0.10
+QT_S      <- 0.36
+QRS_ON    <- -0.04   # QRS onset relative to the R peak, s
+LABEL_DY  <- 19.5    # lead label centre above its baseline, mm (keeps it clear of the tallest R wave)
 
 # Columns: set these to your table's column names
 TIME      <- "time"       # role: time
@@ -48,40 +55,44 @@ LAYOUT <- list(
 )
 
 # Data: replace this block with your own table, for example df <- read.csv("ecg.csv", check.names = FALSE)
-set.seed(42)
 RR <- 60 / 72                                   # ~72 bpm normal sinus rhythm
-time_s <- seq(0, 2.5, length.out = 2500)        # 2.5 s per strip at 1000 Hz (exactly 3 beats)
+time_s <- seq(0, by = 0.001, length.out = 2500) # 2.5 s per strip at 1000 Hz (exactly 3 beats)
 phase <- ((time_s - 0.30 + RR / 2) %% RR) - RR / 2
 
-# Per-lead wave amplitudes (mV) reproduce normal precordial/limb morphology:
-# rS pattern in V1-V2, tall R in V4-V6, fully inverted aVR, etc.
-amps <- tibble::tribble(
-    ~lead,    ~p,    ~q,    ~r,    ~s,    ~tw,
-    LEAD_I,    0.10, -0.04,  0.85, -0.10,  0.22,
-    LEAD_AVR, -0.10,  0.00, -0.75,  0.00, -0.22,
-    LEAD_V[1], 0.08,  0.00,  0.30, -0.85, -0.12,
-    LEAD_V[4], 0.12, -0.08,  1.45, -0.30,  0.38,
-    LEAD_II,   0.16, -0.04,  1.20, -0.10,  0.32,
-    LEAD_AVL,  0.06, -0.03,  0.48, -0.16,  0.13,
-    LEAD_V[2], 0.10,  0.00,  0.45, -1.25,  0.24,
-    LEAD_V[5], 0.12, -0.10,  1.35, -0.22,  0.36,
-    LEAD_III,  0.09,  0.00,  0.62, -0.05,  0.16,
-    LEAD_AVF,  0.13, -0.03,  0.88, -0.08,  0.24,
-    LEAD_V[3], 0.12, -0.05,  0.85, -0.85,  0.30,
-    LEAD_V[6], 0.10, -0.08,  1.15, -0.16,  0.32
+# Wave shapes (Gaussians, half-width 2.2 sd) placed so that the intervals hold:
+# P onset to QRS onset = PR, Q onset to S end = QRS, QRS onset to T end = QT.
+# No noise: the baseline between beats is flat.
+bump <- function(centre, sd) exp(-0.5 * ((phase - centre) / sd)^2)
+shape <- cbind(
+    p  = bump(QRS_ON - PR_S + 2.2 * 0.020, 0.020),
+    q  = bump(QRS_ON + 2.2 * 0.006, 0.006),
+    r  = bump(0, 0.009),
+    s  = bump(QRS_ON + QRS_S - 2.2 * 0.009, 0.009),
+    tw = bump(QRS_ON + QT_S - 2.2 * 0.040, 0.040)
 )
 
-leads <- lapply(seq_len(nrow(amps)), function(i) {
-    a <- amps[i, ]
-    a$p * exp(-0.5 * ((phase + 0.190) / 0.022)^2) +
-        a$q * exp(-0.5 * ((phase + 0.025) / 0.0085)^2) +
-        a$r * exp(-0.5 * ((phase + 0.000) / 0.011)^2) +
-        a$s * exp(-0.5 * ((phase - 0.028) / 0.011)^2) +
-        a$tw * exp(-0.5 * ((phase - 0.200) / 0.045)^2) +
-        rnorm(length(time_s), 0, 0.008)
-})
-names(leads) <- amps$lead
-df <- tibble::as_tibble(c(setNames(list(time_s), TIME), leads))
+# Wave amplitudes (mV) per lead. Only I and II are free; the other limb leads
+# follow from them at every sample (Einthoven / Goldberger): III = II - I,
+# aVR = -(I + II) / 2, aVL = I - II / 2, aVF = II - I / 2.
+amp_i  <- c(p = 0.15, q = -0.04, r = 0.85, s = -0.10, tw = 0.22)
+amp_ii <- c(p = 0.20, q = -0.04, r = 1.20, s = -0.10, tw = 0.32)
+limb <- rbind(amp_i, amp_ii, amp_ii - amp_i, -(amp_i + amp_ii) / 2,
+              amp_i - amp_ii / 2, amp_ii - amp_i / 2)
+rownames(limb) <- c(LEAD_I, LEAD_II, LEAD_III, LEAD_AVR, LEAD_AVL, LEAD_AVF)
+
+# Precordial leads: rS pattern in V1-V2, R growing to V4-V6
+chest <- rbind(
+    c(p = 0.08, q =  0.00, r = 0.30, s = -0.85, tw = -0.12),
+    c(p = 0.10, q =  0.00, r = 0.45, s = -1.25, tw =  0.24),
+    c(p = 0.12, q = -0.05, r = 0.85, s = -0.85, tw =  0.30),
+    c(p = 0.12, q = -0.08, r = 1.45, s = -0.30, tw =  0.38),
+    c(p = 0.12, q = -0.10, r = 1.35, s = -0.22, tw =  0.36),
+    c(p = 0.10, q = -0.08, r = 1.15, s = -0.16, tw =  0.32)
+)
+rownames(chest) <- LEAD_V
+
+amps <- rbind(limb, chest)
+df <- tibble::as_tibble(c(setNames(list(time_s), TIME), as.data.frame(shape %*% t(amps))))
 
 # Plot: reads only df and the constants above
 t_s      <- df[[TIME]] - min(df[[TIME]], na.rm = TRUE)   # seconds from the first sample
@@ -121,7 +132,7 @@ rhythm <- tibble::tibble(
 cal_h <- CAL_MV * MM_PER_MV
 cal <- bind_rows(lapply(seq_along(c(row_y, rhythm_y)), function(i) {
     tibble::tibble(
-        x = c(-9, -6, -6, -3, -3, -0.5),
+        x = c(-10, -9, -9, -9 + CAL_W_MM, -9 + CAL_W_MM, -2),
         y = c(row_y, rhythm_y)[i] + c(0, 0, cal_h, cal_h, 0, 0),
         grp = i
     )
@@ -129,16 +140,16 @@ cal <- bind_rows(lapply(seq_along(c(row_y, rhythm_y)), function(i) {
 
 # Lead name labels at the top-left of each strip, plus the rhythm strip's Lead II
 labels <- bind_rows(lapply(seq_along(LAYOUT), function(r) {
-    tibble::tibble(x = col_x(seq_along(LAYOUT[[r]])) + 2, y = row_y[r] + 16,
+    tibble::tibble(x = col_x(seq_along(LAYOUT[[r]])) + 2, y = row_y[r] + LABEL_DY,
                    lead = lead_label(LAYOUT[[r]]))
 }))
-labels <- bind_rows(labels, tibble::tibble(x = 2, y = rhythm_y + 16, lead = lead_label(LEAD_II)))
+labels <- bind_rows(labels, tibble::tibble(x = 2, y = rhythm_y + LABEL_DY, lead = lead_label(LEAD_II)))
 
 # Grid spanning the full display: 1 mm minor, 5 mm major
 x_lo <- -11
 x_hi <- n_col * cell_mm + 1
 y_lo <- -3
-y_hi <- max(row_y) + 23
+y_hi <- max(row_y) + 25
 minor_x <- seq(-10, n_col * cell_mm, by = 1)
 minor_y <- seq(0, y_hi - 1, by = 1)
 major_x <- seq(-10, n_col * cell_mm, by = 5)
