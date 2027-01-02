@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-bar: Polar Bar Chart (Wind Rose)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-21
@@ -15,7 +15,6 @@ from PIL import Image
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -23,8 +22,8 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-FILL_SHARE = 0.8  # share of each direction's angular slot that the bar fills
-SPOKE_SHARE = 0.5  # value labels sit in the gap between the first two bars
+FILL_SHARE = 0.7  # share of each direction's angular slot that the bar fills
+SPOKE_SLOTS = 2.5  # value labels sit in the gap between the third and fourth bar (E and SE)
 
 # Columns: set these to your table's column names
 DIRECTION = "Wind direction"  # role: direction
@@ -53,17 +52,18 @@ bars_df = df.assign(
 
 # Radial scale: starts at zero, tops out on a round ring value
 top = float(df[FREQUENCY].max())
-magnitude = 10 ** np.floor(np.log10(top))
-step = next(m * magnitude for m in (1, 2, 5, 10) if m * magnitude >= top / 4)
+magnitude = 10 ** np.floor(np.log10(top / 5))
+step = next(m * magnitude for m in (1, 2, 5, 10) if m * magnitude >= top / 5)
 rim = float(np.ceil(top / step) * step)
 ring_values = np.arange(step, rim + step / 2, step)
-rings_df = pd.DataFrame({"ring": ring_values, "spoke": slot * SPOKE_SHARE})
-labels_df = bars_df.assign(label_radius=rim * 1.13)
+rings_df = pd.DataFrame({"ring": ring_values, "spoke": slot * SPOKE_SLOTS})
+labels_df = bars_df.assign(label_radius=rim * 1.09)
 
-# Square view: the polar centre is the view centre, the rim radius is a fixed share of half the side
-SIDE = 430
+# Square view: the polar centre is the view centre; the rim radius is a fixed pixel length (diameter 1,720 px of 2,400)
+SIDE = 600
+RIM_PX = 215
 theta_scale = alt.Scale(type="linear", domain=[0, 360])
-radius_scale = alt.Scale(type="linear", domain=[0, rim], range=[0, SIDE * 0.38])
+radius_scale = alt.Scale(type="linear", domain=[0, rim], range=[0, RIM_PX])
 
 rings = (
     alt.Chart(rings_df)
@@ -89,16 +89,7 @@ bars = (
             title=DIRECTION,
             sort=None,
             scale=alt.Scale(range=IMPRINT_PALETTE),
-            legend=alt.Legend(
-                titleFontSize=13,
-                labelFontSize=12,
-                orient="right",
-                fillColor=ELEVATED_BG,
-                strokeColor=INK_SOFT,
-                labelColor=INK_SOFT,
-                titleColor=INK,
-                padding=8,
-            ),
+            legend=None,
         ),
         tooltip=[
             alt.Tooltip(DIRECTION.translate(ESCAPE), type="nominal", title=DIRECTION),
@@ -109,7 +100,7 @@ bars = (
 
 ring_labels = (
     alt.Chart(rings_df)
-    .mark_text(fontSize=11, color=INK_SOFT, fontWeight="bold")
+    .mark_text(fontSize=13, color=INK_SOFT, fontWeight="bold")
     .encode(
         theta=alt.Theta("spoke:Q", scale=theta_scale),
         radius=alt.Radius("ring:Q", scale=radius_scale),
@@ -119,7 +110,7 @@ ring_labels = (
 
 direction_labels = (
     alt.Chart(labels_df)
-    .mark_text(fontSize=15, fontWeight="bold", color=INK)
+    .mark_text(fontSize=16, fontWeight="bold", color=INK)
     .encode(
         theta=alt.Theta("bearing:Q", scale=theta_scale),
         radius=alt.Radius("label_radius:Q", scale=radius_scale),
@@ -133,7 +124,8 @@ chart = (
         width=SIDE,
         height=SIDE,
         background=PAGE_BG,
-        padding={"left": 8, "right": 8, "top": 8, "bottom": 8},
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         title=alt.Title(
             text="polar-bar · python · altair · anyplot.ai",
             subtitle=f"Bar length: {FREQUENCY}, rings every {step:g}",
