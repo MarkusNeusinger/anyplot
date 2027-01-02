@@ -25,6 +25,7 @@ from lets_plot import (
     labs,
     layer_tooltips,
     scale_color_manual,
+    scale_linetype_manual,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -137,9 +138,12 @@ plot = (
         .format("@phase", ".3f")
         .format("@flux_err", ".4f"),
     )
-    + geom_line(aes(x="phase", y="flux", color="series"), data=model, size=1.5, tooltips="none")
+    + geom_line(
+        aes(x="phase", y="flux", linetype="series"), data=model, color=IMPRINT_PALETTE[1], size=1.5, tooltips="none"
+    )
     + geom_text(aes(x="phase", y="flux", label="label"), data=annot, color=INK_SOFT, size=4, hjust=0.5, vjust=1)
-    + scale_color_manual(values={"Observations": IMPRINT_PALETTE[0], "Transit Model": IMPRINT_PALETTE[1]}, name="")
+    + scale_color_manual(values={"Observations": IMPRINT_PALETTE[0]}, name="")
+    + scale_linetype_manual(values=["solid"], name="")
     + scale_x_continuous(name="Orbital Phase", breaks=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     + scale_y_continuous(name=FLUX)
     + labs(
