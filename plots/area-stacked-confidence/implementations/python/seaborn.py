@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-03
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
