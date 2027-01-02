@@ -1,7 +1,7 @@
 """anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
