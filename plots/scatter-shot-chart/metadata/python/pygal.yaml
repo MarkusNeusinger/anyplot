@@ -2,11 +2,11 @@ library: pygal
 language: python
 specification_id: scatter-shot-chart
 created: '2026-03-20T20:27:33Z'
-updated: '2026-12-02T00:19:43Z'
+updated: '2027-01-02T00:50:58Z'
 generated_by: claude-sonnet
-workflow_run: 46776736912
+workflow_run: 53224659834
 issue: 4416
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/python/pygal/plot-dark.png
@@ -16,41 +16,40 @@ quality_score: 86
 review:
   strengths:
   - 'Court geometry built from named NBA constants with the origin at the rim: 23.75
-    ft arc meeting the 22 ft corner lines at 8.95 ft, 16 ft paint to a free-throw
-    line 15 ft from the backboard, sidelines and half-court line — the full 50x47
-    ft half court'
-  - Equal scale on both axes (~31 px/ft) on the 2400x2400 canvas, so rim, restricted
-    arc and free-throw circle are true circles
-  - 'Semantic Imprint colours: made #009E73, missed #AE3030, identical in both renders
+    ft arc meeting the 22 ft corner lines, 16 ft paint to a free-throw line 15 ft
+    from the backboard, 4 ft restricted arc, sidelines and half-court line'
+  - Equal scale on both axes (~31 px/ft) on the 2400x2400 canvas, so the rim, restricted
+    arc and free-throw circle are round
+  - 'Semantic Imprint colors: made #009E73, missed #AE3030, identical in both renders
     over a quiet warm-neutral court'
-  - FG% per zone in the legend labels gives an immediate inside-vs-perimeter comparison
-  - Per-node marker radius and per-point tooltip labels via pygal's node-level dict
-    API; HTML output adds hover inspection
+  - 'Legend percentages agree with the shots they count: lane FG 46% (34/74), perimeter
+    FG 35% (37/107), free throws separate at 84% (16/19)'
+  - Per-node marker radius via pygal's node-level dict and stroke_style dasharray
+    for the dashed free-throw half circle
   weaknesses:
-  - 'VQ-03 (both): legend swatches are four equal 36 px squares, so the large inside
-    markers (r 14) and small perimeter markers (r 9) are not distinguishable in the
-    key and the swatch is a lighter tint than the dots → make the size channel readable
-    from the key (e.g. carry the radius in the legend text or match the glyphs to
-    the marks). Likely cause: pygal''s fixed legend_box_size squares for series that
-    differ only by node radius.'
-  - 'DQ-03 (both): the ''Made Inside — 56% FG (48/85)'' label counts the free-throw
-    zone (about 20 attempts at 80%) as field goals; free throws are not field-goal
-    attempts → compute inside FG% from paint shots only and report free throws separately.
-    Likely cause: INSIDE_ZONES = ("paint", "free_throw") feeding inside_fg.'
-  - 'Suggestion: encode shot_type (free throw vs 2-pointer vs 3-pointer) in the legend
-    instead of the derived inside/perimeter zone so the key speaks the spec''s own
-    column.'
+  - 'VQ-03 (both): the legend keys are six equal 36 px squares in a lighter tint than
+    the dots, so the large lane/free-throw markers (r 14) and the small perimeter
+    markers (r 9) cannot be matched to their entries by size → keys that show each
+    series'' dot size and fill. Likely cause: pygal''s fixed legend_box_size squares
+    for series that differ only by node radius.'
+  - 'CQ-04 (code): js=[] (line 207) removes pygal''s tooltip script, so the per-point
+    labels (line 248), point_formatter (lines 253-254), value_formatter (line 206)
+    and tooltip_border_radius/tooltip_fancy_mode (lines 203-204) have no effect in
+    either output → drop js=[] so the hover works, or delete the dead tooltip code.
+    Likely cause: js=[] copied from an offline-render setup.'
+  - 'Suggestion: encode the spec''s shot_type column (2-pointer / 3-pointer / free
+    throw) in the legend beside the lane/perimeter split.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
-      Chrome: title 'scatter-shot-chart · python · pygal · anyplot.ai' in dark ink at top centre (~64% width); no axes, ticks or grid (permitted); two-column legend under the court in dark ink with FG% labels. All text readable.
-      Data: 200 shots, made #009E73 (first series green), missed #AE3030; inside shots r 14, perimeter r 9. Full 50x47 ft half court in warm tan: baseline, sidelines, half-court line, 16 ft paint to the free-throw line, free-throw circle with dashed lower half, three-point arc meeting the corner lines, restricted arc, ochre rim at the origin, darker backboard in front of the baseline. 1:1 scale, court fills the width; empty upper half-court as permitted.
+      Chrome: title 'scatter-shot-chart · python · pygal · anyplot.ai' in dark ink top centre (~64% width); no axes, ticks or grid (permitted); two-column, three-row legend under the court in dark ink: 'Made Inside — 46% FG (34/74)', 'Missed Inside (40)', 'Made Perimeter — 35% FG (37/107)', 'Missed Perimeter (70)', 'Made Free Throws — 84% FT (16/19)', 'Missed Free Throws (3)'. All text readable.
+      Data: 200 shots, made #009E73 (first data series green), missed #AE3030; lane and free-throw shots r 14, perimeter r 9. Full 50x47 ft half court in warm tan lines: baseline, sidelines, half-court line, 16 ft paint, free-throw circle with dashed lower half, three-point arc meeting the corner lines, restricted arc, ochre rim, darker backboard. Equal scale; empty upper half-court as permitted. Legend keys are equal squares.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and legend in light #F0EFE8, clearly readable; no dark-on-dark text. Court lines in muted warm brown, visible.
-      Data: green/red marker colours identical to the light render; brand green stands out. Layout identical.
+      Data: green/red marker colors identical to the light render; brand green stands out; layout identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,76 +61,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px and legend 44 px read clearly in both themes; no axis
-          text (permitted by the spec)
+        comment: Title 66 px and legend 44 px read clearly in both themes; axis text
+          left out as permitted
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the pile-up at the free-throw spot and near the
-          rim is permitted by the spec
+        comment: No text collisions; pile-up at the free-throw spot and near the rim
+          is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Markers at r 9/14 suit 200 points and court lines are visible in
-          both themes; legend swatches are equal-size squares that do not show the
-          inside/perimeter marker size (defect line)
+        comment: Markers r 9/14 suit 200 shots; legend keys are equal lighter squares
+          that do not show the large vs small dot sizes (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Spec-mandated green/red with a clear lightness difference; size adds
+        comment: Green/red as the spec mandates with a clear lightness gap; size adds
           a second cue
-      - id: VQ-06
-        name: Axis Labels & Title
-        score: 2
-        max: 2
-        passed: true
-        comment: N/A for axes (court geometry is the reference, permitted); title
-          correct
-      - id: VQ-07
-        name: Palette Compliance
-        score: 2
-        max: 2
-        passed: true
-        comment: 'Made #009E73, missed #AE3030 (semantic anchor for bad); backgrounds
-          #FAF8F1/#1A1A17; data colors identical across themes'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Court fills the square canvas width; 1:1 scale; legend snug under
-          the court; only a modest gap under the title
+        comment: Court fills the square canvas width, legend snug below, modest gap
+          under the title
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (court geometry is the reference); title correct
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Made #009E73, missed #AE3030; backgrounds #FAF8F1 / #1A1A17; data
+          colors identical across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Court conventions chosen beyond the spec: dashed lower half of the
-          free-throw circle, ochre rim, heavier darker backboard stroke'
+          free-throw circle, ochre rim, heavier darker backboard'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Deliberate stroke-weight hierarchy (backboard 12, rim/baseline 8,
           lines 6-7) with round caps; quiet warm court tone keeps markers forward
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: FG% per zone in the legend labels (56% inside vs 34% perimeter) gives
-          a focal comparison the Notes do not prescribe
+        passed: false
+        comment: Zone FG% in the legend gives an inside-vs-perimeter comparison the
+          Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -142,6 +139,14 @@ review:
         max: 5
         passed: true
         comment: Shot chart over a half-court diagram
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: C1 court in NBA dimensions (arc 23.75/22 ft, FT line 13.75 from rim,
+          16 ft paint, restricted arc 4 ft, backboard -1.25, baseline -5.25); C2 ~31
+          px/ft both axes; C4 green/red over warm-neutral lines; C5 legend present
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,18 +159,10 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend explains outcome colours and the inside/perimeter
-          split
-      - id: SC-02
-        name: Required Features
-        score: 4
-        max: 4
-        passed: true
-        comment: 'C1: rim at origin, backboard at -1.25, baseline -5.25, FT line 13.75,
-          16 ft paint, 23.75/22 ft three-point arc, restricted arc, sidelines and
-          half-court line all in place; C2: ~31 px/ft on both axes; C3-C5 met'
+        comment: Title format correct; legend entries name outcome and zone in reader
+          text
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,16 +177,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral NBA player shot chart with plausible zone percentages
+        comment: Neutral synthetic NBA player shot chart with plausible rates
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 200 shots within 200-500, distances in feet plausible; but the 'Inside
-          FG%' counts free throws as field goals (defect line)
+        passed: true
+        comment: 'Checked the legend against the data: 34/74 = 46% lane FG, 37/107
+          = 35% perimeter FG, 16/19 = 84% FT, counts sum to 200; free throws kept
+          out of FG% as the Notes ask; distances in feet plausible'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -197,7 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; shot_points is a short helper used four times
+        comment: Top to bottom; shot_points is a short helper, the formatter a callback
+          passed to add
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,11 +211,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Named NBA constants drive the geometry; CSS rule needed to beat pygal's
-          1 px reactive stroke
+        passed: false
+        comment: js=[] removes pygal's tooltip script, so per-point labels, point_formatter,
+          value_formatter and tooltip options have no effect (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,36 +223,38 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: pygal.XY with stroke-only series for the court and dot-only series
-          for shots, theming entirely through Style
+          for the shots, theming entirely through Style
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Per-node radius via node={''r'': ...}, per-point tooltip labels
-          and value formatter, stroke_style dasharray, inline CSS override'
+        passed: false
+        comment: 'Per-node radius via node={''r'': ...} and stroke_style dasharray
+          for the dashed free-throw half circle'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T00:15:41Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T00:47:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
-  - html-export
+  - custom-legend
   - layer-composition
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - groupby-aggregation
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
