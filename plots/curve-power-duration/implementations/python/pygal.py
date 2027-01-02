@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-01
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -43,8 +43,8 @@ MODEL = "Model power (W)"  # role: model_power_w
 
 # Data
 # Physiology-informed reference points (CP ≈ 280 W, P_max ≈ 1100 W at 1 s), joined by a monotone cubic
-_ref_dur = np.array([1, 5, 15, 30, 60, 180, 300, 600, 1200, 1800, 3600, 7200, 18000])
-_ref_pow = np.array([1100, 940, 800, 720, 600, 450, 390, 345, 310, 298, 285, 278, 274])
+_ref_dur = np.array([1, 5, 15, 30, 60, 120, 180, 300, 600, 1200, 1800, 3600, 7200, 18000])
+_ref_pow = np.array([1100, 930, 800, 720, 565, 437, 388, 345, 313, 296, 291, 285, 279, 272])
 _pchip = PchipInterpolator(np.log10(_ref_dur), _ref_pow)
 _durations = np.unique(np.concatenate([np.geomspace(1, 18000, 40).round(), list(TICKS), list(REFERENCES)]))
 df = pd.DataFrame({DURATION: _durations})
@@ -89,7 +89,7 @@ chart = pygal.XY(
     x_title="Effort duration (log scale)",
     y_title="Power (W)",
     show_dots=True,
-    dots_size=7,
+    dots_size=10,
     legend_at_bottom=True,
     legend_box_size=30,
     show_y_guides=True,
@@ -102,7 +102,14 @@ chart = pygal.XY(
     print_values=False,
     print_labels=True,
     # pygal's own two style files, then: axis labels no longer answer hover with their raw position
-    css=["file://style.css", "file://graph.css", "inline:.axis { pointer-events: none; }"],
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.axis { pointer-events: none; }",
+        # Measured curve thick underneath, CP model thinner on top, so both stay visible where they coincide
+        "inline:.serie-0 .line { stroke-width: 9px !important; }",
+        "inline:.serie-1 .line { stroke-width: 6px !important; }",
+    ],
 )
 
 # Empirical mean-maximal curve — Imprint brand green, primary series
@@ -117,7 +124,7 @@ model = df.dropna(subset=[MODEL])
 chart.add(
     "CP model: P = CP + W′/t",
     list(zip(np.log10(model[DURATION]).tolist(), model[MODEL].tolist(), strict=True)),
-    stroke_style={"width": 4, "dasharray": "14, 7"},
+    stroke_style={"width": 6, "dasharray": "14, 7"},
     show_dots=False,
 )
 
