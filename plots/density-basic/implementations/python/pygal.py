@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 density-basic: Basic Density Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-27
@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
+from scipy.stats import gaussian_kde
 
 
 # Theme tokens — Imprint palette, theme-adaptive chrome
@@ -39,11 +40,10 @@ df = pd.DataFrame({RENT: np.round(rng.lognormal(mean=6.9, sigma=0.35, size=260))
 
 # Plot: KDE with Gaussian kernel and Scott's rule bandwidth
 rents = df[RENT].dropna().to_numpy(dtype=float)
-n = len(rents)
-bandwidth = n ** (-1 / 5) * np.std(rents, ddof=1)
+kde = gaussian_kde(rents, bw_method="scott")
+bandwidth = kde.factor * np.std(rents, ddof=1)
 x_grid = np.linspace(rents.min() - 2 * bandwidth, rents.max() + 2 * bandwidth, 400)
-density = np.exp(-0.5 * ((x_grid[:, None] - rents[None, :]) / bandwidth) ** 2).sum(axis=1)
-density /= n * bandwidth * np.sqrt(2 * np.pi)
+density = kde(x_grid)
 
 # Imprint palette style — theme-adaptive chrome
 custom_style = Style(
@@ -69,6 +69,7 @@ custom_style = Style(
 # Theme-adaptive CSS overrides for spine removal and chrome
 css_rules = [
     "file://style.css",
+    "file://graph.css",
     f"inline:.plot .background {{fill: {PAGE_BG} !important; stroke: none !important; stroke-width: 0 !important;}}",
     f"inline:.graph > .background {{fill: {PAGE_BG} !important; stroke: none !important;}}",
     f"inline:.axis .guides .line {{stroke: {INK_MUTED} !important; stroke-width: 0.8px; opacity: 0.15;}}",
@@ -101,16 +102,21 @@ chart = pygal.XY(
     range=(0, float(density.max()) * 1.08),
     margin_top=40,
     margin_right=40,
-    margin_bottom=30,
+    margin_bottom=60,
+    spacing=30,
     margin_left=20,
     x_value_formatter=lambda x: f"{x:,.0f}",
-    y_value_formatter=lambda y: f"{y:.4f}",
+    value_formatter=lambda y: f"{y:.4f}",
     css=css_rules,
-    js=[],
 )
 
 # Density curve — Imprint green with a translucent fill
-chart.add("Density estimate", list(zip(x_grid.tolist(), density.tolist(), strict=True)))
+# Invisible dots on every 8th point carry the hover tooltip; the picture stays the same
+hover_points = [
+    {"value": (x, y), "node": {"r": 14 if i % 8 == 0 else 0, "opacity": 0}}
+    for i, (x, y) in enumerate(zip(x_grid.tolist(), density.tolist(), strict=True))
+]
+chart.add("Density estimate", hover_points, show_dots=True, formatter=lambda p: f"{p[0]:,.0f} EUR: density {p[1]:.4f}")
 
 # Rug plot — one thin tick per observation, drawn up and back down so the line stays on the ticks
 rug_height = float(density.max()) * 0.06
