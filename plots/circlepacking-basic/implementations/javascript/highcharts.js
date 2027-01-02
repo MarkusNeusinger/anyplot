@@ -4,14 +4,12 @@
 // Quality: 82/100 | Updated: 2027-01-02
 //# anyplot-orientation: square
 
-// Highcharts' packed-bubble / circle-packing series lives in the
-// highcharts-more add-on module, which is not vendored here — only the core
-// bundle (with its SVGRenderer) is loaded. So the hierarchy below is packed
-// with a deterministic front-chain algorithm (largest circle first, each next
-// circle touching two placed ones, no RNG) and drawn natively with
-// `chart.renderer`: a root ring, one ring per directory, and (for one
-// directory) a nested sub-ring for its files, three levels deep. No other
-// charting library is used.
+// Highcharts' packed-bubble series lives in the highcharts-more add-on, which
+// is not vendored, so the hierarchy is packed here with a deterministic
+// front-chain algorithm (largest circle first, each next circle touching two
+// placed ones, no RNG). The circles are then handed to core scatter series as
+// points whose marker radius is the circle radius (one axis unit = one pixel):
+// a root ring, one ring per directory, a nested sub-ring, and the file circles.
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -203,45 +201,18 @@ function layoutNode(node, depth, categoryIndex, k) {
   };
 }
 
-const chart = Highcharts.chart("container", {
-  chart: {
-    backgroundColor: "transparent",
-    animation: false,
-    style: { fontFamily: "inherit" },
-    marginTop: 100,
-    marginBottom: 40,
-    marginLeft: 40,
-    marginRight: 40,
-  },
-  credits: { enabled: false },
-  colors: t.palette,
-  title: {
-    text: "circlepacking-basic · javascript · highcharts · anyplot.ai",
-    style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
-  },
-  subtitle: {
-    text: `Repository directory sizes — circle area = file/folder size (${VALUE.match(/\(([^)]*)\)/)?.[1] ?? VALUE}), colour = directory`,
-    style: { color: t.inkSoft, fontSize: "14px" },
-  },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
-  legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
-});
+// The plot area is a fixed-margin box, so one axis unit can be one CSS pixel:
+// the layout below is in pixels and the scatter series place it as is.
+const MARGIN = { top: 100, bottom: 40, left: 40, right: 40 };
+const plotWidth = window.ANYPLOT_SIZE.width - MARGIN.left - MARGIN.right;
+const plotHeight = window.ANYPLOT_SIZE.height - MARGIN.top - MARGIN.bottom;
 
-// Every circle is drawn with the renderer (no series), so find the factor k
-// whose root circle fills the plot area: the root radius grows with k.
-const cx = chart.plotLeft + chart.plotWidth / 2;
-const cy = chart.plotTop + chart.plotHeight / 2;
-const targetRadius = Math.min(chart.plotWidth, chart.plotHeight) / 2 - 12;
-let [kLow, kHigh] = [0.001, 1000];
-for (let i = 0; i < 28; i += 1) {
-  const kMid = (kLow + kHigh) / 2;
-  if (layoutNode(hierarchy, 0, null, kMid).r > targetRadius) kHigh = kMid;
-  else kLow = kMid;
-}
-const tree = layoutNode(hierarchy, 0, null, kLow);
+// Find the factor k whose root circle fills the plot area: the root radius grows with k.
+const targetRadius = Math.min(plotWidth, plotHeight) / 2 - 12;
+// The root radius is nearly linear in k, so a few rescalings land on the target.
+let k = 1;
+for (let i = 0; i < 4; i += 1) k *= targetRadius / layoutNode(hierarchy, 0, null, k).r;
+const tree = layoutNode(hierarchy, 0, null, k * 0.999);
 
 // Flatten the laid-out tree into absolute pixel positions, parents first.
 function flatten(node, originX, originY, prefix, out) {
@@ -251,10 +222,11 @@ function flatten(node, originX, originY, prefix, out) {
   (node.children ?? []).forEach((child) => flatten(child, x, y, node.depth === 0 ? "" : `${prefix}${node.label}`, out));
   return out;
 }
-const shapes = flatten(tree, cx, cy, "", []);
+const shapes = flatten(tree, 0, 0, "", []);
 
 // Two lines where a name is long: split after - _ . or / nearest the middle.
 function leafLabel(name, r) {
+  if (name == null) return null;
   const fits = (lines, fs) => {
     const w = Math.max(...lines.map((l) => l.length)) * fs * 0.58;
     return Math.hypot(w / 2, (lines.length * fs * 1.15) / 2) <= r * 0.96;
@@ -270,51 +242,103 @@ function leafLabel(name, r) {
   return null;
 }
 
-// --- Draw: rings first, then leaves and their names ---------------------------
-const g = chart.renderer.g("circle-packing").add();
-const withTip = (el, text) => {
-  const tip = document.createElementNS("http://www.w3.org/2000/svg", "title");
-  tip.textContent = text;
-  el.element.appendChild(tip);
+// --- Series: circles are scatter points whose marker radius is the circle radius
+const labelStyle = (color, size, weight) => ({ color, fontSize: `${size}px`, fontWeight: weight, textOutline: "none" });
+const ringPoints = (depth) =>
+  shapes
+    .filter((n) => !n.leaf && n.depth === depth)
+    .map((s) => {
+      const color = categoryColor(s.categoryIndex);
+      return {
+        x: s.x,
+        y: s.y,
+        name: `${s.prefix}${s.label}`,
+        custom: formatSize(s.value),
+        marker: { radius: s.r, fillColor: hexToRgba(color, depth === 1 ? 0.1 : 0.17), lineColor: color, lineWidth: depth === 1 ? 2.5 : 1.8 },
+      };
+    });
+const leafPoints = shapes
+  .filter((n) => n.leaf)
+  .map((s) => {
+    const color = categoryColor(s.categoryIndex);
+    const fit = leafLabel(s.label, s.r);
+    return {
+      x: s.x,
+      y: s.y,
+      name: `${s.prefix}${s.label}`,
+      custom: formatSize(s.value),
+      marker: { radius: s.r, fillColor: color, lineColor: t.pageBg, lineWidth: 1.5 },
+      dataLabels: fit
+        ? { enabled: true, format: fit.lines.join("<br/>"), style: labelStyle(contrastInk(color), fit.fs, "500") }
+        : { enabled: false },
+    };
+  });
+// Directory names sit in an invisible-marker series so Highcharts places the text.
+const ringLabels = shapes
+  .filter((n) => !n.leaf && n.depth > 0)
+  .map((s) => ({
+    x: s.x,
+    y: s.y - s.r + s.topGap + s.fontSize * 0.6,
+    name: s.labelText,
+    dataLabels: { enabled: true, format: s.labelText, style: labelStyle(t.ink, s.fontSize, "600") },
+  }));
+const root = shapes[0];
+const rootPoint = {
+  x: root.x,
+  y: root.y,
+  name: "repository",
+  custom: formatSize(root.value),
+  marker: { radius: root.r, fillColor: "transparent", lineColor: t.grid, lineWidth: 1.5 },
 };
 
-for (const s of shapes.filter((n) => !n.leaf)) {
-  if (s.depth === 0) {
-    withTip(chart.renderer.circle(s.x, s.y, s.r).attr({ fill: "transparent", stroke: t.grid, "stroke-width": 1.5 }).add(g), `repository — ${formatSize(s.value)} total`);
-    continue;
-  }
-  const color = categoryColor(s.categoryIndex);
-  const ring = chart.renderer
-    .circle(s.x, s.y, s.r)
-    .attr({ fill: hexToRgba(color, s.depth === 1 ? 0.1 : 0.17), stroke: color, "stroke-width": s.depth === 1 ? 2.5 : 1.8 })
-    .add(g);
-  withTip(ring, `${s.prefix}${s.label} — ${formatSize(s.value)} total`);
-}
+const circleSeries = (name, data) => ({ type: "scatter", name, data, enableMouseTracking: true, marker: { symbol: "circle", states: { hover: { enabled: false } } } });
 
-for (const s of shapes.filter((n) => !n.leaf && n.depth > 0)) {
-  chart.renderer
-    .text(s.labelText, s.x, s.y - s.r + s.topGap + s.fontSize)
-    .attr({ align: "center" })
-    .css({ color: t.ink, fontSize: `${s.fontSize}px`, fontWeight: "600" })
-    .add(g);
-}
-
-for (const s of shapes.filter((n) => n.leaf)) {
-  const color = categoryColor(s.categoryIndex);
-  const dot = chart.renderer.circle(s.x, s.y, s.r).attr({ fill: color, stroke: t.pageBg, "stroke-width": 1.5 }).add(g);
-  withTip(dot, `${s.prefix}${s.label} — ${formatSize(s.value)}`);
-  const fit = leafLabel(s.label, s.r);
-  if (!fit) continue;
-  const lineHeight = fit.fs * 1.15;
-  fit.lines.forEach((line, i) => {
-    const centre = s.y + (i - (fit.lines.length - 1) / 2) * lineHeight;
-    chart.renderer
-      .text(line, s.x, centre + fit.fs * 0.35)
-      .attr({ align: "center" })
-      .css({ color: contrastInk(color), fontSize: `${fit.fs}px`, fontWeight: "500" })
-      .add(g);
-  });
-}
+Highcharts.chart("container", {
+  chart: {
+    backgroundColor: "transparent",
+    animation: false,
+    style: { fontFamily: "inherit" },
+    marginTop: MARGIN.top,
+    marginBottom: MARGIN.bottom,
+    marginLeft: MARGIN.left,
+    marginRight: MARGIN.right,
+  },
+  credits: { enabled: false },
+  colors: t.palette,
+  title: {
+    text: "circlepacking-basic · javascript · highcharts · anyplot.ai",
+    style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
+  },
+  subtitle: {
+    text: `Repository directory sizes — circle area = file/folder size (${VALUE.match(/\(([^)]*)\)/)?.[1] ?? VALUE}), colour = directory`,
+    style: { color: t.inkSoft, fontSize: "14px" },
+  },
+  xAxis: { visible: false, min: -plotWidth / 2, max: plotWidth / 2, startOnTick: false, endOnTick: false },
+  yAxis: { visible: false, reversed: true, min: -plotHeight / 2, max: plotHeight / 2, startOnTick: false, endOnTick: false },
+  legend: { enabled: false },
+  tooltip: {
+    useHTML: false,
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink, fontSize: "14px" },
+    pointFormat: "{point.name} — {point.custom}",
+    headerFormat: "",
+  },
+  plotOptions: {
+    series: {
+      animation: false,
+      clip: false,
+      dataLabels: { allowOverlap: true, crop: false, overflow: "allow", inside: true, align: "center", verticalAlign: "middle", y: 0 },
+    },
+  },
+  series: [
+    circleSeries("Repository", [rootPoint]),
+    circleSeries("Directories", ringPoints(1)),
+    circleSeries("Subdirectories", ringPoints(2)),
+    circleSeries("Files", leafPoints),
+    { type: "scatter", name: "Directory names", data: ringLabels, marker: { enabled: false, states: { hover: { enabled: false } } }, enableMouseTracking: false },
+  ],
+});
 
 // Static-frame timing signal for the harness.
 window.__anyplotReady = true;
