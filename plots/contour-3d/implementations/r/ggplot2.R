@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' contour-3d: 3D Contour Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-26
+#' Quality: 85/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
@@ -114,13 +114,13 @@ contour_levels <- contour_levels[contour_levels > z_min & contour_levels < z_max
 band_edges <- c(z_min, contour_levels, z_max)
 band_mid <- (band_edges[-length(band_edges)] + band_edges[-1]) / 2
 
-# One stepped scale colors the bands and, below, the color bar
+# One ramp colors the bands; the stepped scale draws the matching color bar
 band_scale <- scale_colour_stepsn(
   colours = SEQ_FIELDS$colours, values = SEQ_FIELDS$values,
   breaks = contour_levels, limits = c(z_min, z_max), name = Z
 )
-band_scale$train(c(z_min, z_max))
-band_cols <- band_scale$map(band_mid)
+band_ramp <- scales::gradient_n_pal(SEQ_FIELDS$colours, SEQ_FIELDS$values)
+band_cols <- band_ramp((band_mid - z_min) / (z_max - z_min))
 
 # --- Surface as triangles, cut exactly at every level --------------------------
 # A band polygon ends on a level curve and the curve is drawn on that very edge.
