@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: marimekko-basic
 created: '2026-07-24T14:41:55Z'
-updated: '2026-12-06T21:33:01Z'
+updated: '2027-01-02T08:41:26Z'
 generated_by: claude-sonnet
-workflow_run: 47703865534
+workflow_run: 53272821727
 issue: 1002
 language_version: 4.6.1
 library_version: 4.0.3
@@ -15,37 +15,39 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - 'True marimekko construction with geom_rect: bar width is each region''s total
-    revenue and segment height its within-region product share, so segment area is
-    the actual value'
-  - Regions sorted by descending total, giving the mosaic a clear widest-to-narrowest
-    reading order without any extra layer
-  - Value labels gated by segment area (LABEL_MIN_AREA), so the four thin Support/Services
-    slices of the small regions stay unlabeled while the large segments carry bold
-    $XM labels readable on every fill
+  - 'True marimekko built from geom_rect: every bar''s width is exactly its region''s
+    total revenue (the gap is an offset added between bars, not cut out of them) and
+    every segment''s height its share within the region, so segment area is the actual
+    value'
+  - 'Value-label ink follows each fill''s relative luminance: dark bold text on green,
+    lavender and ochre, near-white on blue, readable on every labelled segment in
+    both themes'
+  - Labels are gated by segment height and column width, so the thin Support slices
+    stay unlabeled (a permitted trait) while mid-size segments such as Asia Pacific
+    Services and the narrow Latin America and Middle East bars carry their values
+  - Region names sit horizontally and centered under each variable-width bar, two-word
+    names broken over two lines so even the narrow Middle East bar is identified
   - 'Imprint palette in canonical order (Software #009E73 first), identical in both
-    renders, with page-colored segment separators and column gaps that adapt to the
-    theme'
-  - Idiomatic tidyverse pipeline with the .data pronoun and column-role constants;
-    x breaks placed at each column midpoint via scale_x_continuous(breaks = cols$xmid,
-    labels = cols$region)
+    renders, with page-colored segment borders and bar gaps that follow the theme'
+  - Idiomatic tidyverse pipeline with the .data pronoun, := column-role constants,
+    scale_color_identity for per-label ink and x breaks at the bar midpoints via scale_x_continuous(breaks
+    = cols$xmid)
   weaknesses:
-  - 'Suggestion: the region names could sit horizontally under the wide columns (for
-    example scale_x_continuous(guide = guide_axis(n.dodge = 2))) instead of rotating
-    all five by 25°.'
-  - 'Suggestion: a distinctive ggplot2 feature beyond geom_rect + geom_text would
-    lift Library Mastery.'
+  - 'Suggestion: the luminance helper could be replaced by two hand-picked label colors
+    per fill, since the four fills are fixed; it is only a few lines and costs nothing.'
+  - 'Suggestion: a distinctive ggplot2 feature beyond geom_rect + geom_text (for example
+    a custom guide or a ggproto-free stat) would lift Library Mastery.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Title "Global Software Revenue Mix · marimekko-basic · r · ggplot2 · anyplot.ai" in dark ink top-left (~70 % of width). Top legend "Product line" with four swatches Software/Hardware/Services/Support in INK_SOFT, well spaced. Y axis "Share of regional revenue (%)" with 0–100 % ticks; x axis "Region (bar width ∝ total revenue)" with region names rotated 25°. No grid, no spines. All text dark on light and readable.
-      Data: Five variable-width full-height columns sorted by total (North America widest, Middle East narrowest), separated by small gaps and page-colored segment borders. Stack order Software #009E73, Hardware #C475FD, Services #4467A3, Support #BD8233 identical in every column. Bold near-white $XM labels on the eight large segments; small segments unlabeled. Columns fill the plot area right below the legend.
+      Chrome: Title "Technology Revenue Mix · marimekko-basic · r · ggplot2 · anyplot.ai" in dark ink at the top left (~70 % of the width). Top legend "Product line" with Software / Hardware / Services / Support swatches in INK_SOFT. Y axis "Share of regional revenue (%)" with 0–100 % ticks every 25 %; x axis "Region (bar width ∝ total revenue)" with horizontal region names centered under each bar, two-word names on two lines. No grid, no spines. All text dark on light and readable.
+      Data: Five full-height bars, widest first (North America, Asia Pacific, Europe, Latin America, Middle East), widths proportional to regional totals with equal gaps between them. Stack Software #009E73, Hardware #C475FD, Services #4467A3, Support #BD8233, same order in every bar, page-colored borders. Bold $XM labels on 17 segments: dark on green/lavender/ochre, near-white on blue; the four thin Support slices of the wide bars and Middle East Support stay unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Same layout; title and axis titles in off-white #F0EFE8, ticks and legend text in light grey #B8B7B0. No dark-on-dark text anywhere.
-      Data: Segment colors identical to the light render; separators and gaps now near-black page color. Value labels near-white on the saturated fills, still readable. Brand green clearly visible.
+      Chrome: Same layout; title and axis titles in off-white #F0EFE8, ticks and legend text in light grey #B8B7B0. No dark-on-dark text.
+      Data: Segment colors identical to the light render; borders and gaps now near-black page color. Value labels keep their fill-dependent ink (dark on green/lavender/ochre, near-white on blue) and read easily. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,48 +59,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 11, axis titles 10, ticks 8.5, legend 9/10,
-          labels 3.4 mm bold); readable in both themes
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8.5, legend 9/10,
+          bold value labels 3.0 mm); value ink follows the fill; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated Latin America / Middle East labels sit
-          close but stay clear
+        comment: No text collisions; two-line region names clear of each other even
+          under the narrow bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 20 segments visible with separators; value labels gated to large
-          segments; legend swatches match fills
+        comment: All 20 segments visible with page-colored borders; legend swatches
+          match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors CVD-safe; white labels contrast on every labelled
-          fill
+        comment: Imprint fills CVD-safe; labels contrast with their fills
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Columns fill the canvas under the legend; nothing cut off
+        comment: Bars fill the canvas under the legend; title ~70 % of the width;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles descriptive, x explains the width encoding, y gives
-          the unit
+        comment: Y axis with unit, x axis explains the width encoding
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order starting with #009E73; correct backgrounds;
+        comment: 'Canonical Imprint order starting at #009E73; correct backgrounds;
           identical data colors in both themes'
     design_excellence:
       score: 11
@@ -109,22 +111,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Bold near-white value labels typeset on the fills and a tuned legend
-          key spacing go beyond the baseline
+        comment: Luminance-driven bold value typography, two-line centered region
+          names and tuned legend key spacing go beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Small column gaps plus page-colored segment borders make the mosaic
-          read as distinct bars
+        comment: Equal gaps added between bars plus page-colored segment borders make
+          the mosaic read as distinct bars without shrinking them
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Columns ordered by descending total create a widest-to-narrowest
-          hierarchy the spec did not prescribe
+        comment: Bars ordered by descending total give a widest-to-narrowest reading
+          order the spec did not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -140,16 +142,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 all met: proportional widths, full-height share segments,
-          consistent color/stack order with legend, region names under bars, value
-          labels on large segments only'
+        comment: 'C1–C5 met: widths proportional with gaps added between bars, full-height
+          share segments, consistent colors and order with legend, names centered
+          under bars, labels on larger segments only'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Widths and heights computed from the data; y 0–100 % with readable
-          ticks
+        comment: Widths exactly the totals (220 vs 1000 drawn as 0.22:1), heights
+          the within-region shares; 0–100 % axis with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,21 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Widths from 1000 down to 220, varied mixes including Hardware > Software
+        comment: Widths from 1000 down to 220 and varied mixes, Hardware above Software
           in three regions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible regional revenue by product line
+        comment: Neutral, plausible invented company revenue by region and product
+          line
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue in millions USD at plausible magnitudes; labels match data
-          (e.g. NA Software $420M)
+        comment: Revenue in million USD at plausible magnitudes; labels match the
+          data (NA Software $420M, LA Hardware $110M); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -190,7 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → Constants → Data → Plot → Save, no functions
+        comment: Linear Imports → constants → Data → Plot → Save; the small luminance
+          lambda inside apply() is a call argument
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,7 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact dplyr transforms, no dead code
+        comment: Compact dplyr transforms; the four-line luminance formula has no
+          available replacement
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,8 +229,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Tidy-eval .data pronoun and := column constants, breaks at column
-          midpoints via scale_x_continuous
+        comment: Tidy-eval .data pronoun and := constants, scale_color_identity for
+          per-label ink, breaks at bar midpoints via scale_x_continuous
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,20 +240,18 @@ review:
           prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T21:29:51Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
+  rendered_at: '2027-01-02T08:37:20Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - manual-ticks
   - layer-composition
+  - manual-ticks
+  - annotations
   patterns:
   - groupby-aggregation
   dataprep:
-  - normalization
   - cumulative-sum
+  - normalization
   styling:
   - edge-highlighting
-  - minimal-chrome
-  - publication-ready

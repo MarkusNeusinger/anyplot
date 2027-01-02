@@ -2,109 +2,93 @@ library: pygal
 language: python
 specification_id: marimekko-basic
 created: '2025-12-23T15:14:27Z'
-updated: '2026-11-27T18:08:01Z'
+updated: '2027-01-02T08:41:57Z'
 generated_by: claude-sonnet
-workflow_run: 46046297384
+workflow_run: 53272610009
 issue: 1002
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/pygal/plot-dark.html
-quality_score: 76
+quality_score: 85
 review:
   strengths:
-  - 'Mathematically correct Marimekko: bar widths are each region''s share of the
-    1650 M total and segment heights the within-region share'
-  - In-segment percentage labels drawn only where the segment is large enough, plus
-    italic width-share sublabels under each region name
-  - 'Theme-correct in both renders: Imprint colors identical, page-colored segment
-    separators, all chrome readable'
-  - Realistic, neutral dataset of 5 regions × 4 product lines with distinct mixes
+  - 'Bars drawn by pygal itself: one pygal.XY(fill=True) series per product line of
+    closed rectangles separated by None, with the library prompt''s _fill override'
+  - 'Mathematically correct Marimekko: widths are each region''s share of the 1650
+    M total with gaps added between bars, segment heights the within-region share'
+  - Segment label ink follows each fill's luminance (dark on green, lavender, ochre;
+    white on blue), readable in both themes
+  - 'Native pygal chrome: dict x_labels centered under each bar, percent y_labels,
+    axis titles and a bottom legend at 44'
+  - Hover tooltips on invisible center dots give region, product line and revenue
+    in the HTML; overlay texts sit in a pointer-events=none group
   weaknesses:
-  - 'SC-01 (both): a faint focal tint band behind Asia Pacific, a leader-line callout
-    ''Largest market — 32% of revenue'' and a bolded 48-size Asia Pacific label are
-    a highlight and a callout the basic variant excludes (C5) → remove all three.
-    Likely cause: the focal-band rect, the focal-callout group and the is_focal font
-    branch in _plot.'
-  - 'VQ-01 (both): y tick labels at font-size 32 in INK_MUTED read small beside the
-    44-size region labels, below pygal''s tick-label reference 44 (−12); legend text
-    at 40 (−4) → 44 for both. Likely cause: font-size ''32'' in the y-axis loop and
-    ''40'' in the legend loop.'
-  - 'CQ-01 (code): lines 38–310, the whole chart is drawn inside a Marimekko(Graph)
-    subclass → draw at top level, e.g. a pygal.XY chart with fill=True where each
-    segment is a closed rectangle series computed from the pivot table. Likely cause:
-    the Marimekko class with its _plot override.'
-  - 'CQ-04 (code): lines 23–33 and 202–304, a sys.path workaround and about 100 lines
-    of hand-drawn x labels, axis titles, legend, y ticks and gridlines replace pygal''s
-    x_labels, x_title/y_title, legend and y_labels options → use the native options.
-    Likely cause: show_legend=False and show_x/y_labels=False with everything redrawn
-    in _plot.'
-  - 'LM-01 (code): the chart is built from raw svg.node rectangles and texts rather
-    than pygal''s chart API → a built-in chart type (pygal.XY with fill) with Style,
-    x_labels and formatters. Likely cause: the Graph subclass approach.'
-  - 'Suggestion: legend swatches at 22 px look small next to 40-size text; swatches
-    near the text height would match the segments better.'
+  - 'Suggestion: the legend swatches sit flush against their labels; a small gap between
+    swatch and text would read more cleanly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: dark title centered at top; rotated y title 'Share within Region (%)' with small muted 0%-100% tick labels and dashed gridlines; region names centered under each bar (Asia Pacific bold and larger) with italic muted width shares (27 %, 23 %, 32 %, 11 %, 7 %); bold 'Region' x title; a legend row (Enterprise, Consumer, SMB, Government) below; a leader-line callout 'Largest market — 32% of revenue' above Asia Pacific. All text readable; the y tick labels are small and muted. Nothing clipped.
-      Data: five full-height variable-width bars split into Enterprise #009E73, Consumer #C475FD, SMB #4467A3, Government #BD8233 with bold white percentage labels and page-colored separators.
+      Chrome: dark title 'marimekko-basic · python · pygal · anyplot.ai' centered at top; rotated y title 'Share within region (%)' with 0%-100% ticks in quarters and subtle dashed gridlines; region names centered under each bar; x title 'Region (bar width = share of total revenue)'; bold region shares 27%, 23%, 32%, 11%, 7% above the bars; legend row Enterprise, Consumer, SMB, Government at the bottom. All text readable, nothing clipped.
+      Data: five full-height variable-width bars (Asia Pacific widest, MEA narrowest) split into Enterprise #009E73, Consumer #C475FD, SMB #4467A3, Government #BD8233 in the same stack order, separated by thin page-colored gaps; bold percentages in each segment, dark on green, lavender and ochre, white on blue. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout with light ink title, axis titles, region labels, legend and callout; muted tick and width-share labels in light grey. No dark-on-dark text.
-      Data: segment colors identical to the light render; separators switch to the dark page color.
+      Chrome: same layout with light ink title, axis titles, ticks, region names, region shares and legend text; no dark-on-dark text.
+      Data: segment colors identical to the light render; separators switch to the dark page color; segment labels keep their fill-driven ink and stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes explicit and readable in both themes, but the y tick labels
-          at 32 in INK_MUTED (pygal reference 44) and the 40-size legend read small
-          beside the 44-size region labels (defect line)
+        passed: true
+        comment: All sizes explicit (title 66, ticks, region names and legend 44,
+          segment labels 40 bold, region shares 44 bold); segment label color follows
+          the fill (dark on green, lavender and ochre, white on blue); readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; in-segment labels only where they fit
+        comment: 'No collisions: segment labels only where they fit, region shares
+          above the bars clear of the title and the 100% tick'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: All 20 segments visible with page-colored separators; legend swatches
-          visible in both themes
+          (36 px) visible and matching in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue/ochre distinguishable; no red-green sole signal;
-          white labels hold on every fill
+        comment: Green, lavender, blue and ochre are well apart; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas, legend row under the axis title, nothing
-          cut off
+        comment: Plot fills the 3200x1800 canvas, legend row under the axis title,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Share within Region (%)'' and ''Region'' are reader text with
-          unit'
+        comment: '''Share within region (%)'' and ''Region (bar width = share of total
+          revenue)'' are reader text that explain both dimensions'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -121,49 +105,47 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy beyond the baseline: italic muted width-share
-          sublabels under each region name and bold white in-segment shares (the bold
-          focal label is variant creep and earns nothing)'
+        comment: Luminance-driven label ink per fill and a bold share row above the
+          bars form a clear typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Chosen 1.5 % bar gaps, a size threshold suppressing labels on thin
-          segments, page-colored separators
+        comment: Inset separators in the page color, a size threshold that leaves
+          thin segments unlabeled, tick labels shifted clear of the axis lines
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'Default: the only emphasis is the focal band and callout, which
-          the basic variant excludes'
+        comment: Region shares above each bar let the reader read the width dimension
+          directly, not only estimate it from widths
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct Marimekko, but a focal tint band, a leader-line callout and
-          a bolded focal label are additions the basic variant excludes (C5; defect
-          line)
+        passed: true
+        comment: Correct Marimekko with only the two categorical dimensions; no band,
+          callout or reference line
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 widths proportional, C2 full-height share segments, C3 consistent
-          colors with legend, C4 names centered under bars, value labels on larger
-          segments
+        comment: C1 widths proportional with gaps added between bars, C2 full-height
+          share segments, C3 consistent colors and stack order with legend, C4 names
+          centered under bars, C5 value labels on larger segments
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Region drives width, product line the stack; 0-100 % axis with round
+        comment: Region drives width, product line the stack; 0-100% axis with round
           ticks
       - id: SC-04
         name: Title & Legend
@@ -181,32 +163,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bars of clearly different width (7 % to 32 %) and a distinct mix
-          per region
+        comment: Bar widths from 7% to 32% and a distinct product mix per region
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Revenue by world region and product line, neutral and plausible
+        comment: Invented company's revenue by world region and product line, neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: shares sum to 100 % per bar (NA 40+27+20+13), width shares
-          27/23/32/11/7 % of 1650 M; no Check values in the spec'
+        comment: 'Checked: totals 450/380/520/180/120 of 1650 M give the shown 27/23/32/11/7%;
+          NA Enterprise 180/450 = 40%; each bar sums to 100%. No Check values in the
+          spec'
     code_quality:
-      score: 6
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: The whole chart is drawn inside a Marimekko(Graph) subclass (defect
-          line)
+        passed: true
+        comment: Imports, data, plot, save at the top level; only the short text_color
+          helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,60 +201,58 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, sys, pandas, Graph, Style all used
+        comment: os, re, cairosvg, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: A sys.path workaround and hand-drawn y ticks, gridlines, x labels,
-          axis titles and legend replace pygal's native axis and legend options (defect
-          line)
+        passed: true
+        comment: Native axis, label and legend options; overlay texts mapped by a
+          linear fit of pygal's own dot positions
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the pygal 3 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html from the same SVG; pygal
+          3 API
     library_mastery:
-      score: 3
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Outside the class (no credit) only Style and add() are used; the
-          chart is raw svg nodes rather than pygal's chart API (defect line)
+        passed: true
+        comment: 'pygal.XY with fill and interruptions, dict x_labels/y_labels, legend_at_bottom_columns,
+          x_value_formatter: correct use, the patterns the library prompt names'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Default; the Graph internals sit inside a class and earn no credit
+        comment: 'Default: per-point formatter tooltips on invisible dots are the
+          library prompt''s mandated hover pattern'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
-  rendered_at: '2026-11-27T18:03:40Z'
-  last_kept:
-    pr: 15182
-    code: criterion_below
-    note: '#15182 was kept because it scored below the live version''s re-score on
-      these criteria: DE-01 4 < 5: Style-guide baseline: explicit type sizes and theme
-      tokens, nothing beyond it; DE-02 3 < 4: Chosen beyond the baseline: narrow 1.2
-      % inter-bar gaps and page-colored 3 px segment separators via inline CSS, legend
-      order reversed to match the stack top to bottom. Do not score lower than the
-      live version on them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T08:37:29Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
-  - custom-legend
   - annotations
+  - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
+  - iteration-over-groups
+  - explicit-figure
   dataprep:
+  - long-to-wide
   - normalization
   styling:
   - publication-ready
+  - grid-styling
