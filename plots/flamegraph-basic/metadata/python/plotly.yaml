@@ -2,11 +2,11 @@ library: plotly
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:27:37Z'
-updated: '2026-11-30T22:46:00Z'
+updated: '2027-01-02T00:23:30Z'
 generated_by: claude-sonnet
-workflow_run: 46529104950
+workflow_run: 53221677563
 issue: 4665
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/plotly/plot-dark.png
@@ -16,36 +16,34 @@ quality_score: 86
 review:
   strengths:
   - 'Faithful flame-graph geometry: one row per stack depth with main at the bottom,
-    every callee drawn on top of its caller within the caller''s width, widths equal
-    to inclusive samples over the total, siblings sorted alphabetically and directly
-    adjacent'
-  - Label ink follows the bar fill instead of the theme (dark ink on amber and ochre,
-    cream on matte red), so every in-bar function name is readable in both renders
-  - In-bar labels are fitted to the bar width and ellipsized ('parse_bo…', 'render_te…')
-    or dropped on narrow frames, so no label spills past its bar
-  - Warm amber / ochre / matte-red cycle by rank within each depth plus a page-colored
-    hairline edge keeps adjacent frames distinguishable in both themes
+    every callee on top of its caller within the caller''s width, widths = inclusive
+    samples over the total, siblings alphabetical and directly adjacent'
+  - Label ink follows the bar fill (dark on amber and ochre, cream on matte red),
+    so every in-bar function name is readable in both themes
+  - In-bar labels are fitted and ellipsized ('parse_bo…', 'render_te…') or dropped
+    on narrow frames, and the layout pins width=800/height=450 so the fitting holds
+    in the interactive HTML as well
+  - Warm amber / ochre / matte-red cycle by rank within each depth plus page-colored
+    hairlines keeps adjacent frames distinguishable in both themes
   - Native go.Bar(orientation='h', base=...) floating bars batched into three traces,
     with a per-bar hovertemplate carrying the full stack path, samples and share,
-    a themed hoverlabel and a trimmed modebar in the HTML export
-  - 'Scoped to the basic variant: a single profile with no hot-path highlight, legend,
-    reference lines or callouts'
+    a themed hoverlabel and a trimmed modebar
   weaknesses:
   - 'Suggestion: go.Icicle(ids=..., parents=..., values=..., branchvalues=''remainder'',
-    tiling={''orientation'': ''v'', ''flip'': ''y''}) computes the inclusive sums
-    and the frame layout natively; worth comparing against the hand-computed DFS layout
-    (lines 81-114) for brevity'
+    tiling={''orientation'': ''v'', ''flip'': ''y''}) computes inclusive sums and
+    the frame layout natively; worth comparing against the hand-computed DFS layout
+    for brevity'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across page and plot area; no pure white.
-      Chrome: Centered title "flamegraph-basic · python · plotly · anyplot.ai" in dark ink, about 40% of the width. Y-axis title "Stack depth (root → leaf)" with integer ticks 0-6; x-axis title "Share of total samples" with ticks 0%-100% in INK_SOFT. Axis lines only, no grid. All text crisp dark-on-light.
-      Data: Horizontal floating bars stacked by depth, main (depth 0) spanning 100% at the bottom up to deserialize at depth 6. Fills cycle amber #DDCC77, ochre #BD8233 and matte red #AE3030; page-colored hairlines separate neighbours. Monospace function names sit inside wide bars (main, process_request, route_handler, query_db, execute_sql, auth_check, fetch_rows) and are ellipsized on narrower ones (parse_bo…, parse_he…, render_te…, verify…, deco…, opti…, com…, send_r…, gc_c…); narrow frames are unlabeled. Dark ink on amber/ochre, cream on red. Flat stretches show self time (gc_collect, parse_headers). No legend, no highlight.
+      Background: Warm off-white #FAF8F1 across page and plot area; not pure white.
+      Chrome: Centered title "flamegraph-basic · python · plotly · anyplot.ai" in dark ink (~40% of width); y-axis title "Stack depth (root → leaf)" with ticks 0-6, x-axis title "Share of total samples" with ticks 0%-100% in INK_SOFT; axis lines only, no grid. All text dark on light and readable.
+      Data: Horizontal floating bars stacked by depth, main spanning 100% at depth 0 up to a single frame at depth 6 above fetch_rows. Fills cycle amber #DDCC77, ochre #BD8233 and matte red #AE3030 with page-colored hairlines between neighbours. Monospace names inside wide bars (main, process_request, route_handler, query_db, auth_check, execute_sql, fetch_rows) and ellipsized on narrower ones (gc_c…, parse_bo…, parse_he…, deco…, verify…, opti…, render_te…, com…, send_r…); narrow frames unlabeled. Dark ink on amber/ochre, cream on red. No legend or highlight.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17; no pure black.
-      Chrome: Title and axis titles in light INK #F0EFE8, ticks in INK_SOFT #B8B7B0, axis lines light; no dark-on-dark text anywhere.
-      Data: Bar fills identical to the light render (amber, ochre, matte red); hairline separators now near-black. In-bar labels keep the bar-following ink (dark on amber/ochre, cream on red), so all labels stay readable on the warm fills.
+      Background: Warm near-black #1A1A17; not pure black.
+      Chrome: Title and axis titles in light ink #F0EFE8, ticks in #B8B7B0, light axis lines; no dark-on-dark text.
+      Data: Bar fills identical to the light render; hairline separators now near-black. In-bar label ink follows the fill, so all labels stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,33 +55,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks 10, labels 13 monospace; label ink
-          follows the fill, readable in both themes
+        comment: Title 16, axis titles 12, ticks 10, in-bar labels 13 monospace; label
+          ink follows the fill (dark on amber/ochre, cream on red), readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels fitted inside their bars
+        comment: No text collisions; every in-bar label is fitted or ellipsized inside
+          its own bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All frames visible incl. narrow ones; hairline separators
+        comment: All frames visible down to the narrowest; page-colored hairlines
+          separate neighbours
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Amber/ochre/red differ in lightness; labels high contrast on each
-          fill
+        comment: Amber, ochre and red differ clearly in lightness; label contrast
+          high on every fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, balanced margins
+        comment: 3200x1800, the flame fills the plot area with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,8 +97,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Warm semantic exception per spec (amber, Imprint ochre and matte
-          red); correct page backgrounds; fills identical across themes
+        comment: 'Warm semantic exception the spec asks for (amber, Imprint ochre
+          #BD8233, matte red #AE3030); #FAF8F1 / #1A1A17 backgrounds; fills identical
+          across themes'
     design_excellence:
       score: 10
       max: 20
@@ -106,8 +109,8 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Monospace function-name typography and bar-following label ink beyond
-          the baseline
+        comment: Monospace function-name typography and fill-following label ink,
+          decided beyond the style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -137,21 +140,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Root at bottom, width = sample share, warm palette, adjacent siblings,
-          in-bar labels when they fit (C1-C5 met)
+        comment: 'C1-C5 met: root at bottom, callees within caller width, width =
+          sample share, adjacent siblings, warm palette, in-bar labels that fit their
+          bars in the PNG and the 800x450 HTML'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x 0-100% of total samples, y depth 0-6; inclusive sums, callees within
-          caller widths
+        comment: x 0-100% of total samples, y depth 0-6; inclusive sums; marks at
+          their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; no legend needed (N/A)
+        comment: Exact mandated title; single-encoding chart needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -161,21 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 7 depths, varied fan-out, deep narrow and wide shallow frames, self-time
-          flats
+        comment: 7 depths, varied fan-out, deep narrow towers, wide shallow frames
+          and self-time flats
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Web request handler CPU profile with plausible function names
+        comment: Web request handler CPU profile with plausible invented function
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Self samples 15-150 per frame; checked: widths are inclusive/total
-          (main = 100%); no Check values in the spec'
+        comment: Self samples 15-150 per frame; checked main = 100% (inclusive/total);
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -203,13 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact inclusive-sum and DFS layout; icicle alternative only a suggestion
+        comment: Compact inclusive-sum and DFS layout; icicle alternative is only
+          a suggestion
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html with current API
+        comment: plot-{THEME}.png and .html, current API, explicit layout width/height
     library_mastery:
       score: 6
       max: 10
@@ -219,30 +225,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Bar with orientation='h' and base for floating bars, batched per
-          color, layout dict config
+        comment: go.Bar(orientation='h', base=...) floating bars batched per color,
+          layout dict configuration
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Per-bar hovertemplate with full stack path, themed hoverlabel, modebar
-          config and toImageButtonOptions in the HTML
+        comment: Per-bar hovertemplate with full stack path and share, themed hoverlabel,
+          modebar trimming and toImageButtonOptions in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-11-30T22:42:15Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-02T00:20:19Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - hover-tooltips
   - html-export
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - hierarchical-aggregation
+  - normalization
   styling:
-  - publication-ready
-  - custom-typography
+  - minimal-chrome
+  - edge-highlighting

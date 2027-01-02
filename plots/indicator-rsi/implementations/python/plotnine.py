@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-rsi: RSI Technical Indicator Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-22
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -46,7 +46,7 @@ DATE = "Date"  # role: date
 RSI = "RSI (14-day)"  # role: rsi
 
 # Data: replace this block with your own table, for example df = pd.read_csv("rsi.csv")
-# Synthetic daily ETH/USD closes (a 24/7 market) with alternating trend and
+# Simulated daily closes of a crypto token (a 24/7 market) with alternating trend and
 # chop regimes, turned into Wilder's RSI.
 rng = np.random.default_rng(2718)
 n_days = 150
@@ -54,8 +54,16 @@ regime_drift = np.repeat([0.004, -0.001, -0.005, 0.0, 0.006, -0.002], 30 + PERIO
 daily_returns = regime_drift + rng.normal(0, 0.026, n_days + PERIOD)
 close = pd.Series(3200 * np.exp(np.cumsum(daily_returns)))
 change = close.diff()
-avg_gain = change.clip(lower=0).ewm(alpha=1 / PERIOD, min_periods=PERIOD, adjust=False).mean()
-avg_loss = (-change.clip(upper=0)).ewm(alpha=1 / PERIOD, min_periods=PERIOD, adjust=False).mean()
+# Wilder's smoothing: the first average is the plain mean of the first PERIOD changes,
+# each later one weighs the new change by 1 / PERIOD.
+gain = change.clip(lower=0)
+loss = -change.clip(upper=0)
+gain.iloc[: PERIOD + 1], loss.iloc[: PERIOD + 1] = (
+    [np.nan] * PERIOD + [gain.iloc[1 : PERIOD + 1].mean()],
+    [np.nan] * PERIOD + [loss.iloc[1 : PERIOD + 1].mean()],
+)
+avg_gain = gain.ewm(alpha=1 / PERIOD, adjust=False).mean()
+avg_loss = loss.ewm(alpha=1 / PERIOD, adjust=False).mean()
 rsi = 100 - 100 / (1 + avg_gain / avg_loss)
 dates = pd.date_range("2024-09-02", periods=len(close), freq="D")
 df = pd.DataFrame({DATE: dates, RSI: rsi}).dropna().reset_index(drop=True)
@@ -91,7 +99,7 @@ plot = (
     + geom_line(color=IMPRINT_PALETTE[0], size=1.0)
     + scale_y_continuous(limits=(0, 100), breaks=range(0, 101, 10), expand=(0, 0))
     + scale_x_datetime(date_breaks="1 month", date_labels="%b %Y", expand=(0, 0))
-    + labs(title="ETH/USD · indicator-rsi · python · plotnine · anyplot.ai")
+    + labs(title="Simulated Crypto Token · indicator-rsi · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
