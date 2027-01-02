@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-basic: Basic Violin Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-27
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -14,6 +14,7 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
+    geom_segment,
     geom_violin,
     ggplot,
     labs,
@@ -29,6 +30,8 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+
+QUARTILES = [0.25, 0.5, 0.75]
 
 # Imprint palette, canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -56,13 +59,34 @@ df = pd.concat(
 )
 
 # Plot: reads only df and the constants above
-tiers = df[TIER].unique().tolist()
+data = df.dropna(subset=[TIER, LATENCY])
+tiers = data[TIER].unique().tolist()
 title = "violin-basic · python · plotnine · anyplot.ai"
 
-plot = (
-    ggplot(df, aes(x=TIER, y=LATENCY, fill=TIER))
-    + geom_violin(draw_quantiles=[0.25, 0.5, 0.75], alpha=0.85, color=INK, size=0.6)
+violins = (
+    ggplot(data, aes(x=TIER, y=LATENCY, fill=TIER))
+    + geom_violin(alpha=0.85, color=INK, size=0.6)
     + scale_x_discrete(limits=tiers)
+)
+
+# Quartile and median lines from the values themselves, each spanning its violin's width at that height
+built = violins + theme()
+built._build()
+shapes = built.layers[0].data
+segments = []
+for position, tier in enumerate(tiers, start=1):
+    shape = shapes[shapes["x"] == position].sort_values("y")
+    if len(shape) < 2:
+        continue  # a group of one row has no density shape to mark
+    half_width = shape["violinwidth"] * (shape["xmax"] - shape["xmin"]) / 2
+    for value in np.quantile(data.loc[data[TIER] == tier, LATENCY], QUARTILES):
+        reach = np.interp(value, shape["y"], half_width)
+        segments.append({"x0": position - reach, "x1": position + reach, "y0": value})
+lines = pd.DataFrame(segments, columns=["x0", "x1", "y0"])
+
+plot = (
+    violins
+    + geom_segment(aes(x="x0", xend="x1", y="y0", yend="y0"), data=lines, inherit_aes=False, color=INK, size=0.6)
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=tiers)
     + labs(title=title)
     + theme_minimal()

@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-basic: Basic Violin Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-27
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -35,7 +35,6 @@ HALF_WIDTH = 0.38  # half-width of the widest point of every violin, in x units
 BOX_WIDTH = 0.16  # half-width of the IQR box
 MEDIAN_THICKNESS = 0.012  # median bar thickness as a share of the value-axis span
 N_POINTS = 100  # density grid resolution
-TAIL_BANDWIDTHS = 2.5  # the density grid runs this many bandwidths past each group's data range
 
 # Columns: set these to your table's column names
 CLASS_GROUP = "Class Group"  # role: category
@@ -60,12 +59,11 @@ df = pd.DataFrame(
 groups = {name: g[TEST_SCORE].dropna().to_numpy() for name, g in df.groupby(CLASS_GROUP, sort=False)}
 categories = list(groups)
 
-# One KDE per group (Silverman bandwidth) on a grid that ends where the density has fallen to near zero
+# One KDE per group (Silverman bandwidth) on a grid that ends, with a flat cut, at the group's own min and max
 densities = {}
 for name, values in groups.items():
     kde = gaussian_kde(values, bw_method="silverman")
-    reach = TAIL_BANDWIDTHS * kde.factor * values.std(ddof=1)
-    grid = np.linspace(values.min() - reach, values.max() + reach, N_POINTS)
+    grid = np.linspace(values.min(), values.max(), N_POINTS)
     dens = kde(grid)
     densities[name] = (grid, dens / dens.max())
 y_min = min(grid.min() for grid, _ in densities.values())
