@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: network-force-directed
 created: '2025-12-23T15:14:01Z'
-updated: '2027-01-02T08:56:38Z'
+updated: '2027-01-02T09:13:34Z'
 generated_by: claude-sonnet
-workflow_run: 53272720599
+workflow_run: 53275271310
 issue: 990
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,17 +12,17 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-f
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/plotly/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - The names of the eight best-connected characters stand right beside their own
     node, picked by a search over eight sides that avoids nodes, other names and lines,
     and none is a stand-in
   - Seeded Fruchterman-Reingold layout, vectorised in numpy, gives the same picture
-    on every run, and a clearance pass keeps every line off the nodes it does not
-    join
+    on every run; the four groups gather in four regions (Corvane bottom left, Maldry
+    right, inn top left, abbey top right) with the bridges between them visible
   - Fully opaque degree-scaled nodes with a page-colored outline; lines quiet but
-    visible in both themes
+    visible in both themes, and none passes behind a node it does not join
   - Imprint palette in canonical order by group, identical in both renders, with theme
     tokens through all chrome
   - Edges drawn as one NaN-broken go.Scatter trace, and a customdata hovertemplate
@@ -30,21 +30,15 @@ review:
   - Invented novel with invented names; the caption says what a line and the node
     size mean
   weaknesses:
-  - 'SC-02 (both): House Maldry (purple) is split into two places, three nodes at
-    the top centre among the inn and abbey nodes and five at the bottom left, so one
-    of the four groups does not gather as C1 asks → a layout in which each group''s
-    nodes sit together. Likely cause: the spacing pass (min_gap = 0.74·sqrt(W·H/n),
-    lines 120-137) pushes nodes toward an even spread after the force layout, and
-    the best of 16 starts is picked by label fit and line clearance alone.'
   - 'Suggestion: legend={''itemsizing'': ''constant''} would replace the four proxy
-    legend traces (lines 233-243).'
+    legend traces (lines 239-249).'
   - 'Suggestion: a quieter line opacity inside groups than between them would let
     the bridges between the groups read as the bridges.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400, no axes or grid.
-      Chrome: centred dark title 'network-force-directed · python · plotly · anyplot.ai'; full-width legend strip below the network on #FFFDF6 with a dark border, title 'Group' and four entries (House Corvane, House Maldry, Gilded Heron inn, Saint Oda abbey); muted caption 'Line = both appear in the same scene · node size = number of links'. Eight dark names beside their nodes: Rowena, Aldric, Yorick, Jorund, Godric, Fenella, Lysander, Brannoc. All readable; where a line passes a name the page-tinted plate keeps it legible.
-      Data: 32 opaque nodes with a page outline, sized by links; House Corvane #009E73 gathered at the bottom around Aldric (the largest node), Gilded Heron inn #4467A3 top left around Rowena, Saint Oda abbey #BD8233 on the right, House Maldry #C475FD split between three nodes at the top centre and five at the bottom left. Grey lines (about 1.4 px, 55 % opacity) one per pair, none passing behind a node it does not join. First group is #009E73.
+      Chrome: centred dark title 'network-force-directed · python · plotly · anyplot.ai'; full-width legend strip below the network on #FFFDF6 with a dark border, title 'Group' and four entries (House Corvane, House Maldry, Gilded Heron inn, Saint Oda abbey); muted caption 'Line = both appear in the same scene · node size = number of links'. Eight dark names beside their nodes: Rowena, Yorick, Godric, Aldric, Fenella, Jorund, Lysander, Brannoc. All readable; where a line passes near a name (Aldric) the page-tinted plate keeps it legible.
+      Data: 32 opaque nodes with a page outline, sized by links. House Corvane #009E73 gathered at the bottom left around Aldric (largest green node), Gilded Heron inn #4467A3 top left around Rowena (largest node), Saint Oda abbey #BD8233 across the top right, House Maldry #C475FD together on the right; one abbey node sits between the inn nodes on its links to Godric and Yorick. Grey lines (about 1.4 px, 55 % opacity), one per pair, none passing behind a node it does not join. First group is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -69,21 +63,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or nodes; where a line passes a name (Rowena,
-          Jorund) the plate keeps it readable, as C4 allows
+        comment: No text collides with text or nodes; where a line passes near a name
+          the plate keeps it readable, as C4 allows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 32 opaque nodes with page outline, degree-scaled; lines visible but
-          quieter than nodes in both themes; legend glyphs match the node colors
+        comment: 32 opaque degree-scaled nodes with page outline; lines visible but
+          quieter than the nodes in both themes; legend glyphs match the node colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues well apart in lightness and hue; no red-green pair
+        comment: Four Imprint hues well apart in hue and lightness; no red-green pair
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -114,16 +108,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Names set on a translucent page-colored plate without a frame, a
-          quiet three-level type hierarchy (16/12/11) and a full-width legend strip
-          above the caption
+        comment: Names on a frameless translucent page-colored plate, a quiet 16/12/11
+          type hierarchy, full-width legend strip above a muted caption
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Each name goes to the nearest free side of its node by a search that
-          avoids nodes, other names and line samples; equal x/y scale via scaleanchor
+          avoids nodes, other names and line samples; a clearance pass keeps lines
+          off foreign nodes; equal x/y scale via scaleanchor
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -132,7 +126,7 @@ review:
         comment: Degree size and hub names are what the Notes prescribe; no hierarchy
           chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,12 +137,12 @@ review:
         comment: Force-directed node-link graph
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Seeded layout, degree sizes, caption, hub names beside nodes, one
-          line per pair, no line behind a foreign node, hover; C1 partly missed: House
-          Maldry is split in two places (defect line)'
+        passed: true
+        comment: Seeded layout, degree sizes, caption, hub names beside nodes, one
+          line per pair, no line behind a foreign node, hover; all four groups gather
+          in one place each (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -215,8 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised Fruchterman-Reingold and label search; networkx is not
-          available, so the layout may be written out
+        comment: Vectorised Fruchterman-Reingold and label search; no installed package
+          computes a force layout, so writing it out is allowed
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,10 +225,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: All edges as one NaN-broken go.Scatter line trace, one marker trace
-          per group, scaleanchor/constrain for an equal scale; the legend uses proxy
-          traces where legend.itemsizing='constant' would do
+          per group, scaleanchor/constrain for an equal scale
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -245,20 +238,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
-  rendered_at: '2027-01-02T08:51:52Z'
+  rendered_at: '2027-01-02T09:10:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
-  - custom-legend
   - html-export
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
+  - matrix-construction
   dataprep:
-  - network-layout
+  - normalization
   styling:
-  - minimal-chrome
+  - alpha-blending
   - edge-highlighting
