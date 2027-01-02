@@ -116,7 +116,7 @@ new Chart(canvas, {
         padding: { bottom: 14 },
       },
       legend: {
-        onClick: () => {},
+        onClick: null,
         labels: {
           color: t.ink,
           font: { size: 20 },
