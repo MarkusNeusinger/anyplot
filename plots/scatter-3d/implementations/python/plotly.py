@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-3d: 3D Scatter Plot
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-02
@@ -99,7 +99,7 @@ fig = go.Figure(
                     tickfont=dict(size=11, color=INK_SOFT),
                     nticks=6,
                     outlinewidth=0,
-                    x=0.95,
+                    x=0.9,
                     thickness=16,
                     len=0.75,
                 ),
@@ -140,8 +140,8 @@ fig.update_layout(
             **axis_style,
         ),
         aspectmode="data",
-        camera=dict(eye=dict(x=-2.0, y=-0.95, z=0.65), center=dict(x=0, y=0, z=-0.15)),
-        domain=dict(x=[0.0, 0.92], y=[0.0, 1.0]),
+        camera=dict(eye=dict(x=-1.95, y=-0.93, z=0.62), center=dict(x=0, y=0, z=-0.3)),
+        domain=dict(x=[0.02, 0.9], y=[0.0, 1.0]),
         bgcolor=PAGE_BG,
     ),
     paper_bgcolor=PAGE_BG,
