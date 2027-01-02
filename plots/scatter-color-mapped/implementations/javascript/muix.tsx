@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-color-mapped: Color-Mapped Scatter Plot
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-02
 
 import { useLayoutEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
