@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    annotate,
     element_blank,
     element_rect,
     element_text,
@@ -23,9 +22,9 @@ from plotnine import (
     labs,
     scale_color_manual,
     scale_size_identity,
+    scale_x_continuous,
+    scale_y_continuous,
     theme,
-    xlim,
-    ylim,
 )
 
 
@@ -148,13 +147,45 @@ for iteration in range(iterations):
         if disp_norm > 0:
             positions[i] += (displacement[i] / disp_norm) * min(disp_norm, cooling * 0.1)
 
-# Normalize to [0.05, 0.95]
-pos_min = positions.min(axis=0)
-pos_max = positions.max(axis=0)
-positions = (positions - pos_min) / (pos_max - pos_min + 1e-6) * 0.9 + 0.05
-
-# Node degrees for size scaling
+# Node degrees for size scaling and label choice
 degrees = np.bincount(np.concatenate([edge_src, edge_tgt]), minlength=n)
+node_size = 3.0 + degrees * 0.4
+# Marker diameter in points is size * sqrt(pi); radius in inches, stroke included
+node_radius = (node_size * np.sqrt(np.pi) / 2 + 0.5) / 72
+
+# Scale the layout to the panel in inches, so one data unit is one inch on both axes
+PANEL_W, PANEL_H, PAD = 7.8, 3.7, 0.45
+span = positions.max(axis=0) - positions.min(axis=0) + 1e-6
+positions = (positions - positions.min(axis=0)) / span * [PANEL_W - 2 * PAD, PANEL_H - 2 * PAD]
+
+# Clearance: no line runs behind a node it does not join, and no two nodes sit on each other
+for _ in range(400):
+    moved = False
+    for a, b in zip(edge_src, edge_tgt, strict=True):
+        seg = positions[b] - positions[a]
+        t = np.clip((positions - positions[a]) @ seg / (seg @ seg + 1e-12), 0, 1)
+        away = positions - (positions[a] + t[:, None] * seg)
+        dist = np.linalg.norm(away, axis=1)
+        need = node_radius + 0.03
+        for c in np.flatnonzero(dist < need):
+            if c in (a, b):
+                continue
+            normal = np.array([-seg[1], seg[0]]) / (np.linalg.norm(seg) + 1e-12)
+            direction = away[c] / dist[c] if dist[c] > 1e-9 else normal
+            positions[c] += direction * (need[c] - dist[c] + 0.005)
+            moved = True
+    if not moved:
+        break
+
+# Axis limits sit a fixed margin outside the node cloud, widened to the panel's aspect ratio
+x_lo, y_lo = positions.min(axis=0) - PAD
+x_hi, y_hi = positions.max(axis=0) + PAD
+if (x_hi - x_lo) / (y_hi - y_lo) > PANEL_W / PANEL_H:
+    y_mid, y_half = (y_lo + y_hi) / 2, (x_hi - x_lo) * PANEL_H / PANEL_W / 2
+    y_lo, y_hi = y_mid - y_half, y_mid + y_half
+else:
+    x_mid, x_half = (x_lo + x_hi) / 2, (y_hi - y_lo) * PANEL_W / PANEL_H / 2
+    x_lo, x_hi = x_mid - x_half, x_mid + x_half
 
 # Department centroids — order legend spatially (left → right)
 node_depts = [node_dept[node] for node in node_ids]
@@ -166,13 +197,12 @@ node_df = pd.DataFrame(
         "x": positions[:, 0],
         "y": positions[:, 1],
         "group": pd.Categorical(node_depts, categories=legend_order, ordered=True),
-        "size": 3.0 + degrees * 0.4,
+        "size": node_size,
         "name": node_ids,
     }
 )
-hubs = node_df.iloc[np.argsort(-degrees, kind="stable")[:6]]
 
-# Split edges into internal (solid) vs. cross-department bridges (dashed)
+# One line-width scale for solid and dashed lines: the weight sets the width
 is_internal = (df[SOURCE_DEPT] == df[TARGET_DEPT]).to_numpy()
 edge_df = pd.DataFrame(
     {
@@ -180,7 +210,7 @@ edge_df = pd.DataFrame(
         "y": positions[edge_src, 1],
         "xend": positions[edge_tgt, 0],
         "yend": positions[edge_tgt, 1],
-        "thickness": np.where(is_internal, 0.40 + edge_weight * 0.35, 0.55 + edge_weight * 0.35),
+        "thickness": 0.75 * (0.40 + edge_weight * 0.35),
     }
 )
 internal_edges = edge_df[is_internal]
@@ -189,10 +219,52 @@ bridge_edges = edge_df[~is_internal]
 EDGE_COLOR = INK_SOFT
 BRIDGE_COLOR = INK_MUTED
 
-# Axis limits sit a fixed margin outside the node cloud
-margin = 0.07
-x_lo, x_hi = node_df["x"].min() - margin, node_df["x"].max() + margin
-y_lo, y_hi = node_df["y"].min() - margin, node_df["y"].max() + margin
+# Names for the three best-connected people of each department, each in the free spot beside its node
+order = np.argsort(-degrees, kind="stable")
+hub_ids = []
+for dept in dept_names:
+    hub_ids += [int(i) for i in order if node_depts[i] == dept][:3]
+hub_ids.sort(key=lambda i: -degrees[i])
+
+LABEL_PT = 8
+legend_rect = (x_lo, y_hi - 1.15, x_lo + 1.35, y_hi)  # top-left legend box, in inches
+samples = np.linspace(0, 1, 80)[None, :, None]
+line_points = (positions[edge_src][:, None, :] * (1 - samples) + positions[edge_tgt][:, None, :] * samples).reshape(
+    -1, 2
+)
+placed: list[tuple[float, float, float, float]] = []
+label_rows = []
+for i in hub_ids:
+    half_w = len(node_ids[i]) * LABEL_PT * 0.62 / 72 / 2 + 0.02
+    half_h = LABEL_PT * 0.75 / 72 / 2 + 0.02
+    best_cost, best_center, best_rect = np.inf, positions[i], (0.0, 0.0, 0.0, 0.0)
+    for gap in (0.01, 0.03, 0.06, 0.1, 0.15):
+        for angle in np.radians(np.arange(0, 360, 10)):
+            direction = np.array([np.cos(angle), np.sin(angle)])
+            cx, cy = positions[i] + direction * (node_radius[i] + gap) + direction * [half_w, half_h]
+            rect = (cx - half_w, cy - half_h, cx + half_w, cy + half_h)
+            crossing = np.sum(
+                (line_points[:, 0] > rect[0])
+                & (line_points[:, 0] < rect[2])
+                & (line_points[:, 1] > rect[1])
+                & (line_points[:, 1] < rect[3])
+            )
+            nearest = np.clip(positions, [rect[0], rect[1]], [rect[2], rect[3]])
+            gap_to_node = np.linalg.norm(positions - nearest, axis=1) - node_radius
+            covered = np.sum(gap_to_node < 0.015)
+            # A name stays nearest to its own node, so no reader can take it for a neighbour's
+            crowded = np.sum(np.clip(0.16 - np.delete(gap_to_node, i), 0, None))
+            clashes = sum(
+                rect[0] < o[2] and o[0] < rect[2] and rect[1] < o[3] and o[1] < rect[3] for o in (*placed, legend_rect)
+            )
+            outside = rect[0] < x_lo or rect[2] > x_hi or rect[1] < y_lo or rect[3] > y_hi
+            diagonal = abs(np.sin(2 * angle)) > 0.5
+            cost = 100 * crossing + 1000 * (covered + clashes + outside) + 300 * crowded + 400 * gap + 10 * diagonal
+            if cost < best_cost:
+                best_cost, best_center, best_rect = cost, np.array([cx, cy]), rect
+    placed.append(best_rect)
+    label_rows.append((best_center[0], best_center[1], node_ids[i]))
+label_df = pd.DataFrame(label_rows, columns=["x", "y", "name"])
 
 plot = (
     ggplot()
@@ -213,26 +285,22 @@ plot = (
     )
     # Nodes on top, sized by degree
     + geom_point(data=node_df, mapping=aes(x="x", y="y", color="group", size="size"), alpha=0.95, stroke=0.5)
-    + geom_text(data=hubs, mapping=aes(x="x", y="y", label="name"), color=INK, size=7, nudge_y=0.045, fontweight="bold")
+    + geom_text(data=label_df, mapping=aes(x="x", y="y", label="name"), color=INK, size=LABEL_PT, fontweight="bold")
     + scale_color_manual(values=dept_colors, breaks=legend_order)
     + scale_size_identity()
+    + scale_x_continuous(limits=(x_lo, x_hi), expand=(0, 0))
+    + scale_y_continuous(limits=(y_lo, y_hi), expand=(0, 0))
     + guides(color=guide_legend(override_aes={"size": 3}))
-    + labs(title="network-force-directed · python · plotnine · anyplot.ai", color="Department")
-    + xlim(x_lo, x_hi)
-    + ylim(y_lo, y_hi)
-    + annotate(
-        "text",
-        x=(x_lo + x_hi) / 2,
-        y=y_lo + 0.005,
-        label=f"{n} people · {len(df)} collaborations · node size ∝ degree · dashed = cross-team",
-        size=8,
-        color=INK_MUTED,
-        ha="center",
-        va="top",
+    + labs(
+        title="network-force-directed · python · plotnine · anyplot.ai",
+        color="Department",
+        caption="Line = two people who work together · width = how closely · dashed = cross-team · "
+        "node size = number of links",
     )
     + theme(
         figure_size=(8, 4.5),
         plot_title=element_text(size=12, color=INK, ha="center", margin={"b": 6}),
+        plot_caption=element_text(size=8, color=INK_MUTED, ha="center"),
         legend_title=element_text(size=10, color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position=(0.02, 0.98),
