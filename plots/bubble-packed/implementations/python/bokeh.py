@@ -229,7 +229,7 @@ p.legend.border_line_width = 2
 p.legend.padding = 16
 p.legend.spacing = 10
 p.legend.label_standoff = 12
-p.legend.click_policy = "hide"
+p.legend.click_policy = "none"  # plain color key: the legend always states what the chart shows
 
 # HoverTool — active in the HTML artifact
 p.add_tools(
