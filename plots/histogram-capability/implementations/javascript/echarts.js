@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-capability: Process Capability Plot with Specification Limits
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-16
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: landscape
 
