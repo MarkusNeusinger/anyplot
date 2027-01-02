@@ -122,7 +122,7 @@ def uncovered(k, px, py):
 
 
 for j in range(n_qtr - 1, -1, -1):
-    color = IMPRINT_PALETTE[j]
+    color = IMPRINT_PALETTE[0]  # one color: depth already encodes the quarter
     for i in range(n_prod):
         v = table.iloc[i, j]
         if np.isnan(v):
@@ -294,7 +294,7 @@ p.add_layout(
     )
 )
 
-# Quarter labels along the depth axis, colored per series
+# Quarter labels along the depth axis
 for j, qtr in enumerate(quarters):
     px, py = project(n_prod + 0.25, j + 0.5, 0)
     p.add_layout(
@@ -304,9 +304,8 @@ for j, qtr in enumerate(quarters):
             text=str(qtr),
             text_align="left",
             text_baseline="middle",
-            text_color=IMPRINT_PALETTE[j],
+            text_color=INK_SOFT,
             text_font_size="34pt",
-            text_font_style="bold",
         )
     )
 px, py = project(n_prod + 0.25, n_qtr + 0.15, 0)
