@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-phylogenetic: Phylogenetic Tree Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-09
@@ -49,11 +49,11 @@ df = pd.DataFrame(
         ("Old World Monkeys", "Catarrhines", 0.03, "Old World Monkeys"),
         ("Baboon", "Old World Monkeys", 0.04, "Old World Monkeys"),
         ("Rhesus Macaque", "Old World Monkeys", 0.04, "Old World Monkeys"),
-        ("Apes", "Catarrhines", 0.02, "Apes"),
-        ("Asian Apes", "Apes", 0.03, "Apes"),
-        ("Gibbon", "Asian Apes", 0.03, "Apes"),
-        ("Orangutan", "Asian Apes", 0.02, "Apes"),
-        ("African Apes", "Apes", 0.01, "Apes"),
+        ("Apes", "Catarrhines", 0.01, "Apes"),
+        ("Gibbon", "Apes", 0.07, "Apes"),
+        ("Great Apes", "Apes", 0.01, "Apes"),
+        ("Orangutan", "Great Apes", 0.05, "Apes"),
+        ("African Apes", "Great Apes", 0.01, "Apes"),
         ("Gorilla", "African Apes", 0.03, "Apes"),
         ("Hominini", "African Apes", 0.01, "Apes"),
         ("Chimpanzee", "Hominini", 0.01, "Apes"),
