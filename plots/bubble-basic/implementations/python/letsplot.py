@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bubble-basic: Basic Bubble Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-05
@@ -25,7 +25,7 @@ from lets_plot import (
     labs,
     layer_tooltips,
     scale_fill_manual,
-    scale_size_area,
+    scale_size,
     scale_x_continuous,
     theme,
     theme_minimal,
@@ -85,8 +85,11 @@ plot = (
         .line(f"Win Rate|@{{{WIN_PCT}}}")
         .line(f"Avg. Attendance|@{{{ATTENDANCE}}}"),
     )
-    + scale_size_area(
-        max_size=13, breaks=np.round(np.linspace(df[ATTENDANCE].min(), df[ATTENDANCE].max(), 4), -1).tolist()
+    + scale_size(
+        range=[0, 13],
+        trans="sqrt",
+        limits=[0, df[ATTENDANCE].max()],
+        breaks=np.round(np.linspace(df[ATTENDANCE].min(), df[ATTENDANCE].max(), 4), -1).tolist(),
     )
     + scale_fill_manual(values=IMPRINT_PALETTE)
     + scale_x_continuous(expand=[0.02, 5])
@@ -106,7 +109,7 @@ plot = (
         axis_title=element_text(size=13, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
         plot_title=element_text(size=18, color=INK),
-        plot_margin=[30, 20, 20, 20],
+        plot_margin=[8, 20, 8, 20],
         legend_title=element_text(size=10, color=INK),
         legend_text=element_text(size=10, color=INK_SOFT),
         # color must match fill: legend frames are removed per the
@@ -118,6 +121,7 @@ plot = (
         legend_position="bottom",
         legend_box="horizontal",
         legend_spacing=20,
+        legend_box_spacing=15,
     )
     + ggsize(800, 450)
 )
