@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-26
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -87,19 +87,19 @@ ax.text(
 
 # Direct curve labels (no legend needed — labels are placed on the curves)
 ax.text(1.6, bias_squared[15] + 0.3, "Bias²", fontsize=8, color=C_BIAS, fontweight="bold")
-ax.text(8.2, variance[82] + 0.22, "Variance", fontsize=8, color=C_VARIANCE, fontweight="bold")
-ax.text(8.2, total_error[82] + 0.22, "Total Error", fontsize=8, color=C_TOTAL, fontweight="bold")
+ax.text(8.2, variance[82] - 0.2, "Variance", fontsize=8, va="top", color=C_VARIANCE, fontweight="bold")
+ax.text(8.4, total_error[84] + 0.2, "Total Error", fontsize=8, ha="right", color=C_TOTAL, fontweight="bold")
 ax.text(4.0, 0.14, "Irreducible Error", fontsize=8, ha="center", color=C_IRREDUCIBLE, fontweight="bold")
 
-# Formula annotation box (bottom right in axes coordinates)
+# Formula annotation box (top right in axes coordinates, in the free band above every curve)
 ax.text(
     0.98,
-    0.03,
+    0.985,
     "Total Error = Bias² + Variance + Irreducible Error",
     transform=ax.transAxes,
     fontsize=8,
     ha="right",
-    va="bottom",
+    va="top",
     color=INK_SOFT,
     bbox={"boxstyle": "round,pad=0.4", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.9},
 )
