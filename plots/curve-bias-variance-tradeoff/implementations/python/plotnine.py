@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-26
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -85,8 +85,10 @@ label_y = [
     np.interp(label_x[0], df[COMPLEXITY], df[BIAS]) + 0.06,
     np.interp(label_x[1], df[COMPLEXITY], df[VARIANCE]) + 0.05,
     df[IRREDUCIBLE].iloc[0] - 0.06,
-    np.interp(label_x[3], df[COMPLEXITY], df[TOTAL]) + 0.06,
+    np.interp(label_x[3], df[COMPLEXITY], df[TOTAL]) + 0.04,
 ]
+# Optimal Complexity label: beside the dashed line, halfway between the Total Error minimum and the Bias² curve
+opt_label_y = (opt_y + df.loc[opt_idx, BIAS]) / 2
 
 anyplot_theme = theme(
     figure_size=(8, 4.5),
@@ -131,12 +133,13 @@ plot = (
         label=curves,
         color=[colors[c] for c in curves],
         size=9,
-        ha=["left", "right", "left", "left"],
+        ha=["left", "right", "left", "right"],
+        va=["center", "center", "center", "bottom"],
     )
     + annotate(
         "text",
         x=opt_x + 0.025 * x_span,
-        y=opt_y - 0.07,
+        y=opt_label_y,
         label="Optimal\nComplexity",
         color=INK_MUTED,
         size=8.5,
