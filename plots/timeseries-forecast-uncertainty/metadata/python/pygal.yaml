@@ -2,62 +2,55 @@ library: pygal
 language: python
 specification_id: timeseries-forecast-uncertainty
 created: '2026-05-16T22:32:57Z'
-updated: '2026-11-08T22:45:06Z'
-generated_by: claude-opus-5-5
-adopted_from: 365ba75e404fcff41bbfe9ad1009cb74471b78d3 (365ba75e404fcff41bbfe9ad1009cb74471b78d3)
-workflow_run: 42527407612
+updated: '2027-01-02T02:49:49Z'
+generated_by: claude-sonnet
+workflow_run: 53237468967
 issue: 3188
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-forecast-uncertainty/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-forecast-uncertainty/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-forecast-uncertainty/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-forecast-uncertainty/python/pygal/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - 'Every Notes bullet is drawn: a solid Imprint-green history, a dashed lavender
-    forecast that starts at the last observation (origin point, line 74), a dashed
-    INK_SOFT forecast-start line at Jan 25, and nested 80%/95% bands with a five-entry
-    legend'
-  - The 95% band is drawn as two strips outside the 80% band (lines 82-87), so each
-    tint covers exactly one region instead of stacking alpha; the two bands stay apart
-    in both themes
-  - 'Legend swatches for the dashed series are dashed outline boxes (CSS on #activate-serie-4/6)
-    that match the lines they explain, instead of pygal''s default solid squares'
-  - pygal-native polygon fills on an XY chart stand in for the missing fill-between,
-    with inline CSS injected into the SVG to zero the outline strokes of the band
-    series
+    forecast that starts at the last observation, a dashed INK_SOFT forecast-start
+    line at Jan 25, and nested 80%/95% bands with a five-entry legend'
+  - The 95% band is drawn as two strips outside the 80% band, so each tint covers
+    exactly one region instead of stacking alpha; the two bands stay apart in both
+    themes
+  - Light 80% band at 0.32 alpha keeps the dashed forecast line clearly visible through
+    its same-hue band
+  - 'Legend swatches for the dashed series are dashed outline boxes (inline CSS on
+    #activate-serie-4/6) that match the lines they explain'
+  - pygal-native fill=True polygons on an XY chart, with inline CSS in the SVG zeroing
+    the band outlines
   - Per-series formatter gives $-formatted hover tooltips in the interactive HTML
-  - 80%/95% half-widths of 100/150 keep the normal-quantile ratio (1.28 vs 1.96, about
-    1.5), so the intervals are internally consistent
   weaknesses:
-  - 'VQ-04 (light): the dashed #C475FD forecast line runs inside the 80% band tinted
-    with the same lavender at 0.45 alpha, so line and band separate only by a small
-    luminance step and the forecast reads faintly against its band → lighten the 80%
-    band to the Notes'' 0.2-0.4 range (about 0.30) or give the forecast stroke more
-    weight, so the line stands clear of its band. Likely cause: BAND_80 = rgba(196,117,253,0.45)
-    in light (line 29).'
-  - 'Suggestion: a forecast horizon of 10-12 months (the Data range asks for 10-50
-    forecast points) would give the uncertainty region more of the width; it now takes
-    about 12% of the x axis.'
-  - 'Suggestion: bands that widen with the horizon (e.g. half-width growing with sqrt
-    of the step) would show the typical growth of forecast uncertainty.'
+  - 'Suggestion: a forecast horizon of 10-12 months (the Data range allows 10-50 forecast
+    points) would give the uncertainty region more of the width; it now takes about
+    12% of the x axis.'
+  - 'Suggestion: bands that widen with the horizon (half-width growing with the square
+    root of the step) would show the typical growth of forecast uncertainty.'
+  - 'Suggestion: the dark 80% band at 0.42 alpha sits just above the Notes'' 0.2-0.4
+    range; 0.38-0.40 would keep it inside while the bands stay apart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, matching the page.
-      Chrome: bold monospace title "timeseries-forecast-uncertainty · python · pygal · anyplot.ai" centred at the top, about 70% of the width; y-axis title "Monthly sales ($)", x-axis title "Month"; y ticks 1000-3000 in steps of 200, x ticks Jan 22 … Jan 25 every six months; subtle horizontal grid only; left and bottom spines only. All text dark ink, fully readable. One-row legend below the axis: 95% interval, 80% interval, Forecast start (dashed outline box), Observed history (green), Forecast (dashed lavender outline box).
-      Data: 36 monthly observations as a solid #009E73 line with small dots rising from about 1,010 to 2,660 with seasonal wiggles; at Dec 24 a dashed #C475FD forecast picks up from the last observation and runs to about 2,840 by Jun 25; around it a darker lavender 80% band (about ±100) nested in a lighter 95% band (about ±150), both pinching to the last observation; a dashed INK_SOFT vertical line at Jan 25 with a bold "Forecast →" caption at the top. The forecast line is visible but low-contrast against its same-hue 80% band.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold monospace title "timeseries-forecast-uncertainty · python · pygal · anyplot.ai" centred, about 70% of the width; y-axis title "Monthly sales ($)", x-axis title "Month"; y ticks 1000-3000 in steps of 200, x ticks Jan 22 … Jan 25 every six months; subtle horizontal grid only; left and bottom spines. All text dark ink and readable. One-row legend below: 95% interval, 80% interval, Forecast start (dashed outline box), Observed history (green), Forecast (dashed lavender outline box).
+      Data: 36 monthly observations as a solid #009E73 line with small dots rising from about 1,010 to 2,660 with seasonal wiggles; from Dec 24 a dashed #C475FD forecast runs to about 2,840 by Jun 25; around it a lavender 80% band (about ±100, 0.32 alpha) nested in a lighter 95% band (about ±150), both pinched to the last observation; the dashed forecast line reads clearly against its band and the two bands are still told apart; a dashed INK_SOFT vertical line at Jan 25 with a bold "Forecast →" caption at the top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and legend text in light ink, all readable; no dark-on-dark text; grid lines subtle but visible; the forecast-start line in light-grey INK_SOFT.
-      Data: identical colors to the light render — #009E73 history, #C475FD forecast; the lavender band tints read as muted purples on the dark page and the 80% and 95% bands stay distinguishable; the forecast line stands out more clearly against its band than in the light render.
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text; subtle visible grid; the start line in light-grey INK_SOFT.
+      Data: identical categorical colors to the light render (#009E73 history, #C475FD forecast); the band tints read as muted purples, the 80% and 95% bands clearly distinct, the forecast line stands out on its band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,48 +58,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title 60, ticks 44, legend 42); readable
-          in both themes, title about 70% of the width
+        comment: All sizes set explicitly (title 60, ticks 44, legend 42); every text
+          readable in both themes; the title fills about 70% of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; caption sits clear above the 95% band
+        comment: No text collisions; the 'Forecast →' caption sits clear above the
+          95% band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines and dots suit 42 sparse points; legend swatches visible and
-          matching the marks in both themes
+        comment: Lines and dots suit 42 sparse points; legend swatches (tinted squares,
+          dashed outline boxes) visible and matching their marks in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Forecast line low-contrast against its same-hue 0.45-alpha 80% band
-          in the light render (defect line)
+        passed: true
+        comment: 'The dashed #C475FD forecast stands clear of its 0.32-alpha 80% band
+          in light and of the 0.42 band in dark; green vs lavender is CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, legend in one row near the axis, balanced
-          margins; 3200x1800
+        comment: 3200x1800; plot area fills the canvas, one-row legend close under
+          the axis, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Monthly sales ($)'' with unit, ''Month'''
+        comment: '''Monthly sales ($)'' with its unit, ''Month'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second Imprint #C475FD, neutral INK_SOFT marker;
-          backgrounds and chrome correct in both themes'
+        comment: 'History #009E73 first, forecast the second Imprint colour #C475FD,
+          INK_SOFT start marker; #FAF8F1 / #1A1A17 backgrounds and theme-correct chrome'
     design_excellence:
       score: 12
       max: 20
@@ -116,23 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Forecast, bands and swatches as one lavender family against the green
-          history; bold title and caption weight hierarchy
+        comment: Forecast line, band tints and swatches form one lavender family against
+          the green history; bold title and bold caption set a weight hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Dashed outline legend swatches matching line styles, 95% band split
-          into strips so tints do not stack, legend text offset from swatches, x guides
-          off
+        comment: Dashed-outline legend swatches match the dashed lines, the 95% band
+          is split into two strips so the tints never stack, legend text offset from
+          its swatches, x guides off
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: '''Forecast →'' caption and hue switch lead the eye into the forecast
-          region; otherwise data displayed'
+        comment: The hue switch from green to lavender and the 'Forecast →' caption
+          lead the eye into the forecast region
     spec_compliance:
       score: 15
       max: 15
@@ -142,28 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Time series with forecast and uncertainty bands
+        comment: Time series with a forecast and nested uncertainty bands
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Solid history, dashed differently coloured forecast continuing from
-          the last observation, vertical start line, nested darker-80%/lighter-95%
-          semi-transparent bands, full legend
+        comment: 'All Notes and ''A good version shows'' bullets met: solid history,
+          dashed differently coloured forecast from the last observation, vertical
+          start line at Jan 25, nested darker-80%/lighter-95% semi-transparent bands,
+          full legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dates on x, sales on y, all data within range
+        comment: Dates on x, sales on y; every value and both 95% bounds inside the
+          fitted range; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; readable legend entries for history, forecast,
-          both intervals and the start line
+        comment: Mandated title format; legend entries for history, forecast, both
+          intervals and the start line
     data_quality:
       score: 15
       max: 15
@@ -173,14 +169,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trend, seasonality, forecast continuation and two nested interval
-          levels shown
+        comment: Trend, seasonality, the forecast continuation and two nested interval
+          levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly sales forecast, the spec's own example scenario, neutral
+        comment: Monthly sales forecast, the spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -188,7 +184,8 @@ review:
         passed: true
         comment: 'Checked: 80%/95% half-widths 100/150 (ratio 1.5 vs z-ratio 1.53),
           forecast slope about 30/month vs recent history about 40/month, forecast
-          starts at the last observation (about 2,660)'
+          starts at the last observation (about 2,660); 36 + 6 points inside the Data
+          range'
     code_quality:
       score: 10
       max: 10
@@ -216,14 +213,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Polygon bands are needed since pygal has no fill-between; tick-step
-          block has no available equivalent
+        comment: Polygon bands are needed since pygal has no fill-between; the 1-2-5
+          step block has no available call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html via current pygal 3 API
+        comment: plot-{THEME}.png and plot-{THEME}.html via the current pygal 3 API
     library_mastery:
       score: 7
       max: 10
@@ -240,26 +237,25 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Inline CSS injected into the SVG (css=inline:...) to restyle legend
-          swatches and band strokes; print_labels value label for the caption; interactive
-          HTML tooltips
+        comment: Inline CSS injected into the SVG to restyle legend swatches and band
+          strokes; print_labels value label for the caption; formatted interactive
+          tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-9afec7eaef
-  rendered_at: '2026-11-08T22:41:53Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T02:46:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - dataframe-construction
   dataprep:
   - time-series
   styling:
   - alpha-blending
-  - custom-css
+  - grid-styling
