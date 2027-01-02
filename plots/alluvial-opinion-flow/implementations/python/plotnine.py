@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -40,18 +40,29 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Ordered opinion scale: steps of the imprint_div marks ramp (green pole -> grey midpoint -> red pole)
+DIV_MID_MARKS = "#6B6A63" if THEME == "light" else "#686762"
+POLE_GOOD, POLE_BAD = IMPRINT_PALETTE[0], IMPRINT_PALETTE[4]
+
+
+def ramp_step(start, end, t):
+    """Hex colour a fraction t of the way from start to end, mixed in RGB."""
+    a = [int(start[i : i + 2], 16) for i in (1, 3, 5)]
+    b = [int(end[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b, strict=True))
+
+
 # Constants
 SEMANTIC = {  # opinion scale: positive -> neutral -> negative
-    "Strongly Agree": IMPRINT_PALETTE[0],  # brand green
-    "Agree": "#4F8A6C",  # darker muted green
-    "Neutral": INK_MUTED,  # Imprint muted anchor, theme-adaptive
-    "Disagree": "#8F4A4A",  # dark muted red
-    "Strongly Disagree": IMPRINT_PALETTE[4],  # Imprint red
+    "Strongly Agree": POLE_GOOD,
+    "Agree": ramp_step(POLE_GOOD, DIV_MID_MARKS, 0.5),
+    "Neutral": DIV_MID_MARKS,
+    "Disagree": ramp_step(DIV_MID_MARKS, POLE_BAD, 0.5),
+    "Strongly Disagree": POLE_BAD,
 }
 NODE_WIDTH = 0.055  # layout units of the 0-1 canvas
 NODE_GAP = 0.018
@@ -80,7 +91,7 @@ TARGET = "Opinion in next wave"  # role: target_category
 FLOW = "Respondents"  # role: flow_count
 NEXT_WAVE = "Next wave"  # role: extra
 
-# Data: opinion survey tracking 1000 respondents across 4 waves; replace with your own table,
+# Data: invented canteen survey ("The weekly menu suits me"), 1000 staff across 4 waves; replace with your own table,
 # one row per transition, for example df = pd.read_csv("waves.csv")
 # Gradual shift: moderate positions erode toward extremes
 categories = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"]
@@ -256,7 +267,10 @@ bands_df = pd.DataFrame(
 
 title = "alluvial-opinion-flow · python · plotnine · anyplot.ai"
 n_resp = int(transitions[transitions["fw"] == 0][FLOW].sum())
-subtitle = f"Tracking {n_resp:,} respondents across {n_waves} waves — Neutral erodes as views shift toward extremes"
+subtitle = (
+    f"Canteen survey, “The weekly menu suits me”: {n_resp:,} staff over {n_waves} waves"
+    " — Neutral erodes as views shift toward extremes"
+)
 
 plot = (
     ggplot()
