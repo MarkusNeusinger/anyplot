@@ -6,4 +6,4 @@
   inline script, so nothing that a label or a tooltip brings along as markup
   runs. The page also gives up browser functions that a chart never needs. All
   five JavaScript libraries draw and answer a hover as before, and the
-  catalogue's own pages don't change.
+  catalogue's own pages don't change. (#26660)
