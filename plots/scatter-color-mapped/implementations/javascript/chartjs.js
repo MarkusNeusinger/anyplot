@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-color-mapped: Color-Mapped Scatter Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -46,11 +46,8 @@ const rampAt = (stops, v) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
-// 0.78 alpha (C7): mild enough that colors still match the colorbar
-const pointColors = data.map((d) => {
-  const c = rampAt(t.seqMarks, (d[TEMP] - tempMin) / (tempMax - tempMin));
-  return c.startsWith("#") ? c + "C7" : c;
-});
+// Fully opaque fills: each point shows exactly the colorbar color of its value
+const pointColors = data.map((d) => rampAt(t.seqMarks, (d[TEMP] - tempMin) / (tempMax - tempMin)));
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
