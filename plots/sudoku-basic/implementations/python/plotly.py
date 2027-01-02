@@ -1,7 +1,7 @@
 """ anyplot.ai
 sudoku-basic: Basic Sudoku Grid
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-02
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -122,6 +122,8 @@ fig.add_trace(
 pad = 0.02 * N
 fig.update_layout(
     autosize=False,
+    width=600,
+    height=600,
     title={
         "text": "sudoku-basic · python · plotly · anyplot.ai",
         "font": {"size": 16, "color": INK},
