@@ -1,7 +1,7 @@
 """ anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -16,7 +16,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette (canonical order)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -151,6 +150,8 @@ for x_start, width, depth, func_name, _samples, frame in bars:
 
 fig.update_layout(
     autosize=False,
+    width=800,
+    height=450,
     title={
         "text": "flamegraph-basic · python · plotly · anyplot.ai",
         "font": {"size": 16, "color": INK},
