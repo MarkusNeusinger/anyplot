@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-density: Density Contour Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-21
@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 from matplotlib.colors import LinearSegmentedColormap
+from scipy.stats import gaussian_kde
 
 
 # Theme tokens (see prompts/default-style-guide.md)
@@ -21,28 +22,26 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 SCATTER_COLOR = "#4A4A44" if THEME == "light" else "#9A9A94"
 
-# Imprint palette: all eight positions, canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Imprint sequential colormap for continuous density (green -> blue)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+# Imprint sequential ramp for filled areas (fields), stops per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Constants
 LEVELS = 10  # number of density bands
 
 # Columns: set these to your table's column names
-X = "X Variable (units)"  # role: x
-Y = "Y Variable (units)"  # role: y
+X = "Wing length (mm)"  # role: x
+Y = "Body mass (g)"  # role: y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
-np.random.seed(42)
-n1, n2 = 300, 150
-df = pd.DataFrame(
-    {
-        X: np.concatenate([np.random.normal(5, 1.5, n1), np.random.normal(9, 1.0, n2)]),
-        Y: np.concatenate([np.random.normal(5, 1.5, n1), np.random.normal(8, 1.0, n2)]),
-    }
-)
+rng = np.random.default_rng(42)
+males = rng.multivariate_normal([101.0, 26.0], [[6.0, 1.2], [1.2, 2.0]], 250)
+females = rng.multivariate_normal([91.0, 19.5], [[6.0, 1.0], [1.0, 1.6]], 250)
+df = pd.DataFrame(np.vstack([males, females]), columns=[X, Y])
 
 # Plot: reads only df and the constants above
 sns.set_theme(
@@ -74,9 +73,9 @@ sns.kdeplot(
     levels=LEVELS,
     fill=True,
     cmap=imprint_seq,
-    alpha=0.85,
+    alpha=1.0,
     cbar=True,
-    cbar_kws={"label": "Relative density", "ticks": []},
+    cbar_kws={"label": "Share of the peak density"},
 )
 
 # Contour lines on the same levels
@@ -85,11 +84,15 @@ sns.kdeplot(data=df, x=X, y=Y, ax=ax, levels=LEVELS, color=INK_SOFT, linewidths=
 # Faint scatter overlay at the exact values
 ax.scatter(df[X], df[Y], s=4, color=SCATTER_COLOR, alpha=0.3, edgecolors="none")
 
-# Colorbar chrome: low/high labels instead of numeric density
+# Colorbar chrome: ticks in percent of the peak density (same Scott bandwidth as seaborn)
 cbar = fig.axes[-1]
-cbar.set_ylabel("Relative density", fontsize=10, color=INK)
+cbar.set_ylabel("Share of the peak density", fontsize=10, color=INK)
+kde = gaussian_kde(df[[X, Y]].dropna().to_numpy().T)
+gx, gy = np.meshgrid(np.linspace(df[X].min(), df[X].max(), 200), np.linspace(df[Y].min(), df[Y].max(), 200))
+peak = kde(np.vstack([gx.ravel(), gy.ravel()])).max()
 low, high = cbar.get_ylim()
-cbar.set_yticks([low, high], labels=["low", "high"])
+shares = [s for s in (0.1, 0.25, 0.5, 0.75, 0.9) if low <= s * peak <= high]
+cbar.set_yticks([s * peak for s in shares], labels=[f"{s:.0%}" for s in shares])
 cbar.tick_params(labelsize=8, colors=INK_SOFT, length=0)
 for spine in cbar.spines.values():
     spine.set_visible(False)
