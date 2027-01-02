@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -17,7 +17,7 @@ sys.path = [p for p in sys.path if p not in ("", os.getcwd())]
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import HoverTool, Label, LinearColorMapper, NumeralTickFormatter
+from bokeh.models import FixedTicker, HoverTool, Label, LinearColorMapper, NumeralTickFormatter
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -25,7 +25,6 @@ from selenium.webdriver.chrome.options import Options
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -49,8 +48,8 @@ def ramp_color(stops, t):
 # LinearColorMapper-style palette: the stops sampled at 256 even steps
 ANYPLOT_SEQ256 = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
 
-N_LEVELS = 14  # number of evenly stepped isolines
-LABELED_LEVELS = (1, 4, 7, 10)  # every 3rd isoline carries a value label
+TARGET_LEVELS = 16  # about this many isolines; the step is rounded to 1, 2 or 5 times a power of ten
+LABEL_EVERY = 4  # every 4th isoline carries a value label
 
 # Columns: set these to your table's column names
 EAST = "Distance East (km)"  # role: x
@@ -79,9 +78,22 @@ x = grid.columns.to_numpy()
 y = grid.index.to_numpy()
 X, Y = np.meshgrid(x, y)
 elevation = grid.to_numpy()
-levels = np.linspace(np.nanmin(elevation), np.nanmax(elevation), N_LEVELS)
+z_min, z_max = np.nanmin(elevation), np.nanmax(elevation)
 
-W, H = 3200, 1800
+# Isolines at round values: a 1-2-5 step, levels at whole multiples of it
+raw_step = (z_max - z_min) / TARGET_LEVELS
+power = 10.0 ** np.floor(np.log10(raw_step))
+step = power * min((1, 2, 5, 10), key=lambda m: abs(m * power - raw_step))
+levels = np.round(np.arange(np.ceil(z_min / step), np.floor(z_max / step) + 1) * step, 10)
+decimals = len(f"{step:g}".partition(".")[2])  # 0 for a step of 50, 2 for a step of 0.25
+level_format = "0" if decimals == 0 else "0." + "0" * decimals
+# Labels on every 4th multiple of the step; the top ring is a few pixels wide and stays unlabeled
+labeled = [v for v in levels[:-1] if np.isclose(v / (LABEL_EVERY * step), round(v / (LABEL_EVERY * step)))]
+
+# Equal scale (1 km east as long as 1 km north) when both axes share a unit; other axes fill the frame
+same_unit = "(" in EAST and "(" in NORTH and EAST.rpartition("(")[2] == NORTH.rpartition("(")[2]
+
+W, H = 2400, 2400
 p = figure(
     width=W,
     height=H,
@@ -91,15 +103,24 @@ p = figure(
     toolbar_location=None,
     x_range=(x.min(), x.max()),
     y_range=(y.min(), y.max()),
-    match_aspect=True,
+    match_aspect=same_unit,
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
     min_border_right=50,
 )
 
+# Outer bands run to the data's minimum and maximum so no area stays unfilled beyond the first and last isoline
+fill_levels = np.concatenate([[z_min - step / 100], levels, [z_max + step / 100]])
 contour = p.contour(
-    x=X, y=Y, z=elevation, levels=levels, fill_color=ANYPLOT_SEQ256, line_color=PAGE_BG, line_width=2, line_alpha=0.45
+    x=X,
+    y=Y,
+    z=elevation,
+    levels=fill_levels,
+    fill_color=ANYPLOT_SEQ256,
+    line_color=PAGE_BG,
+    line_width=2,
+    line_alpha=0.45,
 )
 
 colorbar = contour.construct_color_bar(
@@ -115,7 +136,8 @@ colorbar = contour.construct_color_bar(
     width=60,
     padding=20,
 )
-colorbar.formatter = NumeralTickFormatter(format="0")
+colorbar.ticker = FixedTicker(ticks=[float(v) for v in levels])  # one label per isoline
+colorbar.formatter = NumeralTickFormatter(format=level_format)
 p.add_layout(colorbar, "right")
 
 # Invisible image renderer — enables HoverTool elevation readout in the HTML artifact
@@ -123,23 +145,29 @@ _mapper = LinearColorMapper(palette=ANYPLOT_SEQ256, low=np.nanmin(elevation), hi
 _img_r = p.image(
     image=[elevation], x=x.min(), y=y.min(), dw=x.max() - x.min(), dh=y.max() - y.min(), color_mapper=_mapper, alpha=0
 )
-p.add_tools(HoverTool(renderers=[_img_r], tooltips=[("Position", "($x{0.1f}, $y{0.1f})"), (ELEVATION, "@image{0}")]))
+p.add_tools(
+    HoverTool(
+        renderers=[_img_r],
+        # one block at the size of the tick labels; the tooltip box keeps the library's own colors
+        tooltips=f"<div style='font-size:34pt'>Position: ($x{{0.0}}, $y{{0.0}})<br>{ELEVATION}: @image{{0.[00]}}</div>",
+    )
+)
 
-# Contour level labels on key isolines, placed away from the borders and the colorbar side
-for _i in LABELED_LEVELS:
-    _diff = np.abs(elevation - levels[_i])
+# Contour level labels on key isolines, placed away from the borders
+for _level in labeled:
+    _diff = np.abs(elevation - _level)
     _ny, _nx = _diff.shape
     _diff[: _ny // 22, :] = np.inf
     _diff[-(_ny // 22) :, :] = np.inf
     _diff[:, : _nx // 22] = np.inf
-    _diff[:, -(_nx // 5) :] = np.inf
+    _diff[:, -(_nx // 22) :] = np.inf
     _iy, _ix = np.unravel_index(_diff.argmin(), _diff.shape)
     if np.isfinite(_diff[_iy, _ix]):
         p.add_layout(
             Label(
                 x=float(x[_ix]),
                 y=float(y[_iy]),
-                text=f"{int(round(levels[_i]))}",
+                text=f"{_level:.{decimals}f}",
                 text_font_size="34pt",
                 text_color=INK,
                 text_align="center",
@@ -151,7 +179,7 @@ for _i in LABELED_LEVELS:
             )
         )
 
-# Typography — sized for 3200×1800 canvas
+# Typography — sized for the 2400×2400 canvas
 p.title.text_font_size = "50pt"
 p.title.text_font_style = "bold"
 p.title.text_color = INK
