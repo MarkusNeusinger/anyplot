@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-01
@@ -80,9 +80,13 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-# Phase binning: 40 bins x ~10 points each for seaborn's statistical aggregation
-n_bins = 40
-phase_edges = np.linspace(0.0, 1.0, n_bins + 1)
+# Phase binning for seaborn's statistical aggregation: fine bins (<= 0.01 wide) across the
+# transit window 0.44-0.56 so the binned line tracks ingress and egress with the model,
+# wider bins (~0.04) on the flat baseline outside it
+phase_edges = np.unique(
+    np.concatenate([np.linspace(0.0, 0.44, 12), np.linspace(0.44, 0.56, 14), np.linspace(0.56, 1.0, 12)])
+)
+n_bins = len(phase_edges) - 1
 phase_centers = 0.5 * (phase_edges[:-1] + phase_edges[1:])
 bin_center = phase_centers[np.clip(np.digitize(df[TIME], phase_edges) - 1, 0, n_bins - 1)]
 residuals = df[FLUX] - df[MODEL_FLUX]
