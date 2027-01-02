@@ -59,9 +59,14 @@ post_peaks     <- which(at_peak & seq_len(n_rows) > max_dd_idx)
 recovery_days  <- if (length(post_peaks) > 0) post_peaks[1] - max_dd_idx else NA_integer_
 recovery_label <- if (!is.na(recovery_days)) sprintf("%d days", recovery_days) else "Not recovered"
 
-# Recovery points: transitions from drawdown back to a new high
-recovery_idx <- which(at_peak & c(FALSE, !at_peak[-n_rows]))
+# Recovery points: first day back at zero after a drawdown deeper than the threshold
+MIN_DEPTH    <- 5  # percent
+episode      <- cumsum(at_peak)
+episode_low  <- ave(drawdown, episode, FUN = min)
+back_at_peak <- which(at_peak & c(FALSE, !at_peak[-n_rows]))
+recovery_idx <- back_at_peak[episode_low[back_at_peak - 1] < -MIN_DEPTH]
 recovery_df  <- df[recovery_idx, ]
+recovery_df$label <- "Recovery to a new high"
 max_dd_df    <- df[max_dd_idx, ]
 
 subtitle_text <- sprintf(
@@ -86,12 +91,13 @@ p <- ggplot(df, aes(x = .data[[DATE]], y = drawdown)) +
   # Recovery point markers: where drawdown returns to zero (new highs)
   geom_point(
     data   = recovery_df,
+    aes(fill = label),
     shape  = 21,
-    size   = 2.5,
-    color  = DD_COLOR,
-    fill   = ELEVATED_BG,
-    stroke = 1.2
+    size   = 3.5,
+    color  = PAGE_BG,
+    stroke = 1
   ) +
+  scale_fill_manual(values = c("Recovery to a new high" = "#009E73"), name = NULL) +
   geom_point(
     data   = max_dd_df,
     shape  = 21,
@@ -103,7 +109,7 @@ p <- ggplot(df, aes(x = .data[[DATE]], y = drawdown)) +
   scale_x_date(
     date_breaks = "6 months",
     date_labels = "%b '%y",
-    expand      = c(0.01, 0)
+    expand      = c(0.01, 0.03)
   ) +
   scale_y_continuous(
     labels = function(x) paste0(x, "%"),
@@ -129,6 +135,12 @@ p <- ggplot(df, aes(x = .data[[DATE]], y = drawdown)) +
     axis.line.x        = element_line(color = INK_SOFT, linewidth = 0.4),
     plot.title         = element_text(color = INK, size = 12, face = "bold"),
     plot.subtitle      = element_text(color = INK_MUTED, size = 9),
+    legend.position        = "inside",
+    legend.position.inside = c(0.02, 0.2),
+    legend.justification   = c(0, 0.5),
+    legend.background      = element_blank(),
+    legend.key             = element_blank(),
+    legend.text            = element_text(color = INK_SOFT, size = 9),
     plot.margin        = margin(20, 25, 15, 15)
   )
 
