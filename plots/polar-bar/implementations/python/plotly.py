@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-bar: Polar Bar Chart (Wind Rose)
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-21
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 
 
 # Theme tokens
@@ -19,8 +20,12 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette: all eight positions, one per speed bin in order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for marks: the ordered speed bins take evenly spaced steps along it
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Columns: set these to your table's column names
 DIRECTION = "Wind direction"  # role: direction
@@ -52,6 +57,14 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 table = df.pivot_table(index=DIRECTION, columns=SPEED_BIN, values=FREQUENCY, sort=False)
 top = table.sum(axis=1).max()
+bin_colors = sample_colorscale(SEQ_MARKS, np.linspace(0, 1, len(table.columns)))
+# Radial labels start above the tallest bar of the quietest neighbouring pair, so no bar reaches them
+totals = table.sum(axis=1).to_numpy()
+pair_reach = np.maximum(totals, np.roll(totals, -1))
+gap = int(np.argmin(pair_reach))
+gap_bearing = (gap + 0.5) * 360 / len(totals)
+tick_step = 4
+tick_vals = np.arange(tick_step, top * 1.05, tick_step)
 
 fig = go.Figure()
 for i, speed in enumerate(table.columns):
@@ -60,7 +73,7 @@ for i, speed in enumerate(table.columns):
             r=table[speed],
             theta=table.index,
             name=f"{speed} km/h",
-            marker=dict(color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], line=dict(color=PAGE_BG, width=1.5)),
+            marker=dict(color=bin_colors[i], line=dict(color=PAGE_BG, width=1.5)),
             hovertemplate="<b>%{theta}</b><br>" + f"{speed} km/h" + "<br>Frequency: %{r:.2f}%<extra></extra>",
         )
     )
@@ -75,15 +88,17 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     font=dict(color=INK),
     polar=dict(
-        domain=dict(x=[0.0, 0.82], y=[0.0, 0.9]),
+        domain=dict(x=[0.0, 1.0], y=[0.0, 1.0]),
         bgcolor=PAGE_BG,
         barmode="stack",
         bargap=0.04,
         radialaxis=dict(
             range=[0, top * 1.05],
-            angle=-11,
+            angle=90 - gap_bearing,
+            tickmode="array",
+            tickvals=tick_vals,
+            ticktext=[f"{v:g}%" for v in tick_vals],
             tickangle=0,
-            ticksuffix="%",
             tickfont=dict(size=11, color=INK_SOFT),
             gridcolor=GRID,
             linecolor=INK_SOFT,
@@ -96,15 +111,16 @@ fig.update_layout(
     legend=dict(
         title=dict(text=SPEED_BIN, font=dict(size=12, color=INK)),
         font=dict(size=12, color=INK_SOFT),
-        x=0.85,
-        y=0.5,
-        xanchor="left",
-        yanchor="middle",
+        orientation="h",
+        x=0.5,
+        y=0.0,
+        xanchor="center",
+        yanchor="top",
         bgcolor=ELEVATED_BG,
         bordercolor=INK_SOFT,
         borderwidth=1,
     ),
-    margin=dict(l=30, r=20, t=70, b=30),
+    margin=dict(l=40, r=40, t=50, b=62),
 )
 
 fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
