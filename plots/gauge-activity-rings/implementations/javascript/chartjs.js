@@ -154,7 +154,7 @@ new Chart(canvas, {
         },
       },
       tooltip: {
-        backgroundColor: t.elevated ?? t.bg,
+        backgroundColor: t.elevatedBg,
         titleColor: t.ink,
         bodyColor: t.inkSoft,
         borderColor: t.grid,
