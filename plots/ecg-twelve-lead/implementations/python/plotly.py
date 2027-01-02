@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-01
@@ -67,62 +67,43 @@ LEAD_V = ["V1", "V2", "V3", "V4", "V5", "V6"]  # role: lead_V
 
 # Data: replace this block with your own table, for example df = pd.read_csv("ecg.csv")
 # (one row per sample: the time column plus one voltage column in mV per lead)
-np.random.seed(42)
-
 sampling_rate = 1000
 duration = 11.7  # the Lead II rhythm strip runs the full width at the same scale as the panels
 t = np.linspace(0, duration, int(sampling_rate * duration))
 
-# Base Lead II signal: simplified Gaussian P-QRS-T model, repeated every beat
+# 75 bpm: one beat every 0.8 s, the first R wave at 0.345 s, the last beat ends before the strip does
 beat_interval = 0.8
-lead_II_signal = np.zeros_like(t)
-for beat_start in np.arange(0, duration, beat_interval):
-    t_shifted = t - beat_start
-    mask = (t_shifted >= 0) & (t_shifted < beat_interval)
-    tb = t_shifted[mask]
-    lead_II_signal[mask] += (
-        0.15 * np.exp(-((tb - 0.12) ** 2) / (2 * 0.035**2))  # P wave
-        + (-0.12) * np.exp(-((tb - 0.20) ** 2) / (2 * 0.012**2))  # Q wave
-        + 1.2 * np.exp(-((tb - 0.23) ** 2) / (2 * 0.012**2))  # R wave
-        + (-0.25) * np.exp(-((tb - 0.26) ** 2) / (2 * 0.012**2))  # S wave
-        + 0.3 * np.exp(-((tb - 0.38) ** 2) / (2 * 0.045**2))  # T wave
-    )
+first_r = 0.345
+r_times = first_r + beat_interval * np.arange(int((duration - first_r - 0.35) / beat_interval) + 1)
+tr = t[:, None] - r_times[None, :]  # seconds from each R peak, one column per beat
 
-lead_II_signal += np.random.normal(0, 0.005, len(t))
+# Unit Gaussian waves (centre, width in s) around the R peak: PR 0.18 s, QRS 0.10 s, QT 0.36 s
+wave_shape = {"P": (-0.175, 0.020), "Q": (-0.025, 0.008), "R": (0.0, 0.012), "S": (0.035, 0.012), "T": (0.20, 0.045)}
+unit_wave = {
+    name: np.exp(-((tr - centre) ** 2) / (2 * width**2)).sum(axis=1) for name, (centre, width) in wave_shape.items()
+}
 
-# Per-lead transforms deriving all 12 leads from Lead II.
-# r_ratio < 0 → precordial leads with deeper S-waves (V1-V2 deepest).
-lead_transforms = {
-    LEAD_I: {"scale": 0.65, "t_inv": False},
-    LEAD_II: {"scale": 1.0, "t_inv": False},
-    LEAD_III: {"scale": 0.45, "t_inv": False},
-    LEAD_AVR: {"scale": 0.75, "t_inv": True},
-    LEAD_AVL: {"scale": 0.35, "t_inv": False},
-    LEAD_AVF: {"scale": 0.70, "t_inv": False},
-    LEAD_V[0]: {"scale": 0.55, "r_ratio": -1.0},
-    LEAD_V[1]: {"scale": 0.80, "r_ratio": -0.7},
-    LEAD_V[2]: {"scale": 0.95},
-    LEAD_V[3]: {"scale": 1.10},
-    LEAD_V[4]: {"scale": 0.90},
-    LEAD_V[5]: {"scale": 0.70},
+# Wave heights in mV (S is negative): leads I and II, then the six precordial leads
+wave_mv = {
+    LEAD_I: {"P": 0.10, "Q": -0.05, "R": 0.77, "S": -0.10, "T": 0.22},
+    LEAD_II: {"P": 0.16, "Q": -0.10, "R": 1.19, "S": -0.20, "T": 0.35},
+    LEAD_V[0]: {"P": 0.10, "Q": 0.0, "R": 0.30, "S": -0.85, "T": 0.0},
+    LEAD_V[1]: {"P": 0.12, "Q": 0.0, "R": 0.45, "S": -1.00, "T": 0.30},
+    LEAD_V[2]: {"P": 0.12, "Q": 0.0, "R": 0.90, "S": -0.75, "T": 0.35},
+    LEAD_V[3]: {"P": 0.12, "Q": 0.0, "R": 1.30, "S": -0.45, "T": 0.35},
+    LEAD_V[4]: {"P": 0.12, "Q": 0.0, "R": 1.10, "S": -0.20, "T": 0.30},
+    LEAD_V[5]: {"P": 0.10, "Q": 0.0, "R": 0.85, "S": -0.10, "T": 0.22},
 }
 
 leads = {TIME: t}
-for name, params in lead_transforms.items():
-    signal = lead_II_signal * params["scale"]
-    if params.get("t_inv"):
-        signal = -signal
-    if "r_ratio" in params:
-        r_ratio = params["r_ratio"]
-        for beat_start in np.arange(0, duration, beat_interval):
-            t_shifted = t - beat_start
-            mask = (t_shifted >= 0.19) & (t_shifted < 0.28)
-            # Small r, dominant deep S (rS morphology of V1-V2)
-            r_component = 0.6 * np.exp(-((t_shifted - 0.22) ** 2) / (2 * 0.012**2)) * params["scale"]
-            s_extra = -1.5 * np.exp(-((t_shifted - 0.25) ** 2) / (2 * 0.016**2)) * params["scale"]
-            signal[mask] += r_component[mask] * abs(r_ratio)
-            signal[mask] += s_extra[mask] * abs(r_ratio)
-    leads[name] = signal
+for name, heights in wave_mv.items():
+    leads[name] = sum(height * unit_wave[wave] for wave, height in heights.items())
+
+# Limb leads from I and II at every sample (Einthoven / Goldberger relations)
+leads[LEAD_III] = leads[LEAD_II] - leads[LEAD_I]
+leads[LEAD_AVR] = -(leads[LEAD_I] + leads[LEAD_II]) / 2
+leads[LEAD_AVL] = leads[LEAD_I] - leads[LEAD_II] / 2
+leads[LEAD_AVF] = leads[LEAD_II] - leads[LEAD_I] / 2
 
 df = pd.DataFrame(leads)
 
@@ -166,7 +147,7 @@ for row_idx, row_leads in enumerate(grid_layout):
                 x=panel[TIME],
                 y=panel[lead_name],
                 mode="lines",
-                line={"color": TRACE, "width": 1.6},
+                line={"color": TRACE, "width": 1.6, "simplify": False},
                 showlegend=False,
                 name=lead_name,
                 hovertemplate=f"<b>{lead_name}</b><br>Time: %{{x:.3f}} s<br>Voltage: %{{y:.2f}} mV<extra></extra>",
@@ -181,7 +162,7 @@ fig.add_trace(
         x=df[TIME],
         y=df[LEAD_II],
         mode="lines",
-        line={"color": TRACE, "width": 1.9},
+        line={"color": TRACE, "width": 1.9, "simplify": False},
         showlegend=False,
         name=f"Lead {LEAD_II}",
         hovertemplate=f"<b>Lead {LEAD_II}</b><br>Time: %{{x:.3f}} s<br>Voltage: %{{y:.2f}} mV<extra></extra>",
