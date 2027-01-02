@@ -1,7 +1,7 @@
 """ anyplot.ai
 tree-phylogenetic: Phylogenetic Tree Diagram
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 81/100 | Updated: 2027-01-02
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -31,6 +31,7 @@ CLADE = "Clade"  # role: extra
 PARTNER = "Compared with"  # role: extra
 DISTANCE = "Age of last common ancestor (million years)"  # role: branch_lengths
 AXIS_LABEL = "Time before present (million years ago)"  # role: extra
+AGE = "Age (million years)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("distances.csv")
 # One row per pair of species: the age of their last common ancestor
@@ -114,30 +115,56 @@ sns.set_theme(
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 
-dendrogram(
-    linkage_matrix,
-    labels=species,
-    orientation="left",
-    ax=ax,
-    leaf_font_size=10,
-    link_color_func=lambda k: node_colors[k],
-)
-for branches in ax.collections:
-    branches.set_linewidth(1.8)
-
-# A link is drawn in one color, so each tip's own branch is redrawn in its clade's color
+# The tree as branch segments, one polyline each: a link's two legs take their child's color, its crossbar the node's
 leaf_order = dendrogram(linkage_matrix, no_plot=True)["leaves"]
-for left, right, height, _ in linkage_matrix:
-    for child in (int(left), int(right)):
-        if child < len(species):
-            y = 5 + 10 * leaf_order.index(child)
-            ax.plot([0, height], [y, y], color=leaf_colors[child], linewidth=1.8, solid_capstyle="butt", zorder=3)
+node_y = {leaf: 5 + 10 * rank for rank, leaf in enumerate(leaf_order)}
+node_age = dict.fromkeys(leaf_order, 0.0)
+NEUTRAL = "Cross-clade"
+lineage_of = {color: clade for clade, color in clade_color.items()} | {INK_SOFT: NEUTRAL}
+rows = []
+for node, (left, right, height, _) in enumerate(linkage_matrix, start=len(species)):
+    left, right = int(left), int(right)
+    node_y[node] = (node_y[left] + node_y[right]) / 2
+    node_age[node] = height
+    rows += [
+        (f"{node}-bar", node_colors[node], height, node_y[left]),
+        (f"{node}-bar", node_colors[node], height, node_y[right]),
+    ]
+    for child in (left, right):
+        rows += [
+            (f"{node}-{child}", node_colors[child], height, node_y[child]),
+            (f"{node}-{child}", node_colors[child], node_age[child], node_y[child]),
+        ]
+branches = pd.DataFrame(rows, columns=["Branch", "Color", AGE, "Position"])
+branches["Lineage"] = branches["Color"].map(lineage_of)
+
+sns.lineplot(
+    data=branches,
+    x=AGE,
+    y="Position",
+    units="Branch",
+    estimator=None,
+    hue="Lineage",
+    palette={**clade_color, NEUTRAL: INK_SOFT},
+    sort=False,
+    linewidth=1.8,
+    solid_capstyle="butt",
+    legend=False,
+    ax=ax,
+)
+ax.invert_xaxis()
+ax.set_ylim(len(species) * 10, 0)
+ax.set_yticks([node_y[leaf] for leaf in leaf_order], [species[leaf] for leaf in leaf_order])
+ax.yaxis.tick_right()
+ax.tick_params(axis="y", length=0, labelsize=10)
 
 # Style
 ax.set_xlabel(AXIS_LABEL, fontsize=10, fontweight="bold", color=INK)
+ax.set_ylabel("")
 ax.set_title("tree-phylogenetic · python · seaborn · anyplot.ai", fontsize=12, fontweight="bold", pad=10, color=INK)
 ax.tick_params(axis="x", labelsize=8, colors=INK_SOFT)
 ax.grid(axis="x", alpha=0.15, linestyle="-", linewidth=0.5, color=INK_SOFT)
+ax.grid(axis="y", visible=False)
 ax.set_axisbelow(True)
 
 # Tip labels take their clade's color
@@ -147,7 +174,7 @@ for label in ax.get_yticklabels():
 
 ax.legend(
     handles=[Patch(facecolor=clade_color[clade], edgecolor="none", label=clade) for clade in clades],
-    loc="upper left",
+    loc="lower left",
     fontsize=8,
     title=CLADE,
     title_fontsize=9,
@@ -156,6 +183,6 @@ ax.legend(
     edgecolor=INK_SOFT,
 )
 
-sns.despine(ax=ax, top=True, right=True)
+sns.despine(ax=ax, top=True, right=True, left=True)
 fig.subplots_adjust(left=0.12, right=0.84, top=0.9, bottom=0.14)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
