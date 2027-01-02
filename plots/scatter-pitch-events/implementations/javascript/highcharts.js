@@ -203,7 +203,6 @@ Highcharts.chart("container", {
     plotOptions: {
         series: { animation: false, states: { inactive: { enabled: false } } },
         scatter: {
-            marker: { states: { hover: { enabled: false } } },
             marker: { lineWidth: MARK_LW, lineColor: MARK_LINE },
         },
         line: {
