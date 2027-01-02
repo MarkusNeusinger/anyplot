@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: probability-weibull
 created: '2026-03-11T21:52:08Z'
-updated: '2027-01-02T05:05:39Z'
+updated: '2027-01-02T05:12:28Z'
 generated_by: claude-sonnet
-workflow_run: 53251250170
+workflow_run: 53252054138
 issue: 4668
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probabili
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Both axes transform idiomatically: scale_x_log10 with 1-2-3-5-7 breaks and scale_y_continuous
@@ -26,29 +26,24 @@ review:
   - 'Colour-coded annotations at 8 pt: blue parameter summary tied to the fit, red
     eta label tied to the translucent diamond'
   - Theme tokens threaded through every chrome element; both renders readable
+  - The band is the 95 % confidence band of the fitted line and is named with its
+    level in the caption, as the Notes ask
   weaknesses:
-  - 'SC-02 (both): the shaded band around the fit is a 95 % prediction band for single
-    observations (se with the ''1 +'' term) and no text or key in either render names
-    it or its level, where the Notes ask that a band, if drawn, be the confidence
-    band of the line, named with its level → compute the confidence band of the fitted
-    line (drop the ''1 +'' term) and name it with its level, for example ''95 % confidence
-    band'' in the legend or the parameter line, or draw no band. Likely cause: se_pred
-    formula and the unlabelled geom_ribbon.'
   - 'Suggestion: a smaller or hollow eta diamond would leave the failures that sit
     right at the 63.2% crossing fully visible.'
-  - 'Suggestion: the 63.2% reference could run across the full plot width instead
-    of stopping at eta.'
+  - 'Suggestion: the confidence band is very faint on the dark background; a slightly
+    higher ribbon alpha in the dark theme would make it easier to see.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'probability-weibull · python · plotnine · anyplot.ai', axis titles 'Time to Failure (hours)' and 'Cumulative Failure Probability', log ticks 1,000-10,000 and probability ticks 1%-99% incl. 63.2%, italic caption 'Turbine blade fatigue-life — 25 failures, 7 censored observations', legend 'Observation' in an elevated framed box; all dark ink and readable. Blue summary 'β = 2.81 · η = 4,924 hrs · R² = 0.982' upper left, red italic 'η = 4,924 hrs (63.2%)' right of the crossing.
-      Data: 25 green #009E73 circles along a straight blue #4467A3 fit with a pale band; 7 lavender #C475FD triangles in a row just above 1%; dashed 63.2% line and vertical drop guide meet the fit at a translucent red diamond at about 4,920 h, where three failures cluster and show through it.
+      Chrome: bold title 'probability-weibull · python · plotnine · anyplot.ai', axis titles 'Time to Failure (hours)' and 'Cumulative Failure Probability', log ticks 1,000-10,000 and probability ticks 1%-99% incl. 63.2%, italic caption 'Turbine blade fatigue-life — 25 failures, 7 censored observations · shaded band: 95 % confidence band of the fitted line', legend 'Observation' in an elevated framed box; all dark ink and readable. Blue summary 'β = 2.81 · η = 4,924 hrs · R² = 0.982' upper left, red italic 'η = 4,924 hrs (63.2%)' right of the crossing.
+      Data: 25 green #009E73 circles along a straight blue #4467A3 fit with a narrow pale confidence band that widens toward both ends; 7 lavender #C475FD triangles in a row just above 1%; dashed 63.2% line and vertical drop guide meet the fit at a translucent red diamond at about 4,920 h.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles and caption in light ink, ticks soft light grey, legend box dark elevated; no dark-on-dark text; annotations readable.
-      Data: categorical colours identical to the light render (green circles, lavender triangles, blue fit, red diamond); band darker but visible.
+      Data: categorical colours identical to the light render (green circles, lavender triangles, blue fit, red diamond); the narrow band is faint but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,15 +55,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, axis titles 10, ticks 8, annotations 8
-          pt); all text readable in both themes
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8, annotations 8,
+          caption 7.5 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; the translucent eta diamond lets the failures
-          next to it show through
+          at the 63.2% crossing show through
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -121,7 +116,7 @@ review:
         max: 6
         passed: false
         comment: Dashed drop guide from the 63.2% line to the time axis and an elevated
-          legend box, beyond the spine and grid rules
+          framed legend box, beyond the spine and grid rules
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -130,7 +125,7 @@ review:
         comment: 'Chosen focal point: the eta diamond with a connector label at the
           63.2% crossing'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,12 +137,13 @@ review:
           CDF axis, straight fit'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Log x, ln(-ln(1-F)) y, fit annotated with beta and eta, triangles
-          vs circles, 63.2% line met; the band is an unnamed prediction band, not
-          the named confidence band the Notes ask for (defect line)
+        passed: true
+        comment: Log x, ln(-ln(1-F)) y, fit annotated with beta and eta agreeing with
+          the line, triangles vs circles, 63.2% line crossing the fit at eta; the
+          band is the 95 % confidence band of the line, named with its level in the
+          caption
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -216,8 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no call available that computes Johnson's
-          adjusted ranks; no dead code
+        comment: Appropriate complexity; no available call computes Johnson's adjusted
+          ranks; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -245,19 +241,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
-  rendered_at: '2027-01-02T05:01:28Z'
+  rendered_at: '2027-01-02T05:09:36Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
-  - manual-ticks
+  - custom-legend
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - regression
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
   - publication-ready

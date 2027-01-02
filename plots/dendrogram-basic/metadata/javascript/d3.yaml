@@ -2,101 +2,101 @@ library: d3
 language: javascript
 specification_id: dendrogram-basic
 created: '2026-06-18T04:44:24Z'
-updated: '2026-06-18T05:06:18Z'
+updated: '2027-01-02T05:10:18Z'
 generated_by: claude-sonnet
-workflow_run: 27736478852
+workflow_run: 53251627720
 issue: 986
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.24.0
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/javascript/d3/plot-dark.html
-quality_score: 79
+quality_score: 83
 review:
   strengths:
-  - Branch heights mapped to merge distance by overriding d3.cluster's y
-  - Single-family subtrees coloured to match tree clusters with cross-family merges
-    in neutral ink, identical across themes
-  - Idiomatic d3.hierarchy + d3.cluster with data joins for links, dots and labels
+  - Linkage computed in the plot from z-scored feature columns with average linkage,
+    giving true binary merges at their distances
+  - Idiomatic d3.hierarchy + d3.cluster with y re-mapped to merge height and data
+    joins for crossbars, stems, dots and labels
+  - Leaf labels in inkSoft read cleanly in both themes while the leaf dots carry the
+    colour
+  - Native SVG <title> hover text on merges (lot count and distance) in the HTML view
   weaknesses:
-  - 'SC-03 (both): the C / Systems node is a three-way merge at 0.22 and C++''s stem
-    continues through that crossbar up to 0.65, so the branch crosses the crossbar
-    → binary merges, each crossbar spanning only its two children. Likely cause: node
-    c_family has three children in treeData.'
-  - 'VQ-07 (both): the fifth family, Data Science, is drawn in slot 6 #2ABCCD because
-    slot 5 is skipped although no family means bad or loss → the canonical order,
-    fifth family on slot 5. Likely cause: families list maps Data Science to t.palette[5].'
-  - 'VQ-01 (dark): the Functional leaf labels (Haskell, Erlang, Elixir) in #4467A3
-    at 14 px read faint on the #1A1A17 page → inkSoft label text, with the leaf dot
-    carrying the colour. Likely cause: leaf-label fill set from the family colour.'
-  - 'SC-02 (code): the tree and its merge heights are typed by hand on a 0-1 normalized
-    scale (root exactly 1.0), a finished linkage the Notes rule out → per-item feature
-    columns, standardized, with the linkage computed in the plot. Likely cause: hard-coded
-    h values in treeData.'
-  - 'Suggestion: an axis title naming the distance or linkage measure would tell the
-    reader what the heights mean.'
+  - 'SC-01 (both): leaf dots and pure-region subtrees are coloured by a Region column
+    the spec''s Data does not list, so the colours no longer coincide with tree clusters
+    (Lot A2 and A4 sit in the Region D subtree, Lot D3 joins the Region B subtree)
+    → colour branches by the tree''s own clusters below a cut height, as the Notes
+    allow, or leave them neutral. Likely cause: regionColor applied to leaf dots and
+    branchColor keyed on d._region.'
+  - 'DQ-02 (both): the growing regions are labelled ''Region A''-''Region D'' and
+    the lots ''Lot A1''-''Lot D3'', which read as generic placeholders → invented
+    but concrete origin names (e.g. highland estates) and lot codes. Likely cause:
+    the profile keys A-D used as labels in the Data block.'
+  - 'Suggestion: the axis domain line runs past the top tick 3.5 to about 3.85 with
+    no tick; a .nice() domain would end it on a labelled tick.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title 'dendrogram-basic · javascript · d3 · anyplot.ai' top centre; y-axis 'Merge Distance' with ticks 0.0-1.0 in inkSoft; subtle horizontal grid; five-family legend top right. All readable.
-      Data: vertical dendrogram of 14 programming languages; single-family subtrees coloured by family (C / Systems #009E73, JVM lavender, Functional blue, Web ochre, Data Science cyan), cross-family merges in neutral ink; leaf labels rotated -45 deg in family colour. C / Systems is a three-way merge at 0.22 whose middle stem (C++) runs through the crossbar up to 0.65. Root at exactly 1.0.
+      Chrome: bold dark title 'dendrogram-basic · javascript · d3 · anyplot.ai' top centre; y-axis 'Average linkage distance' with ticks 0.0-3.5 in inkSoft; subtle horizontal grid; four-entry region legend top right. All readable.
+      Data: vertical dendrogram of 14 coffee lots with binary merges at computed average-linkage distances (root about 3.7); pure-region subtrees coloured (Region A #009E73, B lavender, C blue, D ochre), mixed merges in dark neutral ink; leaf dots in region colour with page-coloured halo; leaf labels 'Lot A1'..'Lot D2' rotated -45 deg in inkSoft.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, ticks, axis title and legend in light ink; grid subtle; no dark-on-dark chrome.
-      Data: family colours identical to the light render; neutral merges flip to light grey. The blue Functional leaf labels (Haskell, Erlang, Elixir) read faint on the dark page.
-      Legibility verdict: PASS (Functional labels faint but legible)
+      Chrome: title, ticks, axis title and legend in light ink; grid subtle; no dark-on-dark text.
+      Data: region colours identical to the light render; neutral merges flip to light grey; leaf labels in light inkSoft, all readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes set; the blue Functional leaf labels read faint on the
-          dark page (defect line)
+        comment: Explicit sizes (22/18/16 px); all text readable in both themes, leaf
+          labels in inkSoft
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; rotated leaf labels clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2 px branches and r=5 leaf dots with halo suit 14 leaves
+        comment: 2 px branches and r=7 leaf dots with page-coloured halo suit 14 leaves;
+          legend dots match the leaf dots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues, labels carry identity
+        comment: Four distinct Imprint hues, no red-green pairing
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tree fills the canvas, nothing cut off
+        comment: Tree fills the plot area, nothing cut off, legend in the right margin
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Merge Distance'' names the height measure'
+        comment: Height axis titled 'Average linkage distance'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Theme-correct chrome, first #009E73, but the fifth family skips
-          slot 5 (defect line)'
+        passed: true
+        comment: Regions on Imprint slots 1-4 in order, neutral merges in inkSoft,
+          theme-correct backgrounds
     design_excellence:
       score: 9
       max: 20
@@ -112,46 +112,49 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Page-coloured halos on leaf dots and round line caps
+        comment: Page-coloured halos on leaf dots and round line caps, a refinement
+          beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Cluster colouring is what the Notes allow; no further hierarchy chosen
+        comment: No hierarchy chosen beyond the data; the region overlay is an unasked
+          addition and earns no credit
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Basic dendrogram, single tree, colours coincide with tree clusters,
-          no extra layers
+        passed: false
+        comment: Correct single vertical dendrogram, but leaf dots and branches are
+          coloured by a Region column outside the spec's Data, not by tree clusters
+          (defect line)
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: The linkage is typed as a finished tree with normalized heights instead
-          of computed from feature columns (defect line)
+        passed: true
+        comment: Linkage computed from standardized feature columns with average linkage;
+          rows with missing values filtered; binary merges
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Three-way C / Systems merge runs C++'s stem through the crossbar
-          (defect line)
+        passed: true
+        comment: Crossbars at computed merge distances, leaves on a common baseline,
+          no crossing branches
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend names the five families
+        comment: Title format correct; legend names the regions
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -159,19 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multi-level hierarchy with uneven merge heights
+        comment: Multi-level tree with uneven merge heights and a late root merge
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Programming-language similarity, neutral
+        passed: false
+        comment: Coffee-lot measurements plausible, but regions and lots are labelled
+          A-D (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Relative heights plausible; no Check values in the spec
+        comment: Standardized Euclidean average-linkage distances 0.8-3.7 are plausible
+          for 5 z-scored features; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -181,13 +186,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom, no functions
+        comment: Imports -> Data -> Plot -> chrome top to bottom; seeded generator
+          inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -199,7 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Layout from d3.cluster
+        comment: d3 has no clustering, so the short written-out average linkage is
+          fine; d3.mean/d3.deviation used
       - id: CQ-05
         name: Output & API
         score: 1
@@ -207,7 +214,7 @@ review:
         passed: true
         comment: Mount-node contract kept, D3 7 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -216,30 +223,26 @@ review:
         max: 5
         passed: true
         comment: d3.hierarchy + d3.cluster with y re-mapped to merge height, data
-          joins, axisLeft
+          joins for links, dots and labels, axisLeft, scaleOrdinal
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the mandate
+        comment: Native SVG <title> hover text on merges giving lot count and distance
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
-  last_kept:
-    pr: 22780
-    code: regression
-    note: '#22780 was kept because the review found it worse than the live version
-      here: Branch colours no longer mark the tree''s clusters: with the computed
-      linkage the Family colouring disagrees with the tree (Java''s purple stem inside
-      the C / Systems cluster, Haskell''s blue stem inside. Keep these as the live
-      version has them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d6564eb890
+  rendered_at: '2027-01-02T05:06:32Z'
 impl_tags:
   dependencies: []
   techniques:
+  - hover-tooltips
   - custom-legend
   patterns:
   - data-generation
   dataprep:
   - hierarchical-clustering
-  styling: []
+  - normalization
+  styling:
+  - minimal-chrome
