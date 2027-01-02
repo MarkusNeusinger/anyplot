@@ -2,70 +2,55 @@ library: pygal
 language: python
 specification_id: streamline-basic
 created: '2025-12-31T00:16:07Z'
-updated: '2026-11-21T14:56:30Z'
+updated: '2027-01-02T09:01:04Z'
 generated_by: claude-sonnet
-workflow_run: 44915885140
+workflow_run: 53273513515
 issue: 2861
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/python/pygal/plot-dark.html
-quality_score: 75
+quality_score: 84
 review:
   strengths:
-  - Eight smooth, closed, non-crossing streamlines evenly spaced from core to edge
-    trace the vortex cleanly in both themes
-  - 'Theme threaded through a single pygal Style object: warm backgrounds, light/dark
-    ink, identical data colors'
-  - Native pygal interactive HTML output alongside the PNG (hover and legend toggling
-    per streamline)
-  - Data block ends in a tidy df and the field is interpolated with scipy RegularGridInterpolator,
-    so any u/v table drops in
+  - Eight smooth, closed, non-crossing streamlines traced with scipy solve_ivp (unit-speed
+    field, terminal edge and stall events) follow the vortex cleanly from core to
+    edge in both themes
+  - Square 2400x2400 canvas with equal x/y ranges draws the vortex loops as true circles
+  - Line color encodes the flow speed at each loop in steps of the Imprint sequential
+    ramp for marks with the correct per-theme stops (green to dark violet on light,
+    olive to pale blue on dark), and the legend gives each loop's speed with its unit
+    (0.4 m/s ... 2.4 m/s)
+  - Two sparse open arrowheads per line point counter-clockwise with the field and
+    stay secondary to the curves
+  - Arrowheads travel in the same pygal series as their line via allow_interruptions,
+    so hover and legend toggling act on each streamline as one unit in the HTML output,
+    with a formatter giving positions in metres
+  - 'Theme threaded through one pygal Style object: warm backgrounds, light/dark ink,
+    all text readable in both renders'
   weaknesses:
-  - 'VQ-07 (both): the eight seed radii (r = 0.4 … 3.2, an ordered quantity) are drawn
-    in the categorical Imprint palette as if unrelated groups, so green → purple →
-    blue → ochre → red jumps around the radius order → ordered steps of one Imprint
-    ramp (imprint_seq, #009E73 → #4467A3) in radius order. Likely cause: Style(colors=tuple(IMPRINT_PALETTE))
-    with one series per ring.'
-  - 'SC-02 (both): color encodes a scalar (the seed radius) but the legend only reads
-    ''r = 0.4'' … ''r = 3.2'' and never names the quantity or its unit, which C4 asks
-    of a color encoding → name it in the legend entries (e.g. ''Seed radius 0.4 m'')
-    or encode speed with a named legend. Likely cause: series name f"r = {radius:.1f}".'
-  - 'VQ-05 (both): the circular vortex streamlines render as flat ellipses because
-    equal x/y ranges (-4..4) are stretched over a 16:9 plot area (about 225 px per
-    x unit vs 107 px per y unit) → equal scaling, e.g. the 2400×2400 square canvas.
-    Likely cause: width=3200, height=1800 with xrange == range.'
-  - 'VQ-06 (both): axis titles ''X Position'' and ''Y Position'' carry no unit → add
-    one (e.g. ''X position (m)''). Likely cause: the X and Y column constants.'
-  - 'DQ-02 (both): the field is labelled only ''X Position'', ''Y Position'', ''Horizontal
-    velocity'', ''Vertical velocity'' with no physical context, so the vortex reads
-    as an abstract math example → rename to a real scenario (e.g. ''Distance east
-    of vortex core (m)''). Likely cause: the column constants.'
-  - 'CQ-01 (code): a trace() helper with a nested direction() function (lines 64–86)
-    breaks the flat Imports → Data → Plot → Save structure → inline the integration
-    in the seed loop. Likely cause: the trace() definition.'
-  - 'CQ-04 (code): lines 64–86 write out a fixed-step midpoint integrator that scipy.integrate.solve_ivp
-    computes (with a terminal event for the edge stop) → solve_ivp with a lambda right-hand
-    side. Likely cause: the hand-rolled trace loop.'
-  - 'Suggestion: sparse direction arrows along the loops would show the counter-clockwise
-    circulation.'
+  - 'Suggestion: pygal''s vertical zero axis line at x = 0 cuts through every loop
+    of the vortex; hiding it would leave the streamlines as the only marks in the
+    plot area.'
+  - 'Suggestion: the y-axis title sits about 180 px left of its tick labels; tightening
+    margin_left would bring it closer to the axis it names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no grid guides, a thin muted zero axis line at x = 0.
-      Chrome: title 'streamline-basic · python · pygal · anyplot.ai' centred at top, axis titles 'X Position' / 'Y Position', ticks -4..4 on both axes, a 4-column bottom legend 'r = 0.4' … 'r = 3.2'; all dark text clearly readable.
-      Data: eight concentric closed loops (vortex streamlines) in Imprint order, innermost #009E73 green, then purple, blue, ochre, red, cyan, plum, olive; drawn as flat ellipses because of the 16:9 stretch.
+      Background: warm off-white #FAF8F1 across the whole square 2400x2400 canvas; no grid guides, one thin muted vertical zero axis line at x = 0.
+      Chrome: title 'streamline-basic · python · pygal · anyplot.ai' centred at top (~77 % of the width), axis titles 'X position (m)' / 'Y position (m)', ticks -4..4 on both axes, a 4-column bottom legend '0.4 m/s' ... '2.4 m/s'; all dark text clearly readable, nothing clipped.
+      Data: eight concentric true circles (vortex streamlines) at radii 0.4-3.2 m, about 6 px strokes, colored by speed in ordered steps of the light marks ramp: innermost #009E73 green through teal and blue to dark violet #351E45 on the outer loop; each loop carries two small open arrowheads (upper right and lower left) pointing counter-clockwise.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; zero axis line light grey.
-      Data: same eight loops with the identical Imprint hex colors as the light render; brand green inner loop visible.
+      Data: same eight circles and arrowheads; the continuous ramp uses the dark marks stops (olive #6F7E20 inner loop, #009E73 green, teal, pale blue #CDD9FF outer loop), all clearly visible on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -73,73 +58,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, axis titles 56, ticks 44, legend 44 px; all readable in
-          both themes
+        comment: Title 66, axis titles, ticks 44 and legend 44 set explicitly; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the eight closed loops never touch
+        comment: No text collisions; loops and arrowheads never touch
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4 px strokes clearly visible on both surfaces; legend swatches match
-          the lines
+        comment: About 6 px strokes and arrowheads clearly visible on both surfaces;
+          legend swatches match the line colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues, adjacent rings differ in lightness; no red-green sole
-          signal
+        comment: Lightness ramp, neighbouring loops read as distinct steps in both
+          themes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Circular vortex drawn as flat ellipses: equal x/y ranges stretched
-          over a 16:9 plot area (defect line)'
+        passed: true
+        comment: Square canvas with equal x/y scaling, circles are circles; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis titles 'X Position' / 'Y Position' carry no unit (defect line)
+        passed: true
+        comment: '''X position (m)'' / ''Y position (m)'' with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Backgrounds and chrome theme-correct; but the ordered seed radii
-          use the categorical palette instead of an ordered ramp (defect line)
+        passed: true
+        comment: 'Speed in steps of the Imprint sequential ramp for marks with per-theme
+          stops; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: Imprint palette, theme tokens, explicit sizes;
-          nothing beyond'
+        comment: Arrowheads drawn in the line's own color and stroke so lines and
+          arrows read as one mark; square canvas chosen for equal scaling
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Guides off, pygal's zero axis line kept; baseline only
+        comment: Margins and tick-label offsets tuned so the circles sit centred with
+          clear space to the labels
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed as nested loops; no hierarchy chosen beyond the spec
+        comment: Data displayed; the speed coloring is the encoding the Notes allow,
+          no hierarchy chosen beyond it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,30 +134,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct streamline chart of a single vortex field; no unasked layers
+        comment: Correct streamline chart of one vortex field; arrows and speed color
+          are allowed by the spec, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 smooth non-crossing curves and C2 seeds across the field met;
-          C4 not met: color encodes seed radius but the legend ''r = 0.4'' does not
-          name the quantity (defect line). C3 arrows optional, not drawn'
+        passed: true
+        comment: C1 smooth non-crossing curves, C2 seeds across the domain, C3 sparse
+          arrows pointing with the field, C4 color encodes speed with a legend giving
+          each speed in m/s
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Traced paths lie at their computed positions; x and y ranges cover
-          the grid -4..4
+        comment: Traced paths lie at their computed positions; axes -4..4 cover the
+          grid
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend entries are readable values
+        comment: Title in mandated format; legend entries are readable speeds with
+          unit
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,33 +167,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Vortex closed loops from the core to near the edge; the field's single
+        comment: Closed vortex loops from the core to near the edge; the field's single
           structure is traced
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible vortex field but generic labels with no physical context
-          (defect line)
+        passed: true
+        comment: Decaying vortex in metres and m/s, a plausible fluid-flow field
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: u=-y/(1+0.1r), v=x/(1+0.1r) on a 41x41 grid (lines 46-49);
-          seeds at r=0.4..3.2 close after 1.03 laps'
+        comment: 'Checked: u=-y/(1+0.1r), v=x/(1+0.1r); legend speeds 0.4 m/s at r=0.4
+          (0.385) and 2.4 m/s at r=3.2 (2.42) fall out of the field'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: A trace() helper with a nested direction() function, lines 64-86
-          (defect line)
+        passed: true
+        comment: Flat Imports, Data, Plot, Save; direction/edge/stall are callbacks
+          passed to solve_ivp, ramp_color and flow are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,11 +207,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 64-86 write out a midpoint integrator that scipy.integrate.solve_ivp
-          computes (defect line)
+        passed: true
+        comment: solve_ivp with terminal events instead of a hand-written integrator;
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,8 +227,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal.XY with Style object and legend_at_bottom_columns; default
-          level
+        comment: pygal.XY with Style, allow_interruptions and a per-series formatter
+          as the library prompt describes; default level
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -249,17 +237,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-21T14:52:08Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T08:56:51Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - groupby-aggregation
   - iteration-over-groups
   dataprep:
   - interpolation
-  styling: []
+  styling:
+  - custom-colormap
