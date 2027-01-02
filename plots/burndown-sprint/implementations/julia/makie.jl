@@ -1,7 +1,7 @@
 # anyplot.ai
 # burndown-sprint: Agile Sprint Burndown Chart
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 85/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -38,9 +38,9 @@ const SCOPE_CHANGE = "Scope change (story points)" # role: scope_change
 # 10 working days (Mon-Fri x 2 weeks), 40 story points, +8 scope added on day 4 (Fri, week 1).
 # Calendar days: 0=Mon ... 4=Fri 5=Sat 6=Sun 7=Mon ... 11=Fri
 df = DataFrame(
-    DAY          => [0,  1,  2,  3,  4,  4,  7,  8,  9, 10, 11],
-    REMAINING    => [40, 36, 32, 28, 36, 32, 26, 19, 13,  7,  0],
-    SCOPE_CHANGE => [0,  0,  0,  0,  8,  0,  0,  0,  0,  0,  0],
+    DAY          => [0,  1,  2,  3,  4,  7,  8,  9, 10, 11],
+    REMAINING    => [40, 34, 28, 24, 28, 26, 19, 13,  7,  0],
+    SCOPE_CHANGE => [0,  0,  0,  0,  8,  0,  0,  0,  0,  0],
 )
 
 # Plot: reads only df and the constants above
@@ -54,6 +54,21 @@ top       = maximum(skipmissing(df[!, REMAINING]))
 # Ideal burndown: straight line from the total scope at the start to zero on the last day
 ideal_x = [first_day, last_day]
 ideal_y = [first(remaining), 0.0]
+
+# Gap between the actual step line and the ideal line, evaluated on a fine grid that also holds
+# both sides of every step, so the tint follows the steps exactly
+rows    = dropmissing(df, [DAY, REMAINING])
+step_x  = Float64.(rows[!, DAY])
+step_y  = Float64.(rows[!, REMAINING])
+grid_x  = sort(unique(clamp.(vcat(collect(range(first_day, last_day; length = 2201)), step_x, step_x .- 1e-6),
+                             first_day, last_day)))
+actual_at(x) = step_y[searchsortedlast(step_x, x)]
+grid_act = actual_at.(grid_x)
+grid_ide = first(remaining) .* (1 .- (grid_x .- first_day) ./ max(last_day - first_day, 1))
+behind_lo = grid_ide
+behind_hi = max.(grid_act, grid_ide)   # actual above ideal: behind schedule
+ahead_lo  = min.(grid_act, grid_ide)   # actual below ideal: ahead of schedule
+ahead_hi  = grid_ide
 
 # Weekend bands: each Saturday-Sunday pair inside the sprint
 weekend_starts = [d for d in calendar if mod(d, 7) == WEEKEND_START]
@@ -107,6 +122,10 @@ for s in weekend_starts
     vspan!(ax, s - 0.5, min(s + 1.5, last_day + 0.5); color = (INK_MUTED, 0.12))
 end
 
+# Schedule status tint between the two lines (matte red = behind, brand green = ahead)
+band!(ax, grid_x, behind_lo, behind_hi; color = (IMPRINT_PALETTE[5], 0.4), label = "Behind schedule")
+band!(ax, grid_x, ahead_lo, ahead_hi; color = (IMPRINT_PALETTE[1], 0.4), label = "Ahead of schedule")
+
 # Ideal burndown reference (dashed, muted — below ideal means ahead of schedule)
 lines!(ax, ideal_x, ideal_y;
     color     = INK_SOFT,
@@ -128,9 +147,9 @@ for r in scope_rows
         linewidth = 1.8,
         linestyle = :dot)
     text!(ax, days[r] + 0.15, remaining[r] + 0.0625 * top;
-        text     = "$(df[r, SCOPE_CHANGE] > 0 ? "+" : "")$(df[r, SCOPE_CHANGE]) pts",
-        color    = IMPRINT_PALETTE[5],
-        fontsize = 12,
+        text     = "$(df[r, SCOPE_CHANGE] > 0 ? "+" : "")$(df[r, SCOPE_CHANGE]) pts scope",
+        color    = INK,
+        fontsize = 14,
         align    = (:left, :center))
 end
 
@@ -153,7 +172,7 @@ axislegend(ax;
     backgroundcolor = ELEVATED_BG,
     labelcolor      = INK,
     labelsize       = 12,
-    patchsize       = (25, 3),
+    patchsize       = (32, 16),
     padding         = (8, 8, 6, 6))
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)
