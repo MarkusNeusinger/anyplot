@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-pitch-events: Soccer Pitch Event Map
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME;
@@ -76,10 +76,28 @@ for (let i = 0; i < 80; i++) {
   const y2 = Math.max(1, Math.min(PH - 1, y1 + (rng() - 0.5) * 14));
   rows.push({ [EVENT]: 'Pass', [X]: x1, [Y]: y1, [OUTCOME]: rng() > 0.28 ? 'successful' : 'unsuccessful', [END_X]: x2, [END_Y]: y2 });
 }
+const shots = [];
 for (let i = 0; i < 22; i++) {
   const x = 62 + rng() * 40, y = 14 + rng() * 40;
-  rows.push({ [EVENT]: 'Shot', [X]: x, [Y]: y, [OUTCOME]: rng() > 0.68 ? 'successful' : 'unsuccessful', [END_X]: PW + 0.5, [END_Y]: PH / 2 });
+  shots.push({ [EVENT]: 'Shot', [X]: x, [Y]: y, [OUTCOME]: rng() > 0.68 ? 'successful' : 'unsuccessful', [END_X]: null, [END_Y]: null });
 }
+// Shot end positions on the goal line, each its own: successful shots spread between the posts,
+// unsuccessful ones spread wider; those that land in the goal mouth were blocked 2 m in front of it
+const POST_LO = PH / 2 - 3.66, POST_HI = PH / 2 + 3.66;
+const spread = (k, n, lo, hi) => (n > 1 ? lo + ((hi - lo) * k) / (n - 1) : (lo + hi) / 2);
+const shotsOk = shots.filter((d) => d[OUTCOME] === OUTCOME_OK);
+const shotsFail = shots.filter((d) => d[OUTCOME] !== OUTCOME_OK);
+shotsOk.forEach((d, k) => {
+  d[END_X] = PW;
+  d[END_Y] = spread(k, shotsOk.length, POST_LO, POST_HI);
+});
+shotsFail.forEach((d, k) => {
+  const y = spread(k, shotsFail.length, POST_LO - 8.5, POST_HI + 8.5);
+  const inMouth = y >= POST_LO && y <= POST_HI;
+  d[END_X] = inMouth ? PW - 2 : PW;
+  d[END_Y] = y;
+});
+rows.push(...shots);
 for (let i = 0; i < 35; i++) {
   const x = rng() * PW, y = rng() * PH;
   rows.push({ [EVENT]: 'Tackle', [X]: x, [Y]: y, [OUTCOME]: rng() > 0.38 ? 'successful' : 'unsuccessful', [END_X]: null, [END_Y]: null });
@@ -130,6 +148,7 @@ eventTypes.forEach((type, i) => {
   if (withEnd.length > 0) {
     arrowSeries.push({
       type: 'lines',
+      name: type, // same name as the markers, so one legend click hides both
       coordinateSystem: 'cartesian2d',
       data: withEnd.map((d) => ({
         coords: [[d[X], d[Y]], [d[END_X], d[END_Y]]],
@@ -217,5 +236,6 @@ chart.setOption({
   xAxis: { type: 'value', min: X_MIN, max: X_MAX, show: false, splitLine: { show: false } },
   yAxis: { type: 'value', min: Y_MIN, max: Y_MAX, show: false, splitLine: { show: false } },
 
-  series: [bgSeries, ...pitchSeries, ...arrowSeries, ...markerSeries],
+  // markers before arrows: the legend takes its symbol from the first series of a name
+  series: [bgSeries, ...pitchSeries, ...markerSeries, ...arrowSeries],
 });
