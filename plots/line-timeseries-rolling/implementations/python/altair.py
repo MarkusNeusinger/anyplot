@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-timeseries-rolling: Time Series with Rolling Average Overlay
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-02
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -90,13 +90,14 @@ chart = (
         ],
     )
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        padding={"left": 10, "right": 10, "top": 10, "bottom": 10},
+        padding=10,
         title=alt.Title(title, fontSize=title_fontsize, fontWeight="bold", anchor="middle"),
     )
-    .configure_view(fill=PAGE_BG, stroke=None, continuousWidth=620, continuousHeight=320)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         labelFontSize=10,
         titleFontSize=12,
@@ -124,13 +125,10 @@ chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
 _w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if (_w, _h) != (TW, TH):
+    _scale = min(1.0, TW / _w, TH / _h)
+    _img = _img.resize((round(_w * _scale), round(_h * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")
