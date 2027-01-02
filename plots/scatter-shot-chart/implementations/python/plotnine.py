@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-02
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -60,18 +60,19 @@ FT_R = 6.0  # free-throw circle radius
 PAINT_W = 8.0  # half-width of the 16 ft key/paint
 BACKBOARD_Y = -1.25  # backboard (4 ft from baseline)
 BACKBOARD_HALF_W = 3.0  # the backboard is 6 ft wide
+VIEW_Y_MIN = -9.0  # room below the baseline for the corner-three callouts
 
-# Where each zone's FG% callout sits on the court
-ZONE_LABEL_POS = {
-    "paint": (0.0, -5.5),
-    "l_elbow": (-15.0, 18.5),
-    "r_elbow": (15.0, 18.5),
-    "top3": (0.0, 32.0),
-    "l_corner": (-22.5, -5.5),
-    "r_corner": (22.5, -5.5),
-    "l_wing": (-20.0, 25.5),
-    "r_wing": (20.0, 25.5),
-    "ft": (5.5, FT_Y),
+# Zone callouts: label text and a spot of free floor in or beside each zone
+ZONE_LABELS = {
+    "paint": ("Paint", 0.0, -3.25),  # behind the backboard
+    "mid_l": ("Mid-range", -15.0, -2.5),  # beside the lane, near the baseline
+    "mid_r": ("Mid-range", 15.0, -2.5),
+    "top3": ("Top 3", 0.0, 33.0),  # above the top-of-the-key shots
+    "wing_l": ("Wing 3", -19.0, 24.5),  # above the wing shots
+    "wing_r": ("Wing 3", 19.0, 24.5),
+    "corner_l": ("Corner 3", -20.5, -7.5),  # below the baseline
+    "corner_r": ("Corner 3", 20.5, -7.5),
+    "ft": ("Free throws", 0.0, 17.5),  # upper half of the free-throw circle
 }
 
 # Columns: set these to your table's column names
@@ -83,34 +84,68 @@ ZONE = "zone"  # role: extra
 OUTCOME = "outcome"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("shots.csv")
-np.random.seed(42)
+_rng = np.random.default_rng(42)
 
-_zone_specs = [
-    # (x_center, y_center, x_std, y_std, n, fg_pct, shot_type, zone_key)
-    (0, 4.0, 4.0, 3.0, 90, 0.62, "2-pointer", "paint"),
-    (-11, FT_Y, 2.5, 3.0, 40, 0.41, "2-pointer", "l_elbow"),
-    (11, FT_Y, 2.5, 3.0, 40, 0.41, "2-pointer", "r_elbow"),
-    (0, 26.0, 5.5, 1.5, 65, 0.37, "3-pointer", "top3"),
-    (-22.5, 2.0, 1.0, 1.8, 25, 0.42, "3-pointer", "l_corner"),
-    (22.5, 2.0, 1.0, 1.8, 25, 0.42, "3-pointer", "r_corner"),
-    (-20, 19, 2.0, 2.0, 30, 0.34, "3-pointer", "l_wing"),
-    (20, 19, 2.0, 2.0, 30, 0.34, "3-pointer", "r_wing"),
-    (0.0, FT_Y, 0.2, 0.2, 20, 0.78, "free-throw", "ft"),
+# (x_center, y_center, x_std, y_std, n, fg_pct, shot_type)
+_spot_specs = [
+    (0, 4.0, 4.0, 3.0, 90, 0.62, "2-pointer"),
+    (-13, 12.0, 2.5, 3.5, 45, 0.41, "2-pointer"),
+    (13, 12.0, 2.5, 3.5, 45, 0.41, "2-pointer"),
+    (-22.8, 2.0, 0.5, 1.8, 25, 0.44, "3-pointer"),
+    (22.8, 2.0, 0.5, 1.8, 25, 0.27, "3-pointer"),
+    (0.0, FT_Y, 0.2, 0.2, 20, 0.80, "free-throw"),
+]
+# (angle_deg, angle_std, radius, radius_std, n, fg_pct, shot_type): three-pointers around the arc
+_arc_specs = [
+    (90, 13, 25.5, 1.3, 65, 0.37, "3-pointer"),
+    (38, 5, 25.5, 1.3, 30, 0.34, "3-pointer"),
+    (142, 5, 25.5, 1.3, 30, 0.34, "3-pointer"),
 ]
 
-_all_x, _all_y, _all_m, _all_type, _all_zone = [], [], [], [], []
-for _xc, _yc, _xs, _ys, _n, _fg, _stype, _zkey in _zone_specs:
-    _x = np.random.normal(_xc, _xs, _n)
-    _y = np.random.normal(_yc, _ys, _n)
-    _m = np.random.random(_n) < _fg
-    _all_x.extend(_x)
-    _all_y.extend(_y)
-    _all_m.extend(_m)
-    _all_type.extend([_stype] * _n)
-    _all_zone.extend([_zkey] * _n)
+_parts = []
+for _xc, _yc, _xs, _ys, _n, _fg, _stype in _spot_specs:
+    _parts.append((_rng.normal(_xc, _xs, _n), _rng.normal(_yc, _ys, _n), _rng.random(_n) < _fg, _stype, _n))
+for _ang, _ang_std, _rad, _rad_std, _n, _fg, _stype in _arc_specs:
+    _theta = np.radians(_rng.normal(_ang, _ang_std, _n))
+    _r = _rng.normal(_rad, _rad_std, _n)
+    _parts.append((_r * np.cos(_theta), _r * np.sin(_theta), _rng.random(_n) < _fg, _stype, _n))
 
-df = pd.DataFrame({X_FT: _all_x, Y_FT: _all_y, MADE: _all_m, SHOT_TYPE: _all_type, ZONE: _all_zone})
-df = df[df[X_FT].between(-HALF_WIDTH, HALF_WIDTH) & df[Y_FT].between(BASELINE_Y, HALFCOURT_Y)].reset_index(drop=True)
+df = pd.DataFrame(
+    {
+        X_FT: np.concatenate([p[0] for p in _parts]),
+        Y_FT: np.concatenate([p[1] for p in _parts]),
+        MADE: np.concatenate([p[2] for p in _parts]),
+        SHOT_TYPE: np.concatenate([[p[3]] * p[4] for p in _parts]),
+    }
+)
+
+# Keep only shots that lie on the court, not behind the backboard, and whose place fits their type
+_x, _y = df[X_FT], df[Y_FT]
+_beyond_line = (_x.abs() >= CORNER_X) | (np.hypot(_x, _y) >= THREE_R)
+_fits_type = (df[SHOT_TYPE] == "free-throw") | (df[SHOT_TYPE] == np.where(_beyond_line, "3-pointer", "2-pointer"))
+_behind_board = (_x.abs() <= PAINT_W) & (_y < BACKBOARD_Y)
+_on_court = _x.between(-HALF_WIDTH, HALF_WIDTH) & _y.between(BASELINE_Y, HALFCOURT_Y)
+df = df[_fits_type & ~_behind_board & _on_court].reset_index(drop=True)
+
+# Zone follows from position and shot type
+_x, _y = df[X_FT], df[Y_FT]
+_two, _three = df[SHOT_TYPE] == "2-pointer", df[SHOT_TYPE] == "3-pointer"
+_corner = _three & (_x.abs() >= CORNER_X) & (_y < CORNER_BREAK_Y)
+_top = _three & ~_corner & (_x.abs() <= _y)
+df[ZONE] = np.select(
+    [
+        df[SHOT_TYPE] == "free-throw",
+        _two & (_x.abs() <= PAINT_W) & (_y <= FT_Y),
+        _two & (_x < 0),
+        _two,
+        _corner & (_x < 0),
+        _corner,
+        _top,
+        _three & (_x < 0),
+    ],
+    ["ft", "paint", "mid_l", "mid_r", "corner_l", "corner_r", "top3", "wing_l"],
+    default="wing_r",
+)
 
 # Plot: reads only df and the constants above
 df[OUTCOME] = df[MADE].map({True: "Made", False: "Missed"})
@@ -167,12 +202,12 @@ court_df = pd.concat(_segs, ignore_index=True)
 # Paint area tint for zone context
 paint_rect = pd.DataFrame({"xmin": [-PAINT_W], "xmax": [PAINT_W], "ymin": [BASELINE_Y], "ymax": [FT_Y]})
 
-# Per-zone FG% annotations — computed from the data; a table without a zone column gets none
-_zone_fg = df.groupby(ZONE)[MADE].mean() if ZONE in df.columns else pd.Series(dtype=float)
+# Per-zone FG% annotations — computed from the data; a zone without shots gets no label
+_zone_fg = df.groupby(ZONE)[MADE].mean()
 annot_df = pd.DataFrame(
     [
-        {"cx": ax, "cy": ay, "label": f"{_zone_fg[zkey]:.0%}"}
-        for zkey, (ax, ay) in ZONE_LABEL_POS.items()
+        {"cx": ax, "cy": ay, "label": f"{name} {_zone_fg[zkey]:.0%}"}
+        for zkey, (name, ax, ay) in ZONE_LABELS.items()
         if zkey in _zone_fg.index
     ],
     columns=["cx", "cy", "label"],
@@ -208,7 +243,7 @@ plot = (
         va="center",
         alpha=0.90,
     )
-    + coord_fixed(ratio=1, xlim=(-HALF_WIDTH - 1.5, HALF_WIDTH + 1.5), ylim=(BASELINE_Y - 1.5, HALFCOURT_Y + 1.0))
+    + coord_fixed(ratio=1, xlim=(-HALF_WIDTH - 1.5, HALF_WIDTH + 1.5), ylim=(VIEW_Y_MIN, HALFCOURT_Y + 1.0))
     + labs(title=_title, x="", y="")
     + theme(
         figure_size=(6, 6),
