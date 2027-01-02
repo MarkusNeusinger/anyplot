@@ -1599,7 +1599,11 @@ class _Scan:
         Nothing is followed: a place is the name of a maker or an option wherever the file holds it, a JSX tag, or
         markup, and one that doesn't show a harmless tag is a finding."""
         refused = {finding.line for finding in self.findings if finding.rule == "banned-call"}
-        message = "the code holds a word that is also the tag of a script or a frame, so every element shows its tag"
+        message = (
+            "the code holds a word that is also a script's or a frame's tag, so nothing known only at run time may "
+            "stand where an element could be made: write a tag as a literal, call a function under its own name "
+            "(`const f = fs[key]`), read a column with `row[COLUMN]`, rename a data key that can name a tag"
+        )
         calls: dict[int, Node] = {}
         for node in walk(self.source.root):
             if node.type in ("call_expression", "new_expression"):
@@ -1609,7 +1613,7 @@ class _Scan:
             if self.leaves_tag_open(node, calls.get(node.id)):
                 spot = node.child_by_field_name("property") or node  # the member's own line in a chain of calls
                 if first_line(spot) not in refused:
-                    self.add("banned-call", f"{message}; write a plain tag here as a literal", spot)
+                    self.add("banned-call", message, spot)
 
     def leaves_tag_open(self, node: Node, call: Node | None) -> bool:
         """Whether a node, the callee of `call` if it is one, makes an element without showing a harmless tag."""

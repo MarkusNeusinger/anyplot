@@ -367,9 +367,53 @@ def test_the_message_says_where_and_what_to_do() -> None:
     findings = security(body, "d3")
 
     assert [(finding.rule, finding.line) for finding in findings] == [("banned-call", SCRIPT_HEAD.count("\n") + 3)]
-    assert findings[0].message.endswith("write a plain tag here as a literal")
+    assert "write a tag as a literal" in findings[0].message
     assert "Frame" not in findings[0].message
     assert security(body.replace("append(tag)", 'append("g")'), "d3") == []
+
+
+@pytest.mark.parametrize(
+    ("library", "line", "advice", "instead"),
+    [
+        pytest.param(
+            "d3",
+            "const draw = (curves, m, p) => curves[m](p);",
+            "call a function under its own name (`const f = fs[key]`)",
+            "const draw = (curves, m, p) => { const curve = curves[m]; return curve(p); };",
+            id="a function from a table",
+        ),
+        pytest.param(
+            "highcharts",
+            "const first = (row) => { const { [COLUMN]: value } = row; return value; };",
+            "read a column with `row[COLUMN]`",
+            "const first = (row) => { const value = row[COLUMN]; return value; };",
+            id="a row taken apart by its column",
+        ),
+        pytest.param(
+            "muix",
+            "const kinds = (steps) => steps.map((step) => step.type);",
+            "rename a data key that can name a tag",
+            "const kinds = (steps) => steps.map((step) => step.kind);",
+            id="a data key read",
+        ),
+        pytest.param(
+            "muix",
+            "const park = (row) => ({ slots: row[COLUMN] });",
+            "rename a data key that can name a tag",
+            "const park = (row) => ({ places: row[COLUMN] });",
+            id="a data key written",
+        ),
+    ],
+)
+def test_the_message_fits_a_line_that_makes_no_element(library: str, line: str, advice: str, instead: str) -> None:
+    """Such a line is refused because it could make one, so the message names what to write, and that passes."""
+    head = MODULE_HEAD if library == "muix" else SCRIPT_HEAD
+
+    findings = security(COLUMN + line, library)
+
+    assert [(finding.rule, finding.line) for finding in findings] == [("banned-call", head.count("\n") + 2)]
+    assert advice in findings[0].message
+    assert security(COLUMN + instead, library) == []
 
 
 def test_names_that_lead_to_each_other_count_as_open() -> None:
