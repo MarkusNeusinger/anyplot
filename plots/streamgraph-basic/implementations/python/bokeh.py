@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 streamgraph-basic: Basic Stream Graph
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-02
@@ -101,7 +101,6 @@ p.y_range = Range1d(start=-y_limit, end=y_limit)
 p.x_range = Range1d(start=months_smooth[0], end=months_smooth[-1])
 # Vertical position carries no value: only the layer thickness is read
 p.yaxis.ticker = []
-p.yaxis.axis_line_color = None
 
 # Font sizes for 3200×1800 px canvas
 p.title.text_font_size = "50pt"
@@ -109,7 +108,6 @@ p.title.text_color = INK
 p.xaxis.axis_label_text_font_size = "42pt"
 p.yaxis.axis_label_text_font_size = "42pt"
 p.xaxis.major_label_text_font_size = "34pt"
-p.yaxis.major_label_text_font_size = "34pt"
 
 # Theme-adaptive chrome
 p.background_fill_color = PAGE_BG
@@ -118,11 +116,9 @@ p.outline_line_color = None
 p.xaxis.axis_label_text_color = INK
 p.yaxis.axis_label_text_color = INK
 p.xaxis.major_label_text_color = INK_SOFT
-p.yaxis.major_label_text_color = INK_SOFT
 p.xaxis.axis_line_color = INK_SOFT
 p.yaxis.axis_line_color = INK_SOFT
 p.xaxis.major_tick_line_color = INK_SOFT
-p.yaxis.major_tick_line_color = INK_SOFT
 p.xgrid.grid_line_color = INK
 p.ygrid.grid_line_color = INK
 p.xgrid.grid_line_alpha = 0.10
