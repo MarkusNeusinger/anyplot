@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-decision-boundary: Decision Boundary Classifier Visualization
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -30,17 +30,19 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-MESH_POINTS = 400  # mesh resolution along the longer feature axis
+MESH_POINTS = 1000  # mesh resolution along the longer feature axis
 MARGIN = 0.15  # share of each feature's range added around the points
 
 # Columns: set these to your table's column names
-FEATURE_1 = "Feature 1"  # role: X1
-FEATURE_2 = "Feature 2"  # role: X2
-CLASS = "Class"  # role: y
+FEATURE_1 = "Bill length (mm)"  # role: X1
+FEATURE_2 = "Bill depth (mm)"  # role: X2
+CLASS = "Age group"  # role: y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("points.csv")
+# Simulated bill measurements of an unnamed finch, rescaled from the two-moons sample to plausible millimetres
 X, y = make_moons(n_samples=200, noise=0.25, random_state=42)
-df = pd.DataFrame({FEATURE_1: X[:, 0], FEATURE_2: X[:, 1], CLASS: [f"Class {c}" for c in y]})
+AGE_GROUPS = ["Juvenile", "Adult"]
+df = pd.DataFrame({FEATURE_1: 11.0 + 2.0 * X[:, 0], FEATURE_2: 6.5 + 1.2 * X[:, 1], CLASS: [AGE_GROUPS[c] for c in y]})
 
 # Plot: reads only df and the constants above
 df = df.dropna(subset=[FEATURE_1, FEATURE_2, CLASS]).reset_index(drop=True)
@@ -182,6 +184,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
