@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -74,10 +74,12 @@ for trace in range(n_traces):
     bit_index = np.clip(np.searchsorted(edges, t_full, side="right") - 1, 0, n_bits - 1)
     signal = bits[bit_index].astype(float)
 
-    # Smooth transitions with moving-average kernel
-    kernel_len = samples_per_ui // 4
-    kernel = np.ones(kernel_len) / kernel_len
-    signal = np.convolve(signal, kernel, mode="same")
+    # Smooth transitions with a raised-cosine kernel about 0.8 UI long (S-shaped edges)
+    kernel_len = int(0.8 * samples_per_ui) // 2 * 2 + 1
+    kernel = np.hanning(kernel_len + 2)[1:-1]
+    kernel /= kernel.sum()
+    pad = kernel_len // 2
+    signal = np.convolve(np.pad(signal, pad, mode="edge"), kernel, mode="valid")
 
     signal += np.random.normal(0, noise_sigma, len(signal))
 
@@ -105,8 +107,8 @@ center_mask = (df[TIME] > eye_center_t - 0.05) & (df[TIME] < eye_center_t + 0.05
 center_voltages = df.loc[center_mask, VOLTAGE]
 upper_rail = center_voltages[center_voltages > 0.5]
 lower_rail = center_voltages[center_voltages <= 0.5]
-eye_top = upper_rail.quantile(0.10)
-eye_bot = lower_rail.quantile(0.90)
+eye_top = upper_rail.mean() - 3 * upper_rail.std()
+eye_bot = lower_rail.mean() + 3 * lower_rail.std()
 eye_height_val = eye_top - eye_bot
 
 # Eye width: find sparse transition zone via mid-voltage histogram
