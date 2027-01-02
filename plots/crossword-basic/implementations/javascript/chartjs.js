@@ -1,7 +1,7 @@
 // anyplot.ai
 // crossword-basic: Crossword Puzzle Grid
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 77/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 78/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -73,6 +73,7 @@ const numberedCells = data.filter((cell) => cell.number !== null);
 const PAPER_ENTRY = "#FAF8F1";
 const PAPER_BLOCK = "#1A1A17";
 const PAPER_GRID = "rgba(26, 26, 23, 0.18)";
+const FRAME_DARK = "#B8B7B0";
 
 // --- Square-aspect layout + grid-drawing plugin -----------------------------
 // The title block eats vertical space the axis area doesn't eat horizontally,
@@ -159,8 +160,12 @@ const crosswordGrid = {
 
     // Outer frame so the board reads as one solid block.
     ctx.save();
-    ctx.strokeStyle = PAPER_BLOCK;
-    ctx.lineWidth = 3;
+    // Dark theme: a light grey, thicker frame keeps the edge blocking cells
+    // visible against the page-coloured surround.
+    const isDark = window.ANYPLOT_THEME === "dark";
+    ctx.strokeStyle = isDark ? FRAME_DARK : PAPER_BLOCK;
+    ctx.lineWidth = isDark ? 6 : 3;
+    ctx.lineJoin = "miter";
     ctx.strokeRect(area.left, area.top, area.right - area.left, area.bottom - area.top);
     ctx.restore();
   },
