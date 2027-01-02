@@ -4,6 +4,7 @@ Tests for api/exceptions.py.
 Tests custom exception classes, handlers, and helper functions.
 """
 
+import functools
 import json
 from unittest.mock import MagicMock
 
@@ -243,6 +244,27 @@ class TestExceptionHandlers:
         assert detail[0]["msg"] == "Input should be a valid string"
         assert detail[0]["type"] == "string_type"
         assert detail[0]["input"] == ["\ud800"]  # escaped on the wire, identical after decoding
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "value",
+        [float("nan"), float("inf"), b"\xff\xfe", functools.reduce(lambda nested, _: [nested], range(5000), "x")],
+        ids=["nan", "infinity", "no-utf-8", "deep-nesting"],
+    )
+    async def test_request_validation_exception_handler_leaves_out_an_input_json_cannot_carry(
+        self, value: object
+    ) -> None:
+        """The handler itself must not fail: that would turn the 422 into a 500."""
+        request = MagicMock(spec=Request)
+        request.url.path = "/test/path"
+        error = {"type": "missing", "loc": ("body", "message"), "msg": "Field required", "input": value, "ctx": {}}
+
+        response = await request_validation_exception_handler(request, RequestValidationError([error]))
+
+        assert response.status_code == 422
+        assert json.loads(response.body) == {
+            "detail": [{"type": "missing", "loc": ["body", "message"], "msg": "Field required"}]
+        }
 
     @pytest.mark.asyncio
     async def test_generic_exception_handler(self) -> None:

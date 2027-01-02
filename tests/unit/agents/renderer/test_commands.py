@@ -22,7 +22,7 @@ from core.constants import SUPPORTED_LANGUAGES, SUPPORTED_LIBRARIES, library_fil
 
 class TestTable:
     def test_the_table_is_the_catalogue(self) -> None:
-        """The renderer image has no `core`, so the table keeps its own copy of the catalogue's filing."""
+        """The renderer image has no `core/constants.py`, so the table keeps its own copy of the catalogue's filing."""
         assert dict(LIBRARY_LANGUAGES) == CATALOGUE_LANGUAGES
         assert set(LIBRARY_LANGUAGES) == SUPPORTED_LIBRARIES
         assert set(LANGUAGES) == SUPPORTED_LANGUAGES
