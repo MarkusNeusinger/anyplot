@@ -920,7 +920,7 @@ new Chart(canvas, {
         showLine: true,
         pointRadius: 0,
         borderColor: t.inkSoft,
-        borderWidth: 3,
+        borderWidth: 2,
         tension: 0,
         spanGaps: false,
       },
