@@ -12,10 +12,8 @@ using Statistics
 # Theme tokens
 const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const ELEVATED_BG = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
 const IMPRINT_PALETTE = [
     colorant"#009E73",
@@ -70,7 +68,10 @@ x_curve          = range(lo - 0.12 * (hi - lo), hi + 0.12 * (hi - lo), length = 
 pdf_vals         = @. exp(-0.5 * ((x_curve - mu) / sigma)^2) / (sigma * sqrt(2π))
 pdf_scaled       = pdf_vals .* n .* approx_bin_width
 
-y_ceil = maximum(pdf_scaled) * 1.4
+# Tallest bar, counted over the same equal-width bins hist! uses, so the label row clears it on any table
+bin_index  = clamp.(floor.(Int, (measurements .- minimum(measurements)) ./ approx_bin_width) .+ 1, 1, N_BINS)
+bar_counts = [count(==(k), bin_index) for k in 1:N_BINS]
+y_ceil     = max(maximum(pdf_scaled), maximum(bar_counts)) * 1.5
 
 fig = Figure(
     size            = (1600, 900),
@@ -81,14 +82,14 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title             = "histogram-capability · julia · makie · anyplot.ai",
-    titlesize         = 20,
+    titlesize         = 26,
     titlecolor        = INK,
     xlabel            = MEASUREMENT,
     ylabel            = "Count",
-    xlabelsize        = 14,
-    ylabelsize        = 14,
-    xticklabelsize    = 12,
-    yticklabelsize    = 12,
+    xlabelsize        = 20,
+    ylabelsize        = 20,
+    xticklabelsize    = 18,
+    yticklabelsize    = 18,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
     xticklabelcolor   = INK_SOFT,
@@ -143,33 +144,33 @@ ylims!(ax, 0, y_ceil)
 xlims!(ax, lo - pad, hi + pad)
 
 # Limit and target labels
-label_y = y_ceil * 0.94
+label_y = y_ceil * 0.97
 text!(ax, lsl + 0.01 * span, label_y;
     text     = LSL_COL,
     align    = (:left, :top),
-    fontsize = 12,
-    color    = IMPRINT_PALETTE[5],
+    fontsize = 20,
+    color    = INK,
 )
 text!(ax, target + 0.01 * span, label_y;
     text     = TARGET_COL,
     align    = (:left, :top),
-    fontsize = 12,
-    color    = IMPRINT_PALETTE[4],
+    fontsize = 20,
+    color    = INK,
 )
 text!(ax, usl - 0.01 * span, label_y;
     text     = USL_COL,
     align    = (:right, :top),
-    fontsize = 12,
-    color    = IMPRINT_PALETTE[5],
+    fontsize = 20,
+    color    = INK,
 )
 
 # Capability annotation — upper right, below limit labels
 cp_rounded  = round(cp,  digits = 2)
 cpk_rounded = round(cpk, digits = 2)
-text!(ax, usl - 0.03 * span, y_ceil * 0.72;
+text!(ax, usl - 0.03 * span, y_ceil * 0.78;
     text     = "Cp  = $(cp_rounded)\nCpk = $(cpk_rounded)",
     align    = (:right, :top),
-    fontsize = 16,
+    fontsize = 24,
     color    = INK,
 )
 
