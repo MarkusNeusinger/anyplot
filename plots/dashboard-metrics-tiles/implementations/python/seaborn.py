@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dashboard-metrics-tiles: Real-Time Dashboard Tiles
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-26
@@ -71,8 +71,12 @@ grid_metrics = [
 ]
 rows = []
 for name, current, unit, change, status, lower_better, volatility in grid_metrics:
+    start = current / (1 + change / 100)  # the value the printed change is measured from
+    steps = np.linspace(0, 1, 30)
     walk = np.cumsum(rng.standard_normal(30))
-    history = current * (1 + volatility * (walk - walk[-1]) / walk.std())  # ends at the current value
+    bridge = walk - walk[0] - steps * (walk[-1] - walk[0])  # zero at both ends
+    # straight move from start to current plus small ups and downs of its own
+    history = start + (current - start) * steps + current * volatility * bridge / bridge.std()
     for period, reading in enumerate(history):
         rows.append(
             {
@@ -93,6 +97,9 @@ tiles = list(df.groupby(METRIC, sort=False))
 n_rows = -(-len(tiles) // N_COLS)
 
 fig, axes = plt.subplots(n_rows, N_COLS, figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG, squeeze=False)
+
+for ax in axes.flat[len(tiles) :]:
+    ax.set_visible(False)  # a table that fills the grid only partly leaves its last places empty
 
 for i, (ax, (name, tile)) in enumerate(zip(axes.flat, tiles, strict=False)):
     first = tile.iloc[0]
