@@ -1,7 +1,7 @@
 # anyplot.ai
 # curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: pending | Updated: 2026-11-26
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 85/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
