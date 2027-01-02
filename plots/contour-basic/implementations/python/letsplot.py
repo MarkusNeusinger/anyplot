@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-basic: Basic Contour Plot
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-02
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -49,7 +49,7 @@ Y_COORD = "Northing (km)"  # role: y
 HEIGHT = "Elevation (km)"  # role: z
 
 # Data: terrain elevation with two hills and a hollow on a regular grid
-grid = np.linspace(-3, 3, 80)
+grid = np.linspace(-3, 3, 100)
 X, Y = np.meshgrid(grid, grid)
 Z = (
     np.exp(-((X - 1) ** 2 + (Y - 1) ** 2))
