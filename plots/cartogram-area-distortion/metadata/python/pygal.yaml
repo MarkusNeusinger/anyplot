@@ -2,182 +2,167 @@ library: pygal
 language: python
 specification_id: cartogram-area-distortion
 created: '2026-03-13T21:20:30Z'
-updated: '2026-12-15T02:48:40Z'
+updated: '2027-01-02T06:23:22Z'
 generated_by: claude-sonnet
-workflow_run: 49448978768
+workflow_run: 53259089340
 issue: 4671
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/pygal/plot-dark.html
-quality_score: 73
+quality_score: 86
 review:
   strengths:
-  - Real, neutral 2024 population and land-area data for 27 countries across all continents;
-    tile area is exactly proportional to population
-  - Tile labels choose light or dark ink per fill by WCAG luminance, so every abbreviation
+  - Dorling circles with radius ∝ √population sit near each country's true position
+    and never overlap, the accepted non-contiguous cartogram form
+  - The land-area inset uses the same anchors with circles sized by land area, so
+    the distortion reads by direct comparison
+  - Density ramp is imprint_seq with the marks stops of each theme, opaque, with a
+    labelled log-scale color key and a size key drawn at the map's scale
+  - Country codes choose dark or light ink per fill by WCAG contrast, so every code
     reads in both themes
-  - Per-tile pygal formatter tooltips in the HTML export show population, distortion
-    ratio vs the geographic map and density
-  - Theme chrome flips correctly; tile colors identical in role across themes
+  - 'Per-point pygal formatters give hover text such as ''India: 1,441 million people,
+    438 people per km²'' in the HTML'
   weaknesses:
-  - 'VQ-01 (both): tile abbreviation labels render at 26 px, well below pygal''s 44
-    px label reference, and read small inside large tiles → about 44 px (+18 px).
-    Likely cause: value_label_font_size=26.'
-  - 'SC-01 (both): a squarified treemap places tiles by size, not geography — no country
-    sits near its true position or beside its neighbors, so it is neither a contiguous
-    cartogram nor the accepted Dorling circles / Demers squares → place each region
-    near its centroid (e.g. pygal.XY with projected lon/lat and per-point sizes ∝
-    √population, or stacked-bar Demers squares) so neighbors stay close. Likely cause:
-    pygal.Treemap chosen as the chart type.'
-  - 'SC-02 (both): no undistorted geography for comparison (C3) — no original outlines
-    and no reference map inset → add the true-position reference the Notes ask for.
-    Likely cause: the treemap layout has no geographic frame to draw it into.'
-  - 'SC-04 (both): tile colors encode log population density but there is no key with
-    values, only the subtitle sentence ''sparse (green) → dense (blue)'' → a color
-    key that maps ramp colors to density values. Likely cause: show_legend=False with
-    no color-scale substitute.'
-  - 'VQ-07 (both): density ramp is a hand-lerped two-stop #009E73→#4467A3 (the retired
-    t.seq shape), not imprint_seq → sample SEQ_FIELDS of the render''s theme with
-    ramp_color and set Style(opacity=''1''). Likely cause: DENSITY_LOW/DENSITY_HIGH
-    with _lerp_hex.'
-  - 'VQ-05 (both): the subtitle wraps into orphan lines ''dense (blue)'' and ''limitation)'',
-    making a ragged 5-line header → shorten or re-break the subtitle so each line
-    fits (≈ −15 characters per line). Likely cause: two long subtitle lines at title_font_size
-    inside the title string.'
-  - 'Suggestion: an inset or outline layer showing each country''s true footprint
-    would make the distortion legible at a glance.'
+  - 'DQ-03 (code): the column labelled ''Land area (thousand km²)'' holds total areas
+    including inland water for several countries (United States 9,834 vs about 9,147
+    land, China 9,597 vs about 9,388, India 3,287 vs about 2,973), while the inset
+    is titled ''Land area'' → land-only figures (US −687, CN −209, IN −314 thousand
+    km²) or a column and inset title that say ''Total area''. Likely cause: the AREA
+    values in the countries list.'
+  - 'Suggestion: codes on the largest inset circles (RU, CN, US, BR, AU) would make
+    the land-area comparison faster.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: 5-line header in dark ink — title 'World Population Cartogram · cartogram-area-distortion · python · pygal · anyplot.ai', a subtitle explaining tile area = population and color = density (wraps with an orphan 'dense (blue)'), and a note line that wraps to an orphan 'limitation)'. All readable.
-      Data: squarified treemap of 27 country tiles filling the canvas; India and China dominate, Bangladesh is the one clearly blue tile, the rest green-teal. Labels: India, China, USA in full, the rest as ISO abbreviations (ID, NG, PK, BD, BR, RU…), dark ink on light tiles, light ink on KR and BD. Labels are small (~26 px) but legible.
+      Chrome: two-line header in dark ink ('World Population Cartogram · cartogram-area-distortion · python · pygal · anyplot.ai' / 'Circle area = population (2024 est.) · color = population density, people per km²'); bottom band with a framed 'Land area' inset (left), a dot-gradient color key 'People per km² (log scale)' ticked 10–1,000 (center) and a size key of three grey rings 50M/150M/500M titled 'People (millions)' (right). All readable.
+      Data: 25 non-overlapping circles at roughly geographic positions, the Americas left, Europe and Africa center, Asia and Australia right; IN and CN dominate. Fills run from brand green #009E73 (AU) through teal and navy to dark plum (BD). Codes in light ink on dark fills, dark ink on RU and AU. Inset circles keep a clear gap to the frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: same header in light ink, fully readable; no dark-on-dark.
-      Data: same tile layout and same ramp hues, rendered darker over the dark page by pygal's fill opacity; Bangladesh still the blue standout. All tile labels in light ink, readable on every tile.
+      Chrome: same header, keys and inset in light ink, fully readable; no dark-on-dark text.
+      Data: same layout; the continuous ramp uses the dark marks stops, olive (AU) through #009E73 to pale lavender (BD). Codes in dark ink on the light fills, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Title/subtitle readable in both themes; tile labels pick light or
-          dark ink per fill and read in both themes, but at 26 px they sit well below
-          pygal's 44 px label reference (defect line)
+        passed: true
+        comment: Title, subtitle, key labels and the 40 px country codes read easily
+          in both themes; codes switch between dark and light ink per fill, so every
+          code reads on its circle
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; every tile label sits inside its own tile; header
-          clear of the treemap
+        comment: No text collides; circles never overlap (16 px gap); key labels clear
+          of their marks and of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 27 tiles clearly visible with 6 px spacing and outlines in both
-          themes
+        comment: 25 opaque circles with page-colored outlines, all visible; size-key
+          rings and color-key dots visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp separates by lightness as well as hue; no red-green
+        comment: The ramp changes in lightness as well as hue in both themes; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Treemap fills the canvas, nothing clipped, but the subtitle wraps
-          into orphan lines 'dense (blue)' and 'limitation)' (defect line)
+        passed: true
+        comment: The map and the key band use the canvas well; the inset circles keep
+          about 20 px from the frame; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes on a treemap (N/A); descriptive title prefix and a subtitle
-          that names area = population (2024 est.)
+        comment: No axes (N/A); the subtitle names what area and color mean, with
+          units and year; keys titled with units
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds #FAF8F1/#1A1A17 correct, but the density ramp is a hand-lerped
-          two-stop #009E73→#4467A3 instead of imprint_seq (SEQ_FIELDS stops of the
-          render''s theme via ramp_color) (defect line)'
+        passed: true
+        comment: 'imprint_seq with the marks stops of each theme (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint-derived
-          ramp; nothing beyond it'
+        comment: 'Beyond the baseline: a deliberate two-tier layout, map above and
+          a bottom band with inset, color key and size key in consistent 40 px type;
+          per-fill label ink'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: spacing=6 and rounded_corners=4 are small touches; baseline refinement,
-          default
+        comment: Page-colored outlines separate touching circles, size-key rings stand
+          on a common baseline, key titles aligned to their keys, axes and guides
+          removed
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Density color makes Bangladesh stand out, but that is the color encoding
-          the Notes ask for; no hierarchy chosen beyond it
+        comment: Density color and land-area inset are what the Notes ask for; no
+          emphasis chosen beyond them
     spec_compliance:
-      score: 9
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: 'A squarified treemap, not a cartogram: no region sits near its true
-          position or beside its neighbors, so neither the contiguous nor the accepted
-          Dorling/Demers form (defect line)'
+        passed: true
+        comment: Dorling circles, the non-contiguous form the Notes accept, each country
+          near its true position
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Area ∝ value ✓, density color ✓, abbreviations ✓ (legible in both
-          themes); missing: undistorted geography (original outlines or reference
-          inset) (defect line)'
+        passed: true
+        comment: C1 area ∝ population ✓, C2 non-overlapping circles near true positions
+          ✓, C3 land-area inset ✓, C4 color key and size key ✓, C5 codes legible in
+          both themes ✓
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Tile area proportional to population (value), all 27 countries shown,
-          no displaced marks
+        comment: Radius ∝ √population, size key on the same scale; the Dorling shift
+          from the anchors is the type (C6); color-key ticks on the same log scale
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct with descriptive prefix; the density colors
-          have no key with values, only a sentence in the subtitle (defect line)
+        passed: true
+        comment: Title format correct with a descriptive prefix; color key, size key
+          and inset title explain every encoding
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -185,22 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Data spans the distortion range: dense Bangladesh swells, vast Russia/Australia/Canada-like
-          regions shrink; all continents present'
+        comment: 'Strong distortion range: Russia and Australia shrink, Bangladesh,
+          Japan and Europe swell relative to land area'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral world population and land-area data for 27 countries
+        comment: Real, neutral 2024 population estimates with the year named in the
+          subtitle
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Checked: India 1441M, China 1425M, Bangladesh 173M on 148k km²,
-          Russia 144M on 17,098k km² — plausible 2024 estimates; no Check values in
-          the spec'
+        passed: false
+        comment: 'Checked India 1,441 M, China 1,425 M, US 340 M, Japan 124 M, Bangladesh
+          173 M, Russia 144 M: plausible 2024 estimates; the ''land area'' column
+          holds total areas for US, China, India (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -210,64 +196,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → helpers → data → plot → save top to bottom; _lerp_hex and
-          _luminance are short helpers
+        comment: Top to bottom; ramp_color, contrast_ink and key_t are short helpers,
+          dorling is a pure layout helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Deterministic data and layout
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: math, os, sys, pygal, Style all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Complexity fits a Dorling layout, inset and two keys; pygal has no
+          call that computes the layout; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current pygal 3
-          API
+        comment: plot-{THEME}.png and .html with the pygal 3 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: pygal.Treemap with one series per tile and a Style object carrying
-          all theme tokens; standard idiom, default
+        comment: pygal.XY with per-value dicts (value, node radius, style, label,
+          formatter) and Style tokens; labels placed through pygal's css option instead
+          of SVG edits
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-value formatter dicts give each tile a rich HTML tooltip (population,
-          distortion ratio vs map, density) — pygal-native interactivity beyond the
-          spec
+        comment: Per-point node radius and inline style on XY values plus per-point
+          formatter tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-15T02:44:56Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T06:20:02Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
   - custom-colormap
+  - minimal-chrome

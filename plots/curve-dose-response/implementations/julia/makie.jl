@@ -1,7 +1,7 @@
 # anyplot.ai
 # curve-dose-response: Pharmacological Dose-Response Curve
 # Library: makie 0.24.16 | Julia 1.13.6
-# Quality: 84/100 | Updated: 2027-01-02
+# Quality: 85/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -165,6 +165,9 @@ for (i, name) in enumerate(compounds)
     errorbars!(ax, log10.(x), y, sem; color = color, linewidth = 1.5, whiskerwidth = 8)
     scatter!(ax, log10.(x), y; color = color, markersize = 10, strokewidth = 1.0, strokecolor = PAGE_BG)
 end
+
+# Legend key for the dashed reference lines (EC50 crosshairs and plateaus)
+lines!(ax, [NaN], [NaN]; color = INK_SOFT, linestyle = :dash, linewidth = 1.5, label = "EC50 crosshairs, plateaus")
 
 axislegend(ax;
     position        = :lt,

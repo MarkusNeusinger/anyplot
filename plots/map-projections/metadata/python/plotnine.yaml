@@ -2,11 +2,11 @@ library: plotnine
 language: python
 specification_id: map-projections
 created: '2026-01-20T02:49:56Z'
-updated: '2026-12-11T02:58:58Z'
+updated: '2027-01-02T06:24:36Z'
 generated_by: claude-sonnet
-workflow_run: 48701617798
+workflow_run: 53259324141
 issue: 3771
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/plotnine/plot-dark.png
@@ -15,38 +15,40 @@ preview_html_dark: null
 quality_score: 84
 review:
   strengths:
-  - 2x2 facet_wrap small multiples with the same world, graticule and styling in every
-    panel, so only the projection differs (C3)
-  - 'Graticule every 30 degrees transformed by each projection and drawn lighter than
-    the coastlines (C2): straight in the cylindrical panels, curved in Robinson, elliptical
-    in Mollweide'
-  - 'Theme-adaptive ocean fill (#D0E8F5 light / #0F1F2D dark) sets land clearly apart
-    from sea in both themes (C1)'
-  - 'Correct projection mathematics: Mercator log-tan, Robinson table interpolation,
-    Mollweide via Newton iteration'
-  - facet_wrap(scales='free') with coord_fixed keeps each projection's true aspect
-    inside one grammar-of-graphics plot
+  - 'Real Natural Earth 1:110m country outlines embedded with the source named, Crimea
+    joined to Ukraine: every border lies on land (C1)'
+  - 'Land in a theme-adapted neutral warm grey (#B5B1A2 light, #5A5952 dark), clearly
+    set apart from the blue ocean, as the Notes ask when nothing is colored by data
+    (C1)'
+  - 'One shared coord_fixed(ratio=1) coordinate system with one cell per projection
+    keeps each map''s true proportions: Equirectangular and Mollweide 2:1, Mercator
+    cut at 85 degrees about square (C3)'
+  - Coastlines and borders split by shared edges, so coasts draw in INK_SOFT at 0.3
+    and national borders lighter at 0.2 with alpha 0.5, with the 30-degree graticule
+    lightest of all (C2)
+  - Each map sits on its own projected ocean outline, so the rounded Mollweide ellipse
+    and the flat-poled Robinson shape read at a glance
+  - 'Correct projection mathematics: Mercator log-tan clipped at 85 degrees, Robinson
+    table interpolation, Mollweide by Newton iteration'
+  - Every layer is a plotnine geom fed with its own tidy data frame (geom_polygon,
+    geom_segment, geom_path, geom_rect, geom_text) in one grammar
   weaknesses:
-  - 'DQ-01 (both): the world is still a coarse hand-traced outline: ''country borders''
-    are about 20 open fragments and closed boxes (Egypt, Kazakhstan, Germany, two
-    straight ''Australia states'' lines) instead of the ~200 national boundaries the
-    Data asks for → closed national borders for the major countries, sharing their
-    edges. Likely cause: the _borders_raw coordinate list.'
-  - 'Suggestion: Tissot indicatrices (allowed by the Notes) would make the conformal-versus-equal-area
-    trade-off visible across the four panels.'
-  - 'Suggestion: the short _mollweide helper could be inlined into the PROJ_FNS dict
-    like the other projections.'
+  - 'Suggestion: Tissot indicatrices, which the Notes allow, would make the conformal-versus-equal-area
+    trade-off visible across the four maps.'
+  - 'Suggestion: the short place() helper is re-created inside the projection loop
+    with default-argument captures; a top-level helper taking the cell''s scale and
+    offsets would read more plainly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; four framed panels filled with pale ocean blue #D0E8F5.
-      Chrome: bold dark title 'map-projections · python · plotnine · anyplot.ai', dark-gray subtitle naming the four projections, bold dark strip labels (Equirectangular, Mercator, Robinson, Mollweide) on #FFFDF6 strips; axes blank by design. All text readable.
-      Data: land in #009E73 with thin dark coastlines and dark border lines; Greenland, British Isles, Iceland, Japan, Indonesia, Philippines, Madagascar, New Zealand, Cuba and Sri Lanka now present; subtle gray 30-degree graticule straight in the cylindrical panels, curved in Robinson, elliptical in Mollweide; Greenland and Antarctica hugely inflated in Mercator. No in-panel text.
+      Background: warm off-white #FAF8F1 page; four framed cells in a 2x2 grid, each with an #FFFDF6 label strip; each map sits on its own pale-blue projected ocean outline (#D0E8F5).
+      Chrome: bold dark title 'map-projections · python · plotnine · anyplot.ai', dark-grey subtitle listing the four projections, bold dark projection labels (Equirectangular, Mercator, Robinson, Mollweide) in the strips; axes blank by design. All text readable.
+      Data: land in neutral warm grey #B5B1A2 with dark-grey coastlines and lighter national borders from Natural Earth 110m; subtle grey 30-degree graticule, straight in the two cylindrical maps, curved in Robinson and Mollweide. Equirectangular and Mollweide 2:1, Robinson flat-poled, Mercator (cut at 85 degrees) about square with Greenland and Antarctica inflated. Nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; panels filled with navy ocean #0F1F2D.
-      Chrome: title in light ink, subtitle light gray, strip labels light on #242420 strips; no dark-on-dark text.
-      Data: land the same #009E73 as the light render; coastlines and borders flip to light gray; graticule subtle light gray, visible.
+      Background: warm near-black #1A1A17 page; cells framed in light grey, strips #242420, ocean outlines navy #0F1F2D.
+      Chrome: title in light ink, subtitle light grey, strip labels light; no dark-on-dark text anywhere.
+      Data: land flips to a darker neutral grey #5A5952 (a neutral tone, not a categorical color), still clearly apart from the navy ocean; coastlines and borders light grey and visible; graticule subtle light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,50 +59,52 @@ review:
         name: Text Legibility
         score: 8
         max: 8
+        comment: Sizes set explicitly (title 12, subtitle 10, projection labels 9
+          pt); every text readable in both themes
         passed: true
-        comment: Sizes set explicitly (title 12, subtitle 10, strips 9); all text
-          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
+        comment: No text collisions; projection labels sit in their strips clear of
+          every map
         passed: true
-        comment: No text collisions; strip labels, title and subtitle clear of every
-          map
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
+        comment: Land, coastlines, borders and graticule all visible on both ocean
+          fills
         passed: true
-        comment: Land, coastlines, borders and graticule visible on both ocean fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
+        comment: One land color against a light-blue / navy ocean, outlined by coastlines;
+          no hue pair carries meaning, CVD-safe
         passed: true
-        comment: One land color against a blue/navy ocean; strong luminance contrast,
-          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
+        comment: 3200x1800; 2x2 cells fill the canvas, every map whole; the space
+          beside the square Mercator map follows from its true proportions
         passed: true
-        comment: 3200x1800; 2x2 facets fill the canvas, every map whole, nothing cut
-          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
+        comment: 'N/A for axes: map axes blank by design; mandated title plus a subtitle
+          naming the projections'
         passed: true
-        comment: Map axes blank by design (N/A); mandated title plus a subtitle naming
-          the projections
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
+        comment: 'Page #FAF8F1 / #1A1A17; chrome from INK / INK_SOFT / ELEVATED_BG
+          tokens; neutral land #B5B1A2 light / #5A5952 dark, a neutral tone, not a
+          categorical color'
         passed: true
-        comment: 'Land #009E73 identical in both themes; page #FAF8F1 / #1A1A17; chrome
-          from INK/INK_SOFT/ELEVATED_BG tokens'
     design_excellence:
       score: 10
       max: 20
@@ -109,22 +113,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Theme-adaptive ocean surface (#D0E8F5 / #0F1F2D) inside framed panels
-          with elevated strip boxes: a land-sea figure-ground beyond the baseline'
+        comment: 'Each map on its own projected ocean outline inside framed cells
+          with elevated label strips: a land-sea figure-ground decided beyond the
+          style-guide baseline'
+        passed: false
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Line hierarchy chosen for the map: graticule 0.25 at alpha 0.3,
-          coastline 0.3, borders 0.35 at alpha 0.65'
+        comment: 'Line hierarchy chosen for the map: coastlines 0.3 in INK_SOFT, shared
+          national borders 0.2 at alpha 0.5, graticule 0.25 at alpha 0.3'
+        passed: false
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Default; data displayed, no hierarchy chosen beyond the Notes
+        comment: 'Default: the four maps are displayed side by side, no focal hierarchy
+          beyond the Notes'
+        passed: false
     spec_compliance:
       score: 15
       max: 15
@@ -133,55 +139,57 @@ review:
         name: Plot Type
         score: 5
         max: 5
+        comment: Four-projection small-multiple world map comparison, nothing unrequested
         passed: true
-        comment: Correct four-projection small-multiple comparison, nothing unrequested
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
+        comment: C2 graticule projected and lighter than the coasts, C3 true proportions
+          with a label per map; C1 coasts and borders drawn, land in a neutral warm
+          grey as the Notes ask; C4/C5 optional, not drawn
         passed: true
-        comment: C1 coastlines and borders with land set apart from sea, C2 30-degree
-          graticule transformed per projection and lighter than coasts, C3 each panel
-          labelled by its strip; C4/C5 optional and not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
+        comment: All outlines and the graticule projected at their coordinates with
+          one scale per map; the whole world visible in each cell
         passed: true
-        comment: All land and graticule projected at their coordinates; whole world
-          visible in each panel
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
+        comment: Exact mandated title; a single land color needs no legend (N/A)
         passed: true
-        comment: Exact mandated title; single land color needs no legend (N/A)
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Major islands now traced, but country borders are about 20 fragments
-          and closed outlines instead of the ~200 countries the Data asks for (defect
-          line)
+        comment: Real Natural Earth countries in four projections (two cylindrical,
+          two pseudo-cylindrical) with coasts, borders and graticule; optional Tissot
+          not drawn, no deduction
+        passed: true
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
+        comment: Real world geography from Natural Earth 1:110m, Crimea joined to
+          Ukraine as the spec's Data asks; neutral educational topic
         passed: true
-        comment: Real world geography, neutral educational topic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
+        comment: 'No Check values; checked the formulas (Mercator ln tan clipped at
+          85, Robinson table with 0.8487/1.3523, Mollweide Newton iteration) and the
+          render proportions: Equirectangular and Mollweide about 2:1, Mercator about
+          square'
         passed: true
-        comment: 'No Check values in the Notes; checked the formulas: Mercator ln
-          tan(pi/4+phi/2) clipped at 85 deg, Robinson table with 0.8487/1.3523 scale,
-          Mollweide Newton iteration on 2t+sin2t=pi sin phi; outputs match the renders'
     code_quality:
       score: 10
       max: 10
@@ -190,65 +198,65 @@ review:
         name: KISS Structure
         score: 3
         max: 3
+        comment: Top to bottom; a short _mollweide helper above its first use and
+          a three-line place() helper in the projection loop
         passed: true
-        comment: Top to bottom; one short pure-math _mollweide helper above its first
-          use, projection lambdas in a dict
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
+        comment: Fully deterministic, embedded data
         passed: true
-        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
+        comment: All imports used; the sys.path line only keeps the file from shadowing
+          the plotnine package
         passed: true
-        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
+        comment: Projection math has no available call (no pyproj/cartopy); the length
+          is embedded coordinate data
         passed: true
-        comment: Projection math has no available call (cartopy/pyproj not installed);
-          the length is coordinate data
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        passed: true
         comment: plot.save(f'plot-{THEME}.png', dpi=400, width=8, height=4.5, units='in')
+        passed: true
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Tidy long frames with an ordered Categorical driving facet order,
-          separate data= per layer composed in one grammar
+        comment: 'Default: tidy frames per layer composed in one ggplot grammar with
+          coord_fixed; strips hand-built from geom_rect/geom_text because facets would
+          stretch each map'
+        passed: false
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: facet_wrap(scales='free') combined with coord_fixed so each projection
-          keeps its own aspect
+        comment: 'Default: nothing beyond what the library prompt mandates'
+        passed: false
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-11T02:55:46Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
+  rendered_at: '2027-01-02T06:21:33Z'
 impl_tags:
   dependencies: []
   techniques:
-  - faceting
   - layer-composition
+  - subplots
   patterns:
   - iteration-over-groups
-  dataprep:
-  - interpolation
+  dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
