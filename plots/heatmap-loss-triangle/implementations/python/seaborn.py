@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -143,22 +143,32 @@ def luminance(color):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
-# Annotation color: whichever of the two inks contrasts more with the cell's own color
-for text in ax.texts:
-    x, y = text.get_position()
-    cell = imprint_seq((table.iloc[int(y), int(x)] - vmin) / (vmax - vmin))
+def cell_ink(value):
+    """Whichever of the two inks contrasts more with the ramp color of an amount."""
+    cell = imprint_seq((value - vmin) / (vmax - vmin))
     contrast = {
         ink: (max(luminance(cell), luminance(ink)) + 0.05) / (min(luminance(cell), luminance(ink)) + 0.05)
         for ink in ("#1A1A17", "#FAF8F1")
     }
-    text.set_color(max(contrast, key=contrast.get))
+    return max(contrast, key=contrast.get)
 
-# Hatching and a light veil over projected cells
+
+# Annotation color: the ink that contrasts most with the cell's own color
+for text in ax.texts:
+    x, y = text.get_position()
+    text.set_color(cell_ink(table.iloc[int(y), int(x)]))
+
+# Hatching over projected cells in the ink of the cell's number; the cell keeps its full ramp color
 for i, j in np.argwhere(is_projected.to_numpy()):
-    ax.add_patch(mpatches.Rectangle((j, i), 1, 1, facecolor=PAGE_BG, edgecolor="none", alpha=0.2))
     ax.add_patch(
         mpatches.Rectangle(
-            (j, i), 1, 1, facecolor="none", edgecolor=(*to_rgb(INK_SOFT), 0.3), hatch="////", linewidth=0
+            (j, i),
+            1,
+            1,
+            facecolor="none",
+            edgecolor=(*to_rgb(cell_ink(table.iloc[i, j])), 0.28),
+            hatch="///",
+            linewidth=0,
         )
     )
 
@@ -213,7 +223,10 @@ ax.tick_params(axis="y", rotation=0)
 # Legend for actual vs projected regions: same fill, hatching tells them apart
 mid_color = imprint_seq(0.5)
 actual_patch = mpatches.Patch(facecolor=mid_color, edgecolor=INK_SOFT, label="Actual")
-projected_patch = mpatches.Patch(facecolor=mid_color, edgecolor=INK_SOFT, hatch="///", label="Projected (IBNR)")
+mid_ink = cell_ink(vmin + 0.5 * (vmax - vmin))
+projected_patch = mpatches.Patch(
+    facecolor=mid_color, edgecolor=(*to_rgb(mid_ink), 0.28), hatch="///", linewidth=0, label="Projected (IBNR)"
+)
 ax.legend(
     handles=[actual_patch, projected_patch],
     loc="upper center",
