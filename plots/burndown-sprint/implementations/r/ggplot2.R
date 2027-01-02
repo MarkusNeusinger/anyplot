@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' burndown-sprint: Agile Sprint Burndown Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 79/100 | Updated: 2026-12-06
+#' Quality: pending | Updated: 2027-01-02
 
 library(ggplot2)
 library(ragg)
@@ -29,24 +29,42 @@ IMPRINT_PALETTE <- c(
 ANYPLOT_AMBER <- "#DDCC77"  # scope-change marker (warning/caution)
 
 # Columns: set these to your table's column names
-DAY    <- "Sprint day"  # role: day
-ACTUAL <- "Actual"      # role: remaining
-IDEAL  <- "Ideal"       # role: ideal
+DAY     <- "Sprint day"     # role: day
+ACTUAL  <- "Actual"         # role: remaining
+IDEAL   <- "Ideal"          # role: ideal
+SCOPE   <- "Scope change"   # role: scope_change
 
 # Data: replace this block with your own table, for example df <- read.csv("sprint.csv", check.names = FALSE)
-# 10 working days, 52 story points committed, +8 points of scope added on day 4
+# 12 calendar days (days 6 and 7 are a weekend), 52 story points committed, +8 points of scope added on day 5
 set.seed(42)
-sprint_days <- 1:10
+sprint_days <- 1:12
 df <- tibble::tibble(
-    !!DAY    := sprint_days,
-    !!ACTUAL := c(52, 47, 43, 40, 56, 50, 44, 35, 22, 0),
-    !!IDEAL  := seq(52, 0, length.out = length(sprint_days))
+    !!DAY     := sprint_days,
+    !!ACTUAL  := c(52, 44, 40, 40, 48, 48, 48, 38, 24, 10, 2, 0),
+    !!IDEAL   := seq(52, 0, length.out = length(sprint_days)),
+    !!SCOPE   := c(0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0)
 )
 
 # Plot: reads only df and the constants above
+BEHIND <- "Behind schedule"
+AHEAD  <- "Ahead of schedule"
+
 y_max          <- max(df[[ACTUAL]], df[[IDEAL]], na.rm = TRUE)
-scope_change_x <- df[[DAY]][which(diff(df[[ACTUAL]]) > 0)[1]] + 0.5  # between the day before and after the jump
-weekend_xmin   <- median(df[[DAY]]) # band between the two working weeks
+scope_day      <- df[[DAY]][which(df[[SCOPE]] > 0)[1]]
+scope_pts      <- df[[SCOPE]][which(df[[SCOPE]] > 0)[1]]
+weekend_days   <- df[[DAY]][(df[[DAY]] - 1) %% 7 >= 5]  # the sprint starts on a Monday
+weekend_xmin   <- min(weekend_days) - 0.5
+weekend_xmax   <- max(weekend_days) + 0.5
+
+# Fine grid of the step series against the ideal line, for the ahead / behind tint
+gx     <- seq(min(df[[DAY]]), max(df[[DAY]]), length.out = 1201)
+g_act  <- approx(df[[DAY]], df[[ACTUAL]], xout = gx, method = "constant", f = 0)$y
+g_ideal <- approx(df[[DAY]], df[[IDEAL]], xout = gx)$y
+grid_df <- data.frame(
+    x = gx, ideal = g_ideal,
+    behind_hi = pmax(g_act, g_ideal),
+    ahead_lo  = pmin(g_act, g_ideal)
+)
 
 plot_title  <- "burndown-sprint · r · ggplot2 · anyplot.ai"
 title_size  <- max(8, round(12 * 67 / nchar(plot_title)))
@@ -56,9 +74,21 @@ p <- ggplot(df, aes(x = .data[[DAY]])) +
     # Weekend shading band (between working week 1 and 2)
     annotate(
         "rect",
-        xmin = weekend_xmin, xmax = weekend_xmin + 1,
+        xmin = weekend_xmin, xmax = weekend_xmax,
         ymin = -Inf, ymax = Inf,
         fill = INK_SOFT, alpha = 0.08
+    ) +
+
+    # Area between actual and ideal: red where behind, green where ahead
+    geom_ribbon(
+        data = grid_df, inherit.aes = FALSE,
+        aes(x = x, ymin = ideal, ymax = behind_hi, fill = BEHIND),
+        alpha = 0.3
+    ) +
+    geom_ribbon(
+        data = grid_df, inherit.aes = FALSE,
+        aes(x = x, ymin = ahead_lo, ymax = ideal, fill = AHEAD),
+        alpha = 0.3
     ) +
 
     # Ideal burndown line (dashed, blue) — mapped for legend
@@ -81,7 +111,7 @@ p <- ggplot(df, aes(x = .data[[DAY]])) +
 
     # Scope change marker — vertical dotted line in amber
     geom_vline(
-        xintercept = scope_change_x,
+        xintercept = scope_day,
         color      = ANYPLOT_AMBER,
         linewidth  = 0.8,
         linetype   = "dotted"
@@ -90,19 +120,19 @@ p <- ggplot(df, aes(x = .data[[DAY]])) +
     # Scope change annotation label
     annotate(
         "text",
-        x        = scope_change_x - 0.12,
-        y        = y_max * 0.96,
-        label    = "+8 pts\nscope added",
-        color    = ANYPLOT_AMBER,
+        x        = scope_day + 0.12,
+        y        = y_max * 1.03,
+        label    = sprintf("+%g pts\nscope added", scope_pts),
+        color    = INK,
         size     = 2.8,
-        hjust    = 1,
+        hjust    = 0,
         fontface = "bold"
     ) +
 
     # Weekend annotation
     annotate(
         "text",
-        x     = weekend_xmin + 0.25,
+        x     = mean(c(weekend_xmin, weekend_xmax)),
         y     = y_max * 0.2,
         label = "weekend",
         color = INK_MUTED,
@@ -122,6 +152,11 @@ p <- ggplot(df, aes(x = .data[[DAY]])) +
                 shape     = c(16, NA)
             )
         )
+    ) +
+    scale_fill_manual(
+        values = setNames(c(IMPRINT_PALETTE[5], IMPRINT_PALETTE[1]), c(BEHIND, AHEAD)),
+        name   = NULL,
+        breaks = c(BEHIND, AHEAD)
     ) +
     scale_linetype_manual(
         values = setNames(c("solid", "dashed"), c(ACTUAL, IDEAL)),
