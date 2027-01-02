@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-22
+Quality: 74/100 | Updated: 2026-11-22
 """
 
 import os
