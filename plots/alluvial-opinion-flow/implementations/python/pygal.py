@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -27,8 +27,9 @@ LIGHT_INK = "#F0EFE8"  # counts on the blocks, in both themes
 # Constants
 FONT = "'DejaVu Sans', 'Segoe UI', sans-serif"
 NODE_WIDTH = 130  # width of a wave column's blocks in pixels
-LABEL_MIN_FLOW = 40  # cross-category flows from this size on get a count label
+LABEL_MIN_NET = 25  # the larger direction of a category pair is labelled when its net transfer reaches this size
 CANVAS_W, CANVAS_H = 3200, 1800
+LEGEND_SHIFT = 110  # pixels that center pygal's left-packed legend row under the chart
 # One bar block in pygal's SVG: its rectangle, then the value and the x center of its column
 BAR_PATTERN = re.compile(
     "".join(
@@ -190,13 +191,14 @@ for wave_idx in range(len(waves) - 1):
             f'L {x1:.1f},{y1_bottom:.1f} C {cx1:.1f},{y1_bottom:.1f} {cx0:.1f},{y0_bottom:.1f} {x0:.1f},{y0_bottom:.1f} Z" '
             f'fill="{cat_colors[src]}" fill-opacity="{opacity:.2f}" stroke="none" />'
         )
-        if src != tgt and count >= LABEL_MIN_FLOW:
+        net = count - int(pair.loc[(pair[SOURCE] == tgt) & (pair[TARGET] == src), FLOW].sum())
+        if src != tgt and net >= LABEL_MIN_NET:
             mid_x, mid_y = (x0 + x1) / 2, (y0_top + y0_bottom + y1_top + y1_bottom) / 4
             pills.append(
                 f'<rect x="{mid_x - 40:.1f}" y="{mid_y - 21:.1f}" width="80" height="42" rx="8" ry="8" '
                 f'fill="{ELEVATED_BG}" fill-opacity="0.92" stroke="{cat_colors[src]}" stroke-width="1.5" />'
                 f'<text x="{mid_x:.1f}" y="{mid_y + 11:.1f}" text-anchor="middle" font-size="34" font-weight="bold" '
-                f'font-family="{FONT}" fill="{INK}">{count}</text>'
+                f'font-family="{FONT}" fill="{INK}">+{net}</text>'
             )
         source_cursor[src_idx], target_cursor[tgt_idx] = y0_bottom, y1_bottom
 
@@ -207,13 +209,21 @@ svg_str = svg_str.replace(first_series, f"<g>{''.join(layers)}{''.join(pills)}</
 # Subtitle below the title: how to read the opacity and the biggest swing, computed from the table
 subtitle = (
     f'<text x="{CANVAS_W // 2}" y="140" text-anchor="middle" font-size="36" font-style="italic" '
-    f'font-family="{FONT}" fill="{INK_MUTED}">Solid = stable opinion · Faded = changed · '
+    f'font-family="{FONT}" fill="{INK_MUTED}">Solid = stable · Faded = changed · Pill = net transfer · '
     f"Biggest shift: {swing_cat} {int(totals.loc[swing_cat, waves[0]])}→{int(totals.loc[swing_cat, waves[-1]])}</text>"
 )
 svg_str = svg_str.replace("</svg>", f"{subtitle}</svg>")
 
 # The chart's own axis line would stand alone at the left edge: drop it
 svg_str = re.sub(r'<path d="M0\.0+ 0\.0+ v[\d.]+" class="line" />', "", svg_str, count=1)
+
+# pygal lays the legend out from the left edge: shift it so the row is centered under the chart
+svg_str = re.sub(
+    r'<g transform="translate\(([\d.]+), ([\d.]+)\)" class="legends">',
+    lambda m: f'<g transform="translate({float(m[1]) + LEGEND_SHIFT:.0f}, {m[2]})" class="legends">',
+    svg_str,
+    count=1,
+)
 
 # Save
 cairosvg.svg2png(bytestring=svg_str.encode("utf-8"), write_to=f"plot-{THEME}.png")
