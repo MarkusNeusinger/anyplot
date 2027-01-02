@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import numpy as np
 import pandas as pd
+from matplotlib.colors import to_rgba
 
 
 # Theme tokens
@@ -19,7 +20,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Spectral type colors — astrophysical convention (semantic exception from Imprint categorical order)
 # A-type (#c8ddf0, blue-white) is now clearly distinct from B-type (#4488cc, blue)
@@ -57,14 +57,16 @@ REGION = "Region"  # role: region
 # Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
 np.random.seed(42)
 
-# Main sequence stars (250)
+# Main sequence stars (250): log L follows a piecewise line through the reference points, 0.2 dex scatter
 ms_counts = {"O": 8, "B": 20, "A": 30, "F": 35, "G": 45, "K": 55, "M": 57}
+ms_log_t = np.log10([2400, 3000, SUN_TEMPERATURE, 10000, 35000, 40000])
+ms_log_l = [-3.1, -2.52, 0.0, 1.6, 5.0, 5.2]
 all_temps, all_lums, all_types, all_regions = [], [], [], []
 
 for sp, (t_lo, t_hi) in temp_ranges.items():
     n = ms_counts[sp]
     temps = np.random.uniform(t_lo, t_hi, n)
-    log_lums = 4.0 * np.log10(temps / 5778) + np.random.normal(0, 0.3, n)
+    log_lums = np.interp(np.log10(temps), ms_log_t, ms_log_l) + np.random.normal(0, 0.2, n)
     all_temps.extend(temps)
     all_lums.extend(10**log_lums)
     all_types.extend([sp] * n)
@@ -78,9 +80,9 @@ all_lums.extend(rg_lums)
 all_types.extend(np.where(rg_temps >= 3700, "K", "M").tolist())
 all_regions.extend(["Red Giants"] * 50)
 
-# Supergiants (35) — np.select replaces nested ternaries for readability
+# Supergiants (35): 100,000 to 800,000 solar luminosities
 sg_temps = np.random.uniform(3500, 30000, 35)
-sg_lums = 10 ** np.random.uniform(3.5, 5.5, 35)
+sg_lums = 10 ** np.random.uniform(5.0, np.log10(800000), 35)
 all_temps.extend(sg_temps)
 all_lums.extend(sg_lums)
 all_regions.extend(["Supergiants"] * 35)
@@ -92,16 +94,13 @@ all_types.extend(
     ).tolist()
 )
 
-# White dwarfs (30)
-wd_temps = np.random.uniform(5000, 30000, 30)
-wd_lums = 10 ** np.random.uniform(-4.0, -1.5, 30)
+# White dwarfs (30): a narrow band from 0.02 L☉ at 20,000 K down to 0.0015 L☉ at 10,000 K
+wd_temps = np.random.uniform(10000, 20000, 30)
+wd_log_l = np.interp(np.log10(wd_temps), np.log10([10000, 20000]), np.log10([0.0015, 0.02]))
+wd_lums = 10 ** (wd_log_l + np.random.normal(0, 0.08, 30))
 all_temps.extend(wd_temps)
 all_lums.extend(wd_lums)
-all_types.extend(
-    np.select(
-        [wd_temps < 6000, wd_temps < 7500, wd_temps < 10000, wd_temps < 30000], ["G", "F", "A", "B"], default="O"
-    ).tolist()
-)
+all_types.extend(np.where(wd_temps < 10000, "A", "B").tolist())
 all_regions.extend(["White Dwarfs"] * 30)
 
 df = pd.DataFrame(
@@ -124,12 +123,11 @@ for sp in SPECTRAL_ORDER:
         ax.scatter(
             rows[TEMPERATURE],
             rows[LUMINOSITY],
-            c=spectral_colors[sp],
+            facecolors=to_rgba(spectral_colors[sp], 0.75),
             label=sp,
             s=80,
-            alpha=0.6,
-            edgecolors=PAGE_BG,
-            linewidth=0.4,
+            edgecolors=INK,
+            linewidth=0.5,
             zorder=3,
         )
 
@@ -149,7 +147,8 @@ ax.annotate(
     "Sun",
     (SUN_TEMPERATURE, SUN_LUMINOSITY),
     textcoords="offset points",
-    xytext=(12, -10),
+    xytext=(-14, -16),
+    ha="right",
     fontsize=8,
     fontweight="bold",
     color=INK,
@@ -161,13 +160,23 @@ ax.annotate(
 region_style = {"fontsize": 8, "fontstyle": "italic", "color": INK_SOFT, "fontfamily": "serif", "ha": "center"}
 text_effect = [pe.withStroke(linewidth=3, foreground=PAGE_BG)]
 
-# One label per region, in the order the Data block lists them; anchors are (temperature, luminosity, rotation)
-region_anchors = [(15000, 200, -42), (3400, 300, 0), (8000, 400000, 0), (15000, 0.00008, 0)]
-for name, (x_pos, y_pos, rot) in zip(df[REGION].unique(), region_anchors, strict=False):
+# One label per region, placed in free space beside its own stars: x at a quantile of the region's temperatures
+# (from the hot side), y at the median luminosity of the stars near that x, shifted by a number of decades
+region_placement = {
+    "Main Sequence": (0.9, -1.3),
+    "Red Giants": (0.5, 1.6),
+    "Supergiants": (0.3, -1.5),
+    "White Dwarfs": (0.5, 1.5),
+}
+for name in df[REGION].dropna().unique():
+    x_quantile, dy = region_placement.get(name, (0.5, 1.0))
+    stars = np.log10(df.loc[df[REGION] == name, [TEMPERATURE, LUMINOSITY]].dropna().to_numpy())
+    log_x = np.quantile(stars[:, 0], x_quantile)
+    nearest = stars[np.argsort(np.abs(stars[:, 0] - log_x))[:5]]
+    log_y = np.median(nearest[:, 1]) + dy
     ax.annotate(
         name,
-        xy=(x_pos, y_pos),
-        rotation=rot,
+        xy=(10**log_x, 10**log_y),
         bbox={"boxstyle": "round,pad=0.3", "fc": ELEVATED_BG, "ec": "none", "alpha": 0.85},
         path_effects=text_effect,
         **region_style,
@@ -176,8 +185,8 @@ for name, (x_pos, y_pos, rot) in zip(df[REGION].unique(), region_anchors, strict
 # Style
 ax.set_xscale("log")
 ax.set_yscale("log")
-ax.set_xlim(45000, 2000)
-ax.set_ylim(1e-5, 2e6)
+ax.set_xlim(df[TEMPERATURE].max() * 1.1, df[TEMPERATURE].min() * 0.85)
+ax.set_ylim(df[LUMINOSITY].min() / 3, df[LUMINOSITY].max() * 3)
 
 # Label decade starts plus the 2, 3 and 5 ticks in plain numbers; the other minor ticks stay unlabeled
 x_formatter = mticker.FuncFormatter(lambda x, _: f"{int(x):,}" if f"{x:.0e}"[0] in "1235" else "")
@@ -202,7 +211,7 @@ ax.tick_params(axis="both", which="both", labelsize=8, colors=INK_SOFT)
 
 legend = ax.legend(
     title=SPECTRAL_TYPE,
-    fontsize=7,
+    fontsize=8,
     title_fontsize=8,
     loc="lower left",
     framealpha=0.9,
@@ -210,8 +219,6 @@ legend = ax.legend(
     facecolor=ELEVATED_BG,
     borderpad=0.8,
 )
-legend.get_frame().set_facecolor(ELEVATED_BG)
-legend.get_frame().set_edgecolor(INK_SOFT)
 legend.get_title().set_fontfamily("serif")
 legend.get_title().set_color(INK)
 plt.setp(legend.get_texts(), color=INK_SOFT)
@@ -227,12 +234,11 @@ ax.yaxis.grid(True, alpha=0.12, linewidth=0.8, which="both", color=INK)
 # Secondary x-axis for spectral classes
 ax2 = ax.twiny()
 spectral_positions = [sum(temp_ranges[sp]) / 2 for sp in SPECTRAL_ORDER]
-spectral_labels_top = SPECTRAL_ORDER
 ax2.set_xscale("log")
 ax2.set_xlim(ax.get_xlim())
 ax2.set_xticks(spectral_positions)
 ax2.xaxis.set_minor_formatter(mticker.NullFormatter())
-ax2.set_xticklabels(spectral_labels_top, fontsize=8, fontfamily="serif", color=INK_SOFT)
+ax2.set_xticklabels(SPECTRAL_ORDER, fontsize=8, fontfamily="serif", color=INK_SOFT)
 ax2.set_xlabel("Spectral Class", fontsize=10, labelpad=8, fontfamily="serif", color=INK)
 ax2.tick_params(axis="x", length=0, colors=INK_SOFT)
 for spine in ax2.spines.values():
