@@ -2,67 +2,51 @@ library: letsplot
 language: python
 specification_id: chernoff-basic
 created: '2025-12-31T11:07:14Z'
-updated: '2026-11-21T21:18:57Z'
+updated: '2027-01-02T10:29:52Z'
 generated_by: claude-sonnet
-workflow_run: 44949952477
+workflow_run: 53283852913
 issue: 3003
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/letsplot/plot-dark.html
-quality_score: 77
+quality_score: 84
 review:
   strengths:
-  - Four normalized iris variables each drive one feature (face width, eye size, mouth
-    curvature, eyebrow slant) and the three species read as distinct expressions
-  - A two-line caption names which variable drives which feature, so the faces can
-    be decoded
-  - Theme tokens threaded through title, caption, labels, outlines and legend; both
-    renders theme-correct
-  - Color by species in canonical Imprint order with a matching legend, as the Notes
-    allow
-  - Interactive HTML export alongside the PNG
+  - Four min-max normalized iris variables each drive one feature (face width, eye
+    size, mouth curvature, eyebrow slant), and the species read as distinct expressions
+  - Each face is named by its observation (Flower 1-12) right below its chin, and
+    a two-line caption keys variable to feature
+  - Dark pupils on a light eye fill chosen once for both themes keep the eyes readable
+    on both pages
+  - 'guides(fill=guide_legend(override_aes={''alpha'': FACE_ALPHA})) makes the legend
+    keys match the translucent face fills'
+  - layer_tooltips on the face layer shows flower, species and all four measurements
+    in the HTML
   weaknesses:
-  - 'VQ-03 (dark): the pupils are drawn in INK (#F0EFE8) on eye fills of pure white,
-    so they vanish and the eyes read as blank white ovals → pupils in a color that
-    contrasts the eye fill in both themes (e.g. off-white eye fill with #1A1A17 pupils
-    in both renders). Likely cause: geom_polygon(data=pupils, fill=INK) with eyes
-    fill="white".'
-  - 'VQ-03 (both): the legend swatches are drawn at full opacity while the faces are
-    filled at alpha 0.3, so the bright swatches do not match the pale (light) or deep
-    (dark) face fills → swatches with the same fill as the faces. Likely cause: alpha=0.3
-    on the face geom_polygon without a matching legend override, or a pre-blended
-    fill instead of alpha.'
-  - 'SC-02 (both): every face is captioned with its species (''Setosa'', ''Versicolor'',
-    ''Virginica''), which the fill already encodes, instead of its observation label
-    → caption each face with its observation id (the Flower column, ''Flower 1'' …
-    ''Flower 12''). Likely cause: label=str(df[SPECIES]…) in label_rows instead of
-    df[OBSERVATION].'
-  - 'VQ-05 (both): each face label sits about 0.26 grid units below its face, nearly
-    midway to the next row''s face, so it floats detached → label just below the chin
-    (about cy-0.25, roughly +0.2 units). Likely cause: label y = cy - 0.45.'
-  - 'CQ-01 (code): a helper function add() is defined inside the face loop (lines
-    80-92) → build the part frames inline. Likely cause: the nested def add(part,
-    xs, ys, face_id=idx).'
+  - 'VQ-05 (both): the faces fill only about half of each grid cell''s height (face
+    height 0.38 of a 1.0 row), leaving wide empty bands between the rows and under
+    the labels → faces about 0.5-0.55 of the row height (+30 to +40 %). Likely cause:
+    scale = 0.42 with face height 0.45 * scale.'
   - 'Suggestion: map the nose length to a variable or drop the constant nose, so every
     feature carries data.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold title 'chernoff-basic · python · letsplot · anyplot.ai' in dark INK top-left; 12 faces in a 4x3 grid, each captioned below with its species in bold INK_SOFT; a two-line key caption bottom-right ('Face width: Sepal length (cm) · Eye size: Sepal width (cm) / Mouth curvature: Petal length (cm) · Eyebrow slant: Petal width (cm)'); 'Species' legend on the right in an elevated box. All text readable.
-      Data: face fills are pale tints (alpha 0.3) of #009E73 (Setosa, smiling, angled brows), #C475FD (Versicolor, flat mouths) and #4467A3 (Virginica, frowning, widest faces), dark INK_SOFT outlines, white eyes with dark pupils, dark mouth/brow/nose strokes. Legend swatches are opaque and brighter than the faces. Labels float well below each face.
+      Chrome: bold dark title 'chernoff-basic · python · letsplot · anyplot.ai' top-left; 12 faces in a 4x3 grid, each named 'Flower 1' ... 'Flower 12' in bold INK_SOFT just below its chin; two-line key caption bottom-right (Face width: Sepal length (cm) · Eye size: Sepal width (cm) / Mouth curvature: Petal length (cm) · Eyebrow slant: Petal width (cm)); 'Species' legend on the right in an elevated box. All text readable.
+      Data: pale alpha-0.3 fills of #009E73 (Setosa row, smiling, angled brows), #C475FD (Versicolor row, flat mouths), #4467A3 (Virginica row, frowns, widest faces); INK_SOFT outlines; off-white eyes with dark pupils; dark mouth, brow and nose strokes. Legend keys are the same pale tints as the faces. Faces sit small in their cells with wide empty bands between rows.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, labels, key caption and legend in light INK / INK_SOFT; no dark-on-dark text.
-      Data: identical hues; at alpha 0.3 over the dark page the face fills become deep green, plum and navy, while the legend swatches stay bright. Mouth, brows and nose in light INK read well, but the pupils are light INK on white eye fills and nearly vanish, leaving blank white eyes.
-      Legibility verdict: PASS (text); pupils near-invisible
+      Chrome: title, labels, caption and legend in light INK / INK_SOFT; no dark-on-dark text.
+      Data: same hues; at alpha 0.3 over the dark page the faces are deep green, plum and navy, and the legend keys match them. Off-white eyes keep their dark pupils, so the eyes read as in light; mouth, brows and nose in light INK.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -70,51 +54,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, caption 11 pt, face labels ~11 pt, legend 12/11 pt,
-          all explicitly set and readable in both themes
+        comment: Title 16 pt bold, face labels bold ~11 pt, caption 11 pt, legend
+          12/11 pt, all explicitly set and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or faces; legend sits clear of the grid
+        comment: No text collides with faces, other text or the legend
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 'Dark render: pupils drawn in light INK on white eye fills are near-invisible;
-          legend swatches are opaque while the faces are filled at alpha 0.3, so the
-          swatches do not match the faces (defect lines)'
+        passed: true
+        comment: 'Dark #1A1A17 pupils on #FFFDF6 eye fills read in both themes; legend
+          keys carry the faces'' alpha 0.3 via guide_legend override_aes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus per-face labels; group not carried by color alone
+        comment: Three Imprint hues plus per-face labels and distinct expressions;
+          group never carried by color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: Canvas 3200x1800 correct; each face label floats about 0.26 grid
-          units below its face, nearly midway to the next row, detaching it (defect
-          line)
+        comment: Canvas 3200x1800; faces fill only about half of each grid cell height,
+          leaving wide empty bands between rows (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (figure has no data axes); title and key text readable
+        comment: N/A axes (figure has no data axes); key caption names variables with
+          units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Setosa #009E73, then #C475FD, #4467A3 in canonical order; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
+        comment: 'Setosa #009E73, Versicolor #C475FD, Virginica #4467A3 in canonical
+          order; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -122,23 +106,25 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint palette;
-          nothing beyond it'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint palette,
+          elevated legend box'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Grid/axes removed as the chart type implies; no refinement beyond
-          the baseline
+        comment: 'Beyond baseline: each name sits right under its chin, a theme-independent
+          eye fill chosen so pupils read on both pages, legend keys matched to the
+          translucent face fills'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Faces displayed by species rows; no hierarchy chosen beyond the Notes
+        comment: Rows ordered by species so the smiling/flat/frowning progression
+          across species reads at a glance
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,26 +136,25 @@ review:
           layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Key caption present (C4), grid (C2) and normalization (C3) met; but
-          faces are identified by species name, not by their observation label (C2)
-          — the Flower column is never drawn (defect line)
+        passed: true
+        comment: Normalized variables (C3), grid with observation labels Flower 1-12
+          (C2), variable-to-feature key caption (C4), group color legend (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each variable on a 0-1 scale drives one feature; faces at grid positions
-          only
+        comment: Each 0-1 normalized variable drives one feature; grid position is
+          layout only
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'chernoff-basic · python · letsplot · anyplot.ai' correct;
-          legend title 'Species' and entries match
+        comment: Title 'chernoff-basic · python · letsplot · anyplot.ai'; legend 'Species'
+          with matching entries
     data_quality:
       score: 15
       max: 15
@@ -179,32 +164,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four variables each drive a visibly varying feature; three species
-          show distinct expressions
+        comment: Four variables each visibly vary; species clusters and within-group
+          variation both visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Iris measurements: real, neutral botanical data'
+        comment: True rows of the Iris dataset, as the spec suggests
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Real iris values in cm, min-max normalized; no Check values in the
-          spec
+        comment: Real iris measurements in cm, min-max normalized; no Check values
+          in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: A helper function add() is defined inside the loop (lines 80-92)
-          (defect line)
+        passed: true
+        comment: Top to bottom; part_frame is a one-line top-level helper above its
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,48 +207,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized face parts; appropriate complexity, no fake UI
+        comment: Vectorized parametric face parts; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with current ggsave API; ggsize(800,450)
-          scale=4
+        comment: ggsave plot-{THEME}.png (scale=4) and .html; current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Grammar-of-graphics layering of geom_polygon/geom_path with group
-          aesthetics; nothing beyond the prompt
+        comment: Grammar-of-graphics layering with group aesthetics plus guides(fill=guide_legend(override_aes=...))
+          and layer_tooltips on the data layer
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Nothing beyond what the library prompt describes
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-c82e6bcb31
-  rendered_at: '2026-11-21T21:15:11Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T10:26:33Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
-  - layer-composition
-  - annotations
+  - custom-legend
   - html-export
+  - hover-tooltips
   patterns:
   - dataset-loading
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome

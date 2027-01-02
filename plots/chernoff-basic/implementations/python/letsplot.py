@@ -1,7 +1,7 @@
 """ anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 77/100 | Updated: 2026-11-21
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -20,7 +20,10 @@ from lets_plot import (
     ggplot,
     ggsave,
     ggsize,
+    guide_legend,
+    guides,
     labs,
+    layer_tooltips,
     scale_fill_manual,
     theme,
 )
@@ -70,6 +73,15 @@ theta = np.linspace(0, 2 * np.pi, 50)
 theta_eye = np.linspace(0, 2 * np.pi, 20)
 
 LAYER_OF = {"face": "face", "eye": "eyes", "pupil": "pupils", "mouth": "mouth", "brow": "brows", "nose": "nose"}
+EYE_FILL = "#FFFDF6"  # light eye in both themes, so the dark pupils always show
+PUPIL = "#1A1A17"
+FACE_ALPHA = 0.3  # shared by the face fills and the legend keys
+
+
+def part_frame(part, xs, ys, face_id):
+    return pd.DataFrame({"x": xs, "y": ys, "part": part, "layer": LAYER_OF[part.split("_")[-1]], "face_id": face_id})
+
+
 parts = []
 label_rows = []
 for idx in range(len(df)):
@@ -77,23 +89,9 @@ for idx in range(len(df)):
     cy = (grid_rows - 1 - idx // GRID_COLS) + 0.5
     sepal_len, sepal_wid, petal_len, petal_wid = norm.iloc[idx][features].to_numpy()
 
-    def add(part, xs, ys, face_id=idx):
-        parts.append(
-            pd.DataFrame(
-                {
-                    "x": xs,
-                    "y": ys,
-                    "part": part,
-                    "layer": LAYER_OF[part.split("_")[-1]],
-                    "face_id": face_id,
-                    "order": range(len(xs)),
-                }
-            )
-        )
-
     # Face outline: width follows sepal length
     face_width = 0.35 + 0.2 * sepal_len
-    add("face", cx + scale * face_width * np.cos(theta), cy + scale * 0.45 * np.sin(theta))
+    parts.append(part_frame("face", cx + scale * face_width * np.cos(theta), cy + scale * 0.45 * np.sin(theta), idx))
 
     # Eyes and pupils: size follows sepal width
     eye_size = 0.03 + 0.04 * sepal_wid
@@ -101,42 +99,39 @@ for idx in range(len(df)):
     eye_y = cy + scale * 0.12
     for side, sign in (("left", -1), ("right", 1)):
         ex = cx + sign * scale * eye_spacing
-        add(f"{side}_eye", ex + scale * eye_size * np.cos(theta_eye), eye_y + scale * eye_size * np.sin(theta_eye))
-        pupil = eye_size * 0.4
-        add(f"{side}_pupil", ex + scale * pupil * np.cos(theta_eye), eye_y + scale * pupil * np.sin(theta_eye))
+        eye_xs = ex + scale * eye_size * np.cos(theta_eye)
+        eye_ys = eye_y + scale * eye_size * np.sin(theta_eye)
+        parts.append(part_frame(f"{side}_eye", eye_xs, eye_ys, idx))
+        pupil = eye_size * 0.5
+        pupil_xs = ex + scale * pupil * np.cos(theta_eye)
+        pupil_ys = eye_y + scale * pupil * np.sin(theta_eye)
+        parts.append(part_frame(f"{side}_pupil", pupil_xs, pupil_ys, idx))
 
     # Mouth: curvature follows petal length
     mouth_width = 0.12
     curvature = -0.08 + 0.16 * petal_len
     mx = np.linspace(-mouth_width, mouth_width, 20)
-    add("mouth", cx + scale * mx, cy - scale * 0.15 + scale * curvature * (1 - (mx / mouth_width) ** 2))
+    mouth_ys = cy - scale * 0.15 + scale * curvature * (1 - (mx / mouth_width) ** 2)
+    parts.append(part_frame("mouth", cx + scale * mx, mouth_ys, idx))
 
     # Eyebrows: slant follows petal width
     brow_y = cy + scale * 0.22
     slant = -0.03 + 0.06 * petal_wid
     brow_length = 0.06
-    add(
-        "left_brow",
-        [cx - scale * (eye_spacing + brow_length), cx - scale * (eye_spacing - brow_length)],
-        [brow_y - scale * slant, brow_y + scale * slant],
-    )
-    add(
-        "right_brow",
-        [cx + scale * (eye_spacing - brow_length), cx + scale * (eye_spacing + brow_length)],
-        [brow_y + scale * slant, brow_y - scale * slant],
-    )
+    left_brow_xs = [cx - scale * (eye_spacing + brow_length), cx - scale * (eye_spacing - brow_length)]
+    parts.append(part_frame("left_brow", left_brow_xs, [brow_y - scale * slant, brow_y + scale * slant], idx))
+    right_brow_xs = [cx + scale * (eye_spacing - brow_length), cx + scale * (eye_spacing + brow_length)]
+    parts.append(part_frame("right_brow", right_brow_xs, [brow_y + scale * slant, brow_y - scale * slant], idx))
 
     # Nose
-    add("nose", [cx, cx], [cy + scale * 0.02, cy - scale * 0.08])
+    parts.append(part_frame("nose", [cx, cx], [cy + scale * 0.02, cy - scale * 0.08], idx))
 
-    label_rows.append(
-        {"x": cx, "y": cy - 0.45, "label": str(df[SPECIES].iloc[idx]).title(), SPECIES: df[SPECIES].iloc[idx]}
-    )
+    # Name below the chin
+    label_rows.append({"x": cx, "y": cy - 0.27, "label": str(df[OBSERVATION].iloc[idx])})
 
 faces_df = pd.concat(parts, ignore_index=True)
-faces_df = faces_df.merge(
-    pd.DataFrame({"face_id": range(len(df)), SPECIES: df[SPECIES].to_numpy()}), on="face_id", how="left"
-)
+info = df[[OBSERVATION, SPECIES, *VARIABLES]].assign(face_id=range(len(df)))
+faces_df = faces_df.merge(info, on="face_id", how="left")
 labels_df = pd.DataFrame(label_rows)
 
 layers = dict(list(faces_df.groupby("layer")))
@@ -166,18 +161,28 @@ anyplot_theme = theme(
     plot_margin=[20, 10, 10, 10],
 )
 
+face_tooltips = layer_tooltips().title(f"@{{{OBSERVATION}}}").line(f"@{{{SPECIES}}}")
+for variable in VARIABLES:
+    face_tooltips = face_tooltips.line(f"{variable}|@{{{variable}}}")
+
 plot = (
     ggplot()
     + geom_polygon(
-        aes(x="x", y="y", group="face_id", fill=SPECIES), data=face_outline, color=INK_SOFT, size=0.8, alpha=0.3
+        aes(x="x", y="y", group="face_id", fill=SPECIES),
+        data=face_outline,
+        color=INK_SOFT,
+        size=0.8,
+        alpha=FACE_ALPHA,
+        tooltips=face_tooltips,
     )
-    + geom_polygon(aes(x="x", y="y", group=["face_id", "part"]), data=eyes, fill="white", color=INK_SOFT, size=0.5)
-    + geom_polygon(aes(x="x", y="y", group=["face_id", "part"]), data=pupils, fill=INK, color=INK, size=0.3)
+    + geom_polygon(aes(x="x", y="y", group=["face_id", "part"]), data=eyes, fill=EYE_FILL, color=INK_SOFT, size=0.5)
+    + geom_polygon(aes(x="x", y="y", group=["face_id", "part"]), data=pupils, fill=PUPIL, color=PUPIL, size=0.3)
     + geom_path(aes(x="x", y="y", group="face_id"), data=mouth, color=INK, size=1.0)
     + geom_path(aes(x="x", y="y", group=["face_id", "part"]), data=brows, color=INK, size=1.2)
     + geom_path(aes(x="x", y="y", group="face_id"), data=nose, color=INK, size=0.8)
     + geom_text(aes(x="x", y="y", label="label"), data=labels_df, color=INK_SOFT, size=4, fontface="bold")
     + scale_fill_manual(values=species_colors)
+    + guides(fill=guide_legend(override_aes={"alpha": FACE_ALPHA}))
     + labs(title="chernoff-basic · python · letsplot · anyplot.ai", fill=SPECIES, caption=key)
     + anyplot_theme
     + ggsize(800, 450)
