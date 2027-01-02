@@ -65,7 +65,7 @@ const color = d3.scaleOrdinal().domain(genres).range(t.palette);
 
 const area = d3
   .area()
-  .curve(d3.curveBasis)
+  .curve(d3.curveMonotoneX)
   .x((d) => x(d.data.date))
   .y0((d) => y(d[0]))
   .y1((d) => y(d[1]));
@@ -81,6 +81,22 @@ g.selectAll("path.layer")
   .attr("class", "layer")
   .attr("fill", (d) => color(d.key))
   .attr("d", area);
+
+// Invisible hover targets at each month's layer midpoint: the native tooltip names genre, month and value
+const fmtMonth = d3.utcFormat("%b %Y");
+g.selectAll("g.hover")
+  .data(series)
+  .join("g")
+  .attr("class", "hover")
+  .selectAll("circle")
+  .data((s) => s.map((d) => ({ key: s.key, date: d.data.date, mid: (d[0] + d[1]) / 2, value: d[1] - d[0] })))
+  .join("circle")
+  .attr("cx", (d) => x(d.date))
+  .attr("cy", (d) => y(d.mid))
+  .attr("r", 14)
+  .attr("fill", "transparent")
+  .append("title")
+  .text((d) => `${d.key}, ${fmtMonth(d.date)}: ${d3.format(".1f")(d.value)} ${HOURS}`);
 
 // --- Time axis (no value axis — the wiggle baseline has no meaningful zero) --
 const xAxis = g
@@ -127,3 +143,11 @@ svg
   .style("font-size", `${titleFontSize}px`)
   .style("font-weight", "600")
   .text(title);
+svg
+  .append("text")
+  .attr("x", width / 2)
+  .attr("y", 84)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "16px")
+  .text(`Layer thickness: ${HOURS}`);
