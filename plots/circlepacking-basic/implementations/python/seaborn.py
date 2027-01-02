@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 circlepacking-basic: Circle Packing Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-21
@@ -12,6 +12,7 @@ import pandas as pd
 import seaborn as sns
 from matplotlib.colors import to_rgb
 from matplotlib.patches import Circle
+from matplotlib.patheffects import withStroke
 from scipy.optimize import minimize
 
 
@@ -31,8 +32,9 @@ sns.set_theme(
 )
 
 # Constants
-PADDING = 0.035  # gap between nested circles, as a share of the root radius
-LABEL_MIN_PT = 5.5  # smallest label size worth drawing; smaller leaves stay unlabeled
+PADDING = 0.025  # gap between nested circles, as a share of the root radius
+LABEL_MIN_PT = 7  # smallest size of a leaf label
+LABEL_SKIP_SHARE = 0.15  # the smallest share of leaves, by value, stays unlabeled
 
 # Columns: set these to your table's column names
 NODE = "Node id"  # role: id
@@ -175,6 +177,10 @@ ax.set_aspect("equal")
 ax.axis("off")
 fig.subplots_adjust(left=0.02, right=0.98, bottom=0.02, top=0.92)
 pt_per_unit = ax.get_window_extent().width / fig.dpi * 72 / (2 * margin)
+px_per_unit = pt_per_unit * fig.dpi / 72
+renderer = fig.canvas.get_renderer()
+label_boxes = []
+label_cutoff = value_of[[n for n in circles if n not in layout and n != root]].quantile(LABEL_SKIP_SHARE)
 
 for node, (x, y, r, depth) in circles.items():
     if depth == 0:
@@ -185,16 +191,35 @@ for node, (x, y, r, depth) in circles.items():
     else:
         ax.add_patch(Circle((x, y), r, facecolor=color_of[node], edgecolor=PAGE_BG, linewidth=0.8))
         label = str(label_of[node])
-        size = min(8.5, 1.75 * r * pt_per_unit / (0.74 * max(len(label), 4)))
-        if size >= LABEL_MIN_PT:
-            ax.text(
-                x, y, label, ha="center", va="center", fontsize=size, fontweight="bold", color=text_on(color_of[node])
-            )
+        if " " in label:  # wrap a multi-word name onto two lines at the space nearest its middle
+            cut = min((i for i, ch in enumerate(label) if ch == " "), key=lambda i: abs(i - len(label) / 2))
+            label = label[:cut] + "\n" + label[cut + 1 :]
+        if value_of[node] < label_cutoff:  # the smallest leaves stay unlabeled
+            continue
+        # Every larger leaf is named at LABEL_MIN_PT or more; the halo in the circle's own color keeps a name
+        # readable where it runs a hair past a small circle
+        text = ax.text(
+            x,
+            y,
+            label,
+            ha="center",
+            va="center",
+            fontsize=LABEL_MIN_PT,
+            fontweight="normal",
+            color=text_on(color_of[node]),
+            path_effects=[withStroke(linewidth=1.6, foreground=color_of[node])],
+        )
+        box = text.get_window_extent(renderer)
+        fit = 0.94 * r * px_per_unit / np.hypot(box.width / 2, box.height / 2)
+        text.set_fontsize(min(8.5, max(LABEL_MIN_PT, LABEL_MIN_PT * fit)))
+        box = text.get_window_extent(renderer)
+        label_boxes.append((x, y, box.width / px_per_unit / 2, box.height / px_per_unit / 2))
 
 # Group names sit on the top edge of their circle, backed by the page color so they stay readable
+chip_boxes = list(label_boxes)  # a group name also keeps clear of every leaf label
 for node, (x, y, r, depth) in circles.items():
     if depth == 1:
-        ax.text(
+        chip = ax.text(
             x,
             y + r,
             label_of[node].upper(),
@@ -205,6 +230,32 @@ for node, (x, y, r, depth) in circles.items():
             color=INK,
             bbox={"facecolor": PAGE_BG, "edgecolor": color_of[node], "boxstyle": "round,pad=0.25", "linewidth": 1.0},
         )
+        box = chip.get_bbox_patch().get_window_extent(renderer)
+        half_w, half_h = box.width / px_per_unit / 2, box.height / px_per_unit / 2
+        # Try spots on and just outside the ring; keep the one that touches the fewest other circles
+        best_cost, best_xy = np.inf, (x, y + r)
+        for lift in (0, 1, 2, 3, 4, 6):
+            reach = 1.0 + lift * half_h / r
+            for angle in np.radians(np.arange(0, 360, 2)):
+                px, py = x + reach * r * np.cos(angle), y + reach * r * np.sin(angle)
+                cost = 0.1 * (1 - np.sin(angle)) + 0.05 * lift  # mild preference for the top, close to the ring
+                if np.hypot(px, py) + np.hypot(half_w, half_h) > margin:
+                    cost += 1
+                for other, (ox, oy, orad, odepth) in circles.items():
+                    if odepth == 0 or other == node:
+                        continue
+                    gap_x = max(abs(px - ox) - half_w, 0.0)
+                    gap_y = max(abs(py - oy) - half_h, 0.0)
+                    if np.hypot(gap_x, gap_y) < orad:
+                        own = color_of[other] == color_of[node]  # inside this group: hides a leaf at worst
+                        cost += 1 if own else 100
+                for bx, by, bw, bh in chip_boxes:
+                    if abs(px - bx) < half_w + bw and abs(py - by) < half_h + bh:
+                        cost += 100
+                if cost < best_cost:
+                    best_cost, best_xy = cost, (px, py)
+        chip.set_position(best_xy)
+        chip_boxes.append((*best_xy, half_w, half_h))
 
 fig.suptitle(
     "circlepacking-basic · python · seaborn · anyplot.ai", fontsize=13, fontweight="medium", color=INK, y=0.975
