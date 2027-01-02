@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' psychrometric-basic: Psychrometric Chart for HVAC
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 88/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
@@ -21,6 +21,10 @@ CYAN  <- "#2ABCCD"  # 6 — wet-bulb temperature (cool / wet association)
 LAV   <- "#C475FD"  # 2 — constant-enthalpy lines
 BLUE  <- "#4467A3"  # 3 — constant specific-volume lines
 RED   <- "#AE3030"  # 5 — example HVAC process path (emphasis)
+# text tints of the blue and red hues: the lines keep the Imprint hue, the small text on the dark page
+# takes a lighter tint of it so that it reads easily
+BLUE_TXT <- if (THEME == "light") BLUE else "#8FA9DC"
+RED_TXT  <- if (THEME == "light") RED else "#E38080"
 
 # --- Psychrometric model (ASHRAE, sea-level 101.325 kPa) --------------------
 P_ATM <- 101.325                                              # kPa
@@ -101,17 +105,23 @@ comfort  <- of("comfort")
 process  <- of("process")
 
 # line-end label anchors: right end for RH and volume, left end for wet-bulb and enthalpy
-end_of <- function(d, pick) {
-  d |> group_by(.data[[LEVEL]]) |> slice(pick(.data[[DRY_BULB]])) |> ungroup()
+left_end <- function(d) {
+  d |> group_by(.data[[LEVEL]]) |> slice(which.min(.data[[DRY_BULB]])) |> ungroup()
 }
-rh_lab <- end_of(rh_minor, which.max) |>
-  mutate(vj = ifelse(.data[[LEVEL]] %% 20 == 0, -0.4, 1.3))  # stagger so converging curves don't crowd
-wb_lab <- end_of(of("wet_bulb"), which.min)
-h_lab  <- end_of(of("enthalpy"), which.min)
-v_lab  <- end_of(of("volume"), which.max)
+right_end <- function(d) {
+  d |> group_by(.data[[LEVEL]]) |> slice(which.max(.data[[DRY_BULB]])) |> ungroup()
+}
+# RH labels sit on their own curve, below the chart top; every second level a bit lower
+# so that the labels of converging curves stand at different heights
+rh_lab <- rh_minor |>
+  filter(.data[[HUMIDITY]] <= 0.93 * y_hi - ifelse(.data[[LEVEL]] %% 20 == 0, 0.09 * y_hi, 0)) |>
+  right_end()
+wb_lab <- left_end(of("wet_bulb"))
+h_lab  <- left_end(of("enthalpy"))
+v_lab  <- right_end(of("volume"))
 
-# direct label for the saturation curve, placed along it at 64 % of the chart width
-x_sat <- x_lo + 0.64 * (x_hi - x_lo)
+# direct label for the saturation curve, placed along it at 11.5 % of the chart width
+x_sat <- x_lo + 0.115 * (x_hi - x_lo)
 y_sat <- approx(sat_df[[DRY_BULB]], sat_df[[HUMIDITY]], xout = x_sat)$y
 
 # family descriptors stacked top-left
@@ -149,21 +159,23 @@ p <- ggplot() +
                arrow = arrow(length = unit(0.16, "in"), type = "closed")) +
   geom_point(data = process, aes(.data[[DRY_BULB]], .data[[HUMIDITY]]), color = RED, size = 2.6) +
   geom_text(data = process, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = c("A", "B")),
-            color = RED, size = 3.1, fontface = "bold", hjust = c(-0.6, 0.5), vjust = c(1.6, 2.2)) +
-  annotate("text", x = process[[DRY_BULB]][1] + 0.5, y = process[[HUMIDITY]][1] + 1.2,
-           label = "Cooling &\ndehumidification", color = RED,
-           size = 2.6, hjust = 0, lineheight = 0.9, fontface = "bold") +
+            color = RED_TXT, size = 3.1, fontface = "bold", hjust = c(-0.6, 0.5), vjust = c(1.6, 2.2)) +
+  geom_label(data = process[1, ], aes(.data[[DRY_BULB]] + 0.5, .data[[HUMIDITY]] + 1.2),
+             label = "Cooling &\ndehumidification", color = RED_TXT, fill = PAGE_BG, border.colour = NA,
+             label.padding = unit(0.1, "lines"), size = 2.6, hjust = 0, vjust = 0.5,
+             lineheight = 0.9, fontface = "bold") +
   # direct line labels
-  geom_text(data = rh_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = paste0(.data[[LEVEL]], "%")),
-            color = GREEN, size = 2.5, hjust = 1.15, vjust = rh_lab$vj, fontface = "bold") +
-  annotate("text", x = x_sat, y = y_sat, label = "Saturation (100% RH)",
-           color = GREEN, size = 2.8, hjust = 1.05, vjust = 1.5, fontface = "bold", angle = 52) +
+  geom_label(data = rh_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = paste0(.data[[LEVEL]], "%")),
+             color = GREEN, fill = PAGE_BG, border.colour = NA, label.padding = unit(0.08, "lines"),
+             size = 2.5, fontface = "bold") +
+  annotate("text", x = x_sat, y = y_sat + 1.5, label = "Saturation (100% RH)",
+           color = GREEN, size = 2.8, hjust = 0.5, vjust = 0.5, fontface = "bold", angle = 10) +
   geom_text(data = wb_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = .data[[LEVEL]]),
             color = CYAN, size = 2.7, hjust = 1.3, vjust = 0.3) +
   geom_text(data = h_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = .data[[LEVEL]]),
             color = LAV, size = 2.7, hjust = 1.3, vjust = -0.6) +
   geom_text(data = v_lab, aes(.data[[DRY_BULB]], .data[[HUMIDITY]], label = sprintf("%.2f", .data[[LEVEL]])),
-            color = BLUE, size = 2.7, hjust = -0.1, vjust = -0.5) +
+            color = BLUE_TXT, size = 2.7, hjust = -0.1, vjust = -0.5) +
   # family descriptors (direct, colour-keyed)
   annotate("text", x = x_desc, y = y_desc[1], label = "Relative humidity",
            color = GREEN, size = 2.9, hjust = 0, fontface = "bold") +
@@ -172,7 +184,7 @@ p <- ggplot() +
   annotate("text", x = x_desc, y = y_desc[3], label = "Enthalpy (kJ/kg)",
            color = LAV, size = 2.9, hjust = 0, fontface = "bold") +
   annotate("text", x = x_desc, y = y_desc[4], label = "Specific volume (m³/kg)",
-           color = BLUE, size = 2.9, hjust = 0, fontface = "bold") +
+           color = BLUE_TXT, size = 2.9, hjust = 0, fontface = "bold") +
   scale_x_continuous(breaks = scales::breaks_width(5),
                      expand = expansion(mult = c(0.01, 0.04))) +
   scale_y_continuous(position = "right", breaks = scales::breaks_width(5),
