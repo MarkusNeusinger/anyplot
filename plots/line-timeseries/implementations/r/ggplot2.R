@@ -38,10 +38,10 @@ df <- tibble::tibble(
 
 # Plot: reads only df and the constants above
 p <- ggplot(df, aes(x = .data[[DATE]], y = .data[[TEMPERATURE]])) +
-  geom_line(color = IMPRINT_PALETTE[1], linewidth = 2) +
+  geom_line(color = IMPRINT_PALETTE[1], linewidth = 0.9, lineend = "round") +
   scale_x_date(
     date_breaks = "1 month",
-    labels = scales::label_date("%b")
+    labels = scales::label_date("%b %Y")
   ) +
   scale_y_continuous(labels = scales::label_number(suffix = "°C")) +
   labs(
