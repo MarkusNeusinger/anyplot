@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-bar: Polar Bar Chart (Wind Rose)
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-02
@@ -157,7 +157,7 @@ plot = (
     ggplot()
     + geom_path(aes(x=PX, y=PY, group=SHAPE_ID), data=grid_df, color=INK_SOFT, size=0.3, alpha=0.35, linetype="dashed")
     + geom_segment(aes(x=PX, y=PY, xend=PX_END, yend=PY_END), data=spoke_df, color=INK_SOFT, size=0.3, alpha=0.25)
-    + geom_polygon(aes(x=PX, y=PY, group=SHAPE_ID, fill=SPEED_BIN), data=wedge_df, color=PAGE_BG, size=0.25, alpha=0.95)
+    + geom_polygon(aes(x=PX, y=PY, group=SHAPE_ID, fill=SPEED_BIN), data=wedge_df, color=PAGE_BG, size=0.25)
     + geom_text(aes(x=PX, y=PY, label=LABEL), data=label_df[cardinal], size=11, color=INK, fontweight="bold")
     + geom_text(aes(x=PX, y=PY, label=LABEL), data=label_df[~cardinal], size=8, color=INK_SOFT)
     + geom_text(aes(x=PX, y=PY, label=LABEL), data=value_df, size=8, color=INK_SOFT, ha="right")
