@@ -157,6 +157,8 @@ Highcharts.chart("container", {
       zIndex: 3,
       cropThreshold: Infinity,
       stickyTracking: false,
+      // The closed curve runs back in x, so the nearest point is searched in x and y
+      findNearestPointBy: "xy",
       linecap: "round",
       marker: {
         enabled: true,
