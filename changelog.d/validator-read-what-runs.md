@@ -19,5 +19,6 @@
 - **Agent chat code validator: a JavaScript plot takes only the chart from its
   library.** Exports of a JavaScript chart library that hand out the page's
   window or load a file are refused, and a test checks every export of the
-  installed libraries for new ones. No JavaScript plot of the catalogue uses
-  one.
+  installed libraries for new ones. The page's own functions are refused by
+  name, also where the code puts the name together. Every JavaScript plot of the
+  catalogue that the chat accepted before is still accepted.

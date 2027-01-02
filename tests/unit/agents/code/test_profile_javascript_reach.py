@@ -17,9 +17,12 @@ import pytest
 from agents.anyplot.code.profiles.javascript.allowlist import specifiers
 from agents.anyplot.code.profiles.javascript.regions import LIBRARY_GLOBALS
 from agents.anyplot.code.profiles.javascript.validate import (
+    CALL_CHECKED,
+    DENIED_MEMBERS,
     DENIED_NAMES,
     LIBRARY_DENIED,
     MODULE_DENIED,
+    NAVIGATION_METHODS,
     PAGE_FUNCTIONS,
     validate_security,
 )
@@ -157,6 +160,52 @@ def test_a_function_of_the_window_is_called_on_no_value_and_a_field_of_that_name
     for body in (f"value.{name}(text);", f"new value.{name}(text);", f'value["{name}"](text);', f"value?.{name}?.();"):
         assert findings(body, "chartjs"), body
     assert findings(f"return [row.{name}, row.{name} - value];", "chartjs") == []
+
+
+def written_keys(name: str) -> list[tuple[str, str]]:
+    """The ways to write `name` as a key that literals decide, each with the declarations it needs."""
+    head, tail = name[:3], name[3:]
+    return [
+        ("", f'"{head}" + "{tail}"'),
+        (f'const key = "{name}";', "key"),
+        (f'const first = "{name}"; const key = first;', "key"),
+        (f'const first = "{head}"; const last = "{tail}";', "first + last"),
+        (f'const first = "{head}";', f"`${{first}}{tail}`"),
+        (f'const first = "{head}";', f'[first, "{tail}"].join("")'),
+    ]
+
+
+@pytest.mark.parametrize("name", sorted(CALL_CHECKED - NAVIGATION_METHODS))
+def test_a_written_key_calls_what_the_name_calls(name: str) -> None:
+    for names, key in written_keys(name):
+        assert findings(f"{names} value[{key}](text);", "chartjs"), (names, key)
+        assert findings(f"{names} return [row[{key}], row[{key}] - value];", "chartjs") == [], (names, key)
+
+
+@pytest.mark.parametrize("name", sorted(DENIED_MEMBERS))
+def test_a_written_key_reads_no_member_that_the_name_may_not(name: str) -> None:
+    for names, key in written_keys(name):
+        assert findings(f"{names} return value[{key}];", "chartjs"), (names, key)
+        assert findings(f"{names} const {{ [{key}]: part }} = value;", "chartjs"), (names, key)
+
+
+@pytest.mark.parametrize("name", ["assign", "reload", "navigate", "replace"])
+def test_a_written_key_navigates_no_value(name: str) -> None:
+    for names, key in written_keys(name):
+        assert findings(f"{names} value[{key}](text);", "chartjs"), (names, key)
+    for names, key in written_keys("location"):
+        assert findings(f"{names} value[{key}].{name}(text, 0);", "chartjs"), (names, key)
+        assert findings(f"{names} value[{key}].hash = text;", "chartjs"), (names, key)
+        assert findings(f"{names} return row[{key}].toUpperCase();", "chartjs") == [], (names, key)
+
+
+def test_a_key_with_an_unknown_part_is_compared_with_every_name_only_where_it_is_called() -> None:
+    for name in sorted(CALL_CHECKED | DENIED_MEMBERS):
+        assert findings(f'value["{name[:4]}" + text](row);', "chartjs"), name
+    for key in ("`s${name}`", '"w" + name', "`l${name}`", '"local_" + name', 'name + "_open"'):
+        assert findings(f"return row[{key}];", "chartjs") == [], key
+    assert findings('const shapes = { dot: text }; const kind = "dot"; shapes[kind](row);', "chartjs") == []
+    assert findings('row["draw_" + name](text);', "chartjs") == []
 
 
 @pytest.mark.parametrize("call", ["assign(text)", "replace(text)", "reload()", "navigate(text)"])
