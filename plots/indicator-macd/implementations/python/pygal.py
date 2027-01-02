@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-macd: MACD Technical Indicator Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-22
@@ -24,6 +24,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 FAST_SPAN, SLOW_SPAN, SIGNAL_SPAN = 12, 26, 9  # standard MACD parameters
 LABEL_EVERY = 20  # one date label per this many periods
+BAR_HALF = 0.36  # half the bar width in periods
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
@@ -50,17 +51,21 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     # histogram up (green), histogram down (red), MACD (blue), signal (ochre), zero line
     colors=(IMPRINT_PALETTE[0], IMPRINT_PALETTE[4], IMPRINT_PALETTE[2], IMPRINT_PALETTE[3], INK_MUTED),
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
-    stroke_width=2.5,
+    stroke_width=7,
+    stroke_opacity="1",
+    opacity="1",
 )
 
-chart = pygal.Line(
+chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
@@ -74,17 +79,62 @@ chart = pygal.Line(
     legend_box_size=36,
     margin=40,
     show_dots=False,
-    fill=False,
+    allow_interruptions=True,
+    dots_size=0,
 )
+chart._fill = lambda values: values  # each bar is its own closed rectangle, filled to its own edges
 
-chart.x_labels = [d.strftime("%b %d") if i % LABEL_EVERY == 0 else "" for i, d in enumerate(df[DATE])]
+dates_txt = df[DATE].dt.strftime("%b %d, %Y").tolist()
+chart.x_labels = [{"value": i, "label": d.strftime("%b %d")} for i, d in enumerate(df[DATE]) if i % LABEL_EVERY == 0]
 
-hist = df[HISTOGRAM]
-chart.add("Histogram (+)", hist.clip(lower=0).tolist(), fill=True, stroke_style={"width": 0})
-chart.add("Histogram (−)", hist.clip(upper=0).tolist(), fill=True, stroke_style={"width": 0})
-chart.add(MACD, df[MACD].tolist(), stroke_style={"width": 8})
-chart.add(SIGNAL, df[SIGNAL].tolist(), stroke_style={"width": 8})
-chart.add("Zero", [0] * len(df), stroke_style={"width": 3, "dasharray": "15, 8"})
+
+def bar_points(values, keep):
+    """Closed rectangles, one per day, separated by None; the top corners carry the tooltip."""
+    points = []
+    for i, v in enumerate(values):
+        if not keep(v):
+            continue
+        tip = f"{v:.2f}"
+        points += [
+            (i - BAR_HALF, 0),
+            {
+                "value": (i - BAR_HALF, v),
+                "label": dates_txt[i],
+                "formatter": lambda _, t=tip: t,
+                "node": {"r": 14, "opacity": 0},
+            },
+            {
+                "value": (i + BAR_HALF, v),
+                "label": dates_txt[i],
+                "formatter": lambda _, t=tip: t,
+                "node": {"r": 14, "opacity": 0},
+            },
+            (i + BAR_HALF, 0),
+            (i - BAR_HALF, 0),
+            None,
+        ]
+    return points[:-1]
+
+
+def line_points(values):
+    """Line points with an invisible hover dot each, showing date and value."""
+    return [
+        {
+            "value": (i, v),
+            "label": dates_txt[i],
+            "formatter": lambda _, t=f"{v:.2f}": t,
+            "node": {"r": 14, "opacity": 0},
+        }
+        for i, v in enumerate(values)
+    ]
+
+
+hist = df[HISTOGRAM].tolist()
+chart.add("Histogram (+)", bar_points(hist, lambda v: v > 0), fill=True, stroke_style={"width": 0}, show_dots=True)
+chart.add("Histogram (−)", bar_points(hist, lambda v: v < 0), fill=True, stroke_style={"width": 0}, show_dots=True)
+chart.add(MACD, line_points(df[MACD].tolist()), stroke_style={"width": 7}, show_dots=True)
+chart.add(SIGNAL, line_points(df[SIGNAL].tolist()), stroke_style={"width": 7}, show_dots=True)
+chart.add("Zero", [(0, 0), (len(df) - 1, 0)], stroke_style={"width": 3, "dasharray": "15, 8"})
 
 chart.render_to_png(f"plot-{THEME}.png")
 
