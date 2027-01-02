@@ -99,9 +99,10 @@ bokeh) and makes these rewrites, in the order `_steps` runs them, each only when
    files; the other 7 save a single-theme `"plot.png"`). Every plotly express
    `scatter`, `line`, `scatter_polar`, `line_polar` and `ecdf` without `render_mode` gets
    `render_mode="svg"`: above 1,000 points they switch to WebGL, which the figure mode's
-   browser lacks. `Scattergl` (also as `add_scattergl` or a trace's `type`), which draws with
-   WebGL always, becomes `Scatter`, the same marks as SVG (2 catalogue files; the larger one
-   draws 200,000 points in 5 seconds). bokeh: the first module-level `save(p)`, `export_png(p,
+   browser lacks. The class `Scattergl` of `plotly.graph_objects` (also as `add_scattergl`),
+   which draws with WebGL always, becomes `Scatter`, the same marks as SVG (2 catalogue files;
+   the larger one draws 200,000 points in 5 seconds); a file that also writes the type
+   `scattergl` stays. bokeh: the first module-level `save(p)`, `export_png(p,
    ...)` or `show(p)` (also as `bokeh.io.save`, an alias bound to it, or through
    `bokeh.plotting`) becomes `with open(f"plot-{THEME}.json", "w", encoding="utf-8") as
    figure_file: json.dump(json_item(p), figure_file)`, and every module-level statement after
@@ -2244,29 +2245,30 @@ def _plotly_render_mode(code: str) -> StepResult:
 
 
 def _plotly_svg_scatter(code: str) -> StepResult:
-    """plotly's WebGL scatter as its SVG twin, which takes the same arguments (`SVG_TWINS`): the class and the `add_`
-    method by name, and the trace type as a text (`{"type": "scattergl"}`, `dict(type="scattergl")`)."""
+    """plotly's WebGL scatter as its SVG twin, which takes the same arguments (`SVG_TWINS`): the class where a
+    module-level import gives the name, and the `add_` method where it is called. A file that writes the trace's type
+    (`scattergl`) stays as it is: what compares, selects or styles the traces by their type would miss the twin."""
+    if re.search(r"\bscattergl\b", code):
+        return code, [], []
     tree = ast.parse(code)
     index = SourceIndex(code)
-    edits: list[TextEdit] = []
-    changes: list[str] = []
+    imports = _import_targets(tree.body)
+    ends = {  # where an import writes the class
+        index.offset(alias.lineno, alias.col_offset) + len(alias.name): alias.name
+        for stmt in tree.body
+        if isinstance(stmt, ast.ImportFrom) and stmt.module == "plotly.graph_objects" and stmt.level == 0
+        for alias in stmt.names
+        if alias.name == "Scattergl"
+    }
     for node in ast.walk(tree):
-        texts: list[ast.expr] = []
-        if isinstance(node, ast.Attribute) and node.attr in SVG_TWINS:
-            span = index.node_span(node)
-            edits.append((span.end - len(node.attr), span.end, SVG_TWINS[node.attr]))
-            changes.append(f"{node.attr} -> {SVG_TWINS[node.attr]} at {span.lines()}")
-        elif isinstance(node, ast.Dict):
-            pairs = zip(node.keys, node.values, strict=True)
-            texts = [value for key, value in pairs if isinstance(key, ast.Constant) and key.value == "type"]
-        elif isinstance(node, ast.Call):
-            texts = [keyword.value for keyword in node.keywords if keyword.arg == "type"]
-        for text in texts:
-            if isinstance(text, ast.Constant) and text.value == "scattergl":
-                span = index.node_span(text)
-                edits.append((span.start, span.end, '"scatter"'))
-                changes.append(f"scattergl -> scatter at {span.lines()}")
-    return _apply(code, edits), changes, []
+        if isinstance(node, ast.Name | ast.Attribute):
+            name = node.id if isinstance(node, ast.Name) else node.attr
+            if name == "Scattergl" and _resolved(node, imports) == "plotly.graph_objects.Scattergl":
+                ends[index.node_span(node).end] = name
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "add_scattergl":
+            ends[index.node_span(node.func).end] = node.func.attr
+    edits: list[TextEdit] = [(end - len(name), end, SVG_TWINS[name]) for end, name in ends.items()]
+    return _apply(code, edits), [f"{name} -> {SVG_TWINS[name]}" for name in sorted(set(ends.values()))], []
 
 
 def _bokeh_plot(call: ast.Call) -> ast.expr | None:
