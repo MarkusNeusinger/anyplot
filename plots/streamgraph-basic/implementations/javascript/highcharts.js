@@ -1,7 +1,7 @@
 // anyplot.ai
 // streamgraph-basic: Basic Stream Graph
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-02
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -112,11 +112,14 @@ Highcharts.chart("container", {
   tooltip: {
     shared: false,
     formatter: function () {
-      return `<b>${this.x}</b><br/><span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.y}M</b> subscribers`;
+      return `<b>${this.point.category}</b><br/><span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.y}M</b> subscribers`;
     },
   },
   plotOptions: {
     series: {
+      // The whole filled layer answers the pointer, so the tooltip names the layer under it.
+      trackByArea: true,
+      stickyTracking: false,
       animation: false,
       marker: { enabled: false },
       lineWidth: 1.5,
