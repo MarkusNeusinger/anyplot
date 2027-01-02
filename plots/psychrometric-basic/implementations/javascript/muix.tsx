@@ -1,7 +1,7 @@
 // anyplot.ai
 // psychrometric-basic: Psychrometric Chart for HVAC
 // Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-12
+// Quality: pending | Updated: 2026-12-12
 import { useState } from "react";
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
