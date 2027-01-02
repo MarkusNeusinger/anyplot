@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 renko-basic: Basic Renko Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-02
@@ -97,7 +97,7 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=("transparent", BULLISH, BEARISH),
+    colors=("transparent", BULLISH, BEARISH, "transparent"),
     opacity="1",
     title_font_size=66,
     label_font_size=44,
@@ -116,19 +116,21 @@ chart = pygal.StackedBar(
     style=custom_style,
     show_legend=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=3,
+    legend_at_bottom_columns=4,
     legend_box_size=36,
     show_y_guides=True,
     show_x_guides=False,
     print_values=False,
     show_minor_x_labels=False,
-    spacing=6,
+    spacing=12,
     css=[
         "file://style.css",
         "file://graph.css",
-        # the spacer and its legend slot take no hover and no space in the legend
-        "inline:#activate-serie-0 { display: none; }",
+        # the spacer, its empty twin and their legend slots take no hover and no space in the legend
+        "inline:#activate-serie-0, #activate-serie-3 { display: none; }",
         "inline:.serie-0 * { pointer-events: none; }",
+        # gap between the price labels and the y axis line
+        "inline:.axis.y text { transform: translate(-8px, 0); }",
     ],
 )
 
@@ -159,6 +161,7 @@ down_values = [
 chart.add("", spacer_values)
 chart.add("Bullish (up)", up_values)
 chart.add("Bearish (down)", down_values)
+chart.add(" ", [None] * len(bricks))  # empty twin of the spacer: the two legend entries sit centred in four columns
 
 # Save outputs
 chart.render_to_png(f"plot-{THEME}.png")
