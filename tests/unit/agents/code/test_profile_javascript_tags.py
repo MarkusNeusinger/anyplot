@@ -304,6 +304,111 @@ SHOWN: dict[str, list[str]] = {
 }
 
 
+HOLDERS: dict[str, str] = {
+    "chartjs": "const page = el.firstChild;",
+    "d3": "const page = d3.select(el);",
+    "echarts": "const page = echarts.init(el);",
+    "highcharts": "const page = Highcharts.chart(el, {}).renderer;",
+    "muix": 'const page = styled("span")({});\nconst key = () => t.ink;',
+}
+"""An object with makers, or with members that lead to one, in every library."""
+
+TAKEN: dict[str, str] = {
+    "call": "const make = page[key()];\nmake.call(page, TAG);",
+    "apply": "const make = page[key()];\nmake.apply(page, [TAG]);",
+    "bind": "const make = page[key()];\nconst go = make.bind(page);\ngo(TAG);",
+    "bind in one go": "page[key()].bind(page)(TAG);",
+    "call where it is read": "page[key()].call(page, TAG);",
+    "call with a list": "page[key()].call(...[page, TAG]);",
+    "call of a call": "const go = () => null;\ngo.call.call(page[key()], page, TAG);",
+    "its name alone": "const make = page[key()];\nmake(TAG);",
+    "a tagged template": "const make = page[key()];\nmake`${TAG}`;",
+    "a name of a name": "const make = page[key()];\nconst go = make;\ngo(TAG);",
+    "a name filled later": "let make;\nmake = page[key()];\nmake.call(page, TAG);",
+    "a name filled if empty": "let make = null;\nmake ??= page[key()];\nmake.call(page, TAG);",
+    "a choice": "const make = t ? page[key()] : null;\nmake.call(page, TAG);",
+    "a fallback": "const make = page[key()] || null;\n(make ?? null).call(page, TAG);",
+    "a helper that calls it": "const run = (make) => make.call(page, TAG);\nrun(page[key()]);",
+    "a helper that gets the tag too": "function run(tag, make) { make.call(page, tag); }\nrun(TAG, page[key()]);",
+    "a helper with a list": "const run = (...all) => all.at(0).call(page, TAG);\nrun(page[key()]);",
+    "a helper called with a list": "const run = (make) => make.call(page, TAG);\nrun(...[page[key()]]);",
+    "a helper that is a method": "const o = { run(make) { make.call(page, TAG); } };\no.run(page[key()]);",
+    "a helper where it stands": "((make) => make.call(page, TAG))(page[key()]);",
+    "a helper that returns it": "const pick = (o) => o[key()];\npick(page).call(page, TAG);",
+    "a helper that returns it late": "function pick(o) { if (o) { return o[key()]; } return null; }\npick(page)(TAG);",
+    "a default": "const run = (make = page[key()]) => make.call(page, TAG);\nrun();",
+    "a member": "page.go = page[key()];\npage.go(TAG);",
+    "a member of a member": "const o = { a: {} };\no.a.go = page[key()];\no.a.go.call(page, TAG);",
+    "a member written in brackets": 'const o = {};\no["go"] = page[key()];\no.go.call(page, TAG);',
+    "an object": "const o = { go: page[key()] };\no.go.call(page, TAG);",
+    "an object taken apart": "const { go: make } = { go: page[key()] };\nmake.call(page, TAG);",
+    "an object of its name": "const make = page[key()];\nconst o = { make };\no.make.call(page, TAG);",
+    "a getter": "const o = { get go() { return page[key()]; } };\no.go.call(page, TAG);",
+    "a table read by a key": "const o = { go: page[key()] };\no[key()].call(page, TAG);",
+    "an object under another name": "const o = {};\nconst p = o;\np.go = page[key()];\no.go.call(page, TAG);",
+    "an object that a helper fills": "const fill = (p) => { p.go = page[key()]; };\nconst o = {};\nfill(o);\no.go.call(page, TAG);",
+    "a list in an object": "const o = { all: [] };\nconst list = o.all;\nlist.push(page[key()]);\no.all[0].call(page, TAG);",
+    "a list of an object": "const o = { all: [] };\nconst list = o.all;\nlist.push(page[key()]);\no.all.at(0).call(page, TAG);",
+    "a field": "class Part { go = page[key()]; }\nconst part = new Part();\npart.go.call(page, TAG);",
+    "a field written later": "class Part { constructor() { this.go = page[key()]; } }\nnew Part().go.call(page, TAG);",
+    "a list": "const list = [page[key()]];\nlist[0].call(page, TAG);",
+    "a list taken apart": "const [make] = [page[key()]];\nmake.call(page, TAG);",
+    "a list filled later": "const list = [];\nlist.push(page[key()]);\nlist.at(0).call(page, TAG);",
+    "a list taken apart later": "let make;\n[, make = null] = [1, page[key()]];\nmake.call(page, TAG);",
+    "a list of the rest": "const [, ...rest] = [1, page[key()]];\nrest[0].call(page, TAG);",
+    "a list of a list": "const list = [[page[key()]]];\nconst row = list[0];\nrow[0].call(page, TAG);",
+    "a list of both": "const list = [...[page[key()]], null];\nlist.slice(0, 1).pop().call(page, TAG);",
+    "a list in a loop": "for (const make of [page[key()]]) make.call(page, TAG);",
+    "a list of objects in a loop": "for (const { go } of [{ go: page[key()] }]) go.call(page, TAG);",
+    "a list that a function walks": "[page[key()]].forEach((make) => make.call(page, TAG));",
+    "a list that a function makes": "const list = [1].map(() => page[key()]);\nlist[0].call(page, TAG);",
+    "a map": 'const store = new Map([["a", page[key()]]]);\nstore.get("a").call(page, TAG);',
+    "an object's values": "Object.values({ go: page[key()] }).find((one) => one).call(page, TAG);",
+    "an object filled from another": "const o = {};\nObject.assign(o, { go: page[key()] });\no.go.call(page, TAG);",
+    "a promise": "Promise.resolve(page[key()]).then((make) => make.call(page, TAG));",
+    "a promise waited for": "const run = async () => { (await Promise.resolve(page[key()])).call(page, TAG); };\nrun();",
+    "a value folded out of a list": "const make = [1].reduce(() => page[key()], null);\nmake.call(page, TAG);",
+    "a function for each value": "[TAG].map(page[key()], page);",
+    "a function for each value by its name": "const make = page[key()];\n[TAG].forEach(make, page);",
+    "a function for a new list": "Array.from([TAG], page[key()], page);",
+}
+"""A function that a key only the run knows takes off `page`, and how it can still be called with a tag."""
+
+OWN: dict[str, list[str]] = {
+    "chartjs": [
+        'const of = (row, headers) => [row["Frame"], row[headers.indexOf("Frame")]];\nof([1], ["Frame"]);',
+        'const one = (series) => series.find((s) => s.name === "Frame") ?? series[0];\none([{ name: "Script" }]).data;',
+        "const get = (row) => row[key()];\nconst value = get({ a: 1 });\nconst text = value.toFixed(1);",
+        "const say = { a: (v) => v, b: (v) => -v };\nconst f = say[key()];\n[1].map(f);\nf(2);\nf.call(null, COLUMN);",
+        "const ys = [1, 2].map((n) => (v) => v * n);\nys.forEach((_, i) => { const y = ys[i]; y(COLUMN); });",
+        "const ctx = el.firstChild;\nconst inks = (i) => t.palette[i];\nctx.fillStyle = t.palette[key()];\nctx.fillRect(0, 0, inks(0), 1);",
+        "const add = (out, row) => { out[row.id] = row[key()]; out.max = row[0]; return Math.max(out.max, 1); };",
+        # a key of the points, or of another object, that a method of the list has as its name too
+        "const days = [1, 2].map((v, i) => ({ at: t.palette[i] }));\nconst last = days.at(-1).at;",
+        "const inks = new Map([[1, t.palette[0]]]);\nconst o = { values: [t.palette[1]] };\nconst all = [...inks.values()];",
+        "const o = { read: (v) => v, this: (v) => v };\nconst read = o.read;\nread(1);\nconst own = o.this;\nown(1);",
+    ],
+    "d3": [
+        'const scale = d3.scaleBand().domain(["Script", COLUMN]).range([0, 1]);\nscale("Script");\nscale(COLUMN);',
+        "const wide = (v, i) => d3.scaleLinear().domain([0, v[i]]).range([0, v[0]]);\nwide([1], 0)(1);",
+        "const x = d3.scaleLinear();\nconst line = (v) => d3.line().x((d) => x(d[key()])).y((d, i) => v[i])([[1, 2]]);",
+        "const gs = [1, 2].map(() => d3.select(el));\nconst g = gs[key()];\ng.call((s, text) => s.text(text), COLUMN);",
+        "const tone = (g, i) => { g.color = t.palette[i]; return d3.color(g.color); };",
+        "const dots = (nodes) => nodes.forEach((_, i) => d3.select(nodes[i]).call(d3.drag()));",
+        "const panel = (cells, i) => cells[i].g.call(d3.axisBottom(d3.scaleLinear()));",
+    ],
+    "highcharts": [
+        "const o = (list) => list.map((v, i) => ({ color: t.palette[i], y: v[key()], max: v[0] }));\nHighcharts.color(t.ink);",
+        "const chart = Highcharts.chart(el, {});\nconst label = (rows, i) => chart.renderer.text(rows[i], 0, 0).add();\nlabel([COLUMN], 0);",
+    ],
+    "muix": [
+        "const A = ({ rows, i }) => { const x = (v) => v; return <g transform={`${x(rows[i])}`}>{rows[i]}</g>; };",
+        "const kinds = { a: (v: number) => v, b: (v: number) => -v };\nconst f = kinds[t.ink];\nconst out = [1].map(f);",
+    ],
+}
+"""What a table's file does with a key that only the run knows: it reads data, or a function that the file wrote."""
+
+
 def security(body: str, library: str) -> list[Finding]:
     head = MODULE_HEAD if library == "muix" else SCRIPT_HEAD
     return validate_security(head + body + "\n", library=library)
@@ -376,6 +481,34 @@ def test_a_key_that_only_the_run_knows_takes_no_denied_tag_in_writing(library: s
     for form in WRITTEN:
         assert {finding.rule for finding in security(written(body, form, "iframe"), library)} == {"banned-call"}, form
         assert security(COLUMN + written(body, form, "rect"), library) == [], form
+
+
+@pytest.mark.parametrize("library", HOLDERS)
+@pytest.mark.parametrize("form", TAKEN)
+def test_a_function_taken_by_a_key_that_only_the_run_knows_is_not_called(form: str, library: str) -> None:
+    """It may be any maker, so its tag is refused in writing and when only the run knows it."""
+    body = f"{HOLDERS[library]}\n{TAKEN[form]}"
+    for tag in ('"iframe"', "key()"):
+        code = COLUMN + body.replace("TAG", tag)
+        assert {finding.rule for finding in security(code, library)} == {"banned-call"}, tag
+    assert security(body.replace("TAG", '"rect"'), library) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'const make = d3.least([page[key()]]);\nmake.call(page, "iframe");',
+        'const o = {};\no[key()] = page[key()];\no.go.call(page, "iframe");',
+    ],
+)
+def test_a_function_taken_by_such_a_key_still_passes_where_its_way_is_not_written(body: str) -> None:
+    """Contained by the page's rules and the sandbox, as the module docstring of the validator says."""
+    assert security(f"{COLUMN}{HOLDERS['d3']}\n{body}", "d3") == []
+
+
+@pytest.mark.parametrize(("library", "body"), cases(OWN))
+def test_data_and_functions_that_the_file_wrote_are_read_by_any_key(library: str, body: str) -> None:
+    assert security(COLUMN + body, library) == []
 
 
 @pytest.mark.parametrize("head", ["", COLUMN])
@@ -458,8 +591,8 @@ def test_the_message_says_where_and_what_to_do() -> None:
         pytest.param(
             "d3",
             "const draw = (curves, m, p) => curves[m](p);",
-            "call a function under its own name (`const f = fs[key]`)",
-            "const draw = (curves, m, p) => { const curve = curves[m]; return curve(p); };",
+            "name a function of your own table (`const f = fs[key]`)",
+            "const curves = { a: d3.curveLinear };\nconst draw = (m, p) => { const curve = curves[m]; return curve(p); };",
             id="a function from a table",
         ),
         pytest.param(

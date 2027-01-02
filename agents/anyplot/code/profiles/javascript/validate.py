@@ -114,8 +114,12 @@ SECURITY rules (rule ids in parentheses):
   takes a tag (`TAG_OPTIONS`) has such a value, a JSX tag is written in lower case or is a
   component the file declares or imports, markup has its tags' names whole, and what reads
   markup (`MARKUP_MEMBERS`, `MARKUP_CALLS`) gets only strings and numbers in writing. A key
-  that code builds from strings counts as every name they could make. Nothing else is
-  followed: a place that shows none is refused, whatever it would make.
+  that code builds from strings counts as every name they could make. A function that a key
+  only the run knows takes off an object (`const make = page[key]`) can be any maker, so it
+  is never called, whatever it gets: not by a name it goes through, not by `call`, `apply`
+  or `bind`, and not for each value of a list (`picked.py`). Such a key may read data, and
+  a function from a table that the file writes. Nothing else is followed: a place that
+  shows no tag is refused, whatever it would make.
 * **Writes that load or navigate** (`banned-statement`, `banned-call`): a member `src` or
   `href` is written, by assignment or by `setAttribute`, `setAttributeNS` or D3's `attr`,
   only with a data URL the code drew (`canvas.toDataURL()` or a `const` declared with one:
@@ -160,7 +164,9 @@ object's method taken off its object, or handed to a browser callback, sees the 
 (`"<img on" + "error=...>"`) runs as `innerHTML`
 does, and so does markup the libraries take as text (an ECharts tooltip's HTML), which can
 also run script through an inline handler, inside the page's own rules; a tag that the code
-puts together, or that it gives an option whose name only the run knows; a JSX
+puts together, or that it gives an option whose name only the run knows; a maker that such a
+key takes off its object and that reaches its call through a function of the page or of the
+library, or under a name that code computes; a JSX
 attribute (`<img src={url} />`) and a library's own image call
 (`chart.renderer.image(url, ...)`) take a URL that code computes. None of them reaches a
 network, a frame or the disk past the renderer's page rules (every request aborted, a
@@ -186,6 +192,7 @@ sorted by line.
 
 import re
 from bisect import bisect_left
+from collections.abc import Hashable
 from functools import cached_property
 from typing import NamedTuple
 
@@ -224,6 +231,7 @@ from ...treesitter import (
 )
 from ...validate import MAX_LITERAL_NUMBERS, MAX_MESSAGE_CHARS, MAX_STRING_CHARS, Finding
 from .allowlist import REMOVED_EXPORTS, package_of, packages, specifiers
+from .picked import CALLBACK_METHODS, FUNCTION_METHODS, picked_nodes
 from .regions import (
     DATA_GLOBAL,
     IMPRINT_NAMES,
@@ -1621,7 +1629,7 @@ class _Scan:
         refused = {finding.line for finding in self.findings if finding.rule == "banned-call"}
         message = (
             "the code holds a word that is also a script's or a frame's tag, so nothing known only at run time may "
-            "stand where an element could be made: write a tag as a literal, call a function under its own name "
+            "stand where an element could be made: write a tag as a literal, name a function of your own table "
             "(`const f = fs[key]`), read a column with `row[COLUMN]`, rename a data key that can name a tag"
         )
         markup = (
@@ -1629,19 +1637,46 @@ class _Scan:
             "writing, without a value that the run decides: append the elements and set such a value as their text"
         )
         calls: dict[int, Node] = {}
+        writes: dict[int, Node] = {}  # noted on the way down, because a node finds its parent only from the root
         for node in walk(self.source.root):
             if node.type in ("call_expression", "new_expression"):
                 callee = node.child_by_field_name("function") or node.child_by_field_name("constructor")
                 if callee is not None:
                     calls[js_unwrap(callee).id] = node
-            if self.leaves_tag_open(node, calls.get(node.id)):
+            elif node.type in _WRITES:
+                target = node.child_by_field_name("left")
+                if target is not None:
+                    writes[target.id] = node
+            call = calls.get(node.id)
+            opens = self.leaves_tag_open(node, call, writes.get(node.id))
+            if opens or (call is not None and self.calls_picked(node, call)):
                 spot = node.child_by_field_name("property") or node  # the member's own line in a chain of calls
                 name = js_property(self.source, node) or self.key_name(node)
                 if first_line(spot) not in refused:
                     self.add("banned-call", markup if name in {*MARKUP_MEMBERS, *MARKUP_CALLS} else message, spot)
 
-    def leaves_tag_open(self, node: Node, call: Node | None) -> bool:
-        """Whether a node, the callee of `call` if it is one, makes an element without showing a harmless tag."""
+    @cached_property
+    def picked(self) -> set[Hashable]:
+        return picked_nodes(self.source, self.resolved)
+
+    def calls_picked(self, callee: Node, call: Node) -> bool:
+        """Whether a call runs a function that a key only the run knows took off its object (`picked.py`): by a name it
+        got, through `call`, `apply` or `bind`, or as what a method calls for each value of a list."""
+        name, holder = js_property(self.source, callee), js_object(callee)
+        given = js_arguments(call)
+        if callee.id in self.picked:
+            return True
+        if name in FUNCTION_METHODS and holder is not None:
+            if js_property(self.source, js_unwrap(holder)) in FUNCTION_METHODS:  # `f.call.call(g, ...)` runs `g`
+                return True
+            alone = name == "call" and len(given) < 2 and not any(one.type == "spread_element" for one in given)
+            return holder.id in self.picked and not alone  # D3's `g.call(axis)` hands no tag on
+        functions = given[1:2] if name == "from" else given[:1]
+        return name in CALLBACK_METHODS and any(one.id in self.picked for one in functions)
+
+    def leaves_tag_open(self, node: Node, call: Node | None, write: Node | None) -> bool:
+        """Whether a node makes an element without showing a harmless tag. `call` is the call whose callee it is, and
+        `write` the assignment whose target it is."""
         kind = node.type
         if self.holds_makers(node):  # only ever read by a written name, which is a place of its own
             holder = _holder(node)
@@ -1650,9 +1685,7 @@ class _Scan:
             name, index = js_property(self.source, node), node.child_by_field_name("index")
             if name in self.tag_makers:
                 return not self.call_shows_tag(call, name, js_object(node))
-            write, value = node.parent, None
-            if write is not None and write.type in _WRITES and write.child_by_field_name("left") == node:
-                value = write.child_by_field_name("right")
+            value = write.child_by_field_name("right") if write is not None else None
             plain = value is None or write is None or write.type == "assignment_expression"
             if name is not None or index is None:  # what `+=` adds shows markup, but no tag
                 return self.gives_open(name, value if plain or name in MARKUP_MEMBERS else None)
