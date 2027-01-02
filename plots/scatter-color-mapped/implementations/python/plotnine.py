@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: pending | Updated: 2026-11-09
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
