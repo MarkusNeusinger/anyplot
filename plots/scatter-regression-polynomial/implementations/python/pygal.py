@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -81,22 +81,19 @@ title = (
 # longer descriptive prefix never overflows the canvas (see plot-generator.md).
 title_font_size = round(66 * min(1.0, 67 / len(title)))
 
-# pygal closes every fill to the zero baseline. The band's erase layer must
-# close below the band's lowest point instead, or it carves the band away
-# between its lower bound and y = 0 where the bound is negative.
+# pygal closes every fill to the zero baseline; zero= below the band's lowest
+# point keeps that baseline out of the picture.
 y_floor = int(np.floor(min(ci_lower.min(), y.min()) / 10.0) * 10) - 10
 y_ceiling = int(np.ceil(max(ci_upper.max(), y.max()) / 10.0) * 10) + 5
 
-# Custom style. Series order is [CI band, CI erase layer, Data Points, Fit
-# curve] - see the two chart.add() calls that build the band for why the
-# erase layer must sit between the band and the data points.
+# Custom style. Series order is [CI band, Data Points, Fit curve].
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(INK_MUTED, PAGE_BG, IMPRINT_PALETTE[0], IMPRINT_PALETTE[1]),
+    colors=(INK_MUTED, IMPRINT_PALETTE[0], IMPRINT_PALETTE[1]),
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
     title_font_size=title_font_size,
@@ -120,7 +117,7 @@ chart = pygal.XY(
     legend_at_bottom=True,
     legend_at_bottom_columns=3,
     legend_box_size=28,
-    dots_size=6,
+    dots_size=14,
     range=(y_floor, y_ceiling),
     zero=y_floor,
     show_x_guides=True,
@@ -128,59 +125,40 @@ chart = pygal.XY(
     x_label_rotation=0,
     truncate_legend=-1,
     margin_bottom=40,
-    # pygal's own `.reactive{fill-opacity/stroke-width}` rule is emitted
-    # scoped to the chart's `#chart-<uuid>` id, which outweighs a plain
-    # `.serie-N .reactive` selector on specificity - `!important` (the same
-    # escape hatch pygal's own stylesheets use, e.g. `.always_show .guide.line`)
-    # is required for a per-series override to actually win. Soften the CI
-    # band (index 0) into translucent shading with a thin edge, and make the
-    # erase layer (index 1) fully opaque so it cleanly carves the band's
-    # lower bound out with no visible seam of its own.
+    # pygal's own `.reactive{fill-opacity/stroke-width}` rule is scoped to the
+    # chart's `#chart-<uuid>` id and outweighs a plain selector, so the
+    # per-series override needs `!important`. The CI band (index 0) becomes
+    # translucent shading without an edge.
     css=(
         "file://style.css",
         "file://graph.css",
-        "inline:.serie-0 .reactive { fill-opacity: 0.25 !important; stroke-width: 1.5 !important; }",
-        "inline:.serie-0 .reactive { stroke-opacity: 0.4 !important; }",
-        "inline:.serie-1 .reactive { fill-opacity: 1 !important; stroke-width: 0 !important; }",
+        "inline:.serie-0 .reactive { fill-opacity: 0.25 !important; stroke-width: 0 !important; }",
+        "inline:.serie-2 .reactive { stroke-width: 12px !important; stroke-linecap: round; }",
     ),
 )
 
-# 95% CI band, built from two ordinary single-curve fills instead of one
-# hand-closed upper+lower polygon: pygal's fill always splices its own
-# baseline-connector segment onto the *first and last vertex* of whatever
-# path it's given, so a closed polygon whose start/end vertex sits at the
-# same x gets that connector added twice at the same x - a stray vertical
-# bar. A plain open curve doesn't have this problem, since its first/last
-# vertices sit at different x values, which is exactly pygal's supported
-# fill shape.
-#
-# So: fill under the upper bound (translucent - the visible "95% CI Band"),
-# then fill under the lower bound in the page-background color (title=None -
-# a helper layer, not its own legend entry) to erase everything below it.
-# What's left visible is exactly the band between the two curves.
-chart.add(
-    "95% CI Band",
-    [(float(xi), float(yi)) for xi, yi in zip(x_curve, ci_upper, strict=True)],
-    stroke=True,
-    fill=True,
-    show_dots=False,
+# 95% CI band as one closed polygon: upper bound left to right, then lower
+# bound right to left. It is translucent, so the grid and the zero line run
+# through and below it.
+band_points = list(zip(x_curve.tolist(), ci_upper.tolist(), strict=True)) + list(
+    zip(x_curve[::-1].tolist(), ci_lower[::-1].tolist(), strict=True)
 )
+chart.add("95% CI Band", band_points, stroke=True, fill=True, show_dots=False)
+
+# Scatter points, about 28 px across on the 3200 px canvas (dots_size is the radius)
+scatter_data = list(zip(x.tolist(), y.tolist(), strict=True))
 chart.add(
-    None,
-    [(float(xi), float(yi)) for xi, yi in zip(x_curve, ci_lower, strict=True)],
-    stroke=True,
-    fill=True,
-    show_dots=False,
+    "Data Points",
+    scatter_data,
+    stroke=False,
+    dots_size=14,
+    opacity=0.7,
+    formatter=lambda p: f"{p[0]:.1f} h: {p[1]:.0f} cm",
 )
 
-# Scatter points - added after the CI band layers so dots stay visible even
-# where the opaque erase layer covers the plot area below the band.
-scatter_data = [(float(x[i]), float(y[i])) for i in range(len(x))]
-chart.add("Data Points", scatter_data, stroke=False, dots_size=6, opacity=0.7)
-
-# Fit curve - solid stroke, clearly distinct from the scatter, equation in the legend label
-curve_data = [(float(x_curve[i]), float(y_curve[i])) for i in range(len(x_curve))]
-chart.add(f"Fit: {equation}", curve_data, stroke=True, show_dots=False, dots_size=0)
+# Fit curve: thick solid stroke above the band, equation in the legend label
+curve_data = list(zip(x_curve.tolist(), y_curve.tolist(), strict=True))
+chart.add(f"Fit: {equation}", curve_data, stroke=True, show_dots=False, stroke_style={"width": 12, "linecap": "round"})
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
