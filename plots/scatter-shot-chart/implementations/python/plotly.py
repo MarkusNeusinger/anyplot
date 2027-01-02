@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -48,8 +48,10 @@ THREE_TOP = 23.75
 THREE_CORNER_X = 22
 RIM_RADIUS = 0.75
 BACKBOARD_Y = -1.25
-MARGIN_X = 3  # empty floor shown beside the court
-MARGIN_Y = 2  # empty floor shown above and below the court
+MARGIN_X = 0.5  # empty floor shown beside the court
+MARGIN_Y = 0.5  # empty floor shown above and below the court
+FREE_THROWS = 33  # free-throw attempts
+FREE_THROWS_MADE = 24
 FREE_THROW = "free-throw"  # shot_type labels
 THREE_POINTER = "3-pointer"
 
@@ -60,45 +62,58 @@ MADE = "Shot made"  # role: made
 SHOT_TYPE = "Shot type"  # role: shot_type
 
 # Data: replace this block with your own table, for example df = pd.read_csv("shots.csv")
-np.random.seed(99)
+np.random.seed(15981)
 
+# Field goals: paint, mid-range, corner threes and wings, top of the key
 x = np.concatenate(
     [
-        np.random.normal(0, 4, 110),  # Paint area
-        np.random.normal(0, 8, 130),  # Mid-range
-        np.random.uniform(-22, 22, 70),  # Corner threes and wings
-        np.random.normal(0, 10, 80),  # Top of key / three-point
-        np.zeros(30),  # Free throws
+        np.random.normal(0, 4, 107),
+        np.random.normal(0, 8, 130),
+        np.random.uniform(-22, 22, 70),
+        np.random.normal(0, 10, 80),
     ]
 )
 y = np.concatenate(
     [
-        np.random.uniform(-3.5, 8, 110),
+        np.random.uniform(-3.5, 8, 107),
         np.random.uniform(5, 17, 130),
         np.random.uniform(-4.5, 9, 70),
         np.random.uniform(20, 28, 80),
-        np.full(30, FT_LINE_Y) + np.random.normal(0, 0.15, 30),
     ]
 )
+# Wing shots stay off the baseline strip so the zone label there covers no shot
+wing = np.zeros(len(x), dtype=bool)
+wing[237:307] = True
+y = np.where(wing & (np.abs(x) < 21) & (y < -1.5), np.random.uniform(-1.5, 9, len(x)), y)
 x = np.clip(x, -24.5, 24.5)
 y = np.clip(y, BASELINE_Y + 0.5, COURT_TOP_Y - 0.5)
+# Shots of the lane behind the backboard lie mirrored in front of it
+y = np.where((np.abs(x) < LANE_HALF_WIDTH) & (y < BACKBOARD_Y), 2 * BACKBOARD_Y - y, y)
 
 dist = np.sqrt(x**2 + y**2)
 make_prob = np.clip(0.65 - dist * 0.012, 0.25, 0.70)
 made = np.random.random(len(x)) < make_prob
+line_dist = np.where(np.abs(x) >= THREE_CORNER_X, THREE_CORNER_X, THREE_TOP)
+kind = np.where(dist > line_dist, THREE_POINTER, "2-pointer")
 
-line_dist = np.where(np.abs(x) >= 22, 22.0, 23.75)
-kind = np.where(
-    (np.abs(x) < 1) & (np.abs(y - FT_LINE_Y) < 1), FREE_THROW, np.where(dist > line_dist, THREE_POINTER, "2-pointer")
+# Free throws: 33 attempts stacked on the line, 24 of them go in
+ft_made = np.random.permutation(np.arange(FREE_THROWS) < FREE_THROWS_MADE)
+ft_y = np.full(FREE_THROWS, FT_LINE_Y) + np.random.normal(0, 0.15, FREE_THROWS)
+
+df = pd.DataFrame(
+    {
+        X: np.concatenate([x, np.zeros(FREE_THROWS)]),
+        Y: np.concatenate([y, ft_y]),
+        MADE: np.concatenate([made, ft_made]),
+        SHOT_TYPE: np.concatenate([kind, np.full(FREE_THROWS, FREE_THROW)]),
+    }
 )
-
-df = pd.DataFrame({X: x, Y: y, MADE: made, SHOT_TYPE: kind})
 
 # Plot: reads only df and the constants above
 distance = np.hypot(df[X], df[Y])
 free_throw = df[SHOT_TYPE] == FREE_THROW
-paint = (df[X].abs() < LANE_HALF_WIDTH) & (df[Y] < FT_LINE_Y - 4)
 three = df[SHOT_TYPE] == THREE_POINTER
+paint = (df[X].abs() < LANE_HALF_WIDTH) & (df[Y] < FT_LINE_Y) & ~free_throw & ~three
 mid = ~paint & ~three & ~free_throw
 
 
@@ -106,7 +121,8 @@ def pct(rows):
     return df.loc[rows, MADE].mean() * 100
 
 
-paint_pct, mid_pct, three_pct, overall_pct = pct(paint), pct(mid), pct(three), df[MADE].mean() * 100
+paint_pct, mid_pct, three_pct, overall_pct = pct(paint), pct(mid), pct(three), pct(~free_throw)
+ft_pct = pct(free_throw)
 
 # Court shapes
 court_shapes = [
@@ -216,13 +232,13 @@ fig.add_trace(
     )
 )
 
-# Marker sizes — slightly larger near basket for visual depth
-marker_sizes = (14 - distance * 0.15).clip(8, 14).fillna(8)
+# Marker sizes — small so the basket, backboard and restricted arc stay visible
+marker_sizes = (7 - distance * 0.075).clip(4, 7).fillna(4)
 
 # Missed shots (x markers), then made shots (circles)
 for outcome, label, color, symbol, line_color, opacity, line_width in [
-    (False, "Missed", MISS_CLR, "x", MISS_CLR, 0.7, 1.5),
-    (True, "Made", BRAND, "circle", PAGE_BG, 0.8, 1.2),
+    (False, "Missed", MISS_CLR, "x", MISS_CLR, 0.7, 1),
+    (True, "Made", BRAND, "circle", PAGE_BG, 0.8, 0.6),
 ]:
     rows = df[MADE] == outcome
     fig.add_trace(
@@ -243,11 +259,11 @@ for outcome, label, color, symbol, line_color, opacity, line_width in [
     )
 
 # Zone shooting percentage annotations (data storytelling)
-ann_font = {"size": 18, "color": INK, "family": "Arial, sans-serif"}
+ann_font = {"size": 14, "color": INK, "family": "Arial, sans-serif"}
 for xp, yp, txt in [
-    (0, 10.5, f"Paint<br><b>{paint_pct:.0f}%</b>"),
-    (14.5, 11, f"Mid<br><b>{mid_pct:.0f}%</b>"),
-    (0, 34, f"3-Point<br><b>{three_pct:.0f}%</b>"),
+    (0, -3.25, f"Paint <b>{paint_pct:.0f}%</b>"),
+    (-15.5, -3.3, f"Mid <b>{mid_pct:.0f}%</b>"),
+    (0, 32, f"3-Point <b>{three_pct:.0f}%</b>"),
 ]:
     fig.add_annotation(
         x=xp,
@@ -264,15 +280,16 @@ for xp, yp, txt in [
 # Style
 title_text = "scatter-shot-chart · python · plotly · anyplot.ai"  # 49 chars < 67 baseline
 subtitle = (
-    f"{int(df[MADE].sum())}/{len(df)} made ({overall_pct:.1f}% FG)"
+    f"FG {int(df.loc[~free_throw, MADE].sum())}/{(~free_throw).sum()} ({overall_pct:.1f}%)"
     f" · Paint {paint_pct:.0f}% · Mid {mid_pct:.0f}% · 3PT {three_pct:.0f}%"
+    f" · FT {int(df.loc[free_throw, MADE].sum())}/{free_throw.sum()} ({ft_pct:.1f}%)"
 )
 
 fig.update_layout(
     autosize=False,
     width=600,
     height=600,
-    margin={"l": 40, "r": 40, "t": 80, "b": 30},
+    margin={"l": 15, "r": 15, "t": 80, "b": 15},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK, "family": "Arial, sans-serif"},
