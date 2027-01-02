@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -42,14 +42,18 @@ np.random.seed(42)
 n_points = 500
 phase = np.sort(np.random.uniform(0.0, 1.0, n_points))
 
-# Smooth transit model: tanh ingress/egress with quadratic limb darkening
-transit_center, transit_width, transit_depth = 0.5, 0.025, 0.01
-limb_u1, limb_u2, sharpness = 0.4, 0.2, 120
+# Transit model: steep ingress/egress (each a tenth of the duration) around a broad,
+# limb-darkened bottom that rounds gently toward the centre
+transit_center, half_duration, transit_depth = 0.5, 0.03, 0.01
+limb_u1, limb_u2 = 0.4, 0.2
+ingress = 0.2 * half_duration
+inner = half_duration - ingress
 dist = np.abs(phase - transit_center)
-box = 0.5 * (np.tanh(sharpness * (transit_width - dist)) + 1.0)
-mu = np.clip(1.0 - (dist / transit_width) ** 2, 0, 1)
+edge = np.clip((half_duration - dist) / ingress, 0, 1)
+edge = edge * edge * (3 - 2 * edge)
+mu = np.sqrt(1.0 - 0.6 * np.clip(dist / inner, 0, 1) ** 2)
 limb = 1.0 - limb_u1 * (1 - mu) - limb_u2 * (1 - mu) ** 2
-model_flux = 1.0 - transit_depth * box * limb
+model_flux = 1.0 - transit_depth * edge * limb
 
 # Observed flux with Gaussian noise
 flux_err = np.random.uniform(0.0008, 0.0018, n_points)
@@ -82,32 +86,34 @@ error_bars = (
 )
 
 # One shared color scale and legend for the points and the model line
-series_scale = alt.Scale(domain=[OBSERVED, MODEL], range=IMPRINT_PALETTE[:2])
-series_legend = alt.Legend(
-    title=None,
-    orient="bottom-right",
-    labelFontSize=10,
-    symbolSize=80,
-    padding=10,
-    cornerRadius=4,
-    fillColor=ELEVATED_BG,
-    strokeColor=INK_SOFT,
-    labelColor=INK_SOFT,
-)
+obs_scale = alt.Scale(domain=[OBSERVED], range=IMPRINT_PALETTE[:1])
+model_scale = alt.Scale(domain=[MODEL], range=IMPRINT_PALETTE[1:2])
+legend_style = {
+    "title": None,
+    "orient": "bottom-right",
+    "labelFontSize": 10,
+    "symbolSize": 80,
+    "padding": 10,
+    "cornerRadius": 4,
+    "fillColor": ELEVATED_BG,
+    "strokeColor": INK_SOFT,
+    "labelColor": INK_SOFT,
+}
+obs_legend = alt.Legend(symbolOpacity=0.8, **legend_style)
+model_legend = alt.Legend(symbolStrokeWidth=2.5, symbolOpacity=0.9, **legend_style)
+
+tooltip = [
+    alt.Tooltip(TIME.translate(ESCAPE), type="quantitative", title="Phase", format=".4f"),
+    alt.Tooltip(FLUX.translate(ESCAPE), type="quantitative", title="Flux", format=".5f"),
+    alt.Tooltip(FLUX_ERR.translate(ESCAPE), type="quantitative", title="Error", format=".5f"),
+]
 
 points = (
     alt.Chart(obs)
     .transform_calculate(series=f"'{OBSERVED}'")
     .mark_circle(size=30, opacity=0.5)
     .encode(
-        x=x_enc,
-        y=y_enc,
-        color=alt.Color(SERIES, type="nominal", scale=series_scale, legend=series_legend),
-        tooltip=[
-            alt.Tooltip(TIME.translate(ESCAPE), type="quantitative", title="Phase", format=".4f"),
-            alt.Tooltip(FLUX.translate(ESCAPE), type="quantitative", title="Flux", format=".5f"),
-            alt.Tooltip(FLUX_ERR.translate(ESCAPE), type="quantitative", title="Error", format=".5f"),
-        ],
+        x=x_enc, y=y_enc, color=alt.Color(SERIES, type="nominal", scale=obs_scale, legend=obs_legend), tooltip=tooltip
     )
 )
 
@@ -119,7 +125,7 @@ model_line = (
     .encode(
         x=alt.X(TIME.translate(ESCAPE), type="quantitative", title=TIME),
         y=alt.Y(MODEL_FLUX.translate(ESCAPE), type="quantitative", scale=y_scale, title=FLUX),
-        color=alt.Color(SERIES, type="nominal", scale=series_scale, legend=series_legend),
+        color=alt.Color(SERIES, type="nominal", scale=model_scale, legend=model_legend),
     )
 )
 
@@ -128,7 +134,9 @@ nearest = alt.selection_point(nearest=True, on="pointerover", fields=[TIME], emp
 hover_x = alt.X(TIME.translate(ESCAPE), type="quantitative", title=TIME)
 hover_y = alt.Y(FLUX.translate(ESCAPE), type="quantitative", scale=y_scale, title=FLUX)
 
-selectors = alt.Chart(obs).mark_point(size=1, opacity=0).encode(x=hover_x, y=hover_y).add_params(nearest)
+selectors = (
+    alt.Chart(obs).mark_point(size=300, opacity=0).encode(x=hover_x, y=hover_y, tooltip=tooltip).add_params(nearest)
+)
 hover_rule = (
     alt.Chart(obs)
     .mark_rule(color=INK_SOFT, strokeWidth=1, strokeDash=[3, 3])
@@ -146,6 +154,7 @@ TITLE = "lightcurve-transit · python · altair · anyplot.ai"
 
 chart = (
     alt.layer(error_bars, points, model_line, selectors, hover_rule, hover_point)
+    .resolve_scale(color="independent")
     .properties(
         width=800,
         height=450,
@@ -157,7 +166,7 @@ chart = (
             fontSize=16,
             fontWeight="bold",
             color=INK,
-            subtitle="Phase-folded Kepler photometry with limb-darkened transit model",
+            subtitle="Simulated photometry, phase-folded, with limb-darkened transit model",
             subtitleFontSize=12,
             subtitleColor=INK_SOFT,
             subtitlePadding=4,
