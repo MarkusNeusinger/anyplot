@@ -1,7 +1,7 @@
 """ anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -33,23 +33,37 @@ Z_REAL = "Resistance (ohm)"  # role: z_real
 Z_IMAG = "Reactance (ohm)"  # role: z_imag
 
 # Data: replace this block with your own table, for example df = pd.read_csv("s11_sweep.csv")
-# Antenna impedance sweep 1-6 GHz: a smooth resonant model, as a network analyzer would measure
-freqs = np.linspace(1e9, 6e9, 60)
-df = pd.DataFrame(
-    {
-        FREQUENCY: freqs,
-        Z_REAL: 25 + 50 * np.exp(-freqs / 3e9),
-        Z_IMAG: 30 * np.sin(2 * np.pi * freqs / 2e9) + 20 * np.cos(freqs / 1e9),
-    }
-)
+# Probe-fed patch antenna sweep 1-6 GHz: 80 ohm, 2 nH and 1 pF in parallel, plus 1.5 nH in series
+freqs = np.linspace(1e9, 6e9, 101)
+omega = 2 * np.pi * freqs
+z_model = 1j * omega * 1.5e-9 + 1 / (1 / 80 + 1 / (1j * omega * 2e-9) + 1j * omega * 1e-12)
+df = pd.DataFrame({FREQUENCY: freqs, Z_REAL: z_model.real, Z_IMAG: z_model.imag})
 
 # Plot: reads only df and the constants above
-gamma = (df[Z_REAL] + 1j * df[Z_IMAG] - Z0) / (df[Z_REAL] + 1j * df[Z_IMAG] + Z0)
-locus = [(float(g.real), float(g.imag)) for g in gamma]
+z_load = df[Z_REAL] + 1j * df[Z_IMAG]
+gamma = (z_load - Z0) / (z_load + Z0)
+
+# Hover text of each locus point: frequency and impedance, no chart coordinates
+locus = [
+    {
+        "value": (float(g.real), float(g.imag)),
+        "formatter": lambda _, f=f, z=z: (
+            f"{f / 1e9:.2f} GHz, Z = {z.real:.1f} {'+' if z.imag >= 0 else '-'} j{abs(z.imag):.1f} \u03a9"
+        ),
+    }
+    for g, f, z in zip(gamma, df[FREQUENCY], z_load, strict=True)
+]
 
 # Frequency labels at the first, middle and last point of the sweep, each tied to its marker
 key_rows = [0, len(df) // 2, len(df) - 1]
-key_points = [{"value": locus[i], "label": f"{round(df[FREQUENCY].iloc[i] / 1e9, 1):g} GHz"} for i in key_rows]
+key_points = [
+    {
+        "value": locus[i]["value"],
+        "label": f"{round(df[FREQUENCY].iloc[i] / 1e9, 1):g} GHz",
+        "formatter": locus[i]["formatter"],
+    }
+    for i in key_rows
+]
 
 # Smith grid in the gamma plane: Gamma = (z - 1) / (z + 1), sampled densely so curves are smooth
 sweep = np.tan(np.linspace(0, np.pi / 2, 600, endpoint=False))  # 0 .. very large, dense near 0
@@ -83,6 +97,7 @@ custom_style = Style(
     value_label_font_size=56,
     value_colors=(INK,) * 6,
     stroke_width=3,
+    tooltip_font_size=44,
 )
 
 chart = pygal.XY(
