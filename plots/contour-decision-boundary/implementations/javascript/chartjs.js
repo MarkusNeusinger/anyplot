@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-decision-boundary: Decision Boundary Classifier Visualization
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 82/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -57,64 +57,98 @@ const knnPredict = (x, y) => {
 };
 const trainPred = px.map((x, i) => knnPredict(x, py[i]));
 
-// Mesh grid over the feature space, classified to paint decision regions
+// Vote share of every class on a mesh over the feature space; the plugin below
+// interpolates it per pixel, so the boundary is a smooth curve, not mesh steps.
 const pad = 0.5;
 const xMin = Math.min(...px) - pad;
 const xMax = Math.max(...px) + pad;
 const yMin = Math.min(...py) - pad;
 const yMax = Math.max(...py) + pad;
-const nx = 200;
-const ny = 200;
-const stepX = (xMax - xMin) / (nx - 1);
-const stepY = (yMax - yMin) / (ny - 1);
-
-// Each mesh point becomes an exact cell-sized rectangle so the plugin below
-// tiles the decision regions with no gaps and no overlap.
-const cells = classes.map(() => []);
-for (let i = 0; i < nx; i++) {
-  const x = xMin + stepX * i;
-  for (let j = 0; j < ny; j++) {
-    const y = yMin + stepY * j;
-    cells[knnPredict(x, y)].push({
-      x0: x - stepX / 2,
-      x1: x + stepX / 2,
-      y0: y - stepY / 2,
-      y1: y + stepY / 2,
-    });
+const nx = 160;
+const ny = 160;
+const share = classes.map(() => new Float32Array(nx * ny));
+for (let j = 0; j < ny; j++) {
+  const y = yMin + ((yMax - yMin) * j) / (ny - 1);
+  for (let i = 0; i < nx; i++) {
+    const x = xMin + ((xMax - xMin) * i) / (nx - 1);
+    const dists = px.map((v, n) => ({ d: (x - v) ** 2 + (y - py[n]) ** 2, c: labelIdx[n] }));
+    dists.sort((a, b) => a.d - b.d);
+    for (let n = 0; n < K; n++) share[dists[n].c][j * nx + i] += 1 / K;
   }
 }
 
-const hexToRgba = (hex, alpha) => {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
+// A few 3x3 box-blur passes turn the 1/K vote steps into a smooth field, so the
+// 0.5 level set between classes is a smooth curve.
+for (let pass = 0; pass < 4; pass++) {
+  share.forEach((g, k) => {
+    const src = Float32Array.from(g);
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        let sum = 0;
+        for (let dj = -1; dj <= 1; dj++) {
+          for (let di = -1; di <= 1; di++) {
+            const jj = Math.min(Math.max(j + dj, 0), ny - 1);
+            const ii = Math.min(Math.max(i + di, 0), nx - 1);
+            sum += src[jj * nx + ii];
+          }
+        }
+        share[k][j * nx + i] = sum / 9;
+      }
+    }
+  });
+}
+
+const hexToRgb =(hex) => [1, 3, 5].map((s) => parseInt(hex.slice(s, s + 2), 16));
 // Past the eighth class the palette is used up; the rest take the neutral ink
 const colors = classes.map((_, i) => t.palette[i] ?? t.inkSoft);
-const fills = colors.map((c) => hexToRgba(c, 0.25));
+const regionAlpha = Math.round(0.25 * 255);
 
-// Chart.js has no filled-contour type: painting exact pixel rectangles from
-// the scales at draw time gives a seamless region fill beneath the points.
+// Chart.js has no filled-contour type: this plugin paints the predicted class of
+// every device pixel (bilinear vote shares, argmax) beneath the points.
 const decisionRegionPlugin = {
   id: "decisionRegions",
   beforeDatasetsDraw(chart) {
-    const { ctx, chartArea, scales } = chart;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
-    ctx.clip();
-    cells.forEach((group, k) => {
-      ctx.fillStyle = fills[k];
-      for (const c of group) {
-        const x0 = scales.x.getPixelForValue(c.x0);
-        const x1 = scales.x.getPixelForValue(c.x1);
-        const y0 = scales.y.getPixelForValue(c.y0);
-        const y1 = scales.y.getPixelForValue(c.y1);
-        ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+    const { ctx, chartArea } = chart;
+    const ratio = ctx.canvas.width / chart.width;
+    const w = Math.round((chartArea.right - chartArea.left) * ratio);
+    const h = Math.round((chartArea.bottom - chartArea.top) * ratio);
+    const off = document.createElement("canvas");
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext("2d");
+    const img = octx.createImageData(w, h);
+    const rgb = colors.map(hexToRgb);
+    for (let r = 0; r < h; r++) {
+      const gy = Math.min(Math.max((1 - (r + 0.5) / h) * (ny - 1), 0), ny - 1 - 1e-9);
+      const j = Math.floor(gy);
+      const fy = gy - j;
+      for (let c = 0; c < w; c++) {
+        const gx = Math.min(Math.max(((c + 0.5) / w) * (nx - 1), 0), nx - 1 - 1e-9);
+        const i = Math.floor(gx);
+        const fx = gx - i;
+        let best = 0;
+        let bestV = -1;
+        for (let k = 0; k < classes.length; k++) {
+          const g = share[k];
+          const v =
+            g[j * nx + i] * (1 - fx) * (1 - fy) +
+            g[j * nx + i + 1] * fx * (1 - fy) +
+            g[(j + 1) * nx + i] * (1 - fx) * fy +
+            g[(j + 1) * nx + i + 1] * fx * fy;
+          if (v > bestV) {
+            bestV = v;
+            best = k;
+          }
+        }
+        const o = (r * w + c) * 4;
+        img.data[o] = rgb[best][0];
+        img.data[o + 1] = rgb[best][1];
+        img.data[o + 2] = rgb[best][2];
+        img.data[o + 3] = regionAlpha;
       }
-    });
-    ctx.restore();
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.drawImage(off, chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
   },
 };
 
