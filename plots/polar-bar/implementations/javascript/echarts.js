@@ -111,7 +111,16 @@ chart.setOption({
     name: FREQUENCY,
     max: radiusMax,
     nameTextStyle: { color: t.inkSoft, fontSize: 13 },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    // No "0" label under the innermost bars; a page-coloured plate keeps the
+    // rim line from striking through the outermost value.
+    axisLabel: {
+      color: t.inkSoft,
+      fontSize: 13,
+      showMinLabel: false,
+      backgroundColor: t.pageBg,
+      padding: [1, 4],
+      borderRadius: 3,
+    },
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
