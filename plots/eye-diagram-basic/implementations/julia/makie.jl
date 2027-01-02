@@ -6,6 +6,7 @@
 using CairoMakie
 using Colors
 using DataFrames
+using Printf
 using Random
 using Statistics
 
@@ -14,7 +15,6 @@ const THEME       = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const INK_MUTED   = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
 # Imprint sequential ramp for fields (colored cells that fill the plot)
 const ANYPLOT_SEQ_FIELDS = THEME == "light" ?
@@ -73,7 +73,8 @@ for i in eachindex(t)
     density[ti, vi] += 1
 end
 density_log = [c > 0 ? log10(Float64(c)) : NaN for c in density]
-count_ticks = [10 ^ k for k in 0:floor(Int, log10(maximum(density)))]
+max_count = maximum(density)
+count_ticks = sort([m * 10 ^ k for k in 0:ceil(Int, log10(max_count)) for m in (1, 2, 5) if m * 10 ^ k <= max_count])
 t_centers = range(t_lo + t_step / 2, t_hi - t_step / 2, length = n_bins_t)
 v_centers = range(v_lo + v_step / 2, v_hi - v_step / 2, length = n_bins_v)
 
@@ -109,12 +110,12 @@ ax = Axis(
     titlecolor        = INK,
     xlabel            = TIME,
     ylabel            = VOLTAGE,
-    xlabelsize        = 14,
-    ylabelsize        = 14,
+    xlabelsize        = 20,
+    ylabelsize        = 20,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
-    xticklabelsize    = 12,
-    yticklabelsize    = 12,
+    xticklabelsize    = 17,
+    yticklabelsize    = 17,
     xticklabelcolor   = INK_SOFT,
     yticklabelcolor   = INK_SOFT,
     xtickcolor        = INK_SOFT,
@@ -146,17 +147,17 @@ lines!(ax, [eye_left, eye_right], [eye_mid, eye_mid]; color = bracket, linewidth
 lines!(ax, [eye_left, eye_left], [eye_mid - 0.03 * amp, eye_mid + 0.03 * amp]; color = bracket, linewidth = 2.5)
 lines!(ax, [eye_right, eye_right], [eye_mid - 0.03 * amp, eye_mid + 0.03 * amp]; color = bracket, linewidth = 2.5)
 text!(ax, eye_x + 0.04, eye_mid + 0.12;
-    text = "Eye height: $(round(eye_top - eye_bottom; digits = 2)) V",
-    color = INK, fontsize = 13, align = (:left, :bottom))
+    text = "Eye height: $(@sprintf("%.2f", eye_top - eye_bottom)) V",
+    color = INK, fontsize = 18, align = (:left, :bottom))
 text!(ax, eye_x + 0.04, eye_mid - 0.05;
-    text = "Eye width: $(round((eye_right - eye_left) / ui; digits = 2)) UI",
-    color = INK, fontsize = 13, align = (:left, :top))
+    text = "Eye width: $(@sprintf("%.2f", (eye_right - eye_left) / ui)) UI",
+    color = INK, fontsize = 18, align = (:left, :top))
 
 Colorbar(fig[1, 2], hm;
     label          = "Samples per bin (log scale)",
     ticks          = (log10.(count_ticks), string.(count_ticks)),
-    labelsize      = 14,
-    ticklabelsize  = 12,
+    labelsize      = 20,
+    ticklabelsize  = 17,
     labelcolor     = INK,
     ticklabelcolor = INK_SOFT,
     tickcolor      = INK_SOFT,
