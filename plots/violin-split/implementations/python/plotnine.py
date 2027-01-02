@@ -1,7 +1,7 @@
 """anyplot.ai
 violin-split: Split Violin Plot
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-19
+Quality: pending | Updated: 2026-11-19
 """
 
 import os
