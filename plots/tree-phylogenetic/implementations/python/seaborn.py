@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-phylogenetic: Phylogenetic Tree Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-21
@@ -29,10 +29,11 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 SPECIES = "Species"  # role: species_names
 CLADE = "Clade"  # role: extra
 PARTNER = "Compared with"  # role: extra
-DISTANCE = "Evolutionary distance (million years)"  # role: branch_lengths
+DISTANCE = "Age of last common ancestor (million years)"  # role: branch_lengths
+AXIS_LABEL = "Time before present (million years ago)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("distances.csv")
-# One row per pair of species: the pairwise divergence (approximate mitochondrial DNA, million years)
+# One row per pair of species: the age of their last common ancestor
 species_order = [
     "Human",
     "Chimpanzee",
@@ -42,39 +43,36 @@ species_order = [
     "Baboon",
     "Macaque",
     "Marmoset",
-    "Lemur",
     "Tarsier",
+    "Lemur",
 ]
+# Age (million years) of the split between each species and the next one in the list above
+split_ages = [6, 9, 14, 18, 29, 10, 43, 65, 73]
 clade_of = {
     "Human": "Great Apes",
     "Chimpanzee": "Great Apes",
     "Gorilla": "Great Apes",
-    "Orangutan": "Lesser Apes",
+    "Orangutan": "Great Apes",
     "Gibbon": "Lesser Apes",
     "Baboon": "Old World Monkeys",
     "Macaque": "Old World Monkeys",
     "Marmoset": "New World Monkeys",
-    "Lemur": "Prosimians",
-    "Tarsier": "Prosimians",
+    "Tarsier": "Tarsiers",
+    "Lemur": "Strepsirrhines",
 }
+clade_order = ["Great Apes", "Lesser Apes", "Old World Monkeys", "New World Monkeys", "Strepsirrhines", "Tarsiers"]
 pairwise = np.array(
     [
-        [0, 6, 9, 14, 18, 25, 25, 35, 55, 58],  # Human
-        [6, 0, 9, 14, 18, 25, 25, 35, 55, 58],  # Chimpanzee
-        [9, 9, 0, 14, 18, 25, 25, 35, 55, 58],  # Gorilla
-        [14, 14, 14, 0, 18, 25, 25, 35, 55, 58],  # Orangutan
-        [18, 18, 18, 18, 0, 25, 25, 35, 55, 58],  # Gibbon
-        [25, 25, 25, 25, 25, 0, 10, 35, 55, 58],  # Baboon
-        [25, 25, 25, 25, 25, 10, 0, 35, 55, 58],  # Macaque
-        [35, 35, 35, 35, 35, 35, 35, 0, 55, 58],  # Marmoset
-        [55, 55, 55, 55, 55, 55, 55, 55, 0, 50],  # Lemur
-        [58, 58, 58, 58, 58, 58, 58, 58, 50, 0],  # Tarsier
+        [max(split_ages[min(i, j) : max(i, j)], default=0) for j in range(len(species_order))]
+        for i in range(len(species_order))
     ]
 )
 df = pd.DataFrame(
     {
         SPECIES: np.repeat(species_order, len(species_order)),
-        CLADE: [clade_of[s] for s in np.repeat(species_order, len(species_order))],
+        CLADE: pd.Categorical(
+            [clade_of[s] for s in np.repeat(species_order, len(species_order))], categories=clade_order
+        ),
         PARTNER: species_order * len(species_order),
         DISTANCE: pairwise.ravel(),
     }
@@ -84,10 +82,9 @@ df = pd.DataFrame(
 species = list(df[SPECIES].unique())
 matrix = df.pivot_table(index=SPECIES, columns=PARTNER, values=DISTANCE, sort=False).loc[species, species]
 species_clade = df.drop_duplicates(SPECIES).set_index(SPECIES)[CLADE]
-clades = list(species_clade.unique())
+clades = list(species_clade.astype("category").cat.categories)
 clade_color = {clade: IMPRINT_PALETTE[i] for i, clade in enumerate(clades)}
 leaf_colors = [clade_color[species_clade[s]] for s in species]
-n = len(species)
 
 # UPGMA tree from the pairwise distances
 linkage_matrix = linkage(squareform(matrix.to_numpy(dtype=float), checks=False), method="average")
@@ -128,24 +125,20 @@ dendrogram(
 for branches in ax.collections:
     branches.set_linewidth(1.8)
 
+# A link is drawn in one color, so each tip's own branch is redrawn in its clade's color
+leaf_order = dendrogram(linkage_matrix, no_plot=True)["leaves"]
+for left, right, height, _ in linkage_matrix:
+    for child in (int(left), int(right)):
+        if child < len(species):
+            y = 5 + 10 * leaf_order.index(child)
+            ax.plot([0, height], [y, y], color=leaf_colors[child], linewidth=1.8, solid_capstyle="butt", zorder=3)
+
 # Style
-ax.set_xlabel(DISTANCE, fontsize=10, fontweight="bold", color=INK)
+ax.set_xlabel(AXIS_LABEL, fontsize=10, fontweight="bold", color=INK)
 ax.set_title("tree-phylogenetic · python · seaborn · anyplot.ai", fontsize=12, fontweight="bold", pad=10, color=INK)
 ax.tick_params(axis="x", labelsize=8, colors=INK_SOFT)
-ax.tick_params(axis="y", labelsize=9, colors=INK_SOFT)
 ax.grid(axis="x", alpha=0.15, linestyle="-", linewidth=0.5, color=INK_SOFT)
 ax.set_axisbelow(True)
-
-ax.annotate(
-    "Scale: branch length = evolutionary distance",
-    xy=(0.02, 0.03),
-    xycoords="axes fraction",
-    fontsize=7,
-    ha="left",
-    va="bottom",
-    style="italic",
-    color=INK_SOFT,
-)
 
 # Tip labels take their clade's color
 for label in ax.get_yticklabels():
@@ -154,11 +147,10 @@ for label in ax.get_yticklabels():
 
 ax.legend(
     handles=[Patch(facecolor=clade_color[clade], edgecolor="none", label=clade) for clade in clades],
-    loc="center left",
-    bbox_to_anchor=(0.2, 0.5),
-    fontsize=7,
+    loc="upper left",
+    fontsize=8,
     title=CLADE,
-    title_fontsize=8,
+    title_fontsize=9,
     framealpha=0.9,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
