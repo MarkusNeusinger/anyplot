@@ -1,7 +1,7 @@
 """anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-19
+Quality: pending | Updated: 2026-12-19
 """
 
 import os
