@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -48,7 +48,7 @@ hydro_half = np.full(n, 5.0)
 
 df = pd.DataFrame(
     {
-        QUARTER: pd.date_range("2020-01-01", periods=n, freq="QE"),
+        QUARTER: pd.date_range("2020-01-01", periods=n, freq="QS"),
         SOURCES[0]: solar,
         SOURCES[1]: wind,
         SOURCES[2]: hydro,
@@ -114,7 +114,7 @@ p.add_tools(
 )
 
 # Legend: layers, with the band meaning in the title
-p.legend.title = "Shaded band = lower to upper bound"
+p.legend.title = "Shaded band = 90% prediction interval"
 p.legend.location = "top_left"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.background_fill_alpha = 0.9
