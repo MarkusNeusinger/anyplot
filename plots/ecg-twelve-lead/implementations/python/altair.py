@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -23,12 +23,12 @@ BRAND = "#009E73"  # Imprint palette position 1 — the ECG trace (single data s
 ECG_PAPER = "#FFF0EC" if THEME == "light" else "#2B1A18"
 GRID_FINE = "#E8B4B4" if THEME == "light" else "#4A2A28"
 GRID_BOLD = "#C87872" if THEME == "light" else "#6E3C38"
-PAPER_EDGE = "#D4908A" if THEME == "light" else "#5A3A36"
 ANNOT = "#AE3030" if THEME == "light" else "#E68B82"  # Imprint matte red — wave annotations
 
 # Constants
 FS = 1000  # sampling rate, Hz
 HEART_RATE = 72  # beats per minute of the normal sinus rhythm
+RR = 60 / HEART_RATE  # seconds between two beats
 MM_PER_S = 25  # paper speed: 25 mm/s
 MM_PER_MV = 10  # paper gain: 10 mm/mV
 SMALL_S = 1 / MM_PER_S  # one small box in time: 1 mm = 0.04 s
@@ -36,22 +36,23 @@ SMALL_MV = 1 / MM_PER_MV  # one small box in voltage: 1 mm = 0.1 mV
 BOLD_EVERY = 5  # a bold line every 5 mm
 CAL_MV = 1.0  # calibration pulse height, mV
 CAL_S = 5 * SMALL_S  # calibration pulse width, 5 mm = 0.2 s
-BEAT_OFFSET = 0.55  # seconds of the beat already elapsed at t = 0, keeps the top-left corner of each strip quiet
-# P-QRS-T model: Gaussian waves as (centre in the beat in s, width in s, amplitude in mV)
-P_WAVE, Q_WAVE, R_WAVE, S_WAVE, T_WAVE = (
-    (0.16, 0.025, 0.15),
-    (0.24, 0.008, -0.12),
-    (0.26, 0.012, 1.0),
-    (0.28, 0.010, -0.2),
-    (0.42, 0.040, 0.3),
-)
+FIRST_R = 0.51  # time of the first R wave, s
+PRE = 0.2  # seconds before the QRS that still belong to a beat (its P wave)
+# P-QRS-T model, times in s relative to the QRS onset: PR 0.16 s, QRS 0.09 s, QT 0.36 s.
+# Each wave is a Gaussian (centre, width); its amplitude comes per lead.
+P_C, P_W = -0.115, 0.0225  # P wave starts 0.16 s before the QRS
+R_C, R_W = 0.03, 0.012
+S_C, S_W = 0.065, 0.012  # the QRS ends 0.09 s after its onset
+T_C, T_W = 0.28, 0.04  # the T wave ends 0.36 s after the QRS onset
+QRS_ONSET = FIRST_R - R_C
 # Panel geometry (px) and the clinical grid: 3 rows x 4 columns, leads listed column by column
-PANEL_W, PANEL_H, GAP = 181, 75, 6
+PANEL_W, PANEL_H, GAP = 181, 85, 6
 VIEW_PAD = (
     5.6  # extra px Vega-Lite leaves between concatenated views, counted so the strip ends flush with the last column
 )
-PANEL_SECONDS = 2.5  # one panel shows 2.5 s
+PANEL_SECONDS = 2.6  # one panel shows 2.6 s: three whole beats, ending in the pause after the third T wave
 N_ROWS = 3
+HEADROOM = 4 * SMALL_MV  # free space above the tallest wave, for the lead labels and the R letter
 STRIP_SECONDS = (
     PANEL_SECONDS * (4 * PANEL_W + 3 * (GAP + VIEW_PAD)) / PANEL_W
 )  # the strip spans four panels at the panels' time scale
@@ -73,27 +74,42 @@ LABEL = "Label"  # role: extra
 # Data — synthetic normal sinus rhythm from a Gaussian P-QRS-T model
 np.random.seed(42)
 t = np.arange(0, STRIP_SECONDS, 1 / FS)
-phase = (t + BEAT_OFFSET) % (60.0 / HEART_RATE)
+phase = (t - QRS_ONSET + PRE) % RR - PRE  # seconds since the QRS onset of the beat each sample belongs to
 
 
 def wave(centre, width, amp):
     return amp * np.exp(-((phase - centre) ** 2) / (2 * width**2))
 
 
-single_beat = sum(wave(*w) for w in (P_WAVE, Q_WAVE, R_WAVE, S_WAVE, T_WAVE))
-lead_factors = [0.8, 1.0, 0.5, -0.7, 0.3, 0.75, -0.4, 0.1, 0.6, 1.0, 0.9, 0.7]
-# Precordial R-wave progression: the QRS peak and the S depth change from V1 to V6
-precordial_r = [0.3, 0.5, 0.8, 1.2, 1.1, 0.9]
-precordial_s = [1.5, 1.2, 0.8, 0.3, 0.2, 0.1]
+# Wave heights in mV per measured lead: (P, R, S, T)
+wave_heights = {
+    LEAD_I: (0.10, 0.7, 0.12, 0.20),
+    LEAD_II: (0.15, 1.0, 0.16, 0.30),
+    **dict(
+        zip(
+            LEAD_V,
+            [
+                (0.10, 0.20, 0.8, 0.0),
+                (0.10, 0.35, 1.0, 0.30),
+                (0.10, 0.70, 0.7, 0.35),
+                (0.12, 1.20, 0.35, 0.35),
+                (0.12, 1.10, 0.2, 0.30),
+                (0.12, 0.80, 0.1, 0.20),
+            ],
+            strict=True,
+        )
+    ),
+}
 signals = {}
-for i, lead in enumerate(LEADS):
-    signal = single_beat * lead_factors[i]
-    if i >= len(LEADS) - len(precordial_r):
-        k = i - (len(LEADS) - len(precordial_r))
-        signal = signal + wave(R_WAVE[0], R_WAVE[1], precordial_r[k] - 1.0)
-        signal = signal + wave(S_WAVE[0], S_WAVE[1], -(precordial_s[k] - 1.0) * 0.2)
-    signals[lead] = signal + np.random.normal(0, 0.008, len(t))
-df = pd.DataFrame({TIME: t, **signals})
+for lead, (p_mv, r_mv, s_mv, t_mv) in wave_heights.items():
+    beat = wave(P_C, P_W, p_mv) + wave(R_C, R_W, r_mv) - wave(S_C, S_W, s_mv) + wave(T_C, T_W, t_mv)
+    signals[lead] = beat + np.random.normal(0, 0.008, len(t))
+# The other limb leads follow from I and II at every sample
+signals[LEAD_III] = signals[LEAD_II] - signals[LEAD_I]
+signals[LEAD_aVR] = -(signals[LEAD_I] + signals[LEAD_II]) / 2
+signals[LEAD_aVL] = signals[LEAD_I] - signals[LEAD_II] / 2
+signals[LEAD_aVF] = signals[LEAD_II] - signals[LEAD_I] / 2
+df = pd.DataFrame({TIME: t, **{lead: signals[lead] for lead in LEADS}})
 
 # Plot — reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
@@ -105,7 +121,7 @@ y_span = PANEL_H / (MM_PER_MV * mm_px)
 t0 = df[TIME].min()
 strip_span = df[TIME].max() - t0
 panel_df = df[df[TIME] <= t0 + PANEL_SECONDS]
-y_top = np.ceil(panel_df[LEADS].max().max() / SMALL_MV) * SMALL_MV + 2 * SMALL_MV
+y_top = np.ceil(panel_df[LEADS].max().max() / SMALL_MV) * SMALL_MV + HEADROOM
 y_bottom = y_top - y_span
 n_cols = int(np.ceil(len(LEADS) / N_ROWS))
 grid_layout = [[LEADS[c * N_ROWS + r] for c in range(n_cols)] for r in range(N_ROWS)]
@@ -144,7 +160,7 @@ def text_layer(span, x, y, text, size, color, **mark):
     frame = pd.DataFrame({TIME: x, VOLTAGE: y, LABEL: text})
     return (
         alt.Chart(frame)
-        .mark_text(fontSize=size, fontWeight="bold", color=color, **mark)
+        .mark_text(fontSize=size, fontWeight="bold", color=color, clip=True, **mark)
         .encode(
             x=alt.X(TIME_F, type="quantitative", scale=alt.Scale(domain=[t0, t0 + span]), axis=None),
             y=alt.Y(VOLTAGE_F, type="quantitative", scale=y_scale, axis=None),
@@ -157,15 +173,26 @@ def trace(span, data, width):
     """The ECG trace of one lead, drawn from a frame with the TIME and VOLTAGE columns."""
     return (
         alt.Chart(data)
-        .mark_line(strokeWidth=width, interpolate="monotone", color=BRAND)
+        .mark_line(
+            strokeWidth=width,
+            interpolate="monotone",
+            color=BRAND,
+            clip=True,
+            point=alt.OverlayMarkDef(opacity=0, size=200),
+        )
         .encode(
             x=alt.X(TIME_F, type="quantitative", scale=alt.Scale(domain=[t0, t0 + span]), axis=None),
             y=alt.Y(VOLTAGE_F, type="quantitative", scale=y_scale, axis=None),
+            tooltip=[
+                alt.Tooltip(TIME_F, type="quantitative", title=TIME, format=".2f"),
+                alt.Tooltip(VOLTAGE_F, type="quantitative", title=VOLTAGE, format=".2f"),
+            ],
         )
     )
 
 
 # 12 panels: label in the quiet top-left corner, one row of hconcat per grid row
+frame = alt.ViewConfig(fill=ECG_PAPER, stroke=GRID_BOLD, strokeWidth=1.0, cornerRadius=2)
 rows = []
 for row_leads in grid_layout:
     lead_charts = []
@@ -173,20 +200,19 @@ for row_leads in grid_layout:
         lead_df = panel_df[[TIME, lead]].rename(columns={lead: VOLTAGE})
         label = text_layer(PANEL_SECONDS, [t0], [y_top], [lead], 12, INK, align="left", baseline="top", dx=4, dy=3)
         panel = (paper[PANEL_SECONDS] + trace(PANEL_SECONDS, lead_df, 1.4) + label).properties(
-            width=PANEL_W, height=PANEL_H
+            width=PANEL_W, height=PANEL_H, view=frame
         )
         lead_charts.append(panel)
     rows.append(alt.hconcat(*lead_charts, spacing=GAP))
 
 # Rhythm strip: the full-length lead on the panels' scale (same mm/s and mm/mV)
 rhythm_df = df[[TIME, RHYTHM_LEAD]].rename(columns={RHYTHM_LEAD: VOLTAGE})
-px_per_s = PANEL_W / PANEL_SECONDS
 baseline = rhythm_df[VOLTAGE].median()
 
 # P, R and T callouts of the first full beat, found from the data: R is the peak of the first beat
 first_beat = rhythm_df.iloc[: len(rhythm_df) // 10]
 r_time = first_beat.loc[first_beat[VOLTAGE].idxmax(), TIME]
-wave_times = [r_time + P_WAVE[0] - R_WAVE[0], r_time, r_time + T_WAVE[0] - R_WAVE[0]]
+wave_times = [r_time + P_C - R_C, r_time, r_time + T_C - R_C]
 wave_volts = list(np.interp(wave_times, rhythm_df[TIME], rhythm_df[VOLTAGE]))
 annot = text_layer(
     strip_span,
@@ -210,7 +236,7 @@ cal_frame = pd.DataFrame(
 )
 cal_pulse = (
     alt.Chart(cal_frame)
-    .mark_line(strokeWidth=1.6, color=INK)
+    .mark_line(strokeWidth=1.6, color=INK, clip=True)
     .encode(
         x=alt.X(TIME_F, type="quantitative", scale=alt.Scale(domain=[t0, t0 + strip_span]), axis=None),
         y=alt.Y(VOLTAGE_F, type="quantitative", scale=y_scale, axis=None),
@@ -219,12 +245,10 @@ cal_pulse = (
 cal_label = text_layer(
     strip_span, [t0], [baseline], [f"{CAL_MV:g} mV"], 10, INK_SOFT, align="left", baseline="top", dx=2, dy=4
 )
-strip_label = text_layer(
-    strip_span, [t0], [y_top], [RHYTHM_LEAD], 12, INK, align="left", baseline="top", dx=CAL_S * px_per_s + 6, dy=3
-)
+strip_label = text_layer(strip_span, [t0], [y_top], [RHYTHM_LEAD], 12, INK, align="left", baseline="top", dx=4, dy=3)
 rhythm_strip = (
     paper[strip_span] + trace(strip_span, rhythm_df, 1.6) + strip_label + cal_pulse + cal_label + annot
-).properties(width=strip_w, height=PANEL_H)
+).properties(width=strip_w, height=PANEL_H, view=frame)
 
 # Style — combine all rows and the rhythm strip
 chart = (
@@ -242,7 +266,7 @@ chart = (
             offset=8,
         )
     )
-    .configure_view(strokeWidth=0.6, stroke=PAPER_EDGE, fill=ECG_PAPER, cornerRadius=2)
+    .configure_view(strokeWidth=0.6, stroke=GRID_BOLD, fill=ECG_PAPER, cornerRadius=2)
     .configure_concat(spacing=GAP)
     .configure(background=PAGE_BG, padding={"left": 12, "right": 12, "top": 8, "bottom": 8})
 )
