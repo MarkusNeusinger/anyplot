@@ -186,7 +186,18 @@ def written_keys(name: str) -> list[tuple[str, str]]:
         (f'const first = "{head}"; const last = "{tail}";', "first + last"),
         (f'const first = "{head}";', f"`${{first}}{tail}`"),
         (f'const first = "{head}";', f'[first, "{tail}"].join("")'),
+        ("", f'`${{"{head}" + "{tail}"}}`'),
+        (f'const last = "{tail}";', f'`${{`{head}${{"" + last}}`}}`'),
     ]
+
+
+@pytest.mark.parametrize("wrap", ["`${%s}`", '[%s].join("")'])
+def test_a_key_nested_too_deeply_to_follow_is_refused(wrap: str) -> None:
+    key = '"op" + "en"'
+    for level in range(1, 3001):
+        key = wrap % key
+        if level in (30, 3000):
+            assert findings(f"value[{key}](text);", "chartjs"), level
 
 
 @pytest.mark.parametrize("name", sorted(CALL_CHECKED - NAVIGATION_METHODS))

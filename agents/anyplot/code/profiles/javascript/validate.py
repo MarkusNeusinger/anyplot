@@ -754,8 +754,7 @@ def validate_security(code: str, *, library: str = "chartjs") -> list[Finding]:
     if source is None:
         return findings
     scan = _Scan(source, library)
-    scan.security()
-    return scan.result()
+    return _result(scan, scan.security)
 
 
 def validate_adaptation(code: str, *, original_palette: list[str], library: str = "chartjs") -> list[Finding]:
@@ -764,7 +763,15 @@ def validate_adaptation(code: str, *, original_palette: list[str], library: str 
     if source is None:
         return findings
     scan = _Scan(source, library)
-    scan.adaptation(original_palette)
+    return _result(scan, lambda: scan.adaptation(original_palette))
+
+
+def _result(scan: _Scan, check: Callable[[], None]) -> list[Finding]:
+    """What `check` finds. Code nested too deeply for a rule to follow is refused, like Python's (`MAX_NESTING` there)."""
+    try:
+        check()
+    except RecursionError:
+        return [Finding("syntax", "syntax error: the code is nested too deeply; write it in steps", None)]
     return scan.result()
 
 
@@ -869,9 +876,10 @@ def _is_object_of(node: Node, holder: Node | None) -> bool:
 def key_parts(source: Source, node: Node, read: Callable[[Node], Node] = js_unwrap) -> list[str | None] | None:
     """The fragments of a key that code builds from strings, `None` standing for a part only the run knows: a `+` chain
     with a string or template operand (`m + "Norm"` is `[None, "Norm"]`) or a template with a substitution
-    (`` `z_${v}` `` is `["z_", None]`); None for any other key (a name, a literal, a number, arithmetic) and for one
-    without a written fragment (`` `${file}${rank}` ``, `"" + x`), which is as opaque as a name (chessboard-pieces'
-    squares in Highcharts). `read` gives the node that stands for a part (`_Scan.literal_of`)."""
+    (`` `z_${v}` `` is `["z_", None]`), either one inside the other; None for any other key (a name, a literal, a
+    number, arithmetic) and for one without a written fragment (`` `${file}${rank}` ``, `"" + x`), which is as opaque as
+    a name (chessboard-pieces' squares in Highcharts). `read` gives the node that stands for a part
+    (`_Scan.literal_of`)."""
     node = js_unwrap(node)
     if node.type == "template_string":
         if not any(child.type == "template_substitution" for child in node.children):
@@ -882,7 +890,9 @@ def key_parts(source: Source, node: Node, read: Callable[[Node], Node] = js_unwr
                 parts.append(source.text(child))
             elif child.type == "template_substitution":
                 filled = js_named(child)
-                parts.append(js_string(source, read(filled[0])) if len(filled) == 1 else None)
+                inner = read(filled[0]) if len(filled) == 1 else child
+                literal = js_string(source, inner)
+                parts += [literal] if literal is not None else key_parts(source, inner, read) or [None]
             elif child.type == "escape_sequence":
                 parts.append(None)  # an escape reads as any text: the pattern only widens
         return parts if any(parts) else None
