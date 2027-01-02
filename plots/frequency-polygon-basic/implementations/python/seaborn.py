@@ -1,7 +1,7 @@
 """ anyplot.ai
 frequency-polygon-basic: Frequency Polygon for Distribution Comparison
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-22
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -70,6 +70,7 @@ df = pd.DataFrame(
 values = df[COMMUTE].dropna()
 edges = np.histogram_bin_edges(values, bins=N_BINS)
 centers = (edges[:-1] + edges[1:]) / 2
+bin_width = edges[1] - edges[0]
 modes = list(df[MODE].unique())
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -77,8 +78,10 @@ ax.set_facecolor(PAGE_BG)
 
 for i, mode in enumerate(modes):
     counts, _ = np.histogram(df.loc[df[MODE] == mode, COMMUTE].dropna(), bins=edges)
-    # Extend to zero at both ends so the polygon closes on the baseline
-    poly = pd.DataFrame({COMMUTE: np.r_[edges[0], centers, edges[-1]], "Frequency": np.r_[0, counts, 0]})
+    # Extend to zero at the midpoint of one empty bin beyond each end so the polygon closes on the baseline
+    poly = pd.DataFrame(
+        {COMMUTE: np.r_[centers[0] - bin_width, centers, centers[-1] + bin_width], "Frequency": np.r_[0, counts, 0]}
+    )
     sns.lineplot(
         data=poly,
         x=COMMUTE,
