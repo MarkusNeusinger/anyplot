@@ -18,9 +18,9 @@ const data = [
     { [ENTITY]: "PixelPro",   [VALUE_START]: 74, [VALUE_END]: 65 },
     { [ENTITY]: "NetGuard",   [VALUE_START]: 55, [VALUE_END]: 72 },
     { [ENTITY]: "FlowStream", [VALUE_START]: 80, [VALUE_END]: 76 },
-    { [ENTITY]: "CoreLogic",  [VALUE_START]: 69, [VALUE_END]: 84 },
+    { [ENTITY]: "Corewillow", [VALUE_START]: 69, [VALUE_END]: 84 },
     { [ENTITY]: "ByteWave",   [VALUE_START]: 91, [VALUE_END]: 88 },
-    { [ENTITY]: "GridPoint",  [VALUE_START]: 58, [VALUE_END]: 61 },
+    { [ENTITY]: "Gridmallow", [VALUE_START]: 58, [VALUE_END]: 61 },
     { [ENTITY]: "LinkHub",    [VALUE_START]: 77, [VALUE_END]: 59 },
     { [ENTITY]: "TaskFlow",   [VALUE_START]: 66, [VALUE_END]: 82 },
 ];
@@ -104,7 +104,7 @@ Highcharts.chart("container", {
     },
     tooltip: {
         headerFormat: "",
-        pointFormat: "<b>{series.name}</b>: {point.y}",
+        pointFormat: "<b>{point.custom.entity}, {point.custom.wave}</b>: {point.y}",
         backgroundColor: t.elevatedBg,
         borderColor: t.inkSoft,
         style: { color: t.ink, fontSize: "13px" },
@@ -135,6 +135,7 @@ Highcharts.chart("container", {
                 {
                     x: 0,
                     y: d[VALUE_START],
+                    custom: { entity: d[ENTITY], wave: VALUE_START },
                     dataLabels: {
                         align: "right",
                         x: -12,
@@ -146,6 +147,7 @@ Highcharts.chart("container", {
                 {
                     x: 1,
                     y: d[VALUE_END],
+                    custom: { entity: d[ENTITY], wave: VALUE_END },
                     dataLabels: {
                         align: "left",
                         x: 12,
