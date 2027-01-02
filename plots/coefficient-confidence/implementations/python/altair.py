@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 coefficient-confidence: Coefficient Plot with Confidence Intervals
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-09
@@ -35,21 +35,21 @@ CI_LOWER = "CI Lower ($1000s)"  # role: ci_lower
 CI_UPPER = "CI Upper ($1000s)"  # role: ci_upper
 
 # Data: replace this block with your own table, for example df = pd.read_csv("coefficients.csv")
-estimates = np.array([45.2, 12.5, 28.7, 8.3, 0.85, 15.4, -22.1, 18.9, -5.2, 12.1, 35.6, 8.7])
-std_errors = np.array([3.2, 5.8, 4.1, 3.9, 0.42, 4.2, 3.8, 2.9, 4.1, 2.8, 6.2, 3.1])
+estimates = np.array([45.2, 12.5, 28.7, 8.3, 8.5, 15.4, -22.1, 18.9, -5.2, 12.1, 35.6, 8.7])
+std_errors = np.array([3.2, 5.8, 4.1, 3.9, 2.5, 4.2, 3.8, 2.9, 4.1, 2.8, 6.2, 3.1])
 df = pd.DataFrame(
     {
         VARIABLE: [
-            "Living Area (sqft)",
+            "Living Area (per 200 sqft)",
             "Number of Bedrooms",
             "Number of Bathrooms",
             "Lot Size (acres)",
-            "Year Built",
+            "Year Built (per decade)",
             "Garage Capacity",
             "Distance to Downtown (mi)",
             "School Rating",
             "Property Tax Rate (%)",
-            "Basement Area (sqft)",
+            "Basement Area (per 200 sqft)",
             "Pool",
             "Central Air",
         ],
@@ -97,7 +97,7 @@ zero_line = (
 
 intervals = (
     alt.Chart(plot_df)
-    .mark_rule(strokeWidth=3, strokeCap="round")
+    .mark_rule(strokeWidth=3, strokeCap="butt")
     .encode(
         x=alt.X(CI_LOWER.translate(ESCAPE), type="quantitative", title=COEFFICIENT),
         x2=alt.X2(CI_UPPER.translate(ESCAPE)),
@@ -122,10 +122,11 @@ estimates_marks = (
 chart = (
     alt.layer(zero_line, intervals, estimates_marks)
     .properties(
-        width=560,
-        height=330,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
-        padding={"left": 12, "right": 24, "top": 10, "bottom": 10},
+        padding=10,
         title=alt.Title("coefficient-confidence · python · altair · anyplot.ai", fontSize=16, color=INK, offset=12),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
