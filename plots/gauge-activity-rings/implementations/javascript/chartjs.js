@@ -1,7 +1,7 @@
 // anyplot.ai
 // gauge-activity-rings: Activity Rings Progress Chart
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2027-01-02
+// Quality: 89/100 | Updated: 2027-01-02
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -154,7 +154,7 @@ new Chart(canvas, {
         },
       },
       tooltip: {
-        backgroundColor: t.elevated ?? t.bg,
+        backgroundColor: t.elevatedBg,
         titleColor: t.ink,
         bodyColor: t.inkSoft,
         borderColor: t.grid,
