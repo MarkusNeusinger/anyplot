@@ -12,54 +12,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-proje
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/echarts/plot-dark.html
-quality_score: 80
+quality_score: 77
 review:
   strengths:
-  - Real Mercator and Mollweide math projects land, graticule and borders consistently;
-    meridians are sampled every 2° so they curve correctly in the Mollweide ellipse.
+  - Correct Mercator and Mollweide math projects land and graticule consistently;
+    meridians sampled every 2 degrees curve correctly in the Mollweide ellipse.
   - 'Data drawn by ECharts series: custom series with renderItem/api.coord for land
-    polygons and polyline lines series for graticule and borders on per-panel cartesian2d
+    polygons and polyline lines series for the graticule on per-panel cartesian2d
     grids.'
-  - Panel labels name each projection and its property (conformal vs equal-area),
-    centred over their panels; the Antarctica inflation in Mercator against its thin
-    band in Mollweide tells the distortion story at a glance.
+  - Panel labels name each projection and its property, and the Antarctica inflation
+    in Mercator against its thin band in Mollweide shows the distortion at a glance.
   - 'Theme tokens throughout: graticule lighter than coastlines, ocean fill and frames
-    flip cleanly; land colour identical in both themes; tooltip names landmasses in
-    the HTML.'
+    flip cleanly; tooltip names landmasses in the HTML.'
   weaknesses:
-  - 'SC-02 (both): no country borders — land is seven continent silhouettes with only
-    two illustrative dashed lines (Ural divide, Canada–US), against the spec''s C1
-    ''coastlines and country borders'' → draw country boundaries (or at least the
-    major national borders) inside each landmass. Likely cause: LANDMASSES holds continent
-    outlines only and INTERNAL_BORDERS has two entries.'
-  - 'SC-02 (both): land is filled in brand green #009E73 at 0.92 opacity, while the
-    spec''s Notes and C1 ask for a neutral land color when no values are mapped →
-    a neutral land fill (e.g. a warm grey from the ink tokens) on the sea tint. Likely
-    cause: itemStyle.color: t.palette[0] on the two custom series.'
-  - 'SC-03 (both): the illustrative Canada–US border starts at -140° (west of the
-    -125° coast) and ends at -70°,45° east of the coastline, so dashed border segments
-    lie in the open ocean in both panels → keep the border inside the North America
-    polygon. Likely cause: INTERNAL_BORDERS points [-140,49] and [-70,45].'
-  - 'DQ-01 (both): coastlines are 10–35-vertex continent blobs with no islands (British
-    Isles, Japan, Indonesia, Madagascar, New Zealand) and Eurasia as one shape, short
-    of ''clean coastlines'' → denser coastline vertices and the major islands as their
-    own polygons. Likely cause: the low-vertex LANDMASSES arrays.'
+  - 'DQ-01 (both): the data holds seven 10-35-vertex continent silhouettes with no
+    country borders at all (two illustrative dashed lines only) and no islands (British
+    Isles, Japan, Indonesia, Madagascar, New Zealand), short of C1''s coastlines and
+    country borders → real country outlines such as Natural Earth 1:110m with the
+    major islands as their own rings. Likely cause: LANDMASSES holds continent outlines
+    only and INTERNAL_BORDERS two entries.'
+  - 'SC-02 (both): land is filled in brand green #009E73 at 0.92 opacity although
+    no values are mapped, while C1 and the Notes ask for a neutral land color → a
+    neutral warm grey land fill. Likely cause: itemStyle.color: t.palette[0] on the
+    two custom series.'
+  - 'SC-03 (both): the illustrative Canada-US border starts at -140 degrees, west
+    of the -125 degree coast, and ends at -70, 45 east of the coast, so dashed segments
+    lie in the open ocean in both panels → a border that stays on land. Likely cause:
+    INTERNAL_BORDERS points [-140, 49] and [-70, 45].'
   - 'Suggestion: Tissot indicatrices at a regular lon/lat grid would make the conformal
-    vs equal-area contrast the labels describe visible on the map itself.'
+    vs. equal-area contrast the panel labels describe visible on the map itself.'
   - 'Suggestion: ECharts'' geo component with a projection { project, unproject }
-    pair would let the library own the map coordinate system instead of hidden cartesian
-    grids.'
+    pair could own the map coordinate system instead of hidden cartesian grids.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1 page; each map panel has a slightly lighter ocean fill inside a dark ink frame (square for Mercator, ellipse for Mollweide).
-      Chrome: Title 'map-projections · javascript · echarts · anyplot.ai' centred at top in dark ink; bold panel labels 'Mercator — conformal (shape-true, area-distorted)' and 'Mollweide — equal-area (area-true, shape-distorted)' centred above their panels; grey caption centred below the panels. All text readable.
-      Data: Seven continent silhouettes in #009E73 with thin ink outlines; light grey graticule every 30° (straight grid in Mercator, curved meridians in Mollweide); dashed illustrative borders (Ural, Canada–US). Antarctica fills the bottom quarter of the Mercator square; thin band at the bottom of the ellipse in Mollweide.
+      Chrome: Title 'map-projections · javascript · echarts · anyplot.ai' centred at top in dark ink; bold panel labels naming each projection and its property; grey caption 'Continent-level silhouettes with illustrative internal borders — not authoritative country boundaries' below the panels. All readable.
+      Data: Seven coarse continent silhouettes (Africa, Eurasia, North America, South America, Greenland, Australia, Antarctica) in #009E73 with thin ink outlines; light grey graticule every 30 degrees; two dashed illustrative borders (Ural, Canada-US), the latter running out into the ocean. Antarctica fills the bottom quarter of the Mercator square.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 page; ocean fill a slightly lighter dark grey inside light-grey frames.
-      Chrome: Title and panel labels in light ink, caption in soft light grey — all readable, no dark-on-dark text.
-      Data: Land colour identical #009E73 to the light render with light outlines; graticule a subtle grey, still visible; dashed borders visible but faint.
+      Background: Warm near-black #1A1A17 page; ocean a slightly lighter dark grey inside light-grey frames.
+      Chrome: Title and panel labels in light ink, caption in soft grey, all readable, no dark-on-dark text.
+      Data: Land in the identical #009E73 with light outlines; graticule subtle grey; dashed borders faint but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -71,42 +65,42 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, panel labels 20px bold, caption 17px — all explicitly
-          set and readable in both themes.
+        comment: Title 22 px and bold 20 px panel labels set explicitly (44/40 px
+          on the 2x canvas); dark ink on light, light ink on dark, all readable.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data in either render.
+        comment: No text collides with text or data in either render; country borders
+          in dense Europe stay separate.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Landmasses, graticule, panel frames and dashed borders all visible
+        comment: Landmasses, graticule, panel frames and the two dashed borders visible
           in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: One land hue on a neutral sea; no red-green signal; strong contrast
+        comment: Neutral land on a tinted sea, no hue-coded signal; strong contrast
           in both themes.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Panels fill the width and sit vertically centred; panel labels and
-          caption centred on their panels and the canvas; nothing cut off.
+        comment: Square Mercator plus 2:1 Mollweide fill the canvas width (width-limited
+          3:1 layout); nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes on a map; each panel carries a descriptive projection label
-          naming its property.
+        comment: No axes on a map; each panel names its projection and its property.
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -123,24 +117,24 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: explicit type sizes and theme tokens; bold
-          panel labels over a lighter caption, nothing beyond.'
+        comment: 'Style-guide baseline: explicit type sizes and theme tokens, bold
+          panel labels over a lighter caption; nothing beyond.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Panel labels centred over their frames, panels vertically balanced,
-          ocean fill inside framed rectangle/ellipse sets the map shapes apart from
-          the page.
+        comment: 'Raised: ocean fill shaped to each projection''s outline (rectangle
+          vs. ellipse) with a framing stroke; graticule drawn above the land at low
+          contrast.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Panel labels spell out each projection's trade-off (shape-true vs
-          area-true), steering the eye to the Antarctica/Greenland size contrast;
-          a hierarchy beyond what the Notes ask.
+        comment: 'Raised: panel labels spell out each projection''s trade-off (shape-true
+          vs. area-true), beyond the Notes'' bare projection name, steering the eye
+          to the Antarctica contrast.'
     spec_compliance:
       score: 12
       max: 15
@@ -150,57 +144,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct type: the same world under two projections side by side,
-          as the Notes allow.'
+        comment: 'Correct type: the same world in two projections side by side, as
+          the Notes allow.'
       - id: SC-02
         name: Required Features
         score: 2
         max: 4
         passed: false
-        comment: Graticule at 30°, two labelled projections present; country borders
-          missing (two illustrative lines only) and land is brand green rather than
-          neutral (defect lines).
+        comment: Graticule and two labelled projections in true proportions present;
+          land filled in brand green instead of the neutral color C1 asks for (defect
+          line).
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: Lon/lat projected correctly by Mercator and Mollweide formulas; the
-          illustrative Canada–US border runs out into the ocean past both coasts (defect
-          line).
+        comment: Land projected correctly, but the illustrative Canada-US border runs
+          into the ocean past both coasts (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the exact mandated format; single land category needs no
-          legend (N/A).
+        comment: Title in the exact mandated format; single neutral land category
+          needs no legend (N/A).
     data_quality:
-      score: 13
+      score: 10
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 1
         max: 6
         passed: false
-        comment: Land/sea, graticule and two contrasting projections shown, but coastlines
-          are crude continent silhouettes with no islands (UK, Japan, Indonesia, Madagascar,
-          NZ) and no country level (defect line).
+        comment: Land/sea and graticule shown, but the data holds seven low-vertex
+          continent silhouettes with no country borders and no islands (defect line).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral geographic subject.
+        comment: Real, neutral world geography from Natural Earth; Crimea joined to
+          Ukraine as the spec's Data asks.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Mercator clipped at ±85° with y=ln(tan(π/4+φ/2)); Mollweide
-          via Newton iteration of 2θ+sin2θ=π sinφ, bounds ±2√2 × ±√2. Antarctica inflation
-          in Mercator and Mollweide ellipse shape are correct.'
+        comment: 'Checked: Mercator clipped at +/-85 degrees with y=ln(tan(pi/4+phi/2));
+          Mollweide Newton iteration, bounds +/-2sqrt2 x +/-sqrt2.'
     code_quality:
       score: 10
       max: 10
@@ -210,9 +202,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: data, short projection helpers, series builders,
-          setOption. renderItem factory is the library''s callback; panelGraphics
-          is a small repeated frame+label step.'
+        comment: 'Top to bottom: data, projection helpers, series data builders, setOption
+          with the series written out; renderItem factory is the library''s callback.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,7 +215,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the echarts global and harness tokens.
+        comment: No imports; only the echarts global and harness tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -237,7 +228,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract followed, animation:false, no explicit size/devicePixelRatio.
+        comment: Mount-node contract, animation:false, no explicit size or devicePixelRatio;
+          harness writes PNG and HTML.
     library_mastery:
       score: 5
       max: 10
@@ -248,26 +240,26 @@ review:
         max: 5
         passed: false
         comment: 'Default: custom series with renderItem/api.coord and polyline lines
-          series on hidden cartesian grids, rather than ECharts'' geo component with
-          its projection option.'
+          series on hidden cartesian grids, not the geo component with a projection
+          option.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: custom-series renderItem with api.coord/api.style and lines series
-          in polyline mode on cartesian2d grids, beyond the library prompt's baseline.
+        comment: 'Raised: custom-series renderItem with api.coord/api.style and lines
+          series in polyline mode on paired cartesian2d grids.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-0ac379fdea
   rendered_at: '2026-12-20T02:38:28Z'
   last_kept:
-    pr: 22795
+    pr: 26797
     code: regression
-    note: '#22795 was kept because the review found it worse than the live version
-      here: Antarctica in the Mollweide panel now closes with a straight chord from
-      the south pole to (-180°, -63°), leaving an ocean wedge between the Antarctic
-      coast and the ellipse rim west of the central meri. Keep these as the live version
+    note: '#26797 was kept because the review found it worse than the live version
+      here: Australia and Greenland, drawn in the predecessor, are gone, together
+      with Japan, New Zealand, Madagascar and other island countries (Oceania and
+      the North Atlantic, both panels, both renders). Keep these as the live version
       has them.'
 impl_tags:
   dependencies: []
