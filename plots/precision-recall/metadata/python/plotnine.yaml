@@ -2,51 +2,50 @@ library: plotnine
 language: python
 specification_id: precision-recall
 created: '2025-12-26T17:38:09Z'
-updated: '2026-11-20T16:33:03Z'
+updated: '2027-01-02T09:42:37Z'
 generated_by: claude-sonnet
-workflow_run: 44773455591
+workflow_run: 53279292334
 issue: 2274
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/precision-recall/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/precision-recall/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 83
 review:
   strengths:
-  - Stepped PR curve via geom_step(direction='vh') places each precision at its recall
-    increment, never smoothed
-  - Random-classifier baseline as a dashed horizontal line at the positive class ratio,
-    Imprint position 2, labeled with its value
-  - AP annotation placed in empty panel space, clear of the curve, in both themes
-  - Theme tokens threaded through every chrome element; both renders fully readable
-  - 'Clean adaptable structure: column-role constants and a replaceable Data block,
-    everything else derived from df'
+  - Stepped PR curve via geom_step(direction='vh') through the points sklearn's precision_recall_curve
+    returns, so each precision sits on its recall increment and nothing is smoothed
+    (C1)
+  - 'The Average Precision sits in a native plotnine legend: the series name is mapped
+    to color in aes() and keyed by scale_color_manual, so the AP entry carries a line
+    sample in the curve''s #009E73 and clearly belongs to it (C3)'
+  - Random-detector baseline drawn as a dashed horizontal geom_hline at the positive
+    share (0.19) in Imprint position 2, directly labeled in dark/light ink below the
+    line, clear of the curve (C2)
+  - 'Concrete, neutral scenario: an owl call detector on 500 forest night recordings,
+    carried into the legend and the baseline label'
+  - Curve and AP come from sklearn.metrics (precision_recall_curve, average_precision_score)
+    instead of a hand-rolled cumsum
+  - Theme tokens threaded through every chrome element; L-shaped axis frame, subtle
+    grid; both renders fully readable
   weaknesses:
-  - 'DQ-02 (both): the data carries no application context — the columns are ''True
-    label'' and ''Predicted score'' for an unnamed classifier → name a concrete domain
-    from the spec''s applications (e.g. ''Fraud (1 = fraudulent)'' and ''Fraud model
-    score''). Likely cause: the Y_TRUE / Y_SCORES column names.'
-  - 'CQ-04 (code): lines 56–66 hand-roll the cumulative-sum precision/recall curve
-    and the average precision that scikit-learn computes → sklearn.metrics.precision_recall_curve(df[Y_TRUE],
-    df[Y_SCORES[0]]) and average_precision_score(...). Likely cause: manual ranking
-    and cumsum block.'
-  - 'Suggestion: faint, labeled iso-F1 contour lines behind the curve, which the Notes
-    allow, would give the AP a reference frame.'
-  - 'Suggestion: place the AP box and baseline label relative to the data (e.g. from
-    baseline and curve extents) instead of fixed literals so other data stays clear.'
+  - 'Suggestion: faint iso-F1 contour lines, each labeled with its F1 value behind
+    the curve, which the Notes allow, would give the AP a reference frame.'
+  - 'Suggestion: derive the baseline label''s x position from the data range instead
+    of the literal 0.02 (line 76), so other data keeps it in place.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800
-      Chrome: title 'precision-recall · python · plotnine · anyplot.ai' centered in dark ink; axis titles 'Recall (Sensitivity)' and 'Precision (Positive Predictive Value)'; grey tick labels 0.0–1.0; subtle grid and thin panel border — all readable
-      Data: stepped green #009E73 PR curve holding 1.0 to recall ~0.34, sawtoothing down past 0.9 and 0.7 then falling steeply near recall 1.0 to the baseline; dashed purple #C475FD baseline at 0.19 labeled 'Random classifier (baseline = 0.19)' in dark text; elevated cream box in the lower-left empty area with bold 'Average Precision (AP) = 0.883'
+      Background: warm off-white #FAF8F1, 3200x1800 landscape
+      Chrome: title 'precision-recall · python · plotnine · anyplot.ai' centered in dark ink (~48% of width); axis titles 'Recall (Sensitivity)' and 'Precision (Positive Predictive Value)' in dark ink; grey tick labels 0.0–1.0 on both axes; subtle major/minor grid; only left and bottom axis lines (L-shaped frame) — all readable
+      Data: stepped #009E73 PR curve holding precision 1.0 up to recall ~0.34, stepping down through ~0.97, ~0.95, ~0.91, ~0.83, ~0.71 and falling steeply past recall 0.95 to the baseline at recall 1.0; dashed purple #C475FD horizontal baseline at 0.19 with the dark label 'Share of recordings with a call = 0.19' just below it at the left; frameless legend entry in the empty left area at precision ~0.4: a green line sample and 'Owl call detector (AP = 0.883)' in dark ink, larger than the tick labels
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles in light ink, tick labels light grey, subtle grid, light panel border; no dark-on-dark text
-      Data: identical green curve and purple dashed baseline as the light render; AP box on #242420 with light bold text; baseline label in light ink
+      Chrome: title and axis titles in light ink, tick labels light grey, subtle grid, light-grey left and bottom axis lines; no dark-on-dark text anywhere
+      Data: identical #009E73 curve and #C475FD dashed baseline as the light render; legend text and baseline label flipped to light ink and clearly readable; the green line sample matches the curve
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,41 +57,42 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, axis titles 10, ticks 8, annotations 8–9);
-          all text readable in both themes
+        comment: 'Explicit sizes: title 12, axis titles 10, ticks 8, legend 10, baseline
+          label 9; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: AP box sits in the empty lower-left region; baseline label clear
-          of the curve's final drop
+        comment: Legend entry sits in the empty left area; baseline label below the
+          dashed line and clear of the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stepped curve at size 1.2 and dashed baseline at 0.9 clearly visible
-          in both themes
+        comment: Stepped curve at size 1.2, dashed baseline at 0.9 and the legend
+          line sample all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green curve vs purple dashed baseline, told apart by hue and line
-          style; good contrast
+          style
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, title ~48% of width, no overflow
+        comment: 3200x1800, drawing fills the canvas with balanced margins, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: Recall (Sensitivity) / Precision (Positive Predictive Value) — descriptive
+          reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,21 +108,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, bold AP label;
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, frameless legend;
           nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Subtle grid and thin border per the style guide; nothing beyond
+        comment: L-shaped frame and subtle grid per the style guide; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: AP box and baseline label are what the Notes ask; no additional hierarchy
+        comment: AP in the legend and the labeled baseline are what the Notes ask;
+          no further hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -132,31 +133,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct precision-recall curve, stepped
+        comment: Precision-recall curve, stepped
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: C1 stepped line through threshold points, C2 horizontal baseline
-          at positive ratio (0.19) labeled, C3 AP annotation (single curve, unambiguous);
-          iso-F1 optional; single classifier
+          at the positive share 0.19, C3 AP in the legend next to the curve's own
+          line sample; iso-F1 optional (C4), single classifier (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Recall on x, precision on y, full [0,1] range, step direction vh
-          puts each precision at its recall increment
+        comment: Recall on x, precision on y, [0,1] on both axes with readable 0.2
+          ticks; direction vh puts each precision on its recall increment
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'precision-recall · python · plotnine · anyplot.ai' correct;
-          single series, legend N/A
+        comment: Title 'precision-recall · python · plotnine · anyplot.ai'; legend
+          entry 'Owl call detector (AP = 0.883)' matches the curve; baseline directly
+          labeled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -164,25 +166,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full curve from recall 0 to 1 with plateau, sawtooth and steep fall
-          to the baseline on imbalanced data
+        comment: 'Full curve from recall 0 to 1: plateau at 1.0, sawtooth steps and
+          a steep fall to the baseline on imbalanced data'
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: 'Plausible imbalanced classifier but no application context: the
-          columns are ''True label'' / ''Predicted score'' (defect line)'
+        passed: true
+        comment: Owl call detector on 500 forest night recordings, about a fifth with
+          a call — concrete and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Baseline 0.19 matches the ~20% positive ratio; AP 0.883 is computed
-          from the curve, consistent with the area visible; no Check values in the
-          spec
+        comment: 'Checked: baseline 0.19 = is_positive.mean() (line 67) matches the
+          ~20% draw; AP 0.883 from average_precision_score (line 61), consistent with
+          the area under the drawn curve; no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -190,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save; adapt check passes (advisory literal
-          positions only)
+        comment: Flat Imports → Data → Plot → Save; adapt check passes (one advisory
+          literal position)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,11 +208,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 56–66 hand-roll the PR curve and AP that sklearn.metrics computes
-          (defect line)
+        passed: true
+        comment: Curve and AP from sklearn.metrics (lines 60–61); no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,16 +219,17 @@ review:
         passed: true
         comment: plot.save to plot-{THEME}.png, current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: 'Solid grammar-of-graphics use: geom_step, geom_hline, annotate,
-          theme layering — default level'
+        passed: false
+        comment: 'Above default: the AP legend is produced by the grammar itself —
+          the series column mapped to color in aes() and keyed by scale_color_manual
+          — instead of an annotate() box'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -236,16 +238,17 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
-  rendered_at: '2026-11-20T16:29:33Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
+  rendered_at: '2027-01-02T09:39:10Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - sklearn
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  dataprep:
-  - cumulative-sum
+  dataprep: []
   styling:
   - grid-styling
