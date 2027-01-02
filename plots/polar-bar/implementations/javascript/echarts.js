@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-bar: Polar Bar Chart (Wind Rose)
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 81/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -54,8 +54,18 @@ const radiusMax = Math.ceil(Math.max(...totals) / 10) * 10;
 
 const chart = echarts.init(document.getElementById("container"));
 
+// Wind-speed classes are ordered: five steps of the Imprint sequential marks ramp
+const rampAt = (stops, v) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= v));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (v - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const binColors = bins.map((_, i) => rampAt(t.seqMarks, bins.length > 1 ? i / (bins.length - 1) : 0));
+
 const series = bins.map((bin, binIndex) => ({
-  itemStyle: { color: t.palette[binIndex] },
+  itemStyle: { color: binColors[binIndex] },
   name: bin,
   type: "bar",
   coordinateSystem: "polar",
@@ -63,34 +73,13 @@ const series = bins.map((bin, binIndex) => ({
   data: directions.map((dir) => valueOf(dir, bin)),
 }));
 
-// Subtle amber corridor behind the prevailing sector (the tallest stack and
-// its two neighbours), drawn as a custom polar series so it sits underneath
-// the stacked bars (markArea does not support the polar coordinate system).
-// api.coord() applies the same angle/radius transform as the bars, so the
-// wedge lines up with the category bands.
-const peak = totals.indexOf(Math.max(...totals));
-const sectorStart = peak - 1;
-const sectorEnd = peak + 2;
-const arcSamples = 24;
-const highlightSector = {
-  // No `name`: keeps this annotation series out of the legend.
-  type: "custom",
-  coordinateSystem: "polar",
-  silent: true,
-  renderItem: (_params, api) => {
-    const points = [api.coord([0, sectorStart])];
-    for (let i = 0; i <= arcSamples; i += 1) {
-      const angle = sectorStart + ((sectorEnd - sectorStart) * i) / arcSamples;
-      points.push(api.coord([radiusMax, angle]));
-    }
-    return { type: "polygon", shape: { points }, style: { fill: t.amber, opacity: 0.12 } };
-  },
-  data: [0],
-};
-
 chart.setOption({
   animation: false,
-  color: t.palette,
+  color: binColors,
+  tooltip: {
+    trigger: "item",
+    formatter: (p) => `${p.name} · ${p.seriesName}<br/>${p["value"]} ${FREQUENCY.toLowerCase()}`,
+  },
   backgroundColor: "transparent",
   title: {
     text: "polar-bar · javascript · echarts · anyplot.ai",
@@ -109,7 +98,9 @@ chart.setOption({
   angleAxis: {
     type: "category",
     data: directions,
-    startAngle: 90,
+    // A category axis puts band edges on the compass points; half a band of
+    // extra rotation centres N on the 12 o'clock spoke.
+    startAngle: 90 + 180 / directions.length,
     clockwise: true,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -124,5 +115,5 @@ chart.setOption({
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: [highlightSector, ...series],
+  series,
 });
