@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waveform-audio: Audio Waveform Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -43,6 +43,7 @@ sns.set_theme(
 # Columns: set these to your table's column names
 TIME = "Time (s)"  # role: time
 AMPLITUDE = "Amplitude"  # role: amplitude
+LOWEST_TONE_HZ = 220  # lowest strong tone of the clip; sets the minimum bin width
 
 # Data: replace this block with your own table, for example df = pd.read_csv("clip.csv")
 np.random.seed(42)
@@ -51,7 +52,7 @@ duration = 1.0
 num_samples = int(sample_rate * duration)
 time = np.linspace(0, duration, num_samples)
 
-base_freq = 220
+base_freq = LOWEST_TONE_HZ
 segments = [
     np.linspace(0, 1, int(num_samples * 0.05)),
     np.ones(int(num_samples * 0.15)),
@@ -80,9 +81,12 @@ signal = np.clip(signal, -1.0, 1.0)
 df = pd.DataFrame({TIME: time, AMPLITUDE: signal})
 
 # Plot: reads only df and the constants above
-# Bin samples for seaborn's percentile-band rendering: ~275 bins, each spanning ~3.6 ms for the sample clip
+# Bin samples for seaborn's percentile-band rendering: each bin spans at least one full cycle of the
+# lowest tone (sample rate / LOWEST_TONE_HZ, rounded up), so every bin holds a true peak
 n_samples = len(df)
-chunk_size = max(1, round(n_samples / 275))
+time_span = df[TIME].max() - df[TIME].min()
+sample_rate_hz = (n_samples - 1) / time_span if time_span > 0 else float(n_samples)
+chunk_size = min(n_samples, int(np.ceil(sample_rate_hz / LOWEST_TONE_HZ)))
 num_chunks = n_samples // chunk_size
 time_chunked = df[TIME].to_numpy()[: num_chunks * chunk_size].reshape(num_chunks, chunk_size)
 signal_chunked = df[AMPLITUDE].to_numpy()[: num_chunks * chunk_size].reshape(num_chunks, chunk_size)
