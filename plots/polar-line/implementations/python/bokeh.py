@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-line: Polar Line Plot
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-02
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -107,7 +107,7 @@ p.text(
     text=[f"{r:g}" for r in rings],
     text_align="left",
     text_baseline="bottom",
-    text_font_size="28pt",
+    text_font_size="34pt",
     text_color=INK_SOFT,
     x_offset=8,
 )
