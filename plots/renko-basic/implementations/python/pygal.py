@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 renko-basic: Basic Renko Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 74/100 | Updated: 2026-11-22
@@ -25,7 +25,8 @@ BEARISH = IMPRINT_PALETTE[4]  # Imprint red: price moved down
 
 # Constants
 BRICK_SIZE = 2.0  # price move that draws one brick
-MAX_BRICKS = 40  # bricks shown
+MAX_BRICKS = 200  # bricks shown
+MAX_PRICE_LABELS = 14  # price labels on the axis before the step widens
 LABEL_EVERY = 5  # one x label per this many bricks
 
 DATE = "Date"  # role: date
@@ -83,22 +84,23 @@ for price in prices:
 
 bricks = bricks[:MAX_BRICKS]
 
-# Price range
-min_price = min(b["price"] for b in bricks)
-max_price = max(b["price"] for b in bricks) + BRICK_SIZE
-y_min = min_price - BRICK_SIZE
-y_max = max_price + BRICK_SIZE
+# Price range: the axis runs from the lowest brick bottom to the highest brick top
+y_min = min(b["price"] for b in bricks)
+y_max = max(b["price"] for b in bricks) + BRICK_SIZE
 
-# Style: spacer layer takes the page color so only the bricks show
+# Style: the spacer layer is transparent so only the bricks show
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(PAGE_BG, BULLISH, BEARISH),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=("transparent", BULLISH, BEARISH),
+    opacity="1",
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -114,19 +116,45 @@ chart = pygal.StackedBar(
     style=custom_style,
     show_legend=True,
     legend_at_bottom=True,
+    legend_at_bottom_columns=3,
+    legend_box_size=36,
     show_y_guides=True,
     show_x_guides=False,
     print_values=False,
+    show_minor_x_labels=False,
     spacing=6,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # the spacer and its legend slot take no hover and no space in the legend
+        "inline:#activate-serie-0 { display: none; }",
+        "inline:.serie-0 * { pointer-events: none; }",
+    ],
 )
 
-chart.x_labels = [str(i) if i % LABEL_EVERY == 0 else "" for i in range(len(bricks))]
-chart.y_labels = [f"${y}" for y in range(int(y_min), int(y_max) + 1, int(BRICK_SIZE * 2))]
+# Axis labels: whole brick numbers and whole prices, wider steps when the axis grows
+x_step = LABEL_EVERY * -(-len(bricks) // (LABEL_EVERY * 10))
+price_step = BRICK_SIZE * -(-round((y_max - y_min) / BRICK_SIZE) // MAX_PRICE_LABELS)
+chart.x_labels = [str(i) for i in range(len(bricks))]
+chart.x_labels_major = [str(i) for i in range(0, len(bricks), x_step)]
+chart.y_labels = [
+    {"value": float(y - y_min), "label": f"${y:g}"} for y in np.arange(y_min, y_max + price_step / 2, price_step)
+]
 
-# Stacked layers: invisible spacer lifts each brick to its price level
-spacer_values = [brick["price"] - y_min for brick in bricks]
-up_values = [BRICK_SIZE if brick["direction"] == "up" else None for brick in bricks]
-down_values = [BRICK_SIZE if brick["direction"] == "down" else None for brick in bricks]
+# Stacked layers: transparent spacer lifts each brick to its real price; the axis labels carry the price
+spacer_values = [{"value": brick["price"] - y_min, "formatter": lambda _: ""} for brick in bricks]
+up_values = [
+    {"value": BRICK_SIZE, "formatter": lambda _, p=brick["price"]: f"${p:g} to ${p + BRICK_SIZE:g}"}
+    if brick["direction"] == "up"
+    else None
+    for brick in bricks
+]
+down_values = [
+    {"value": BRICK_SIZE, "formatter": lambda _, p=brick["price"]: f"${p:g} to ${p + BRICK_SIZE:g}"}
+    if brick["direction"] == "down"
+    else None
+    for brick in bricks
+]
 
 chart.add("", spacer_values)
 chart.add("Bullish (up)", up_values)
