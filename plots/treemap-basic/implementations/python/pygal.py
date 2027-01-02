@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-basic: Basic Treemap
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -55,15 +55,16 @@ def _lighten(hex_color, t):
     return f"#{r:02X}{g:02X}{b:02X}"
 
 
+def _luminance(hex_color):
+    """WCAG relative luminance of a hex color."""
+    r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
 def _contrast(hex_a, hex_b):
     """WCAG contrast ratio between two hex colors."""
-
-    def luminance(hex_color):
-        r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))
-        r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b))
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-    hi, lo = sorted((luminance(hex_a), luminance(hex_b)), reverse=True)
+    hi, lo = sorted((_luminance(hex_a), _luminance(hex_b)), reverse=True)
     return (hi + 0.05) / (lo + 0.05)
 
 
