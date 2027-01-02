@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-04
@@ -18,9 +18,6 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Imprint sequential ramp for fields (filled contours), stops per theme
 SEQ_FIELDS = (
@@ -68,8 +65,14 @@ hi = np.ceil(np.nanmax(Z) / step) * step
 levels = lo + step * np.arange(round((hi - lo) / step) + 1)
 major_levels = levels[(np.arange(len(levels)) % MAJOR_EVERY == 0) & (levels > lo)]
 
-fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-ax.set_facecolor(PAGE_BG)
+fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+# Equal scale: the map is 2580 px wide for 20 km, so 1 km is 129 px in both directions;
+# the color bar is as tall as the map and sits beside it
+map_w = 2580 / 3200
+map_h = map_w * (3200 / 1800) * np.ptp(Y) / np.ptp(X)
+map_bottom = (1 - map_h) / 2 - 0.01
+ax = fig.add_axes([200 / 3200, map_bottom, map_w, map_h], facecolor=PAGE_BG)
+cax = fig.add_axes([(200 + 2580 + 80) / 3200, map_bottom, 60 / 3200, map_h])
 
 filled = ax.contourf(X, Y, Z, levels=levels, cmap=imprint_seq)
 ax.contour(X, Y, Z, levels=levels, colors=INK, linewidths=0.4, alpha=0.30)
@@ -99,7 +102,7 @@ for label in labels:
     label.set_path_effects([withStroke(linewidth=2.2, foreground=PAGE_BG)])
 
 # Colorbar
-cbar = fig.colorbar(filled, ax=ax, shrink=0.88, aspect=30, pad=0.025)
+cbar = fig.colorbar(filled, cax=cax)
 cbar.set_label(ELEVATION, fontsize=10, color=INK)
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
@@ -112,10 +115,10 @@ ax.set_title("contour-basic · python · matplotlib · anyplot.ai", fontsize=12,
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.set_xlim(X.min(), X.max())
 ax.set_ylim(Y.min(), Y.max())
+ax.set_aspect("equal")
 for spine in ("top", "right"):
     ax.spines[spine].set_visible(False)
 for spine in ("left", "bottom"):
     ax.spines[spine].set_color(INK_SOFT)
 
-fig.subplots_adjust(left=0.07, right=0.995, top=0.93, bottom=0.11)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
