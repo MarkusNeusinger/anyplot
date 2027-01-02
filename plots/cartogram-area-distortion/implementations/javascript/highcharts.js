@@ -76,19 +76,27 @@ const MARGIN_TOP = 86;
 const MARGIN_BOTTOM = 52;
 const cell = (window.ANYPLOT_SIZE.height - MARGIN_TOP - MARGIN_BOTTOM) / rows;
 const marginSide = (window.ANYPLOT_SIZE.width - cell * cols) / 2;
+// The grid sits a little left of centre so the land-area inset in the south-east
+// corner keeps a right margin that matches the left one.
+const GRID_SHIFT = 24;
+const marginLeft = marginSide - GRID_SHIFT;
+const marginRight = marginSide + GRID_SHIFT;
 
 // Area ∝ value → radius ∝ sqrt(value), with no additive minimum, so a state
 // with twice the population covers twice the area. The most populous state's
 // circle nearly fills its tile.
 const maxPopulation = Math.max(...states.map((s) => s.population));
 const MAX_RADIUS = cell * 0.47;
-const LABEL_INSIDE_RADIUS = 15; // smaller circles carry their label below them
+const LABEL_INSIDE_RADIUS = 16; // smaller circles carry their label below them
+const radiusFor = (population) => MAX_RADIUS * Math.sqrt(population / maxPopulation);
+// Reference circles of the size key, on the same scale as the states.
+const KEY_POPULATIONS = [30, 10, 1];
 
 // The undistorted reference: an inset of the same grid in the empty south-east
 // corner where each state's square has area ∝ its land area, so the reader
 // sees how big each state is on a normal map next to how big it is by people.
 const INSET_CELL = 32;
-const INSET_RIGHT = window.ANYPLOT_SIZE.width - 16;
+const INSET_RIGHT = window.ANYPLOT_SIZE.width - 48;
 const INSET_BOTTOM = window.ANYPLOT_SIZE.height - MARGIN_BOTTOM;
 const insetLeft = INSET_RIGHT - INSET_CELL * cols;
 const insetTop = INSET_BOTTOM - INSET_CELL * rows;
@@ -96,18 +104,35 @@ const maxLandArea = Math.max(...states.map((s) => s.landArea));
 
 // The core bundle has no colorAxis module, so the GDP-per-capita tiers are
 // three ordinary series: ordered steps of imprint_seq (low → high), each with
-// a native legend entry. Labels inside a circle take the ink that contrasts
-// with its fill (dark on green 5.1:1, white on teal 4.5:1 and blue 5.7:1).
+// a native legend entry. The tiers sit at three positions of the theme's
+// marks ramp (circles on the page). Labels inside a circle take whichever page
+// ink contrasts more with its fill.
+const rampAt = (stops, v) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= v));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (v - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const luminance = (hex) => {
+  const lin = (k) => {
+    const c = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(0) + 0.7152 * lin(1) + 0.0722 * lin(2);
+};
+const inkOn = (hex) => {
+  const contrast = (page) => (Math.max(luminance(hex), luminance(page)) + 0.05) / (Math.min(luminance(hex), luminance(page)) + 0.05);
+  return contrast("#1A1A17") >= contrast("#FAF8F1") ? "#1A1A17" : "#FAF8F1";
+};
 const tiers = [
-  { name: "GDP per capita < $60k", below: 60, color: t.seq[0], label: "#1A1A17" },
-  {
-    name: "GDP per capita $60–74k",
-    below: 75,
-    color: Highcharts.color(t.seq[0]).tweenTo(Highcharts.color(t.seq[1]), 0.5),
-    label: "#FFFFFF",
-  },
-  { name: "GDP per capita ≥ $75k", below: Infinity, color: t.seq[1], label: "#FFFFFF" },
-];
+  { name: "GDP per capita < $60k", below: 60, at: 0 },
+  { name: "GDP per capita $60–74k", below: 75, at: 0.4 },
+  { name: "GDP per capita ≥ $75k", below: Infinity, at: 0.8 },
+].map((tier) => {
+  const color = rampAt(t.seqMarks, tier.at);
+  return { ...tier, color, label: inkOn(color) };
+});
 
 const series = tiers.map((tier, i) => ({
   name: tier.name,
@@ -115,7 +140,7 @@ const series = tiers.map((tier, i) => ({
   data: states
     .filter((s) => s.gdpPerCapita < tier.below && (i === 0 || s.gdpPerCapita >= tiers[i - 1].below))
     .map((s) => {
-      const radius = MAX_RADIUS * Math.sqrt(s.population / maxPopulation);
+      const radius = radiusFor(s.population);
       const inside = radius >= LABEL_INSIDE_RADIUS;
       return {
         name: s.name,
@@ -148,8 +173,8 @@ Highcharts.chart("container", {
     animation: false,
     marginTop: MARGIN_TOP,
     marginBottom: MARGIN_BOTTOM,
-    marginLeft: marginSide,
-    marginRight: marginSide,
+    marginLeft,
+    marginRight,
     style: { fontFamily: "inherit" },
     events: {
       // One equal-area tile per state, exactly one grid cell in size, so the
@@ -175,8 +200,29 @@ Highcharts.chart("container", {
         // Inset: square side ∝ sqrt(land area), centred in its cell, so the
         // square areas compare like the states on an ordinary map.
         r.text("Undistorted: square area ∝ land area", insetLeft, insetTop - 10)
-          .css({ color: t.inkSoft, fontSize: "13px", fontWeight: "600" })
+          .css({ color: t.inkSoft, fontSize: "15px", fontWeight: "600" })
           .add(this.tileGroup);
+
+        // Size key: outlined reference circles on the states' own sqrt scale,
+        // in the empty tiles north of the Great Lakes, so a circle reads as a
+        // population. Bottom-aligned, largest first.
+        const keyLeft = xa.toPixels(5.5) + 8;
+        const keyBase = ya.toPixels(1.5) - 26;
+        r.text("Circle area = population", keyLeft, ya.toPixels(-0.5) + 22)
+          .css({ color: t.inkSoft, fontSize: "15px", fontWeight: "600" })
+          .add(this.tileGroup);
+        let keyX = keyLeft;
+        KEY_POPULATIONS.forEach((p) => {
+          const kr = radiusFor(p);
+          r.circle(keyX + kr, keyBase - kr, kr)
+            .attr({ fill: "none", stroke: t.inkSoft, "stroke-width": 1.5 })
+            .add(this.tileGroup);
+          r.text(`${p}M`, keyX + kr, keyBase + 18)
+            .attr({ align: "center" })
+            .css({ color: t.inkSoft, fontSize: "14px" })
+            .add(this.tileGroup);
+          keyX += 2 * kr + 16;
+        });
         states.forEach((s) => {
           const side = INSET_CELL * 0.96 * Math.sqrt(s.landArea / maxLandArea);
           const cx = insetLeft + (s.col + 0.5) * INSET_CELL;
@@ -203,7 +249,7 @@ Highcharts.chart("container", {
   caption: {
     text: "Circle area ∝ population (millions, 2023) · fill = GDP-per-capita tier · inset = the same grid sized by land area, the undistorted geography · tile position follows rough state geography",
     align: "center",
-    style: { color: t.inkSoft, fontSize: "14px" },
+    style: { color: t.inkSoft, fontSize: "15px" },
   },
   xAxis: {
     min: -0.5,
@@ -226,7 +272,7 @@ Highcharts.chart("container", {
     layout: "vertical",
     align: "left",
     verticalAlign: "top",
-    x: marginSide + cell,
+    x: marginLeft + cell,
     y: MARGIN_TOP + 4,
     itemMarginBottom: 6,
     itemStyle: { color: t.inkSoft, fontSize: "14px", fontWeight: "400" },
@@ -241,7 +287,7 @@ Highcharts.chart("container", {
         enabled: true,
         format: "{point.name}",
         align: "center",
-        style: { fontSize: "13px", fontWeight: "600", textOutline: "none" },
+        style: { fontSize: "15px", fontWeight: "600", textOutline: "none" },
       },
     },
   },
