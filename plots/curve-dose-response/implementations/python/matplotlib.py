@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 88/100 | Updated: 2027-01-02
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
@@ -40,11 +40,8 @@ SEM = "SEM (%)"  # role: response_sem
 # Data: replace this block with your own table, for example df = pd.read_csv("dose_response.csv")
 np.random.seed(42)
 concs = np.logspace(-9, -4, 8)
-sem_values = {
-    "Inhibitor P": [2.5, 3.0, 4.5, 5.0, 4.0, 3.5, 2.8, 2.0],
-    "Inhibitor Q": [3.0, 3.5, 5.0, 4.5, 5.5, 4.0, 3.0, 2.5],
-}
-true_params = {"Inhibitor P": (5.0, 95.0, 3e-7, 1.2), "Inhibitor Q": (8.0, 80.0, 5e-6, 0.9)}
+sem_values = {"AZX-417": [2.5, 3.0, 4.5, 5.0, 4.0, 3.5, 2.8, 2.0], "BKR-902": [3.0, 3.5, 5.0, 4.5, 5.5, 4.0, 3.0, 2.5]}
+true_params = {"AZX-417": (5.0, 95.0, 3e-7, 1.2), "BKR-902": (8.0, 80.0, 5e-6, 0.9)}
 rows = []
 for name, (bottom, top, ec50, hill) in true_params.items():
     true_response = bottom + (top - bottom) / (1 + (ec50 / concs) ** hill)

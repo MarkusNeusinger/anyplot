@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-02
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
@@ -78,7 +78,7 @@ band_label_y = df_curve[BAND_LO].iloc[-1] - 2 * label_gap
 
 plot = (
     ggplot()
-    # Confidence band, no border line
+    # 95% prediction band, no border line
     + geom_ribbon(
         aes(x=ADSPEND, ymin=BAND_LO, ymax=BAND_HI),
         data=df_curve,
@@ -109,7 +109,7 @@ plot = (
     + geom_label(
         aes(x="x", y="y", label="label"),
         data=pd.DataFrame({"x": [label_x], "y": [label_y], "label": [f"R² = {r2:.3f}"]}),
-        size=5,
+        size=6,
         color=INK,
         fill=PAGE_BG,
         label_size=0,
@@ -119,7 +119,7 @@ plot = (
     + geom_label(
         aes(x="x", y="y", label="label"),
         data=pd.DataFrame({"x": [label_x], "y": [label_y - label_gap], "label": [equation]}),
-        size=4,
+        size=5,
         color=INK_SOFT,
         fill=PAGE_BG,
         label_size=0,
@@ -130,7 +130,7 @@ plot = (
     + geom_label(
         aes(x="x", y="y", label="label"),
         data=pd.DataFrame({"x": [band_label_x], "y": [band_label_y], "label": ["95% prediction band"]}),
-        size=4,
+        size=5,
         color=INK_SOFT,
         fill=PAGE_BG,
         label_size=0,

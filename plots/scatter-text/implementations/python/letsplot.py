@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-02
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -37,10 +37,9 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 GRID = "#D8D7D0" if THEME == "light" else "#3A3A36"  # INK at 15 % over the page
-MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions, then the muted anchor, one per group in order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314", MUTED]
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
 X = "Dimension 1"  # role: x
@@ -77,15 +76,15 @@ rows = [
     ("moth", 0.45, 0.62, "Insects"),
     ("rose", 0.90, 0.68, "Flowers"),
     ("iris", 0.85, 0.58, "Flowers"),
-    ("bookcase", 0.08, 0.32, "Furniture"),
-    ("slipper", 0.05, 0.22, "Footwear"),
+    ("bookcase", 0.08, 0.32, "Household"),
+    ("slipper", 0.05, 0.22, "Household"),
     ("scooter", 0.02, 0.12, "Vehicles"),
     ("aster", 0.92, 0.52, "Flowers"),
 ]
 df = pd.DataFrame(rows, columns=[LABEL, X, Y, USE])
 
 # Plot
-# Legend order is the data's order; each group takes its own color, any group past the ninth is neutral
+# Legend order is the data's order; each group takes its own color, any group past the eighth is neutral
 groups = list(dict.fromkeys(df[USE]))
 group_colors = {g: IMPRINT_PALETTE[i] if i < len(IMPRINT_PALETTE) else INK_SOFT for i, g in enumerate(groups)}
 
