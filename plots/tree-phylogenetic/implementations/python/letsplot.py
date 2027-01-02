@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-phylogenetic: Phylogenetic Tree Diagram
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -105,13 +105,7 @@ unit = BRANCH[BRANCH.index("(") + 1 : BRANCH.rindex(")")] if "(" in BRANCH else 
 df_nodes = pd.DataFrame([{"x": x_pos[n], "y": y_pos[n], "clade": node_clade[n]} for n in df[NODE] if children[n]])
 df_tips = pd.DataFrame(
     [
-        {
-            "x": x_pos[n],
-            "y": y_pos[n],
-            "clade": node_clade[n],
-            "name": s,
-            "reading": f"{round(x_pos[n], 4):g} {unit}".strip(),
-        }
+        {"x": x_pos[n], "y": y_pos[n], "clade": node_clade[n], "name": s}
         for n, s in zip(df[NODE], df[SPECIES], strict=True)
         if not children[n]
     ]
@@ -157,7 +151,7 @@ plot = (
         data=df_tips,
         size=2.5,
         show_legend=False,
-        tooltips=layer_tooltips().line("@name").line("@reading"),
+        tooltips=layer_tooltips().format("^x", ".4~g").line("@name").line(f"Distance from root ({unit})|^x"),
     )
     + geom_text(aes(x="x", y="y", label="label"), data=df_labels, hjust=0, size=5.5, color=INK_SOFT, tooltips="none")
     + scale_color_manual(values=clade_colors, limits=legend_order, name=CLADE)
