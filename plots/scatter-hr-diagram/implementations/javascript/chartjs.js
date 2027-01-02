@@ -54,7 +54,6 @@ const data = (() => {
       const [logT, logL] = draw();
       return star(10 ** logT, 10 ** logL, region);
     });
-  const logTSun = Math.log10(5778);
 
   // Main sequence: piecewise straight in log T / log L through
   // (35,000 K, 100,000 L☉), (10,000 K, 40 L☉), (5,772 K, 1 L☉), (3,000 K, 0.003 L☉).
