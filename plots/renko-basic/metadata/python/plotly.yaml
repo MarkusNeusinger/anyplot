@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: renko-basic
 created: '2026-01-08T16:03:26Z'
-updated: '2027-01-02T03:40:14Z'
+updated: '2027-01-02T03:52:34Z'
 generated_by: claude-sonnet
-workflow_run: 53241998045
+workflow_run: 53243461737
 issue: 3294
 language_version: 3.14.11
 library_version: 7.1.0
@@ -18,24 +18,19 @@ review:
   - Floating bricks via go.Bar base= with one trace per direction, so the legend and
     hover work natively without per-brick traces
   - 'Brick construction follows the two-brick reversal rule: every brick stands one
-    level above or below the last, so the runs read as clean diagonal staircases'
-  - Brick size stated in the y-axis title ('Price (USD) · brick = $2') rather than
-    a callout in the plot area
+    level above or below the last, so runs read as clean diagonal staircases'
+  - Brick size derived from the data (2% of the mean price, rounded) and stated in
+    the y-axis title rather than a callout in the plot area
   - Theme tokens threaded through title, ticks, grid, axis lines and legend box; both
     renders read cleanly
   - customdata + hovertemplate expose each brick's open and close in the HTML view
   weaknesses:
-  - 'VQ-05 (both): an empty band about 190 px tall (full size) sits between the title
-    and the legend box, so the plot area gives up about a tenth of the canvas height
-    → about 30-40 px of clearance between title and legend (about -150 px). Likely
-    cause: margin t=110 with the title pinned at y=0.97 while the legend sits at y=1.02
-    just above the plot.'
   - 'Suggestion: estimated date ranges on the x-axis (the Notes allow them) would
     tie the bricks back to the six-month window.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across paper and plot area
-      Chrome: title 'renko-basic · python · plotly · anyplot.ai' centered in dark INK at the top; a wide empty band, then a horizontal legend box (elevated bg, INK_SOFT border) 'Bullish (up)' / 'Bearish (down)'; x-title 'Brick index' (ticks 0-50), y-title 'Price (USD) · brick = $2' with $-formatted ticks $80-$105; subtle grid; all readable
+      Chrome: title 'renko-basic · python · plotly · anyplot.ai' centered in dark INK at the top, followed closely by a horizontal legend box (elevated bg, INK_SOFT border) 'Bullish (up)' / 'Bearish (down)' just above the plot; x-title 'Brick index' (ticks 0-50), y-title 'Price (USD) · brick = $2' with $-formatted ticks $80-$105; subtle grid; all readable
       Data: 51 uniform $2 bricks, bullish #009E73 and bearish #AE3030, small gaps, one column per brick; every brick one level above or below the last, also at reversals, forming diagonal staircases from $78 to $108
       Legibility verdict: PASS
 
@@ -46,7 +41,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,14 +49,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, axis titles 13 px, ticks 11 px, legend 12 px, all explicitly
-          set; readable in both themes
+        comment: Title 16 px, axis titles 13 px, ticks 11 px, legend 12 px, all set
+          explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; title, legend and plot area clearly separated
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,11 +73,11 @@ review:
           also reads from the staircase'
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: An empty band about 190 px tall (full size) separates the title from
-          the legend box (defect line)
+        passed: true
+        comment: Title, legend and plot area stacked tightly; the plot fills the canvas
+          with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -134,9 +129,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Green/red bricks, uniform size, gaps, subtle grid, brick size in
-          the axis title; every brick one level above or below the last, also at reversals
-          (C1-C5 met)
+        comment: Green/red bricks, uniform size, small gaps, subtle grid, brick size
+          in the axis title; every brick one level above or below the last, also at
+          reversals (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -171,9 +166,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 250 closes give 51 bricks (index 0-50) as the change request
-          states; the first down brick after the $106-108 up brick spans $104-106;
-          $2 bricks on a $78-108 range plausible'
+        comment: 'Checked: reversal rule in code (reversal starts from the last open,
+          so the first down brick after the $106-108 up brick spans $104-106 in the
+          render); brick size computed as 2% of the mean price rounded to $2; 51 bricks
+          over a $78-108 range plausible'
     code_quality:
       score: 10
       max: 10
@@ -210,16 +206,16 @@ review:
         passed: true
         comment: plot-{THEME}.png at 800x450 scale 4 plus HTML
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: Floating bricks via go.Bar base= with one trace per direction, so
-          legend and hover work natively without per-brick shapes or traces
+        comment: 'Library default: floating bricks via go.Bar base= with one trace
+          per direction'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -230,7 +226,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
-  rendered_at: '2027-01-02T03:36:55Z'
+  rendered_at: '2027-01-02T03:49:38Z'
 impl_tags:
   dependencies: []
   techniques:
