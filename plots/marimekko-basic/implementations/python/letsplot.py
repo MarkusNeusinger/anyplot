@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 marimekko-basic: Basic Marimekko Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -14,6 +14,7 @@ from lets_plot import (
     element_line,
     element_rect,
     element_text,
+    geom_hline,
     geom_rect,
     geom_text,
     ggplot,
@@ -21,6 +22,7 @@ from lets_plot import (
     ggsize,
     labs,
     layer_tooltips,
+    scale_color_identity,
     scale_fill_manual,
     scale_x_continuous,
     scale_y_continuous,
@@ -42,7 +44,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-MIN_LABEL_AREA = 300  # a segment gets a value label from this area (share of width x share of height)
+MIN_LABEL_AREA = 200  # a segment gets a value label from this area (share of width x share of height)
 
 # Columns: set these to your table's column names
 REGION = "Region"  # role: x_category
@@ -64,6 +66,7 @@ region_totals = df.groupby(REGION, sort=False)[SALES].sum()
 widths = region_totals / region_totals.sum() * 100
 x_start = widths.cumsum() - widths
 
+fill_of = dict(zip(df[PRODUCT].unique(), IMPRINT_PALETTE, strict=False))  # scale_fill_manual assigns in this order
 rects = df.copy()
 rects["total"] = rects[REGION].map(region_totals)
 rects["share"] = rects[SALES] / rects["total"] * 100
@@ -79,6 +82,8 @@ rects["label"] = [
     for v, a in zip(rects[SALES].astype(float), area.astype(float), strict=True)
 ]
 rects["share_text"] = rects["share"].round(1)
+# Dark value labels on the light fills (green, lavender, ochre), white on the blue one
+rects["label_color"] = ["#FFFFFF" if c == IMPRINT_PALETTE[2] else "#1A1A17" for c in rects[PRODUCT].map(fill_of)]
 
 # One row per region: the centered tick position of each bar
 centers = rects.drop_duplicates(subset=REGION)
@@ -94,10 +99,12 @@ plot = (
         .line(f"@{{{PRODUCT}}}: $@{{{SALES}}} M")
         .line("Share of region: @share_text%"),
     )
-    + geom_text(aes(x="x_center", y="y_center", label="label"), size=4.0, color="#FFFFFF", fontface="bold")
+    + geom_hline(yintercept=0, color=INK_SOFT, size=0.5)
+    + geom_text(aes(x="x_center", y="y_center", label="label", color="label_color"), size=4.0, fontface="bold")
+    + scale_color_identity()
     + scale_fill_manual(values=IMPRINT_PALETTE, name=PRODUCT)
     + scale_x_continuous(
-        name="Market Size Distribution",
+        name=f"{REGION} (bar width = share of total sales)",
         breaks=centers["x_center"].tolist(),
         labels=centers[REGION].tolist(),
         limits=[-2, 102],
@@ -118,7 +125,8 @@ plot = (
         axis_line=element_line(color=INK_SOFT),
         plot_title=element_text(size=16, color=INK, hjust=0.5),
         axis_title=element_text(size=12, color=INK),
-        axis_text_x=element_text(size=10, color=INK_SOFT, angle=10),
+        axis_title_x=element_text(size=12, color=INK, margin=[8, 0, 0, 0]),
+        axis_text_x=element_text(size=10, color=INK_SOFT, angle=0, hjust=0.5),
         axis_text_y=element_text(size=10, color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_title=element_text(size=12, color=INK),
