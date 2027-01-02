@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' area-elevation-profile: Terrain Elevation Profile Along Transect
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(scales)
@@ -39,14 +39,20 @@ ctrl_elv <- c(820, 1100, 1870, 2420, 2650, 2000, 2120, 1750, 2470, 2200, 2980, 1
 sfn      <- splinefun(ctrl_km, ctrl_elv, method = "natural")
 km       <- seq(0, 120, by = 0.25)
 elv      <- pmax(sfn(km) + cumsum(rnorm(length(km), 0, 3)) * 0.25, 750)
-# Landmarks sit on sample points: a name on that row, NA elsewhere
+# Landmarks sit on sample points: a name on that row, NA elsewhere. The three
+# mountains (Aiguille Peak, Grand Col, Mont Rouge) snap to the highest sample
+# within 3 km of their nominal distance, so each marker stands on its summit.
 peaks    <- c(18, 30, 45, 60, 78)
 names_lm <- c("Fontaine Col", "Aiguille Peak", "Lac Hut", "Grand Col", "Mont Rouge")
+for (i in c(2, 4, 5)) {
+  near     <- which(abs(km - peaks[i]) <= 3)
+  peaks[i] <- km[near[which.max(elv[near])]]
+}
 df <- tibble::tibble(
   !!DISTANCE  := km,
   !!ELEVATION := elv,
-  !!START     := "Servoz",
-  !!END       := "Les Marécottes",
+  !!START     := "Serval",
+  !!END       := "Les Marlettes",
   !!LANDMARK  := names_lm[match(km, peaks)]
 )
 
@@ -69,7 +75,16 @@ ahead_max <- vapply(landmarks[[DISTANCE]], function(d) {
 }, numeric(1))
 climbing  <- ahead_max > landmarks[[ELEVATION]] + 15
 climbing[1] <- FALSE  # the start row has no room on its left
-landmarks$lbl_vjust <- ifelse(climbing | landmarks[[DISTANCE]] >= max(df[[DISTANCE]]), -0.3, 1.3)
+left_side <- climbing | landmarks[[DISTANCE]] >= max(df[[DISTANCE]])
+landmarks$lbl_vjust <- ifelse(left_side, -0.3, 1.3)
+# Labels right of their line start above the highest profile point under their
+# width (about 5 km), so a climbing profile (the start) never touches the text
+span    <- elev_top - elev_floor
+under   <- vapply(landmarks[[DISTANCE]], function(d) {
+  max(df[[ELEVATION]][df[[DISTANCE]] >= d & df[[DISTANCE]] <= d + 5])
+}, numeric(1))
+landmarks$lbl_y <- ifelse(left_side, landmarks[[ELEVATION]] + 0.07 * span,
+                          pmax(landmarks[[ELEVATION]] + 0.07 * span, under + 0.03 * span))
 
 # Gradient from muted deep green at valley floor to bright brand green at peaks
 terrain_fill <- linearGradient(
@@ -101,13 +116,12 @@ p <- ggplot(df, aes(x = .data[[DISTANCE]])) +
   # Landmark labels with name and elevation set vertically
   geom_text(
     data = landmarks,
-    aes(x = .data[[DISTANCE]], y = .data[[ELEVATION]] + 0.07 * (elev_top - elev_floor),
-        label = label, vjust = lbl_vjust),
+    aes(x = .data[[DISTANCE]], y = lbl_y, label = label, vjust = lbl_vjust),
     color = INK, size = 3.0, hjust = 0, angle = 90, lineheight = 0.9
   ) +
   labs(
     title    = TITLE,
-    subtitle = "Alpine Traverse · ~10× vertical exaggeration",
+    subtitle = "Alpine Traverse · ~0× vertical exaggeration",
     x        = DISTANCE,
     y        = ELEVATION
   ) +
@@ -134,6 +148,20 @@ p <- ggplot(df, aes(x = .data[[DISTANCE]])) +
     plot.subtitle      = element_text(color = INK_SOFT, size = 8, hjust = 0.5),
     plot.margin        = margin(28, 30, 15, 15, "pt")
   )
+
+# Vertical exaggeration the picture really has: metres of ground per inch of panel
+# width over metres of elevation per inch of panel height, from the axis ranges
+# and the drawn panel size
+panel_params <- ggplot_build(p)$layout$panel_params[[1]]
+ragg::agg_png(tempfile(), width = 8, height = 4.5, units = "in", res = 100)
+grid.newpage()
+grid.draw(ggplotGrob(p))
+downViewport(grep("^panel", unlist(strsplit(as.character(current.vpTree()), "[][(),>]+")), value = TRUE)[1])
+panel_w <- convertWidth(unit(1, "npc"), "in", valueOnly = TRUE)
+panel_h <- convertHeight(unit(1, "npc"), "in", valueOnly = TRUE)
+invisible(dev.off())
+exaggeration <- (diff(panel_params$x.range) * 1000 / panel_w) / (diff(panel_params$y.range) / panel_h)
+p <- p + labs(subtitle = sprintf("Alpine Traverse · ~%d× vertical exaggeration", round(exaggeration)))
 
 # Save
 ggsave(
