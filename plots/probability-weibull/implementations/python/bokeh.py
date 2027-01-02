@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 87/100 | Updated: 2027-01-02
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
@@ -28,7 +28,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette
 BRAND = "#009E73"  # position 1 — failures (primary data)
 LAVENDER = "#C475FD"  # position 2 — censored observations
-ANYPLOT_AMBER = "#9A6620" if THEME == "light" else "#DDCC77"  # reference line, at least 3:1 against the page
+NEUTRAL = "#1A1A17" if THEME == "light" else "#F0EFE8"  # neutral anchor — reference line
 
 # Constants
 FAILURE_PROBS = [0.01, 0.05, 0.10, 0.20, 0.50, 0.632, 0.90, 0.99]  # y-axis probability ticks
@@ -175,7 +175,7 @@ p.outline_line_color = None
 
 # 63.2% characteristic life reference line
 char_life_span = Span(
-    location=char_life_y, dimension="width", line_color=ANYPLOT_AMBER, line_width=4, line_dash="dashed", line_alpha=1.0
+    location=char_life_y, dimension="width", line_color=NEUTRAL, line_width=4, line_dash="dashed", line_alpha=1.0
 )
 p.add_layout(char_life_span)
 
