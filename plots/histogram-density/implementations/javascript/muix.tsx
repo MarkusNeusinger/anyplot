@@ -8,6 +8,7 @@ import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
 import { ChartsLegend } from "@mui/x-charts/ChartsLegend";
 import { BarPlot } from "@mui/x-charts/BarChart";
 import { LinePlot } from "@mui/x-charts/LineChart";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
@@ -23,6 +24,7 @@ const TITLE = "histogram-density · javascript · muix · anyplot.ai";
 const BIN_WIDTH = 2;
 const TICK_EVERY_BINS = 2;
 const Y_HEADROOM_RATIO = 0.15;
+const CURVE_POINTS = 200;
 
 const BRAND = t.palette[0];
 const CURVE = t.palette[1];
@@ -73,7 +75,11 @@ const sampleMean = weights.reduce((s, w) => s + w, 0) / n;
 const sampleSd = Math.sqrt(
   weights.reduce((s, w) => s + (w - sampleMean) ** 2, 0) / (n - 1),
 );
-const normalPdf = binCenters.map((x) => {
+const curveX = Array.from(
+  { length: CURVE_POINTS },
+  (_, i) => axisMin + ((axisMax - axisMin) * i) / (CURVE_POINTS - 1),
+);
+const normalPdf = curveX.map((x) => {
   const z = (x - sampleMean) / sampleSd;
   return Math.exp(-0.5 * z * z) / (sampleSd * Math.sqrt(2 * Math.PI));
 });
@@ -167,7 +173,7 @@ export default function Chart() {
             id: "weight-axis",
             scaleType: "linear",
             position: "bottom",
-            data: binCenters,
+            data: curveX,
             min: axisMin,
             max: axisMax,
             height: 60,
@@ -233,6 +239,7 @@ export default function Chart() {
               }}
             />
           </ChartsSurface>
+          <ChartsTooltip />
         </ChartsWrapper>
       </ChartsDataProvider>
     </Box>
