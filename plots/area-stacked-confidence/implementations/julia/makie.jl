@@ -1,7 +1,7 @@
 # anyplot.ai
 # area-stacked-confidence: Stacked Area Chart with Confidence Bands
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 82/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -77,7 +77,7 @@ ax = Axis(
     titlesize         = 20,
     titlecolor        = INK,
     xlabel            = QUARTER,
-    ylabel            = "Revenue (\$M, cumulative)",
+    ylabel            = "Revenue (\$M)",
     xlabelsize        = 14,
     ylabelsize        = 14,
     xlabelcolor       = INK,
@@ -101,24 +101,26 @@ ax = Axis(
     xticklabelrotation = 0.35,
 )
 
-# Stacked areas drawn first (opaque), then confidence bands overlaid
-# (semi-transparent so overlap with the next layer stays legible), then
-# boundary lines on top.
+# Stacked areas drawn first (55 % opacity), then confidence bands overlaid in
+# the same color (40 % opacity) so both the half below and the half above the
+# edge line stay visible against the layer, then boundary lines on top.
+const LAYER_ALPHA = 0.55
+const BAND_ALPHA  = 0.40
 for i in 1:n_lines
     band!(ax, quarters, cum_baseline[:, i], cum_top[:, i];
-          color = (IMPRINT_PALETTE[i], 0.85))
+          color = (IMPRINT_PALETTE[i], LAYER_ALPHA))
 end
 for i in 1:n_lines
     band!(ax, quarters, band_lower[:, i], band_upper[:, i];
-          color = (IMPRINT_PALETTE[i], 0.28))
+          color = (IMPRINT_PALETTE[i], BAND_ALPHA))
 end
 for i in 1:n_lines
     lines!(ax, quarters, cum_top[:, i]; color = IMPRINT_PALETTE[i], linewidth = 2.5)
 end
 
 legend_elements = vcat(
-    [PolyElement(color = (IMPRINT_PALETTE[i], 0.85)) for i in 1:n_lines],
-    [PolyElement(color = (INK_SOFT, 0.28))],
+    [PolyElement(color = (IMPRINT_PALETTE[i], LAYER_ALPHA)) for i in 1:n_lines],
+    [PolyElement(color = (INK_SOFT, BAND_ALPHA))],
 )
 legend_labels = vcat(REVENUE, ["90% prediction interval"])
 Legend(
