@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 87/100 | Updated: 2027-01-02
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -153,7 +153,7 @@ custom_style = Style(
     label_font_size=44,
     major_label_font_size=44,
     value_font_size=36,
-    legend_font_size=40,
+    legend_font_size=44,
     legend_font_family=FONT,
     label_font_family=FONT,
     major_label_font_family=FONT,
@@ -295,7 +295,7 @@ svg = re.sub(
 exaggeration = 1000 * abs(m_px[0]) / km_px[0]
 x_title_y = re.search(r'y="([\d.]+)" class="title">' + re.escape(xml_escape(DISTANCE)), svg).group(1)
 labels_over.append(
-    f'<text x="{tx + plot_right_x:.0f}" y="{x_title_y}" text-anchor="end" font-size="34" font-family="{FONT}" '
+    f'<text x="{tx + plot_right_x:.0f}" y="{x_title_y}" text-anchor="end" font-size="44" font-family="{FONT}" '
     f'font-style="italic" style="fill:{INK_SOFT}">Vertical exaggeration ≈{exaggeration:.0f}× for terrain visibility</text>'
 )
 svg = svg.replace("</svg>", "".join(labels_over) + "</svg>")
