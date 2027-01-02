@@ -17,10 +17,11 @@ const { build } = require("esbuild");
 const { chromium } = require("playwright");
 
 // A module is bundled as the harness does it, but evaluated on its own: one that needs a package of `external`, which is
-// Node's or not installed, fails alone.
-const loaders = modules.map((name) => `${JSON.stringify(name)}: () => import(${JSON.stringify(name)})`);
+// Node's or not installed, fails alone. The bundled code names a module by its number, so no name is written into code.
+const loaders = modules.map((_, number) => `() => import("module-${number}")`);
 const bundle = await build({
-  stdin: { contents: `window.surveyed = {${loaders.join(",")}};`, resolveDir: path.dirname(path.resolve(nodeModules)) },
+  stdin: { contents: `window.surveyed = [${loaders.join(",")}];`, resolveDir: path.dirname(path.resolve(nodeModules)) },
+  alias: Object.fromEntries(modules.map((name, number) => [`module-${number}`, name])),
   nodePaths: [path.resolve(nodeModules)],
   external: ["@mui/material-pigment-css/*", "async_hooks", "crypto", "stream", "util"],
   bundle: true,
@@ -47,7 +48,7 @@ for (const file of Object.values(globals)) {
 }
 await page.addScriptTag({ content: bundle.outputFiles[0].text });
 
-const result = await page.evaluate(async (names) => {
+const result = await page.evaluate(async ([names, specifiers]) => {
   const PROBE = "https://probe.invalid/";
   const box = document.getElementById("container");
   const found = [];
@@ -104,13 +105,14 @@ const result = await page.evaluate(async (names) => {
   for (const name of names) survey(window[name], name);
   const modules = {};
   const failed = {};
-  for (const [name, load] of Object.entries(window.surveyed)) {
+  for (const [number, load] of window.surveyed.entries()) {
+    const name = specifiers[number];
     await load().then((module) => (modules[name] = module), (error) => (failed[name] = String(error)));
   }
   for (const [name, module] of Object.entries(modules)) survey(module, name); // react-dom acts through its client
   await new Promise((resolve) => setTimeout(resolve, 500)); // what it requests later
   return { found, paths, failed };
-}, Object.keys(globals));
+}, [Object.keys(globals), modules]);
 await browser.close();
 
 for (const url of requested) {
