@@ -72,10 +72,17 @@ data.forEach((d) => {
 // trace segment takes the color of how often traces pass through where it lies.
 const T_BINS = 100;
 const V_BINS = 70;
-const binT = (x) => Math.min(T_BINS - 1, Math.floor(((x - tMin) / (tMax - tMin)) * T_BINS));
+// Time bins are assigned from integer half-sample steps (segment midpoints fall on the
+// half steps), so a sample on a bin edge always lands in the same bin.
+const U_MAX = Math.round((tMax - tMin) * SAMPLES_PER_UI * 2);
+const binT = (x) => Math.min(T_BINS - 1, Math.floor((Math.round((x - tMin) * SAMPLES_PER_UI * 2) * T_BINS) / U_MAX));
 const binV = (y) => Math.min(V_BINS - 1, Math.floor(((y - vMin) / (vMax - vMin)) * V_BINS));
-const counts = Array.from({ length: T_BINS }, () => new Array(V_BINS).fill(0));
-data.forEach((d) => counts[binT(d[TIME])][binV(d[VOLTAGE])]++);
+const rawCounts = Array.from({ length: T_BINS }, () => new Array(V_BINS).fill(0));
+data.forEach((d) => rawCounts[binT(d[TIME])][binV(d[VOLTAGE])]++);
+// Each bin is divided by the number of samples per trace that fall into it.
+const samplesInBin = new Array(T_BINS).fill(0);
+traces.values().next().value.forEach((p) => samplesInBin[binT(p.x)]++);
+const counts = rawCounts.map((col, i) => col.map((c) => c / Math.max(1, samplesInBin[i])));
 const smooth = counts.map((col, i) =>
   col.map((_, j) => {
     let sum = 0;
@@ -114,6 +121,7 @@ const traceDatasets = tierPoints.map((pts, k) => {
     borderColor: rampAt(t.seqMarks, level) + hexAlpha(0.1 + 0.3 * level),
     borderWidth: 1.5,
     pointRadius: 0,
+    pointHitRadius: 8,
     fill: false,
     tension: 0,
     spanGaps: false,
@@ -121,13 +129,15 @@ const traceDatasets = tierPoints.map((pts, k) => {
 });
 
 // Eye height at both sampling points (the middle of each unit interval):
-// 5th percentile of the high rail minus 95th percentile of the low rail.
+// mean of the high rail minus 3 sigma, down to the mean of the low rail plus 3 sigma.
 const centers = [tMin + (tMax - tMin) * 0.25, tMin + (tMax - tMin) * 0.75];
+const meanOf = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+const sdOf = (a) => Math.sqrt(meanOf(a.map((v) => (v - meanOf(a)) ** 2)));
 const eyeAt = (center) => {
   const vs = data.filter((d) => Math.abs(d[TIME] - center) < 0.5 / SAMPLES_PER_UI).map((d) => d[VOLTAGE]);
-  const low = vs.filter((v) => v < vMid).sort((a, b) => a - b);
-  const high = vs.filter((v) => v >= vMid).sort((a, b) => a - b);
-  return { lo: low[Math.floor(low.length * 0.95)], hi: high[Math.floor(high.length * 0.05)] };
+  const low = vs.filter((v) => v < vMid);
+  const high = vs.filter((v) => v >= vMid);
+  return { lo: meanOf(low) + 3 * sdOf(low), hi: meanOf(high) - 3 * sdOf(high) };
 };
 const eyes = centers.map(eyeAt);
 
@@ -160,8 +170,8 @@ const eyeAnnotationPlugin = {
     ctx.textAlign = "left";
     centers.forEach((c, k) => {
       const xC = xs.getPixelForValue(c);
-      const yMid = (ys.getPixelForValue(eyes[k].hi) + ys.getPixelForValue(eyes[k].lo)) / 2;
-      ctx.fillText(`Eye H ≈ ${(eyes[k].hi - eyes[k].lo).toFixed(2)} V`, xC + tick + 6, yMid + 5);
+      // baseline just above the 0.5 V grid line
+      ctx.fillText(`Eye H ≈ ${(eyes[k].hi - eyes[k].lo).toFixed(2)} V`, xC + tick + 6, ys.getPixelForValue(0.5) - 6);
     });
     ctx.restore();
   },
@@ -189,8 +199,14 @@ new Chart(canvas, {
         padding: { top: 8, bottom: 16 },
       },
       legend: { display: false },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          title: () => "",
+          label: (c) => `${TIME}: ${c.parsed.x.toFixed(2)}, ${VOLTAGE}: ${c.parsed.y.toFixed(2)}`,
+        },
+      },
     },
+    interaction: { mode: "nearest", intersect: true },
     scales: {
       x: {
         type: "linear",
