@@ -1,7 +1,7 @@
 """anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-02
+Quality: pending | Updated: 2027-01-02
 """
 
 import os
