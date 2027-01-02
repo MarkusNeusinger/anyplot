@@ -108,7 +108,6 @@ const crossoverPoint =
     : null;
 // MACD and signal use Imprint positions 3-4 (blue, ochre), skipping the
 // lavender at position 2 on purpose: the spec suggests blue and orange lines.
-const mutedMacdColor = Highcharts.color(t.palette[2]).setOpacity(0.35).get();
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -140,7 +139,7 @@ Highcharts.chart("container", {
         color: Highcharts.color(t.palette[4]).setOpacity(0.1).get(),
         zIndex: 0,
         label: {
-          text: "Deepest bearish stretch (MACD line muted)",
+          text: "MACD below its signal line: longest and deepest stretch",
           align: "center",
           verticalAlign: "top",
           y: 14,
@@ -177,22 +176,23 @@ Highcharts.chart("container", {
   series: [
     {
       type: "column",
-      name: HISTOGRAM,
-      data: histogramSeries,
+      name: `${HISTOGRAM} above zero`,
+      data: histogramSeries.filter((p) => p[1] >= 0),
       color: t.palette[0],
-      negativeColor: t.palette[4],
+      grouping: false,
+    },
+    {
+      type: "column",
+      name: `${HISTOGRAM} below zero`,
+      data: histogramSeries.filter((p) => p[1] < 0),
+      color: t.palette[4],
+      grouping: false,
     },
     {
       type: "line",
       name: `${MACD} Line`,
       data: macdSeries,
       color: t.palette[2],
-      zoneAxis: "x",
-      zones: [
-        { value: bearBandFrom, color: t.palette[2] },
-        { value: bearBandTo, color: mutedMacdColor },
-        { color: t.palette[2] },
-      ],
     },
     {
       type: "line",
@@ -216,9 +216,10 @@ Highcharts.chart("container", {
             dataLabels: {
               enabled: true,
               format: "Bullish crossover",
-              align: "left",
-              x: 10,
-              y: -12,
+              align: "center",
+              verticalAlign: "bottom",
+              x: 0,
+              y: -34,
               style: {
                 color: t.ink,
                 fontSize: "13px",
