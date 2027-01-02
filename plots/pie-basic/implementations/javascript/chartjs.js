@@ -24,15 +24,15 @@ const relLuminance = ([r, g, b]) => {
 const CLOUD = "Provider"; // role: category
 const SHARE = "Market share (%)"; // role: value
 
-// Data — global cloud-infrastructure market share (illustrative 2025 figures).
-// Real categories in descending share, "Others" pinned at the end as the
-// catch-all bucket.
+// Data — invented cloud-infrastructure market shares with invented provider
+// names, in descending share, "Others" pinned at the end as the catch-all
+// bucket.
 const data = [
-  { [CLOUD]: "AWS", [SHARE]: 31 },
-  { [CLOUD]: "Microsoft Azure", [SHARE]: 25 },
-  { [CLOUD]: "Google Cloud", [SHARE]: 11 },
-  { [CLOUD]: "Alibaba Cloud", [SHARE]: 4 },
-  { [CLOUD]: "Oracle Cloud", [SHARE]: 3 },
+  { [CLOUD]: "Cumulane", [SHARE]: 31 },
+  { [CLOUD]: "Ironvale", [SHARE]: 25 },
+  { [CLOUD]: "Selbrook", [SHARE]: 11 },
+  { [CLOUD]: "Duncaster", [SHARE]: 4 },
+  { [CLOUD]: "Arbelline", [SHARE]: 3 },
   { [CLOUD]: "Others", [SHARE]: 26 },
 ];
 
@@ -40,7 +40,7 @@ const data = [
 const labels = data.map((d) => d[CLOUD]);
 const shares = data.map((d) => d[SHARE]);
 
-// Imprint palette positions 1→6 — first slice (the AWS leader) is brand green.
+// Imprint palette positions 1→6 — first slice (the leader) is brand green.
 // Every slice keeps its own palette position, identical in both themes.
 const sliceRgb = shares.map((_, i) => hexToRgb(t.palette[i % t.palette.length]));
 const sliceColors = sliceRgb.map(([r, g, b]) => `rgb(${r}, ${g}, ${b})`);
@@ -53,9 +53,10 @@ const labelColors = sliceRgb.map((rgb) =>
 
 // Spec invites a slight explode on the largest (or smallest) slice. Pulling
 // the leader out by a constant pixel offset draws the eye without distorting
-// angle.
+// angle. Chart.js moves a slice by a quarter of the offset, so 64 is ~16 px.
 const maxIdx = shares.indexOf(Math.max(...shares));
-const sliceOffsets = shares.map((_, i) => (i === maxIdx ? 30 : 0));
+const sliceOffsets = shares.map((_, i) => (i === maxIdx ? 64 : 0));
+const HOVER_LIFT = 14;
 
 const total = shares.reduce((a, b) => a + b, 0);
 
@@ -119,7 +120,9 @@ new Chart(canvas, {
         borderColor: t.pageBg,
         borderWidth: 3,
         offset: sliceOffsets,
-        hoverOffset: 14,
+        // Hover replaces the offset, so add the lift to each slice's own offset
+        // to keep the exploded slice moving outward.
+        hoverOffset: (ctx) => sliceOffsets[ctx.dataIndex] + HOVER_LIFT,
       },
     ],
   },
