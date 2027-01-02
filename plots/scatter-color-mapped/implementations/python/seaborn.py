@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-17
@@ -20,11 +20,13 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: canonical order, first series always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Imprint sequential colormap (single polarity, brand green to blue)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+# Imprint sequential colormap, marks stops (colored points sit on the page), per theme
+IMPRINT_SEQ_STOPS = (
+    [(0, "#009E73"), (0.687, "#024582"), (1, "#351E45")]
+    if THEME == "light"
+    else [(0, "#6F7E20"), (0.21, "#009E73"), (1, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", IMPRINT_SEQ_STOPS)
 
 sns.set_theme(
     style="ticks",
@@ -42,7 +44,7 @@ sns.set_theme(
 )
 
 # Columns: set these to your table's column names
-LONGITUDE = "Longitude (°W)"  # role: x
+LONGITUDE = "Longitude (°E)"  # role: x
 LATITUDE = "Latitude (°N)"  # role: y
 AQI = "Air Quality Index"  # role: color
 
@@ -67,7 +69,7 @@ sns.scatterplot(
     hue_norm=norm,
     palette=imprint_seq,
     s=60,
-    alpha=0.85,
+    alpha=1,
     edgecolor=INK_SOFT,
     linewidth=0.4,
     legend=False,
