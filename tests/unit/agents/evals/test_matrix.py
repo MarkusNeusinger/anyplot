@@ -20,7 +20,6 @@ from unittest.mock import patch
 import httpx
 import pytest
 
-from agents.anyplot.plugins.ledger import argument_hash
 from agents.anyplot.render.backends.fake import FakeBackend, FakeOutcome
 from agents.anyplot.render.contract import RendererUnavailable, RenderJob, RenderResult
 from agents.anyplot.run_queue import RunQueue
@@ -1378,21 +1377,20 @@ def test_book_attribution_keeps_the_attempt_order_and_reads_old_finish_reasons()
 
 def test_book_attribution_books_the_tool_calls_per_turn_without_their_arguments() -> None:
     """A plot button's turn opens with `plot_pipeline` and no arguments; the record shows that, and the refusals, by
-    turn, from the content-free `tool` lines (the arguments' hash, never the arguments)."""
+    turn, from the content-free `tool` lines (whether there were arguments, never the arguments)."""
     settings = AgentSettings(provider="gemini", model="gemini-3.8-flash", judge_model="gemini-3.5-flash-lite")
     record = matrix.base_record(two_fixtures()[1], 1)
     record["turns"] = 1
     refused = "plot_as_confirmed"
-    bound = argument_hash({"bindings": []})
     turn_one: list[dict[str, Any]] = [
-        {"hook": "tool", "agent": "anyplot", "tool": "set_bindings", "args": bound, "verdict": refused},
-        {"hook": "tool", "agent": "anyplot", "tool": "plot_pipeline", "args": argument_hash({}), "verdict": "allowed"},
+        {"hook": "tool", "agent": "anyplot", "tool": "set_bindings", "no_args": False, "verdict": refused},
+        {"hook": "tool", "agent": "anyplot", "tool": "plot_pipeline", "no_args": True, "verdict": "allowed"},
     ]
     matrix.book_attribution(record, turn_one, settings)
     record["turns"] = 2
     turn_two: list[dict[str, Any]] = [
-        {"hook": "tool", "agent": "anyplot", "tool": "made_up", "args": argument_hash({}), "verdict": "no_such_code"},
-        {"hook": "tool", "agent": "anyplot", "tool": "plot_pipeline", "args": argument_hash({"base": "previous"})},
+        {"hook": "tool", "agent": "anyplot", "tool": "made_up", "no_args": True, "verdict": "no_such_code"},
+        {"hook": "tool", "agent": "anyplot", "tool": "plot_pipeline", "no_args": False},
     ]
     matrix.book_attribution(record, turn_two, settings)
 

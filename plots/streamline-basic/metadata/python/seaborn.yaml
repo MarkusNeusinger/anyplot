@@ -2,59 +2,48 @@ library: seaborn
 language: python
 specification_id: streamline-basic
 created: '2025-12-31T00:48:49Z'
-updated: '2026-11-21T14:47:23Z'
+updated: '2027-01-02T08:53:44Z'
 generated_by: claude-sonnet
-workflow_run: 44915098994
+workflow_run: 53274028972
 issue: 2861
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - Speed is encoded with imprint_seq along each streamline through per-segment hue
-    + hue_norm in sns.lineplot, with a colorbar that names it
-  - Smooth, non-crossing streamlines from a midpoint (RK2) integrator over a RegularGridInterpolator
-    of the u/v grid, so any user grid drops in
-  - Sparse direction arrows (one per line) colored like their segment show the inflow/outflow
-    of the saddle without competing with the curves
-  - Theme chrome threaded through sns.set_theme rc and the colorbar ticks/outline;
+  - Speed encoded along each streamline with the theme's imprint_seq marks ramp through
+    per-segment hue + hue_norm in sns.lineplot, with a colorbar that names it; arrowheads
+    take the same color
+  - Smooth, non-crossing streamlines from a fixed-arc-length midpoint integrator over
+    a RegularGridInterpolator of the u/v grid, seeded across the whole domain including
+    the y = 0 outflow branch
+  - Sparse direction arrows (one per line) show inflow along x = 0 and outflow along
+    y = 0 without competing with the curves
+  - Theme chrome threaded through sns.set_theme rc and the colorbar ticks and outline;
     both renders fully legible
   weaknesses:
-  - 'SC-02 (both): seeds only on the top and bottom edges, so the band |y| < 0.5 carries
-    no line besides the x=0 separatrix and the outflow branch along y=0 is not traced;
-    the gap there is 1.0 m against 0.5 m elsewhere (C2) -> add seeds that reach the
-    y≈0 outflow (for example on the left and right edges or along x=0 near the saddle).
-    Likely cause: seeds = top-edge + bottom-edge lists only (lines 62-63).'
-  - 'VQ-05 (both): the equal-aspect axes plus colorbar fill only about 64 % of the
-    canvas height; about 300 px of empty page sits above the title and below the x
-    label -> let the axes use the square canvas (for example fig.subplots_adjust(top=0.93,
-    bottom=0.08) or a wider colorbar pad budget). Likely cause: default subplot margins
-    with set_aspect(''equal'').'
-  - 'CQ-01 (code): a helper function velocity() (lines 57-58) breaks the no-functions
-    structure -> inline float(interp_u((py, px))), float(interp_v((py, px))) at its
-    call sites. Likely cause: the integrator loop factored into a helper.'
   - 'Suggestion: matplotlib''s ax.streamplot(start_points=..., broken_streamlines=False)
     could replace the hand-written integrator, at the cost of the seaborn lineplot
     path.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas.
-      Chrome: title 'streamline-basic · python · seaborn · anyplot.ai' in dark ink above the axes; 'X Position (m)' / 'Y Position (m)' labels and -3..3 ticks in dark/soft ink; colorbar 'Flow Speed (m/s)' 0.5-3.5 ticks; subtle horizontal grid; top/right spines removed. Wide empty margins above the title and below the x label.
-      Data: saddle-point flow; hyperbolic streamlines enter from the top and bottom edges and leave through the left and right edges, plus the vertical separatrix at x=0. Lines colored by speed along their length with imprint_seq (green #009E73 near the stagnation point, blue #4467A3 at the corners); one filled arrowhead per line pointing with the flow. The band around y=0 is empty apart from the separatrix.
+      Chrome: title 'streamline-basic · python · seaborn · anyplot.ai' in dark ink above the axes; 'X Position (m)' / 'Y Position (m)' labels and -3..3 ticks in dark and soft ink; colorbar 'Flow Speed (m/s)' with 0.5-3.5 ticks, centred on the axes height; subtle horizontal grid; top and right spines removed. Axes fill about 77 % of the height.
+      Data: saddle-point flow u = x, v = -y; hyperbolic streamlines in all four quadrants enter from the top and bottom edges and leave left and right, plus the vertical line on x = 0 and the two outward lines on y = 0 with a small gap at the stagnation point. Lines colored by speed with the SEQ_MARKS ramp: brand green #009E73 near the centre, deep blue through the middle, dark violet at the corners. One filled arrowhead per line, colored like its line, pointing with the flow.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis labels and colorbar label in light ink, ticks in light soft ink, spines and colorbar outline in #B8B7B0, grid subtle; no dark-on-dark text.
-      Data: identical streamlines, arrow positions and green-to-blue colors as the light render; only chrome flipped.
+      Chrome: title, axis labels and colorbar label in light ink, ticks in light soft ink, spines and colorbar outline #B8B7B0, grid subtle; no dark-on-dark text.
+      Data: identical streamlines and arrow positions; the continuous ramp uses the dark marks stops (olive #6F7E20 at the stagnation point, brand green, pale blue #CDD9FF at the corners), so the fast lines stand out from the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,49 +51,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis labels 10 pt, ticks and colorbar ticks 8 pt (the
-          style-guide reference); all readable in both themes
+        comment: Title 12 pt, axis labels 10 pt, ticks and colorbar ticks 8 pt (style-guide
+          reference); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; direction arrows sit on their own lines; colorbar
-          clear of the axes
+        comment: No text collisions; arrowheads sit on their own lines; colorbar clear
+          of the axes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.8 pt lines and 16-scale arrowheads clearly visible on both backgrounds
+        comment: 1.8 pt lines and 16-scale arrowheads clearly visible on both pages,
+          including the olive low end on dark and the dark violet high end on light
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential ramp, lightness-monotone; no red-green signal
+        comment: Theme marks ramp changes in lightness and hue (green to dark violet
+          on light, olive to pale blue on dark); slow and fast lines are clearly distinct;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas correct, but the equal-aspect axes leave wide empty
-          bands above the title and below the x label (defect line)
+        comment: Square 2400x2400 canvas; hand-placed axes fill about 77 % of the
+          height, colorbar aligned beside them; margins balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X/Y Position (m), Flow Speed (m/s): descriptive with units'
+        comment: 'X/Y Position (m) and Flow Speed (m/s): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous speed uses imprint_seq (#009E73 -> #4467A3); backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'Continuous speed uses imprint_seq with the SEQ_MARKS stops of each
+          theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -112,15 +104,16 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'The style-guide baseline: theme tokens, explicit sizes, Imprint
-          ramp; nothing decided beyond it'
+        comment: 'The style-guide baseline: theme tokens, explicit 12/10/8 pt hierarchy,
+          Imprint ramp; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Axis limits set exactly to the field domain so every streamline terminates
-          on the frame; arrowheads colored like the segment they sit on
+        comment: Axes and colorbar placed by hand so the colorbar is centred on the
+          plot height; axis limits set exactly to the domain so every line ends on
+          the frame; arrowheads colored like the line they sit on
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -128,7 +121,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,22 +129,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Streamline plot of a single vector field; speed color and arrows
-          are allowed by the spec
+        comment: Streamline plot of a single vector field; speed color and direction
+          arrows are allowed by the spec; no overlays
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C1, C3, C4, C6 met; C2 partly missed: seeds only on top and bottom
-          edges leave the outflow band around y=0 untraced (defect line)'
+        comment: 'C1 smooth non-crossing curves, C2 seeds across the whole domain
+          including the y = 0 outflow branch and the gaps beside it, C3 one arrow
+          per line, C4 colorbar naming Flow Speed, C6 single field: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Lines integrated from the interpolated u/v grid with a midpoint step;
-          marks at their data positions
+          marks at their data positions; axes span the full field domain
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Saddle topology with inflow/outflow branches, a separatrix, speed
-          variation and direction arrows
+        comment: 'Saddle topology: inflow along x = 0, outflow along y = 0, hyperbolic
+          branches in all four quadrants, speed variation and direction arrows'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,18 +176,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: speed = sqrt(x^2+y^2); colorbar top ~3.9 matches the corner
-          seeds at (2.5, 3); near 0 on the separatrix centre'
+        comment: 'Checked: speed = sqrt(x^2 + y^2); near 0 at the centre of the y
+          = 0 lines, colorbar top about 3.9 matches the corner seeds near (2.5, 3)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A helper function velocity() is defined (defect line)
+        comment: Reads top to bottom; velocity() is a two-line helper above its first
+          use, which CQ-01 does not deduct
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,13 +206,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; no fake UI; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches; current API
+        comment: Saves plot-{THEME}.png at dpi 400; current API
     library_mastery:
       score: 6
       max: 10
@@ -234,27 +229,22 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Continuous hue with hue_norm over per-segment units turns lineplot
-          into a color-varying streamline renderer
+        comment: Continuous hue with hue_norm and a custom colormap over per-segment
+          units turns lineplot into a color-varying streamline renderer
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-21T14:43:32Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T08:49:43Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - colorbar
   - annotations
-  - custom-colormap
   patterns:
-  - data-generation
-  - explicit-figure
-  - iteration-over-groups
+  - long-to-wide
   dataprep:
   - interpolation
-  - long-to-wide
-  - normalization
   styling:
-  - minimal-chrome
+  - custom-colormap
   - grid-styling

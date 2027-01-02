@@ -339,6 +339,7 @@ from agents.renderer.wire import (
 from agents.stream import MAX_DONE_ROLES, Translator, shown_view, turn_outcome
 from agents.turn_log import EVENT_ID_PATTERN, PING, TurnLog, logged, parse_event_id
 from core.constants import MAX_AGENT_VERSION, SUPPORTED_LIBRARIES
+from core.service_logs import keep_content_out_of_logs
 from core.spec_roles import MAP_SPECS, DataRole
 
 
@@ -428,7 +429,8 @@ def disable_content_capture() -> None:
     Debug logging of ADK and the model SDKs prints request and response content, ADK
     puts message content into its spans unless told otherwise (`telemetry/context.py`
     reads the variable on every span), and the OpenTelemetry GenAI instrumentation
-    does the same when its capture variable is set.
+    does the same when its capture variable is set. What these loggers still write, warnings
+    and errors, goes through `core.service_logs`.
     """
     for name in CONTENT_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
@@ -437,6 +439,7 @@ def disable_content_capture() -> None:
 
 
 disable_content_capture()
+keep_content_out_of_logs(own=("agents", "anyplot", "core", "uvicorn"))
 
 
 class _AttributionHandler(logging.StreamHandler[TextIO]):
