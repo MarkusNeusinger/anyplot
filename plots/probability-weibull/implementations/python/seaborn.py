@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -73,7 +73,16 @@ times = np.concatenate([failure_times, censor_times])
 censored = np.concatenate([np.zeros(n_failures, dtype=bool), np.ones(n_censored, dtype=bool)])
 order = np.argsort(times)
 times, censored = times[order], censored[order]
-median_rank = (np.cumsum(~censored) - 0.3) / (len(times) + 0.4)
+
+# Johnson's adjusted ranks: each failure's rank advances by (n + 1 - previous rank) / (1 + units from it to the end)
+n_units = len(times)
+adjusted_rank = np.zeros(n_units)
+previous_rank = 0.0
+for i in range(n_units):
+    if not censored[i]:
+        previous_rank += (n_units + 1 - previous_rank) / (1 + n_units - i)
+    adjusted_rank[i] = previous_rank  # a suspension stands at the rank of the last failure before it
+median_rank = (adjusted_rank - 0.3) / (n_units + 0.4)  # Benard median rank position
 df = pd.DataFrame({TIME: times, PROB: median_rank, CENSORED: censored})
 
 # Plot: reads only df and the constants above
