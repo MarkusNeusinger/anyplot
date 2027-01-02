@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: drawdown-basic
 created: '2026-01-20T11:56:12Z'
-updated: '2027-01-01T07:16:06Z'
+updated: '2027-01-02T11:47:10Z'
 generated_by: claude-sonnet
-workflow_run: 53105050842
+workflow_run: 53292168225
 issue: 3752
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,35 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - 'Semantic Imprint picks: #AE3030 for the loss area, #C475FD for the trough marker,
     #009E73 for recoveries, identical in both themes'
   - 'All required elements present: running-max drawdown filled to zero with zero
-    at the top of the axis, trough marker, recovery markers, and max DD %, 95 d duration
-    and 210 d recovery time in the legend'
+    at the top of the axis, trough marker, recovery markers at the end of every drawdown
+    deeper than 5 %, and max DD %, 95 d duration and 210 d recovery time in the legend'
   - Idiomatic pygal per-series overrides in chart.add (fill on the area only, dots
     with their own sizes, stroke=False on None-padded marker series)
   - Native pygal HTML output with hover tooltips and a click-to-toggle legend
-  - Per-series formatters round the hover values (e.g. '0.0%' on recovery dots) and
-    leave the trough dot's hover to its statistics-bearing series name
   weaknesses:
-  - 'Suggestion: tick labels every 60 rows give irregular month steps (2022-05 then
-    2022-06); labels at month starts would read more evenly.'
+  - 'Suggestion: give the drawdown series invisible dots ({''value'': v, ''node'':
+    {''r'': 9, ''opacity'': 0}}) so the HTML answers hover along the whole curve,
+    as the library prompt describes.'
   - 'Suggestion: the optional underlying portfolio value series the Notes allow could
     add context on a secondary axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'drawdown-basic · python · pygal · anyplot.ai' in dark ink, about 55 % of width; y title 'Drawdown (%)', x title 'Date'; y ticks 0 to -28 in steps of 2; x ticks 2022-01 to 2023-04 rotated 45 degrees; dashed muted y grid only; legend at the bottom in two rows with 44 px swatches. All readable.
-      Data: semi-transparent red (#AE3030) drawdown area from the zero line at the top of the axis down to -26.5 %; purple (#C475FD) dot at the 2022-04-15 trough; seven green (#009E73) recovery dots on the zero line, no connecting stroke; zero baseline in the grey axis color. First categorical color is the semantic loss red, a documented semantic pick.
+      Chrome: title 'drawdown-basic · python · pygal · anyplot.ai' in dark ink at about 55 % of width; y title 'Drawdown (%)', x title 'Date'; y ticks 0 to -28 in steps of 2; x ticks 2022-01, 2022-03 ... 2023-05 (nine, every second month) rotated 45 degrees; dashed muted y grid only; legend at the bottom in two rows. All readable.
+      Data: semi-transparent red (#AE3030) drawdown area from the zero line at the top of the axis down to -26.5 %; purple (#C475FD) dot at the 2022-04-15 trough; three green (#009E73) recovery dots on the zero line (just after the 2022-11 tick, just after 2023-01, mid-February 2023); open drawdown near -19 % at the end. First color is the semantic loss red the spec asks for.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and legend in light ink, all readable; grid visible as muted grey dashes; no dark-on-dark.
-      Data: same red, purple and green as the light render (the fill reads darker over the dark page through its 0.65 opacity); same markers and statistics.
+      Data: same red, purple and green as the light render (the fill reads darker through its 0.65 opacity); same three recovery dots and statistics.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,29 +58,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated date ticks clear each other and the x
-          title; legend entries separated
+        comment: No text collisions; the three recovery dots stand apart; rotated
+          date ticks clear the x title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Filled area, 18 px purple trough dot and 14 px green recovery dots
-          clearly visible; legend swatches match the marks in both themes
+        comment: Filled area, 18 px trough dot and 14 px recovery dots clearly visible;
+          legend swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red area vs green dots differ in form (area vs dot) and lightness;
-          not a sole red-green signal
+        comment: Red area vs green dots differ in form and lightness; not a sole red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape, canvas gate passed; plot area fills the width,
-          bottom legend without overflow
+        comment: 3200x1800, canvas gate passed; plot area spans the width, bottom
+          legend without overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,7 +102,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'The style-guide baseline: Imprint picks, theme tokens, explicit
           sizes; nothing beyond it'
       - id: DE-02
@@ -137,15 +136,17 @@ review:
         max: 4
         passed: true
         comment: Running-max drawdown, semi-transparent red fill, zero line, trough
-          marker, recovery markers, max DD %, duration and recovery time in the legend
-          (C1-C4); optional value series not drawn
+          marker, recovery markers at the ends of the three drawdowns deeper than
+          5 % (incl. the max drawdown's end on 2022-11-11), max DD %, duration and
+          recovery time in the legend (C1-C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: X dates, Y drawdown %; axis topped at 0 with deeper losses below
-          (C1); marks at their values
+          (C1); marks at their values; date ticks on the first of every second month
+          read evenly
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -175,10 +176,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'No Check values in the Notes. Checked: max DD -26.5 % on 2022-04-15
-          matches the purple dot just below -26 on the axis; 95 d peak-to-trough and
-          210 d to the next new high (2022-11-11) match the green dot after the 2022-10
-          tick; all computed, not placed'
+        comment: 'No Check values in the Notes. Checked in the render: max DD -26.5
+          % on 2022-04-15 matches the purple dot just below -26; the 210 d recovery
+          lands on 2022-11-11, where the first green dot stands just after the 2022-11
+          tick; all computed in code, not placed'
     code_quality:
       score: 10
       max: 10
@@ -207,7 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; np.fmax.accumulate for the running max
+        comment: Appropriate complexity; np.fmax.accumulate for the running max; a
+          short episode loop for recoveries
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,38 +218,35 @@ review:
         comment: render_to_file plot-{THEME}.html and render_to_png plot-{THEME}.png;
           current pygal 3 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Above default: per-series overrides in chart.add (fill on the area
           only, show_dots/dots_size/stroke=False on None-padded marker series) and
-          per-series formatters that round the hover values as the library prompt
-          documents'
+          per-series formatters for the hover values'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: pygal's native SVG/HTML hover tooltips and click-to-toggle legend
-          in the interactive output
+        comment: 'Default: pygal''s native hover tooltips and toggle legend come with
+          the mandated HTML output; nothing beyond'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
-  rendered_at: '2027-01-01T07:12:42Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T11:43:28Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
-  - html-export
+  - annotations
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
-  - time-series
   styling:
   - alpha-blending

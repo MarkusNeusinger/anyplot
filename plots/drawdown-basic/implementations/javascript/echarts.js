@@ -1,7 +1,7 @@
 // anyplot.ai
 // drawdown-basic: Drawdown Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -71,23 +71,34 @@ for (let i = maxDdIdx; i >= 0; i--) {
     break;
   }
 }
-let recoveryIdx = null;
-for (let i = maxDdIdx + 1; i < drawdown.length; i++) {
-  if (drawdown[i] >= -0.001) {
-    recoveryIdx = i;
-    break;
+// Recovery = first day back at zero after a drawdown deeper than 5 %.
+const recoveryIdxs = [];
+let episodeMin = 0;
+for (let i = 0; i < drawdown.length; i++) {
+  if (drawdown[i] < 0) {
+    episodeMin = Math.min(episodeMin, drawdown[i]);
+  } else {
+    if (episodeMin < -5) recoveryIdxs.push(i);
+    episodeMin = 0;
   }
 }
+const recoveryIdx = recoveryIdxs.find((i) => i > maxDdIdx) ?? null;
 
 const navSeriesData = times.map((tm, i) => [tm, nav[i]]);
 const drawdownSeriesData = times.map((tm, i) => [tm, Number(drawdown[i].toFixed(2))]);
 
 const maxDdPct = drawdown[maxDdIdx].toFixed(1);
-const declineDays = maxDdIdx - peakIdx;
+const MS_PER_DAY = 86400000;
+const calendarDays = (from, to) => Math.round((times[to] - times[from]) / MS_PER_DAY);
+const declineDays = calendarDays(peakIdx, maxDdIdx);
 const statsText =
   recoveryIdx !== null
-    ? `Max Drawdown: ${maxDdPct}% · Decline: ${declineDays}d · Recovery: ${recoveryIdx - maxDdIdx}d`
-    : `Max Drawdown: ${maxDdPct}% · Decline: ${declineDays}d · Recovery: ongoing`;
+    ? `Decline: ${declineDays} days · Recovery: ${calendarDays(maxDdIdx, recoveryIdx)} days`
+    : `Decline: ${declineDays} days · Recovery: ongoing`;
+
+// NAV axis leaves the lower-middle band free so the trough label stands clear of the NAV line.
+const navMin = Math.floor(Math.min(...nav) / 20) * 20 - 20;
+const navMax = Math.ceil((navMin + (Math.max(...nav) - navMin) * 1.8) / 20) * 20;
 
 // --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -97,22 +108,30 @@ const markPointData = [
   {
     name: "Max Drawdown",
     coord: [times[maxDdIdx], drawdown[maxDdIdx]],
-    symbol: "pin",
-    symbolSize: 68,
-    itemStyle: { color: t.palette[4] },
-    label: { color: "#FFFFFF", fontSize: 13, fontWeight: 600, formatter: () => `${maxDdPct}%` },
+    symbol: "circle",
+    symbolSize: 18,
+    itemStyle: { color: t.palette[4], borderColor: t.pageBg, borderWidth: 3 },
+    label: {
+      show: true,
+      position: "bottom",
+      distance: 12,
+      color: t.ink,
+      fontSize: 15,
+      fontWeight: 600,
+      formatter: () => `Max drawdown ${maxDdPct}%`,
+    },
   },
 ];
-if (recoveryIdx !== null) {
+recoveryIdxs.forEach((idx) => {
   markPointData.push({
     name: "Recovery",
-    coord: [times[recoveryIdx], drawdown[recoveryIdx]],
+    coord: [times[idx], drawdown[idx]],
     symbol: "circle",
     symbolSize: 14,
     itemStyle: { color: t.ink },
     label: { show: true, position: "top", distance: 10, color: t.ink, fontSize: 13, formatter: "Recovery" },
   });
-}
+});
 
 chart.setOption({
   useUTC: true,
@@ -125,6 +144,18 @@ chart.setOption({
     top: 24,
     textStyle: { color: t.ink, fontSize: 21, fontWeight: 600 },
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
+  },
+  tooltip: {
+    trigger: "axis",
+    confine: true,
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 14 },
+    formatter: (params) =>
+      `${echarts.time.format(params[0].value[0], "{yyyy}-{MM}-{dd}", true)}<br/>` +
+      params
+        .map((p) => (p.seriesName === "Drawdown" ? `${p.marker} Drawdown: ${p.value[1]}%` : `${p.marker} NAV: $${p.value[1]}`))
+        .join("<br/>"),
   },
   legend: {
     data: ["Portfolio NAV", "Drawdown"],
@@ -147,6 +178,7 @@ chart.setOption({
       name: "Drawdown (%)",
       nameTextStyle: { color: t.inkSoft, fontSize: 14 },
       max: 0,
+      min: Math.floor((drawdown[maxDdIdx] - 10) / 5) * 5,
       position: "left",
       axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value}%" },
       axisLine: { show: true, lineStyle: { color: t.inkSoft } },
@@ -157,7 +189,8 @@ chart.setOption({
       name: PRICE,
       nameTextStyle: { color: t.inkSoft, fontSize: 14 },
       position: "right",
-      scale: true,
+      min: navMin,
+      max: navMax,
       axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "${value}" },
       axisLine: { show: true, lineStyle: { color: t.inkSoft } },
       splitLine: { show: false },
