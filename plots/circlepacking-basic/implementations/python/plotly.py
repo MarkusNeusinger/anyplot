@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 circlepacking-basic: Circle Packing Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-21
@@ -107,7 +107,8 @@ GAP = 1.2
 leaf_r = np.sqrt(leaves[SPECIES].to_numpy(dtype=float))
 members = {top: np.flatnonzero((leaves[HABITAT] == top).to_numpy()) for top in tops}
 packs = {top: pack(leaf_r[idx], GAP) for top, idx in members.items()}
-top_r = np.array([packs[top][1] + GAP * 2 for top in tops])
+LABEL_ROOM = 2.2  # leaves sit this far below their habitat's center, leaving headroom for its name
+top_r = np.array([packs[top][1] + GAP * 2 + LABEL_ROOM for top in tops])
 top_layout, root_r = pack(top_r, GAP * 3)
 root_r += GAP * 4
 
@@ -144,7 +145,7 @@ for i, top in enumerate(tops):
         layer="below",
     )
     for row, (lx, ly, lr) in zip(members[top], packs[top][0], strict=True):
-        leaf_marks.append((hx + lx, hy + ly, lr, row, color))
+        leaf_marks.append((hx + lx, hy + ly - LABEL_ROOM, lr, row, color))
 for x, y, r, _, color in leaf_marks:
     fig.add_shape(
         type="circle",
@@ -158,15 +159,33 @@ for x, y, r, _, color in leaf_marks:
         layer="below",
     )
 
-# Labels for the leaves whose circle is large enough to hold the text
-LEAF_FONT = 8
-for x, y, r, row, _ in leaf_marks:
+# Labels: each habitat names itself at the top of its circle; every leaf whose circle holds a name gets one,
+# long names split over two lines, light ink on the red and blue fills and dark ink on the light ones
+LABEL_FONT = 10
+CHAR_PX = LABEL_FONT * 0.57
+LIGHT_INK_FILLS = {"#4467A3", "#AE3030"}
+for i, top in enumerate(tops):
+    hx, hy, _ = top_layout[i]
+    fig.add_annotation(
+        x=hx,
+        y=hy + top_r[i] - GAP * 0.6,
+        yanchor="top",
+        text=f"<b>{top}</b>",
+        showarrow=False,
+        font={"size": LABEL_FONT, "color": INK},
+    )
+for x, y, r, row, color in leaf_marks:
     diameter_px = 2 * r * px_per_unit
     name = str(leaves.loc[row, TAXON])
-    if diameter_px < len(name) * LEAF_FONT * 0.66 + 2:
+    if len(name) * CHAR_PX + 4 <= diameter_px * 0.9:
+        text = f"<b>{name}</b><br>{leaves.loc[row, SPECIES]:,.0f}" if diameter_px > 34 else f"<b>{name}</b>"
+    elif len(name) > 6 and ((len(name) + 1) // 2 + 1) * CHAR_PX + 4 <= diameter_px:
+        cut = (len(name) + 1) // 2
+        text = f"<b>{name[:cut]}-<br>{name[cut:]}</b>"
+    else:
         continue
-    text = f"<b>{name}</b><br>{leaves.loc[row, SPECIES]:,.0f}" if diameter_px > 34 else f"<b>{name}</b>"
-    fig.add_annotation(x=x, y=y, text=text, showarrow=False, font={"size": LEAF_FONT, "color": "#1A1A17"})
+    ink = "#F0EFE8" if color in LIGHT_INK_FILLS else "#1A1A17"
+    fig.add_annotation(x=x, y=y, text=text, showarrow=False, font={"size": LABEL_FONT, "color": ink})
 
 # Invisible hover targets for every leaf
 fig.add_trace(
