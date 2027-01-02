@@ -47,12 +47,38 @@ pad_y = 0.06 * (maximum(petal_width) - minimum(petal_width))
 xs = range(minimum(petal_length) - pad_x, maximum(petal_length) + pad_x; length = 700)
 ys = range(minimum(petal_width) - pad_y, maximum(petal_width) + pad_y; length = 700)
 
-region = Matrix{Int}(undef, length(xs), length(ys))
+share = zeros(Float32, length(xs), length(ys), n_classes)
 for (i, gx) in enumerate(xs), (j, gy) in enumerate(ys)
     dist_sq = (petal_length .- gx) .^ 2 .+ (petal_width .- gy) .^ 2
-    nearest = partialsortperm(dist_sq, 1:k)
-    votes = [count(==(c), species_idx[nearest]) for c in 1:n_classes]
-    region[i, j] = argmax(votes)
+    nearest = partialsortperm(dist_sq, 1:min(k, length(dist_sq)))
+    for c in 1:n_classes
+        share[i, j, c] = count(==(c), species_idx[nearest]) / length(nearest)
+    end
+end
+
+# Vote shares are smoothed over a few mesh cells (separable box filter), so the
+# class margin is a continuous field whose zero contour has no grid stair-steps.
+half = 4
+smooth = similar(share)
+tmp = similar(share[:, :, 1])
+for c in 1:n_classes
+    for i in axes(tmp, 1), j in axes(tmp, 2)
+        rng = max(1, i - half):min(size(tmp, 1), i + half)
+        tmp[i, j] = sum(view(share, rng, j, c)) / length(rng)
+    end
+    for i in axes(tmp, 1), j in axes(tmp, 2)
+        rng = max(1, j - half):min(size(tmp, 2), j + half)
+        smooth[i, j, c] = sum(view(tmp, i, rng)) / length(rng)
+    end
+end
+# Margin of each class over its strongest rival: positive exactly where it wins.
+margin = similar(smooth)
+for i in axes(smooth, 1), j in axes(smooth, 2), c in 1:n_classes
+    rival = 0.0f0
+    for o in 1:n_classes
+        o != c && (rival = max(rival, smooth[i, j, o]))
+    end
+    margin[i, j, c] = smooth[i, j, c] - rival
 end
 
 # Leave-one-out re-classification of the training points themselves, to flag
@@ -95,24 +121,22 @@ ax = Axis(
     ygridvisible = false,
 )
 
-region_f = Float64.(region)
-
-# Smooth filled decision surface (interpolated boundaries, unlike a blocky
-# heatmap!) plus a thin boundary line between adjacent classes for extra
-# polish beyond a flat, unrefined region fill.
+# One filled region per class where its margin is positive, plus a thin boundary
+# line at margin zero; both follow the smooth margin field.
 class_colors = IMPRINT_PALETTE[mod1.(1:n_classes, length(IMPRINT_PALETTE))]
-fill_colors = [RGBAf(c.r, c.g, c.b, 0.35) for c in class_colors]
-contourf!(
-    ax, xs, ys, region_f;
-    levels = 0.5:1:(n_classes + 0.5),
-    colormap = cgrad(fill_colors; categorical = true),
-)
-contour!(
-    ax, xs, ys, region_f;
-    levels = collect(1.5:1:(n_classes - 0.5)),
-    color = (INK_SOFT, 0.5),
-    linewidth = 1.2,
-)
+for c in 1:n_classes
+    contourf!(
+        ax, xs, ys, margin[:, :, c];
+        levels = [0.0, 2.0],
+        colormap = [RGBAf(class_colors[c].r, class_colors[c].g, class_colors[c].b, 0.35)],
+    )
+    contour!(
+        ax, xs, ys, margin[:, :, c];
+        levels = [0.0],
+        color = (INK_SOFT, 0.5),
+        linewidth = 1.2,
+    )
+end
 
 # Circles first, at their measured values; a slightly translucent fill lets equal
 # measurements stack into a stronger mark. Crosses go on top of every circle.

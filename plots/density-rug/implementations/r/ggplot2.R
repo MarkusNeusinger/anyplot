@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' density-rug: Density Plot with Rug Marks
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 82/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(ragg)
@@ -30,13 +30,18 @@ df <- tibble::tibble(
 )
 
 # Plot: reads only df and the constants above
-p <- ggplot(df, aes(x = .data[[RESPONSE_TIME]])) +
+# Smoothing width; the x range reaches three widths past the outermost
+# observations so the density tails run out to zero instead of being cut off
+BANDWIDTH <- 20
+x_range <- range(df[[RESPONSE_TIME]], na.rm = TRUE) + c(-3, 3) * BANDWIDTH
+
+p <-ggplot(df, aes(x = .data[[RESPONSE_TIME]])) +
   geom_density(
     fill = IMPRINT_PALETTE[1],
     color = IMPRINT_PALETTE[1],
     alpha = 0.35,
     linewidth = 1.1,
-    bw = 20
+    bw = BANDWIDTH
   ) +
   geom_rug(
     color = IMPRINT_PALETTE[1],
@@ -48,6 +53,11 @@ p <- ggplot(df, aes(x = .data[[RESPONSE_TIME]])) +
     title = "density-rug · r · ggplot2 · anyplot.ai",
     x = RESPONSE_TIME,
     y = "Density"
+  ) +
+  scale_x_continuous(
+    limits = x_range,
+    breaks = scales::breaks_width(50),
+    expand = expansion(mult = 0.01)
   ) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
   theme_minimal(base_size = 8) +
