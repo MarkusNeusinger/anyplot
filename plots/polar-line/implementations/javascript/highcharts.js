@@ -137,6 +137,8 @@ Highcharts.chart("container", {
   plotOptions: {
     series: {
       animation: false,
+      // The loops run back in x, so the default x-only search names the wrong hour
+      findNearestPointBy: "xy",
       lineWidth: 2.5,
       marker: { enabled: true, radius: 5, lineWidth: 0 },
     },
