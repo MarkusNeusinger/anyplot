@@ -24,11 +24,11 @@ SQUARE <- "Square"  # light or dark
 # Data
 # Replace this block with your own table, for example df <- read.csv("board.csv", check.names = FALSE)
 # Standard orientation: h1 (file 8, rank 1) and a8 (file 1, rank 8) are light
-grid <- expand.grid(file = 1:8, rank = 1:8)
+grid <- expand.grid(col = 1:8, row = 1:8)
 df <- tibble::tibble(
-  !!FILE   := grid$file,
-  !!RANK   := grid$rank,
-  !!SQUARE := if_else((grid$file + grid$rank) %% 2 == 1, "light", "dark")
+  !!FILE   := grid$col,
+  !!RANK   := grid$row,
+  !!SQUARE := if_else((grid$col + grid$row) %% 2 == 1, "light", "dark")
 )
 
 # Plot
