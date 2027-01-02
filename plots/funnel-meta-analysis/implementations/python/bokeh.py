@@ -1,7 +1,7 @@
 """ anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-05
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -20,7 +20,6 @@ from selenium.webdriver.chrome.options import Options
 # Theme tokens — Imprint palette chrome
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -121,16 +120,11 @@ p = figure(
 funnel_xs = np.concatenate([lower_limit, upper_limit[::-1]]).tolist()
 funnel_ys = np.concatenate([se_range, se_range[::-1]]).tolist()
 FUNNEL_ALPHA = 0.15 if THEME == "light" else 0.05  # lower alpha in dark avoids green-on-green contrast
-p.patch(
-    funnel_xs,
-    funnel_ys,
-    fill_color=BRAND,
-    fill_alpha=FUNNEL_ALPHA,
-    line_color=BRAND,
-    line_alpha=0.45,
-    line_width=2.5,
-    line_dash="dashed",
-)
+p.patch(funnel_xs, funnel_ys, fill_color=BRAND, fill_alpha=FUNNEL_ALPHA, line_color=None)
+
+# The two pseudo-95% limits as dashed diagonals; the bottom edge of the shaded funnel is not a limit
+for limit in (lower_limit, upper_limit):
+    p.line(limit, se_range, line_color=BRAND, line_alpha=0.95, line_width=5, line_dash=[24, 16])
 
 # Summary effect vertical line
 p.add_layout(Span(location=summary_effect, dimension="height", line_color=BLUE, line_width=3.5, line_alpha=0.85))
@@ -166,11 +160,11 @@ hover = HoverTool(
 )
 p.add_tools(hover)
 
-# Summary effect label (top of chart, just below summary line)
+# Summary effect label at the lower end of its line, just below the base of the funnel
 p.add_layout(
     Label(
         x=summary_effect + x_pad * 0.2,
-        y=y_top * 0.2,
+        y=se_max * 1.015,
         text=f"Summary: {summary_effect:.2f}",
         text_font_size="28pt",
         text_color=BLUE,
@@ -273,5 +267,10 @@ driver.execute_cdp_cmd(
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 time.sleep(3)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];"
+    "document.body.style.margin = '0';",
+    PAGE_BG,
+)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
