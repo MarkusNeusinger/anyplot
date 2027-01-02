@@ -1,7 +1,7 @@
 """ anyplot.ai
 gain-curve: Cumulative Gains Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-21
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -56,10 +56,12 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=(IMPRINT_PALETTE[0], IMPRINT_PALETTE[2], INK_MUTED),
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=8,
@@ -70,7 +72,7 @@ chart = pygal.XY(
     height=1800,
     title="gain-curve · python · pygal · anyplot.ai",
     x_title="Population targeted (%)",
-    y_title="Positive cases captured (%)",
+    y_title="Responders captured (%)",
     style=custom_style,
     show_dots=False,
     range=(0, 100),
@@ -82,7 +84,7 @@ chart = pygal.XY(
     margin=40,
 )
 
-chart.add("Model", model_curve, stroke_style={"width": 9, "linecap": "round", "linejoin": "round"})
+chart.add("Response model", model_curve, stroke_style={"width": 9, "linecap": "round", "linejoin": "round"})
 chart.add("Perfect model", perfect_curve, stroke_style={"width": 6, "dasharray": "40, 20"})
 chart.add("Random selection", random_curve, stroke_style={"width": 6, "dasharray": "6, 18", "linecap": "round"})
 
