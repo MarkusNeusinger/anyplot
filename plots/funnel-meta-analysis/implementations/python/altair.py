@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-11-30
@@ -118,7 +118,7 @@ funnel_area = (
 # Funnel limits (dashed diagonals)
 funnel_lines = [
     alt.Chart(funnel_df)
-    .mark_line(color=COLOR_FUNNEL, strokeDash=[6, 3], strokeWidth=1.5, opacity=0.6)
+    .mark_line(color=COLOR_FUNNEL, strokeDash=[6, 3], strokeWidth=2)
     .encode(x=alt.X(f"{side}:Q", scale=x_scale), y=alt.Y("se:Q", scale=y_scale))
     for side in ("lower", "upper")
 ]
@@ -133,6 +133,21 @@ null_line = (
     alt.Chart(pd.DataFrame({"x": [NULL_EFFECT]}))
     .mark_rule(color=INK_MUTED, strokeDash=[8, 4], strokeWidth=1.5, opacity=0.8)
     .encode(x=alt.X("x:Q", scale=x_scale))
+)
+
+# Direct names of the two vertical lines, right of each line at the bottom of the funnel
+line_labels = (
+    alt.Chart(
+        pd.DataFrame(
+            {
+                "x": [summary_effect, NULL_EFFECT],
+                "se": [se_max, se_max],
+                "label": [f"Pooled effect ({summary_effect:.2f})", "No effect (0)"],
+            }
+        )
+    )
+    .mark_text(align="left", baseline="bottom", dx=6, dy=-6, fontSize=11, color=INK)
+    .encode(x=alt.X("x:Q", scale=x_scale), y=alt.Y("se:Q", scale=y_scale), text="label:N")
 )
 
 # Study points: color and shape (redundant, for color-vision safety), size by inverse-variance weight
@@ -164,7 +179,7 @@ points = (
 
 n_outside = int((~inside).sum())
 chart = (
-    alt.layer(funnel_area, *funnel_lines, null_line, summary_line, points)
+    alt.layer(funnel_area, *funnel_lines, null_line, summary_line, points, line_labels)
     .properties(
         width=800,
         height=450,
