@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-02
@@ -106,16 +106,16 @@ plot = (
     )
     # Points colored by temporal order
     + geom_point(  # noqa: F405
-        data=df.assign(
-            tip_t=[f"{v:.2f} °C" for v in df[VALUE_T]], tip_lagged=[f"{v:.2f} °C" for v in df[VALUE_LAGGED]]
-        ),
+        data=df,
         size=2.5,
         alpha=0.45,
         shape=16,
         tooltips=layer_tooltips()  # noqa: F405
+        .format("^x", "{.2f} °C")
+        .format("^y", "{.2f} °C")
         .line(f"{DAY}|@{{{DAY}}}")
-        .line("Temperature at day t|@tip_t")
-        .line(f"Temperature at day t + {LAG}|@tip_lagged"),
+        .line("Temperature at day t|^x")
+        .line(f"Temperature at day t + {LAG}|^y"),
     )
     + geom_text(  # noqa: F405
         aes(x="x", y="y", label="label"),  # noqa: F405
