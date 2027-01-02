@@ -71,14 +71,14 @@ const data = [
 ];
 
 // Plot: layout and chart read only data and the constants above
-// --- Force-directed layout (Fruchterman-Reingold), computed in-memory ------
-// Highcharts core has no networkgraph module, so the physics simulation runs
+// Highcharts core has no networkgraph module, so the force simulation runs
 // here and the result is plotted as plain scatter points + line segments.
-let lcgState = 42;
-const nextRandom = () => {
-  lcgState = (lcgState * 1103515245 + 12345) & 0x7fffffff;
-  return lcgState / 0x7fffffff;
-};
+// All geometry below is in CSS pixels of the plot area (y grows downward),
+// so labels, nodes and lines can be checked against each other exactly.
+const PLOT_W = 1170;
+const PLOT_H = 1090;
+const LABEL_FONT = 13;
+const LABEL_H = 17;
 
 const nodeIds = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
 const nodeCount = nodeIds.length;
@@ -86,78 +86,174 @@ const indexById = new Map(nodeIds.map((id, i) => [id, i]));
 const edges = data.map((d) => [indexById.get(d[SOURCE]), indexById.get(d[TARGET])]);
 const degree = new Array(nodeCount).fill(0);
 edges.forEach(([a, b]) => { degree[a] += 1; degree[b] += 1; });
+const maxDegree = Math.max(...degree);
+const radii = degree.map((g) => 6 + 12 * Math.sqrt(g / maxDegree));
 
+// Fruchterman-Reingold with a seeded generator; no walls, the forces alone place the nodes.
 const FIELD = 100;
-const positions = nodeIds.map(() => ({
-  x: nextRandom() * FIELD - FIELD / 2,
-  y: nextRandom() * FIELD - FIELD / 2,
-}));
+const spring = 0.75 * Math.sqrt((FIELD * FIELD) / nodeCount);
+const simulate = (seed) => {
+  let state = seed;
+  const random = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  const p = nodeIds.map(() => ({ x: random() * FIELD - FIELD / 2, y: random() * FIELD - FIELD / 2 }));
+  let temperature = FIELD / 10;
+  for (let iter = 0; iter < 400; iter += 1) {
+    const disp = p.map(() => ({ x: 0, y: 0 }));
+    for (let i = 0; i < nodeCount; i += 1) {
+      for (let j = i + 1; j < nodeCount; j += 1) {
+        const dx = p[i].x - p[j].x;
+        const dy = p[i].y - p[j].y;
+        const dist = Math.hypot(dx, dy) || 0.01;
+        const force = (spring * spring) / dist / dist;
+        disp[i].x += dx * force; disp[i].y += dy * force;
+        disp[j].x -= dx * force; disp[j].y -= dy * force;
+      }
+    }
+    edges.forEach(([a, b]) => {
+      const dx = p[a].x - p[b].x;
+      const dy = p[a].y - p[b].y;
+      const dist = Math.hypot(dx, dy) || 0.01;
+      const force = dist / spring;
+      disp[a].x -= dx * force; disp[a].y -= dy * force;
+      disp[b].x += dx * force; disp[b].y += dy * force;
+    });
+    for (let i = 0; i < nodeCount; i += 1) {
+      disp[i].x -= p[i].x * 0.09;
+      disp[i].y -= p[i].y * 0.09;
+      const dist = Math.hypot(disp[i].x, disp[i].y) || 0.01;
+      const step = Math.min(dist, temperature);
+      p[i].x += (disp[i].x / dist) * step;
+      p[i].y += (disp[i].y / dist) * step;
+    }
+    temperature *= 0.99;
+  }
+  return p;
+};
 
-const k = 0.75 * Math.sqrt((FIELD * FIELD) / nodeCount);
-const gravity = 0.09; // pull-to-center so loosely-connected nodes don't drift too far
-const bound = FIELD * 0.38; // hard wall — keeps a single weak leaf from stretching the frame
-const iterations = 500;
-let temperature = FIELD / 10;
+// Scale a layout uniformly so the network fills the plot area (room kept for the names).
+const PAD_X = 120;
+const PAD_Y = 40;
+const fit = (p) => {
+  const xs = p.map((q) => q.x);
+  const ys = p.map((q) => q.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const scale = Math.min(
+    (PLOT_W - 2 * PAD_X) / (x1 - x0 || 1),
+    (PLOT_H - 2 * PAD_Y) / (y1 - y0 || 1),
+    260 / spring,
+  );
+  return p.map((q) => ({
+    x: PLOT_W / 2 + (q.x - (x0 + x1) / 2) * scale,
+    y: PLOT_H / 2 + (q.y - (y0 + y1) / 2) * scale,
+  }));
+};
 
-for (let iter = 0; iter < iterations; iter += 1) {
-  const disp = positions.map(() => ({ x: 0, y: 0 }));
+// Distance from a point to a segment, and whether two segments cross.
+const pointSegment = (q, a, b) => {
+  const vx = b.x - a.x;
+  const vy = b.y - a.y;
+  const f = Math.max(0, Math.min(1, ((q.x - a.x) * vx + (q.y - a.y) * vy) / (vx * vx + vy * vy || 1)));
+  return Math.hypot(q.x - a.x - f * vx, q.y - a.y - f * vy);
+};
+const turn = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+const crosses = (a, b, c, d) => turn(a, b, c) !== turn(a, b, d) && turn(c, d, a) !== turn(c, d, b);
 
-  // Repulsive force between every pair of nodes.
+// Try several seeds; keep the layout where no line passes behind a node it does not join,
+// nodes keep their distance, and the fewest lines cross.
+let positions = null;
+let bestScore = Infinity;
+const seedCount = Math.max(4, Math.min(400, Math.floor(5e7 / (200 * nodeCount * nodeCount + edges.length ** 2))));
+for (let seed = 1; seed <= seedCount; seed += 1) {
+  const raw = simulate(seed);
+  const p = fit(raw);
+  const spanX = Math.max(...p.map((q) => q.x)) - Math.min(...p.map((q) => q.x));
+  const spanY = Math.max(...p.map((q) => q.y)) - Math.min(...p.map((q) => q.y));
+  // A layout as tall as it is wide fills the square canvas.
+  let score = 600 * (1 - Math.min(spanX / (PLOT_W - 2 * PAD_X), spanY / (PLOT_H - 2 * PAD_Y)));
+  edges.forEach(([a, b]) => {
+    for (let n = 0; n < nodeCount; n += 1) {
+      if (n !== a && n !== b && pointSegment(p[n], p[a], p[b]) < radii[n] + 9) score += 1000;
+    }
+  });
   for (let i = 0; i < nodeCount; i += 1) {
     for (let j = i + 1; j < nodeCount; j += 1) {
-      let dx = positions[i].x - positions[j].x;
-      let dy = positions[i].y - positions[j].y;
-      let dist = Math.sqrt(dx * dx + dy * dy) || 0.01;
-      const force = (k * k) / dist;
-      dx = (dx / dist) * force;
-      dy = (dy / dist) * force;
-      disp[i].x += dx; disp[i].y += dy;
-      disp[j].x -= dx; disp[j].y -= dy;
+      if (Math.hypot(p[i].x - p[j].x, p[i].y - p[j].y) < radii[i] + radii[j] + 40) score += 1000;
     }
   }
-
-  // Attractive force along each edge.
-  edges.forEach(([a, b]) => {
-    let dx = positions[a].x - positions[b].x;
-    let dy = positions[a].y - positions[b].y;
-    let dist = Math.sqrt(dx * dx + dy * dy) || 0.01;
-    const force = (dist * dist) / k;
-    dx = (dx / dist) * force;
-    dy = (dy / dist) * force;
-    disp[a].x -= dx; disp[a].y -= dy;
-    disp[b].x += dx; disp[b].y += dy;
-  });
-
-  // Weak centering force keeps loosely-connected branches from drifting away.
-  for (let i = 0; i < nodeCount; i += 1) {
-    disp[i].x -= positions[i].x * gravity;
-    disp[i].y -= positions[i].y * gravity;
+  for (let i = 0; i < edges.length; i += 1) {
+    for (let j = i + 1; j < edges.length; j += 1) {
+      const [a, b] = edges[i];
+      const [c, d] = edges[j];
+      if (a !== c && a !== d && b !== c && b !== d && crosses(p[a], p[b], p[c], p[d])) score += 1;
+    }
   }
-
-  // Apply capped displacement, cooling the temperature over time, then clamp
-  // to a hard boundary so no single weakly-attached node can stretch the frame.
-  for (let i = 0; i < nodeCount; i += 1) {
-    const dist = Math.sqrt(disp[i].x ** 2 + disp[i].y ** 2) || 0.01;
-    const capped = Math.min(dist, temperature);
-    positions[i].x = Math.max(-bound, Math.min(bound, positions[i].x + (disp[i].x / dist) * capped));
-    positions[i].y = Math.max(-bound, Math.min(bound, positions[i].y + (disp[i].y / dist) * capped));
-  }
-  temperature *= 0.99;
+  if (score < bestScore) { bestScore = score; positions = p; }
 }
 
-// Center on the bounding-box midpoint (robust to a single peripheral node —
-// centering on the mean would let one outlier skew the whole frame), then
-// frame both axes to the actual footprint (equal range keeps proportions).
-const xs = positions.map((p) => p.x);
-const ys = positions.map((p) => p.y);
-const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
-const centerY = (Math.min(...ys) + Math.max(...ys)) / 2;
-positions.forEach((p) => { p.x -= centerX; p.y -= centerY; });
-
-const extent = Math.max(...positions.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)))) * 1.08;
-
-const maxDegree = Math.max(...degree);
-const hubThreshold = 6;
+// Names: one beside every node, placed by trying positions around it and keeping the one
+// that clears all nodes and the other names, stays inside the plot and crosses fewest lines.
+const measure = document.createElement("canvas").getContext("2d");
+measure.font = `500 ${LABEL_FONT}px ${getComputedStyle(document.body).fontFamily}`;
+const boxes = nodeIds.map((id) => ({ w: measure.measureText(id).width + 6, h: LABEL_H }));
+const placed = new Array(nodeCount).fill(null);
+const candidates = (i) => {
+  const out = [];
+  [4, 10, 20, 34, 52].forEach((gap) => {
+    [0, 180, 315, 45, 270, 90, 225, 135].forEach((deg, order) => {
+      const ux = Math.cos((deg * Math.PI) / 180);
+      const uy = Math.sin((deg * Math.PI) / 180);
+      const cx = positions[i].x + ux * (radii[i] + gap) + (Math.abs(ux) > 0.35 ? Math.sign(ux) * boxes[i].w / 2 : 0);
+      const cy = positions[i].y + uy * (radii[i] + gap) + (Math.abs(uy) > 0.35 ? Math.sign(uy) * boxes[i].h / 2 : 0);
+      out.push({ cx, cy, penalty: gap * 1.2 + order * 0.6 });
+    });
+  });
+  return out;
+};
+const rectOf = (c, i, pad) => ({
+  x0: c.cx - boxes[i].w / 2 - pad, x1: c.cx + boxes[i].w / 2 + pad,
+  y0: c.cy - boxes[i].h / 2 - pad, y1: c.cy + boxes[i].h / 2 + pad,
+});
+const hitsCircle = (r, q, radius) => {
+  const nx = Math.max(r.x0, Math.min(q.x, r.x1));
+  const ny = Math.max(r.y0, Math.min(q.y, r.y1));
+  return Math.hypot(q.x - nx, q.y - ny) < radius;
+};
+const hitsRects = (r, s) => r.x0 < s.x1 && s.x0 < r.x1 && r.y0 < s.y1 && s.y0 < r.y1;
+const hitsSegment = (r, a, b) => {
+  let [lo, hi] = [0, 1];
+  const d = [b.x - a.x, b.y - a.y];
+  const checks = [[-d[0], a.x - r.x0], [d[0], r.x1 - a.x], [-d[1], a.y - r.y0], [d[1], r.y1 - a.y]];
+  return checks.every(([pp, qq]) => {
+    if (pp === 0) return qq >= 0;
+    const f = qq / pp;
+    if (pp < 0) lo = Math.max(lo, f); else hi = Math.min(hi, f);
+    return lo <= hi;
+  });
+};
+const cost = (c, i) => {
+  const r = rectOf(c, i, 2);
+  let total = c.penalty;
+  if (r.x0 < 4 || r.y0 < 4 || r.x1 > PLOT_W - 4 || r.y1 > PLOT_H - 4) total += 5000;
+  const own = Math.hypot(c.cx - positions[i].x, c.cy - positions[i].y);
+  for (let n = 0; n < nodeCount; n += 1) {
+    if (hitsCircle(r, positions[n], radii[n] + 3)) total += 5000;
+    // A name must read as belonging to its own node: no other node may be nearer to it.
+    if (n !== i && Math.hypot(c.cx - positions[n].x, c.cy - positions[n].y) - radii[n] < own - radii[i] + 6) total += 20;
+    if (n !== i && placed[n] && hitsRects(rectOf(placed[n], n, 3), rectOf(c, i, 3))) total += 5000;
+  }
+  edges.forEach(([a, b]) => { if (hitsSegment(r, positions[a], positions[b])) total += 3; });
+  return total;
+};
+const order = nodeIds.map((_, i) => i).sort((a, b) => degree[b] - degree[a]);
+for (let pass = 0; pass < 6; pass += 1) {
+  order.forEach((i) => {
+    placed[i] = null;
+    placed[i] = candidates(i).reduce((best, c) => (cost(c, i) < cost(best, i) ? c : best));
+  });
+}
 
 // Chart -------------------------------------------------------------
 const edgeSeriesData = [];
@@ -167,41 +263,24 @@ edges.forEach(([a, b]) => {
   edgeSeriesData.push(null);
 });
 
-// Radial gradient fill (light-to-brand-green) gives every node a subtle 3D
-// lift; hub nodes additionally get a heavier, ink-colored stroke so degree
-// reads through both size AND a second visual channel.
-const nodeFill = {
-  radialGradient: { cx: 0.35, cy: 0.35, r: 0.75 },
-  stops: [
-    [0, Highcharts.color(t.palette[0]).brighten(0.3).get()],
-    [1, t.palette[0]],
-  ],
-};
+const EDGE_COLOR = t.theme === "dark" ? "#7E7D76" : "#8A8982";
 
-const nodeSeriesData = nodeIds.map((id, i) => {
-  const isHub = degree[i] >= hubThreshold;
-  const radius = 9 + (degree[i] / maxDegree) * 12;
-  return {
-    x: positions[i].x,
-    y: positions[i].y,
-    name: id,
-    degree: degree[i],
-    marker: {
-      symbol: "circle",
-      radius,
-      fillColor: nodeFill,
-      lineColor: isHub ? t.ink : t.pageBg,
-      lineWidth: isHub ? 2.5 : 1,
-    },
-    dataLabels: { enabled: isHub, y: -(radius + 6) },
-  };
-});
+const nodeSeriesData = nodeIds.map((id, i) => ({
+  x: positions[i].x,
+  y: positions[i].y,
+  name: id,
+  degree: degree[i],
+  marker: { radius: radii[i] },
+}));
+
+const labelSeriesData = nodeIds.map((id, i) => ({ x: placed[i].cx, y: placed[i].cy, name: id }));
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     type: "scatter", backgroundColor: "transparent", animation: false,
     style: { fontFamily: "inherit" },
+    marginTop: 90, marginRight: 15, marginBottom: 15, marginLeft: 15,
   },
   credits: { enabled: false },
   title: {
@@ -209,27 +288,31 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Software module dependency graph — node size scales with degree",
+    text: "Line = dependency between two software modules · node size = number of links",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: { visible: false, min: -extent, max: extent },
-  yAxis: { visible: false, min: -extent, max: extent, title: { text: null } },
+  xAxis: { visible: false, min: 0, max: PLOT_W, startOnTick: false, endOnTick: false, minPadding: 0, maxPadding: 0 },
+  yAxis: {
+    visible: false, min: 0, max: PLOT_H, reversed: true, title: { text: null },
+    startOnTick: false, endOnTick: false, minPadding: 0, maxPadding: 0,
+  },
   legend: { enabled: false },
   tooltip: {
+    backgroundColor: t.elevatedBg,
+    borderColor: t.inkSoft,
+    style: { color: t.ink, fontSize: "14px" },
     formatter() {
-      return this.point.name
-        ? `<b>${this.point.name}</b><br/>connections: ${this.point.degree}`
-        : false;
+      return `${this.point.name} · ${this.point.degree} ${this.point.degree === 1 ? "link" : "links"}`;
     },
   },
-  plotOptions: { series: { animation: false } },
+  plotOptions: { series: { animation: false, states: { inactive: { enabled: false } } } },
   series: [
     {
       name: "Dependencies",
       type: "line",
       data: edgeSeriesData,
-      color: t.grid,
-      lineWidth: 1.5,
+      color: EDGE_COLOR,
+      lineWidth: 1.6,
       marker: { enabled: false },
       enableMouseTracking: false,
       connectNulls: false,
@@ -239,11 +322,32 @@ Highcharts.chart("container", {
       type: "scatter",
       data: nodeSeriesData,
       color: t.palette[0],
-      marker: { symbol: "circle", fillColor: nodeFill, lineColor: t.pageBg, lineWidth: 1 },
+      marker: {
+        symbol: "circle", fillColor: t.palette[0], lineWidth: 0,
+        states: { hover: { radiusPlus: 0, lineWidthPlus: 0, fillColor: t.palette[0] } },
+      },
+      states: { hover: { halo: { size: 0 } } },
+    },
+    {
+      name: "Names",
+      type: "scatter",
+      data: labelSeriesData,
+      marker: { enabled: false },
+      enableMouseTracking: false,
+      clip: false,
       dataLabels: {
+        enabled: true,
+        allowOverlap: true,
+        crop: false,
+        overflow: "allow",
+        align: "center",
+        verticalAlign: "middle",
+        y: 0,
         formatter() { return this.point.name; },
-        style: { color: t.ink, fontSize: "13px", fontWeight: "500", textOutline: "none" },
-        allowOverlap: false,
+        style: {
+          color: t.ink, fontSize: `${LABEL_FONT}px`, fontWeight: "500",
+          textOutline: `3px ${t.pageBg}`,
+        },
       },
     },
   ],
