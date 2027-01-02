@@ -2,11 +2,11 @@ library: plotnine
 language: python
 specification_id: scatter-pitch-events
 created: '2026-03-20T12:33:27Z'
-updated: '2026-12-02T00:02:59Z'
+updated: '2027-01-02T00:16:10Z'
 generated_by: claude-sonnet
-workflow_run: 46774479729
+workflow_run: 53220832435
 issue: 4417
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/plotnine/plot-dark.png
@@ -15,33 +15,44 @@ preview_html_dark: null
 quality_score: 88
 review:
   strengths:
-  - 'Accurate FIFA pitch: penalty and goal areas, center circle, penalty arcs, spots,
-    goal posts and corner arcs curving into the pitch'
+  - 'Accurate FIFA pitch: penalty and goal areas, center circle, penalty arcs computed
+    from arccos(5.5/9.15) so they meet the penalty area line, spots, goal frames and
+    corner arcs curving into the pitch'
+  - Successful shots end on the goal line between the posts by a general rule (np.linspace
+    over the goal mouth), matching the spec's outcome/end-position agreement
   - 'One geom_point layer maps color, shape, size and alpha, with scale_*_manual limits
     taken from the data so Pass gets #009E73'
   - Shots stand out through bolder geom_segment arrows with larger heads and stars
     drawn on top
-  - Theme tokens threaded through title, subtitle and legend; both renders readable
   - Outcome legend uses guide_legend(override_aes=) with a neutral INK_SOFT circle
-    at both alpha levels, matching the markers in both themes
+    at both alpha levels, visible in both themes
   weaknesses:
-  - 'Suggestion: drop the INK_SOFT legend frame (legend_background color="none") for
-    a lighter legend.'
+  - 'VQ-05 (both): the pitch sits in a frame of empty canvas — about 90 px (of 1125
+    displayed) between the subtitle and the pitch, about 115 px below it and about
+    255 px at the left — so the same drawing could be about 15 % larger and still
+    fit beside the legend → enlarge the panel until the pitch nearly meets the subtitle
+    and the bottom edge. Likely cause: coord_fixed(ratio=1) with plot_margin=0.04
+    and the right-hand legend leaving vertical slack; pad_x/pad_y green border adds
+    to it.'
+  - 'Suggestion: drop the INK_SOFT legend frame (legend_background color="none"),
+    as the style guide''s decoration checklist lists box frames around legends.'
+  - 'Suggestion: map color to the event type in the arrow layer (one geom_segment
+    with aes(color=...)) instead of one layer per type in a loop.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a dark green #1a6b30 pitch slab with a narrow margin beyond the touchlines
-      Chrome: bold dark title 'scatter-pitch-events · python · plotnine · anyplot.ai', italic INK_SOFT subtitle, Event type / Outcome legend on an elevated framed panel; all readable
-      Data: Pass #009E73 circles (first series), Shot #C475FD stars, Tackle #4467A3 triangles, Interception #BD8233 diamonds; thin pass arrows, bold purple shot arrows fanning into the right goal; unsuccessful events at alpha 0.40 still visible. Outcome keys: dark grey circles at two opacities.
+      Background: warm off-white #FAF8F1 page around a dark green #1a6b30 pitch slab with a narrow green border beyond the touchlines
+      Chrome: bold dark title 'scatter-pitch-events · python · plotnine · anyplot.ai', italic INK_SOFT subtitle '120 match events: passes, shots, tackles & interceptions', Event type / Outcome legend on a framed #FFFDF6 panel at the right; all readable
+      Data: Pass #009E73 circles (first series), Shot #C475FD stars, Tackle #4467A3 triangles, Interception #BD8233 diamonds; thin pass arrows, bold purple shot arrows; the bright (successful) shot arrows converge on the right goal line between the posts; both penalty arcs meet the penalty area lines; unsuccessful events at alpha 0.40 still visible. Outcome keys: dark grey circles at two opacities
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; pitch green and white markings unchanged
-      Chrome: light title, subtitle and legend text on a #242420 panel; no dark-on-dark text; Outcome keys light grey circles at two opacities, clearly visible
-      Data: categorical colors identical to the light render
+      Chrome: light title, grey subtitle and legend text on a #242420 panel with a light frame; no dark-on-dark text
+      Data: categorical colors identical to the light render; Outcome keys light grey circles at two opacities, clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -49,8 +60,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt bold, subtitle 9 pt, legend 8-9 pt set explicitly; readable
-          in both themes
+        comment: Title 12 pt bold, italic subtitle 9 pt, legend title 9 pt and entries
+          8 pt, all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -63,34 +74,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Markers well sized for 120 events; legend keys match the marks in
-          both themes
+        comment: Markers sized for 120 events, unsuccessful events at alpha 0.40 still
+          visible on the green; legend keys match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape redundantly encodes event type; no red-green signal
+        comment: Shape encodes event type redundantly; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Pitch uses the canvas well beside the legend; nothing cut off
+        passed: false
+        comment: 'Pitch drawing could be about 15 % larger: empty bands above (under
+          the subtitle) and below the pitch and a wide left margin (defect line)'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes correctly omitted for a pitch map (permitted); legend titles
-          readable
+        comment: Axes omitted for the pitch map (permitted); legend titles are reader
+          text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Pass #009E73 first, Imprint 1-4 in canonical order, #FAF8F1 / #1A1A17
-          page in the right themes'
+          pages in the right themes'
     design_excellence:
       score: 12
       max: 20
@@ -100,22 +112,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: pitch extended to a green slab with a grass tone,
+        comment: 'Beyond baseline: pitch extended into a green slab with a grass tone,
           bold title over an italic subtitle carrying the event count'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: goals drawn outside the goal line, translucent
-          white markings, all axis chrome removed for the pitch'
+        comment: 'Beyond baseline: goal frames drawn behind the goal line, translucent
+          white markings'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: 'Focal point chosen: shots get bolder arrows, larger heads, larger
-          stars and are drawn on top, so the attacking fan reads first'
+        comment: 'Focal point chosen: shots get bolder arrows, larger heads and larger
+          stars drawn on top, so the attacking fan reads first'
     spec_compliance:
       score: 15
       max: 15
@@ -131,8 +143,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All markings incl. corner arcs curving inward and goal posts; distinct
-          shapes and colors; outcome via alpha; arrows for passes and shots
+        comment: All markings incl. penalty arcs meeting the penalty area line, corner
+          arcs curving inward and goal posts; distinct shapes and colors; outcome
+          via alpha; arrows for passes and shots
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -145,7 +158,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; both legends match the marks
+        comment: Title in the mandated format; Event type and Outcome legends match
+          the marks
     data_quality:
       score: 15
       max: 15
@@ -155,20 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four event types, both outcomes, pass and shot arrows
+        comment: All four event types, both outcomes, pass and shot arrows; successful
+          shots end on the goal line between the posts
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible synthetic match segment, neutral
+        comment: Plausible synthetic match segment, neutral, no real names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked in code: 105x68, penalty area 16.5x40.32, goal area 5.5x18.32,
-          circle 9.15 m, spot 11 m, goal 7.32 m, corner arc 1 m'
+          circle 9.15 m, spot 11 m, goal 7.32 m, corner arc 1 m; arc half-angle arccos(5.5/9.15)
+          puts the arc ends at x=16.5, y=34±7.31; scored shots at x=105, y 30.34-37.66'
     code_quality:
       score: 10
       max: 10
@@ -204,7 +220,7 @@ review:
         passed: true
         comment: plot.save to plot-{THEME}.png, current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -212,24 +228,23 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Grammar of graphics: one geom_point mapping color/shape/size/alpha,
-          scale_*_manual with data limits, coord_fixed'
+        comment: 'Grammar of graphics: one geom_point mapping color, shape, size and
+          alpha, scale_*_manual with data-derived limits, coord_fixed'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: geom_segment(arrow=arrow()) and guide_legend(override_aes=) beyond
-          the mandated baseline
+        comment: geom_segment(arrow=arrow()) and guide_legend(override_aes=) with
+          per-level alpha beyond the mandated baseline
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T23:59:54Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
+  rendered_at: '2027-01-02T00:12:06Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
