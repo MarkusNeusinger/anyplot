@@ -5,10 +5,9 @@
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
-const theme = window.ANYPLOT_THEME;
 const { width, height } = window.ANYPLOT_SIZE;
 
-const margin = { top: 110, right: 50, bottom: 78, left: 50 };
+const margin = { top: 76, right: 50, bottom: 78, left: 50 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
@@ -96,35 +95,19 @@ const maxDepth = d3.max(nodes, (d) => d.depth);
 const rowGap = 3;
 const rowH = Math.floor(ih / (maxDepth + 1));
 
-// Color by top-level module (the depth-1 ancestor). Modules sorted by total
-// samples (desc) so the biggest gets palette[0].
-const topModule = (node) => nameOf(node.ancestors().at(-2));
-const modules = (rootH.children || [])
-  .slice()
-  .sort((a, b) => b.value - a.value)
-  .map(nameOf);
-const colorScale = d3.scaleOrdinal().domain(modules).range(t.palette);
-
-// "main" root bar — outside the categorical pool; use the muted anchor.
-const mutedAnchor = theme === "dark" ? "#A8A79F" : "#6B6A63";
-
-// Per-fill text-color choice tuned for the Imprint palette (luminance-based
-// alone misclassifies ochre and cyan at the edges).
+// Warm house colors taken in turn along each row (left to right), so two
+// neighbors in a row never share a color.
 const TEXT_DARK = "#1A1A17";
 const TEXT_LIGHT = "#F0EFE8";
-const FILL_TO_TEXT = {
-  "#009E73": TEXT_LIGHT, // brand green
-  "#C475FD": TEXT_DARK,  // lavender
-  "#4467A3": TEXT_LIGHT, // blue
-  "#BD8233": TEXT_LIGHT, // ochre
-  "#AE3030": TEXT_LIGHT, // matte red
-  "#2ABCCD": TEXT_DARK,  // cyan
-  "#954477": TEXT_LIGHT, // rose
-  "#99B314": TEXT_DARK,  // lime
-  "#6B6A63": TEXT_LIGHT, // muted anchor, light theme
-  "#A8A79F": TEXT_DARK,  // muted anchor, dark theme
-};
-const pickTextColor = (fill) => FILL_TO_TEXT[fill] || TEXT_LIGHT;
+const WARM = [
+  { fill: "#DDCC77", text: TEXT_DARK }, // amber
+  { fill: "#BD8233", text: TEXT_DARK }, // ochre
+  { fill: "#AE3030", text: TEXT_LIGHT }, // matte red
+];
+const warmOf = new Map();
+d3.group(nodes, (d) => d.depth).forEach((row) => {
+  row.sort((a, b) => a.x0 - b.x0).forEach((d, i) => warmOf.set(d, WARM[i % WARM.length]));
+});
 
 // --- SVG mount -------------------------------------------------------------
 const svg = d3.select("#container").append("svg")
@@ -143,9 +126,11 @@ const cell = g.selectAll(".cell").data(nodes).join("g")
 cell.append("rect")
   .attr("width", (d) => Math.max(0, d.x1 - d.x0 - 1))
   .attr("height", rowH - rowGap)
-  .attr("fill", (d) => d.depth === 0 ? mutedAnchor : colorScale(topModule(d)))
+  .attr("fill", (d) => warmOf.get(d).fill)
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 0.8);
+  .attr("stroke-width", 0.8)
+  .append("title")
+  .text((d) => `${nameOf(d)}: ${d3.format(",d")(d.value)} samples (${d3.format(".1%")(d.value / rootH.value)} of total)`);
 
 // Function-name labels — only rendered when the bar is wide enough to fit at
 // least 3 characters at the chosen monospace font; otherwise omitted entirely.
@@ -159,7 +144,7 @@ cell.append("text")
   .style("font-size", `${fontPx}px`)
   .style("font-family", "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
   .style("font-weight", "500")
-  .attr("fill", (d) => pickTextColor(d.depth === 0 ? mutedAnchor : colorScale(topModule(d))))
+  .attr("fill", (d) => warmOf.get(d).text)
   .text((d) => {
     const w = d.x1 - d.x0;
     const maxChars = Math.floor((w - 2 * padX) / charW);
@@ -185,30 +170,6 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft).style("font-size", "15px")
   .text(`Cumulative CPU samples (${d3.format(",d")(totalSamples)} total) — bar width ∝ time in stack`);
-
-// --- Module legend (centered, below title) ---------------------------------
-const swatchW = 24, swatchH = 16, swatchGap = 12, itemGap = 56;
-// Pre-measure each label so the legend can be centered tightly.
-const tmpText = svg.append("text").style("font-size", "16px").style("visibility", "hidden");
-const measure = (s) => { tmpText.text(s); return tmpText.node().getComputedTextLength(); };
-const itemWidths = modules.map((m) => swatchW + swatchGap + measure(m));
-tmpText.remove();
-const legendTotalW = itemWidths.reduce((a, b) => a + b, 0) + itemGap * (modules.length - 1);
-let cursor = Math.round((width - legendTotalW) / 2);
-const legendY = 78;
-
-modules.forEach((m, i) => {
-  const grp = svg.append("g").attr("transform", `translate(${cursor},${legendY})`);
-  grp.append("rect")
-    .attr("x", 0).attr("y", -12)
-    .attr("width", swatchW).attr("height", swatchH)
-    .attr("fill", colorScale(m));
-  grp.append("text")
-    .attr("x", swatchW + swatchGap).attr("y", 0)
-    .attr("fill", t.inkSoft).style("font-size", "16px")
-    .text(m);
-  cursor += itemWidths[i] + itemGap;
-});
 
 // --- Title -----------------------------------------------------------------
 svg.append("text")
