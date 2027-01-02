@@ -269,7 +269,7 @@ def test_the_head_alone_passes() -> None:
         # a list spread into a setter's arguments
         "el.setAttribute(...x);",
         'el.setAttribute("d", ...x);',
-        "el.setAttributeNS(...[null], x.id, name);",
+        'el.setAttributeNS(...[null], "d", name);',
         "d3.select(el).attr(...x);",
         "d3.select(el).property(...x);",
         # a reference inside the picture begins with a `#` that stands in the text, and is an attribute
@@ -347,7 +347,7 @@ def test_the_head_alone_passes() -> None:
     ],
 )
 def test_refused(body: str) -> None:
-    findings = security(body)
+    findings = security(body, "d3" if "d3" in body else "chartjs")  # any other page refuses D3's global itself
 
     assert findings, body
     unbound = {finding.message.split("'")[1] for finding in findings if "neither bound by the code" in finding.message}
