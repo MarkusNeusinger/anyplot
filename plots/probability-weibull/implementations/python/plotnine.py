@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -87,9 +87,14 @@ df[STATUS] = np.where(censored, "Censored", "Failure")
 n_failures = int((~censored).sum())
 n_censored = int(censored.sum())
 
-# Median-rank plotting positions (i - 0.3) / (n + 0.4) on the linearised Weibull scale ln(-ln(1 - F))
-failure_order = np.cumsum(~censored)
-df[PROB] = np.where(censored, np.nan, (failure_order - 0.3) / (n_failures + 0.4))
+# Johnson's adjusted ranks over all n units (suspensions included), then median ranks (rank - 0.3) / (n + 0.4)
+n_units = len(df)
+adjusted_rank = np.full(n_units, np.nan)
+previous_rank = 0.0
+for k in np.flatnonzero(~censored):
+    previous_rank += (n_units + 1 - previous_rank) / (1 + n_units - k)
+    adjusted_rank[k] = previous_rank
+df[PROB] = (adjusted_rank - 0.3) / (n_units + 0.4)
 weibull_y = np.log(-np.log(1 - df[PROB]))
 
 # Weibull regression on ln(time) vs ln(-ln(1-F))
