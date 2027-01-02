@@ -90,9 +90,15 @@ p <- ggplot() +
     data = density_df, aes(x = x, y = y, z = z),
     color = CONTOUR_COLOR, alpha = 0.7, linewidth = 0.25, na.rm = TRUE
   ) +
+  # Grid: a wider half-transparent page-color halo under a thin soft-ink line,
+  # so every line stays traceable through the density peaks in both themes
   geom_segment(
     data = grid_segs, aes(x = x, xend = xend, y = y, yend = yend),
-    color = INK_SOFT, alpha = 0.35, linewidth = 0.2
+    color = PAGE_BG, alpha = 0.5, linewidth = 0.45
+  ) +
+  geom_segment(
+    data = grid_segs, aes(x = x, xend = xend, y = y, yend = yend),
+    color = INK_SOFT, alpha = 0.8, linewidth = 0.2
   ) +
   geom_path(data = tri_border, aes(x = x, y = y), color = INK, linewidth = 0.6) +
   geom_text(
