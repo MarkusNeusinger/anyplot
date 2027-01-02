@@ -1,7 +1,7 @@
 # anyplot.ai
 # scatter-color-mapped: Color-Mapped Scatter Plot
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 83/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -71,8 +71,7 @@ sc = scatter!(
     color       = coalesce.(df[!, CONCENTRATION], NaN),
     colormap    = IMPRINT_SEQ,
     colorrange  = extrema(skipmissing(df[!, CONCENTRATION])),
-    markersize  = 16,
-    alpha       = 0.85,
+    markersize  = 24,
     strokewidth = 0.75,
     strokecolor = PAGE_BG,
 )
