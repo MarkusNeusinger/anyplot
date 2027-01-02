@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: scatter-hr-diagram
 created: '2026-08-26T11:03:43Z'
-updated: '2027-01-02T03:38:44Z'
+updated: '2027-01-02T03:46:59Z'
 generated_by: claude-sonnet
-workflow_run: 53242381749
+workflow_run: 53243298982
 issue: 4558
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-h
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - 'Native Chart.js scales: reverse:true on a linear x, logarithmic y with whole-decade
@@ -26,12 +26,9 @@ review:
     label clear of every marker
   - Conventional spectral colors in order blue → cyan → yellow → ochre → red, F/G
     outlined on the light page so the pale amber holds against the cream background
-  - Tooltip callbacks show a star's name, '3,042 K' and '0.0017 L☉' in the HTML view;
+  - Tooltip callbacks show a star's name, temperature and luminosity in the HTML view;
     hover radius matches the drawn radius
   weaknesses:
-  - 'CQ-04 (code): `const logTSun = Math.log10(5778);` (line 57) is never read since
-    the main sequence moved to msAnchors, and duplicates T_SUN → delete the line.
-    Likely cause: the old slope formula was replaced but its constant left behind.'
   - 'Suggestion: round x ticks (40,000, 35,000 … 5,000 K) would make the Sun''s 5,778
     K easier to read off.'
   - 'Suggestion: the smallest white-dwarf markers (about 3 CSS px) could start a little
@@ -39,7 +36,7 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title 'Hertzsprung-Russell Diagram · scatter-hr-diagram · javascript · chartjs · anyplot.ai', italic soft subtitle keying color and size ('… marker size grows with the logarithm of the stellar radius, not to scale; Sun enlarged'), legend O/B, A, F/G, K, M, Sun; x axis 'Surface Temperature (K) — hot → cool' reversed 42,000 K → 2,000 K every 5,000 K; y axis 'Luminosity (L☉, log scale)' 0.001-1,000,000 at whole decades. Dark text, all readable; grid subtle.
+      Chrome: bold title 'Hertzsprung-Russell Diagram · scatter-hr-diagram · javascript · chartjs · anyplot.ai', italic soft subtitle keying color and size, legend O/B, A, F/G, K, M, Sun; x axis 'Surface Temperature (K) — hot → cool' reversed 42,000 K → 2,000 K every 5,000 K; y axis 'Luminosity (L☉, log scale)' 0.001-1,000,000 at whole decades. Dark text, all readable; grid subtle.
       Data: ~206 stars; blue O/B, cyan A, pale-amber F/G with a thin dark outline, ochre K, red M, sized by log stellar radius. Main sequence a diagonal band from ~100,000 L☉ at the hot end through ~40 L☉ near 10,000 K and the Sun at 1 L☉ down to ~0.003 L☉ near 3,000 K, Proxima Centauri at its end; supergiants across the top, red giants upper right, white dwarfs a narrow sloping band from ~0.03 L☉ near 24,000 K to ~0.0015 L☉ near 10,000 K. Italic region labels beside their populations; star names (Rigel, Betelgeuse, Sirius A, Sirius B, Proxima Centauri, Sun) clear of markers. Sun an ink disc with page halo at 5,778 K / 1 L☉.
       Legibility verdict: PASS
 
@@ -66,8 +63,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No label touches a marker or another label; the dense band near the
-          Sun is permitted overlap and the Sun's halo keeps it distinct
+        comment: No label touches a marker or another label; the dense main-sequence
+          band near the Sun is permitted overlap (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,14 +79,14 @@ review:
         max: 2
         passed: true
         comment: Blue, cyan, pale amber, ochre and red differ in lightness as well
-          as hue; pale F/G markers carry a dark outline on the light page
+          as hue; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the landscape canvas; nothing cut off; title about
-          54% of the width
+        comment: Plot area fills the 3200x1800 landscape canvas; nothing cut off;
+          title about 54% of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,11 +99,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Spectral colors are the spec''s domain convention mapped onto Imprint
+        comment: 'Spectral colors follow the spec''s domain convention on Imprint
           hues and the amber anchor; backgrounds #FAF8F1 / #1A1A17; data colors identical
           across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -115,25 +112,23 @@ review:
         max: 8
         passed: false
         comment: 'Typographic hierarchy beyond the baseline: italic soft-ink region
-          labels set apart from upright ink star names, soft italic subtitle keying
+          labels set apart from upright ink star names; soft italic subtitle keying
           the encodings'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: Labels placed in the nearest free spot clear of every marker, leader
-          lines only when a label moves far; whole-decade y tick labels keep the axis
-          calm
+          lines only when a label moves far; whole-decade y tick labels
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Chose recognizable reference stars that anchor each region (Proxima
-          at the cool end of the main sequence, the Sirius pair bridging main sequence
-          and white dwarfs, Rigel and Betelgeuse among the supergiants); the stellar-radius
-          size channel is unrequested and earns nothing
+        comment: Recognizable reference stars anchor each region (Proxima at the cool
+          end, the Sirius pair, Rigel and Betelgeuse); the stellar-radius size channel
+          is unrequested and earns nothing
     spec_compliance:
       score: 15
       max: 15
@@ -150,8 +145,8 @@ review:
         max: 4
         passed: true
         comment: Reversed x, log y, conventional spectral colors, four regions labeled
-          at their populations, Sun as a distinct ink disc with page halo (C1-C4);
-          optional class letters (C5) not drawn, no deduction
+          at their populations, Sun as a distinct disc with halo (C1-C4); optional
+          class letters (C5) not drawn, no deduction
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -166,7 +161,7 @@ review:
         passed: true
         comment: Title 'Hertzsprung-Russell Diagram · scatter-hr-diagram · javascript
           · chartjs · anyplot.ai' correct; legend O/B, A, F/G, K, M, Sun in spectral
-          order; subtitle states the size encoding accurately
+          order
     data_quality:
       score: 15
       max: 15
@@ -190,14 +185,12 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against the Data section: main sequence near 100,000 L☉
-          at ~35,000 K, ~20-60 L☉ at 10,000 K, Sun 5,778 K / 1 L☉, ~0.003-0.006 L☉
-          near 3,000 K with Proxima (3,042 K / 0.0017 L☉) at its end; white dwarfs
-          ~0.02-0.03 L☉ at 20,000 K and ~0.0015 L☉ near 10,000 K; Sirius A 9,940 K
-          / 25.4, Rigel 12,100 K / 120,000, Betelgeuse 3,500 K / 126,000 read off
-          the axes'
+        comment: 'Checked against the Data section: main sequence ~100,000 L☉ near
+          35,000 K, ~20-60 L☉ near 10,000 K, Sun 5,778 K / 1 L☉, ~0.003-0.006 L☉ near
+          3,000 K; white dwarfs ~0.02-0.03 L☉ near 20,000 K and ~0.0015 L☉ near 10,000
+          K, read off the axes and computed from msAnchors / the WD line'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -205,8 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data (IIFE with seeded LCG and helpers) → Plot; label plugin
-          is the library's hook; radiusOf, lumText, outlineOf are short helpers
+        comment: Columns → Data (IIFE with seeded LCG and short helpers) → Plot; the
+          label plugin is the library's hook
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,10 +214,11 @@ review:
         comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused logTSun left in the Data block (defect line)
+        passed: true
+        comment: No dead code; the label search is the one longer block and Chart.js
+          has no label-collision feature
       - id: CQ-05
         name: Output & API
         score: 1
@@ -253,19 +247,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b1e3579983
-  rendered_at: '2027-01-02T03:34:24Z'
+  rendered_at: '2027-01-02T03:42:59Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - manual-ticks
   - hover-tooltips
   - html-export
+  - annotations
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - interpolation
+  dataprep: []
   styling:
   - publication-ready
-  - edge-highlighting
