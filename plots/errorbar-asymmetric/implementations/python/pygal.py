@@ -1,7 +1,7 @@
 """anyplot.ai
 errorbar-asymmetric: Asymmetric Error Bars Plot
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-11-21
+Quality: pending | Updated: 2026-11-21
 """
 
 import os
