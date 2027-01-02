@@ -2,51 +2,40 @@ library: plotnine
 language: python
 specification_id: line-timeseries
 created: '2025-12-26T08:30:32Z'
-updated: '2026-11-20T00:50:49Z'
+updated: '2027-01-02T07:50:31Z'
 generated_by: claude-sonnet
-workflow_run: 44648279466
+workflow_run: 53267869582
 issue: 2006
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 83
 review:
   strengths:
-  - 'True datetime axis via scale_x_datetime(date_breaks=''1 month'', date_labels=''%b''):
-    twelve regular monthly ticks that fit without rotation'
-  - Theme tokens threaded through every chrome element; text and grid read cleanly
-    in both the light and dark render
-  - Y axis spans the data range instead of being forced to zero, so the trend and
-    the short-term noise stay visible
-  - Adaptable layout with DATE/PRICE column constants above the Data block; plotnine
-    titles the y axis from the column name
-  weaknesses:
-  - 'DE-02 (both): panel_border draws all four sides of the panel, a closed box the
-    line chart does not need → keep only the left and bottom axis lines (or none).
-    Likely cause: panel_border=element_rect(color=INK_SOFT, fill=None).'
-  - 'DQ-02 (both): the data is labelled as Bitcoin prices in 2023 but follows an invented
-    sine-shaped path (peak ~36k in April, ~6k in October) that contradicts the real
-    asset''s history → a scenario whose values need not match a real record (e.g.
-    a fictional token or a sensor/traffic series), or values that follow the named
-    asset. Likely cause: the ''Bitcoin price (USD)'' label with dates starting 2023-01-01
-    on a synthetic trend + noise generator.'
-  - 'Suggestion: mark the year on the January ticks (e.g. ''Jan\n2023'', ''Jan\n2024'')
-    so the two ''Jan'' labels are told apart.'
-  - 'Suggestion: thousands separators on the y tick labels (30,000) would read faster.'
+  - 'True datetime axis via scale_x_datetime(date_breaks=''1 month'') with a callable
+    labels formatter: thirteen regular monthly ticks that name the year only at ''Jan
+    2023'' and ''Jan 2024'', all unrotated'
+  - Theme tokens threaded through every chrome element; text, grid and the L-shaped
+    axis lines read cleanly in both the light and dark render
+  - Y axis spans the flow range instead of being forced to zero, so the snow-melt
+    plateau, rain spikes and their recessions stay visible
+  - 'A comprehensible invented hydrograph: seasonal base flow plus rain events that
+    rise sharply and recede over days, generated reproducibly with default_rng(42)'
+  weaknesses: []
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on canvas and panel, 3200x1800.
-      Chrome: title 'line-timeseries · python · plotnine · anyplot.ai' in dark ink centered at top; axis titles 'Date' and 'Bitcoin price (USD)' dark; month tick labels Jan..Dec, Jan and y ticks 10000/20000/30000 in INK_SOFT; subtle major and minor grid on both axes; a full four-sided dark-grey panel border.
-      Data: one #009E73 line over 365 daily points with small translucent points, rising from ~19k in January to ~36k in April, falling to ~6k in October and recovering to ~22k by December.
+      Chrome: title 'line-timeseries · python · plotnine · anyplot.ai' in dark ink centered at top; axis titles 'Date' and 'River flow (m³/s)' dark; tick labels 'Jan 2023', Feb..Dec, 'Jan 2024' and y ticks 50/100/150 in INK_SOFT; subtle major and fainter minor grid on both axes; only the left and bottom axis lines drawn, no closed box.
+      Data: one #009E73 line (no point markers) over 365 daily values: base flow near 35-40 in January, rain spikes in February and March, a snow-melt rise to a plateau of about 145-150 in May, a rain peak near 168 in early June, a recession through July to about 20-25 by September, then repeated sharp rain spikes (about 50-60) that fall back over days through December.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, tick labels in light grey INK_SOFT, grid faint but visible, panel border light grey; no dark-on-dark text.
-      Data: identical #009E73 line and points, same shape as the light render.
+      Chrome: title and axis titles in light ink, tick labels in light grey INK_SOFT, grid faint but visible, left and bottom axis lines light grey; no dark-on-dark text.
+      Data: identical #009E73 line, same shape as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,15 +54,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; twelve monthly tick labels fit horizontally without
-          rotation
+        comment: No collisions; thirteen monthly tick labels including 'Jan 2023'
+          and 'Jan 2024' fit horizontally without rotation
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 365-point line at size 1.0 clearly visible on both surfaces; small
-          translucent points are subordinate to the line
+        comment: 365-point line at size 1.0 alone, clearly visible on both surfaces;
+          dense stretches are permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,44 +75,46 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; title about 48% of width; balanced axis titles
-          and margins; no overflow
+        comment: 3200x1800 canvas; the panel fills the canvas, title about 48% of
+          width, balanced margins, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date'' and ''Bitcoin price (USD)'' with unit; mandated title'
+        comment: '''Date'' and ''River flow (m³/s)'' with unit; mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 single series, #FAF8F1 / #1A1A17 backgrounds, chrome flips
+        comment: '#009E73 single series; #FAF8F1 / #1A1A17 backgrounds; chrome flips
           correctly in both renders'
     design_excellence:
-      score: 6
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline typography and tokens; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 3
         max: 6
         passed: false
-        comment: All four panel borders drawn where the plot type needs none (defect
-          line); short of the style-guide spine baseline
+        comment: 'Beyond the L-shaped axis baseline: a month-label formatter that
+          names the year only where it begins (Jan 2023, Jan 2024), chosen for this
+          one-year span, and a two-tier grid with minor lines at half the major alpha'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no focal point chosen beyond the Notes
+        comment: Data displayed; the snow-melt plateau and rain spikes read naturally
+          but no focal point is chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,25 +130,26 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 true date axis, C2 regular monthly ticks with %b labels unrotated,
-          C3 major+minor grid on both axes, C4 n/a (no gaps), C5 y axis spans data
-          without zero; Notes on date locators met
+        comment: C1 straight segments on a true date axis; C2 regular monthly ticks,
+          year on January, unrotated; C3 major+minor grid on both axes, subordinate;
+          C4 n/a (no gaps); C5 y axis spans ~15-170 without zero; Notes on date locators
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, price on y; every point at its own timestamp; full range
-          shown
+        comment: Date on x, flow on y; every point at its own timestamp; full range
+          shown; no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title exactly 'line-timeseries · python · plotnine · anyplot.ai';
-          legend N/A for single series
+          legend N/A for a single series
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -165,23 +157,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 365 daily observations with trend, turning points and short-term
-          noise; gap handling not applicable to this data
+        comment: 365 daily observations with seasonality, spikes, recessions and noise;
+          gap handling not applicable to this data
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Names a real asset and year (Bitcoin, 2023) with invented values
-          that do not match its real history (defect line)
+        passed: true
+        comment: 'Invented river''s daily mean flow: a comprehensible, neutral nature
+          scenario with no real names'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 365 daily points 2023-01-01..2023-12-31, values about 6k-36k
-          USD read off the axis, consistent with the generator; the real-history mismatch
-          is scored in DQ-02'
+        comment: 'Checked: 365 days 2023-01-01..2023-12-31; base flow about 20 m³/s
+          in Aug-Dec, snow-melt plateau about 145-150 in May, rain spikes that recede
+          over days, computed by the generator, not placed'
     code_quality:
       score: 10
       max: 10
@@ -191,14 +183,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with column constants above the Data block; no functions
-          or classes
+        comment: Flat script; month_label is a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,8 +201,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the loop is a recursive process that depends
-          on the previous value; no fake UI
+        comment: Appropriate complexity; the rain-event loop adds a recession per
+          event; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,9 +218,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Standard ggplot + geom + scale_x_datetime(date_breaks, date_labels)
-          + theme; the date idiom is what the Notes ask for
+        passed: false
+        comment: Standard ggplot + geom_line + scale_x_datetime(date_breaks, labels=callable)
+          + theme; the date scale is what the Notes ask for
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -238,16 +229,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-63bb674708
-  rendered_at: '2026-11-20T00:46:44Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
+  rendered_at: '2027-01-02T07:47:09Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - layer-composition
+  techniques: []
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
-  - alpha-blending
   - grid-styling
+  - alpha-blending
