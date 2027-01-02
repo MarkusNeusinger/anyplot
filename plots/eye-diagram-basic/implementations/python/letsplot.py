@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -15,10 +15,9 @@ from lets_plot import (
     element_blank,
     element_rect,
     element_text,
-    geom_raster,
     geom_segment,
     geom_text,
-    gggrid,
+    geom_tile,
     ggplot,
     ggsize,
     guide_colorbar,
@@ -137,8 +136,8 @@ segments = pd.DataFrame(
 )
 labels = pd.DataFrame(
     {
-        X0: [tick_x - 0.02 * eye_width] * 2,
-        Y0: [eye_mid - 0.1 * eye_height, eye_mid + 0.1 * eye_height],
+        X0: [tick_x - 0.03 * eye_width, tick_x + 0.03 * eye_width],
+        Y0: [eye_mid + 0.1 * eye_height, eye_mid - 0.1 * eye_height],
         LABEL: [f"Eye Height: {eye_height:.2f} V", f"Eye Width: {eye_width:.2f} UI"],
     }
 )
@@ -148,15 +147,31 @@ title_size = round(16 * min(1.0, 67 / len(title)))
 
 plot = (
     ggplot(cells, aes(x=TIME, y=VOLTAGE, fill=DENSITY))
-    + geom_raster(
+    + geom_tile(
         tooltips=layer_tooltips()
         .line(f"Time: @{{{TIME}}} UI")
         .line(f"Voltage: @{{{VOLTAGE}}} V")
-        .line(f"Density: @{{{DENSITY}}}")
+        .format("^fill", ".2f")
+        .line("Density: ^fill")
     )
     + geom_segment(aes(x=X0, y=Y0, xend=X1, yend=Y1), data=segments, color=INK, size=1.2, inherit_aes=False)
     + geom_text(
-        aes(x=X0, y=Y0, label=LABEL), data=labels, color=INK, size=5, fontface="bold", hjust=1, inherit_aes=False
+        aes(x=X0, y=Y0, label=LABEL),
+        data=labels.iloc[:1],
+        color=INK,
+        size=5,
+        fontface="bold",
+        hjust=1,
+        inherit_aes=False,
+    )
+    + geom_text(
+        aes(x=X0, y=Y0, label=LABEL),
+        data=labels.iloc[1:],
+        color=INK,
+        size=5,
+        fontface="bold",
+        hjust=0,
+        inherit_aes=False,
     )
     + scale_fill_gradientn(
         colors=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)],
@@ -171,17 +186,18 @@ plot = (
         axis_title=element_text(size=12, color=INK_SOFT),
         axis_text=element_text(size=10, color=INK_SOFT),
         axis_ticks=element_blank(),
+        axis_tooltip=element_blank(),
         axis_line=element_blank(),
         legend_text=element_text(size=10, color=INK_SOFT),
         legend_title=element_text(size=12, face="bold", color=INK),
         panel_grid=element_blank(),
         panel_background=element_rect(fill=PAGE_BG, size=0),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        plot_margin=[40, 30, 20, 20],
+        plot_margin=[10, 10, 10, 10],
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     )
+    + ggsize(800, 450)
 )
-plot = gggrid([plot]) + ggsize(800, 450) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 # Save
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
