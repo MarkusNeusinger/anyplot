@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-30
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -35,7 +35,7 @@ RESPONDENTS = "Respondents"  # role: flow_count
 NEXT_WAVE = "Next wave"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
-# 1000 respondents tracking opinions on public transit expansion across 4 quarterly waves;
+# 1000 respondents tracking opinions on a new app design across 4 quarterly waves;
 # polarization pattern: Neutral shrinks as the extremes grow
 categories = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"]
 waves = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
@@ -181,10 +181,8 @@ first, last = pd.Series(wave_totals[0], index=categories), pd.Series(wave_totals
 decline = (first - last) / first.where(first > 0)
 shrinking = decline.idxmax()
 extremes_grew = last.iloc[0] > first.iloc[0] and last.iloc[-1] > first.iloc[-1]
-subtitle = f"{shrinking} respondents declined {decline[shrinking]:.0%}" + (
-    f" as opinions polarized toward extremes over {n_waves} quarters"
-    if extremes_grew
-    else f" from {waves[0]} to {waves[-1]}"
+subtitle = f"New app design: {shrinking} fell {decline[shrinking]:.0%}" + (
+    f" as views polarized over {n_waves} quarters" if extremes_grew else f" from {waves[0]} to {waves[-1]}"
 )
 fig.add_annotation(
     x=0.5,
@@ -209,6 +207,18 @@ for w_i, wave in enumerate(waves):
         font={"size": 15, "color": INK},
         xanchor="center",
     )
+
+# Heading of the net-change column, same height and size as the wave headers, left-aligned with the numbers
+fig.add_annotation(
+    x=1.01,
+    y=1.04,
+    xref="paper",
+    yref="paper",
+    text=f"<b>{waves[0][:2]}→{waves[-1][:2]}</b>",
+    showarrow=False,
+    font={"size": 15, "color": INK},
+    xanchor="left",
+)
 
 # Net change per category (first to last wave) on the right, highlighting the polarization trend
 # Sankey y=0 is top, y=1 is bottom — invert to paper coordinates (y=0 bottom, y=1 top)
