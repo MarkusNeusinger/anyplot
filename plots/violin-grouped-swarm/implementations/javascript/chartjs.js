@@ -83,7 +83,7 @@ categories.forEach((cat, ci) => {
     if (values.length === 0) return;
     const centerX = categoryCenters[ci] + groupOffsets[gi];
     const offsets = computeSwarmOffsets(values, violinHalfWidth);
-    values.forEach((v, i) => swarmPointsByGroup[gi].push({ x: centerX + offsets[i], y: v }));
+    values.forEach((v, i) => swarmPointsByGroup[gi].push({ x: centerX + offsets[i], y: v, task: cat }));
 
     const n = values.length;
     const cellMean = values.reduce((a, b) => a + b, 0) / n;
@@ -109,7 +109,7 @@ categories.forEach((cat, ci) => {
     curve[0].width = 0;
     curve[curve.length - 1].width = 0;
 
-    cells.push({ color: t.palette[gi], centerX, curve, cellLo: lo, cellHi: hi });
+    cells.push({ groupIndex: gi, color: t.palette[gi], centerX, curve, cellLo: lo, cellHi: hi });
   });
 });
 
@@ -123,6 +123,7 @@ const violinPlugin = {
     const { ctx, scales } = chart;
     ctx.save();
     cells.forEach((cell) => {
+      if (!chart.isDatasetVisible(cell.groupIndex)) return;
       ctx.beginPath();
       cell.curve.forEach((pt, i) => {
         const px = scales.x.getPixelForValue(cell.centerX - pt.width);
@@ -177,6 +178,12 @@ new Chart(canvas, {
         color: t.inkSoft,
         font: { size: 14, style: "italic" },
         padding: { bottom: 12 },
+      },
+      tooltip: {
+        callbacks: {
+          title: () => "",
+          label: (item) => `${item.raw.task}, ${item.dataset.label}: ${item.raw.y.toFixed(1)} minutes`,
+        },
       },
       legend: {
         position: "top",
