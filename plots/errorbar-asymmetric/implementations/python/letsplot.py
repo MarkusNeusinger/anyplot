@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 errorbar-asymmetric: Asymmetric Error Bars Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-21
@@ -41,10 +41,19 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-LOW = "Lower bound"
-HIGH = "Upper bound"
+LOW = "10th percentile"
+HIGH = "90th percentile"
 df[LOW] = df[SALES] - df[ERROR_LOWER]
 df[HIGH] = df[SALES] + df[ERROR_UPPER]
+
+# One hover box for dot, arms and caps: a name before every value
+hover = (
+    layer_tooltips()
+    .line(f"{QUARTER}|@{{{QUARTER}}}")
+    .line(f"Sales|@{{{SALES}}}")
+    .line(f"{LOW}|@{{{LOW}}}")
+    .line(f"{HIGH}|@{{{HIGH}}}")
+)
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -58,21 +67,13 @@ anyplot_theme = theme(
     plot_caption=element_text(color=INK_SOFT, size=10),
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     legend_text=element_text(color=INK_SOFT, size=10),
+    axis_tooltip=element_blank(),
 )
 
 plot = (
     ggplot(df, aes(x=QUARTER, y=SALES))
-    + geom_errorbar(aes(ymin=LOW, ymax=HIGH), width=0.3, size=1.5, color=IMPRINT_PALETTE[0])
-    + geom_point(
-        size=6,
-        color=IMPRINT_PALETTE[0],
-        alpha=0.9,
-        tooltips=layer_tooltips()
-        .line(f"{QUARTER}|@{{{QUARTER}}}")
-        .line(f"Sales|@{{{SALES}}}")
-        .line(f"Min|@{{{LOW}}}")
-        .line(f"Max|@{{{HIGH}}}"),
-    )
+    + geom_errorbar(aes(ymin=LOW, ymax=HIGH), width=0.3, size=1.5, color=IMPRINT_PALETTE[0], tooltips=hover)
+    + geom_point(size=6, color=IMPRINT_PALETTE[0], alpha=0.9, tooltips=hover)
     + labs(
         x=QUARTER,
         y=SALES,
