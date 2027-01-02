@@ -2,55 +2,51 @@ library: pygal
 language: python
 specification_id: slope-basic
 created: '2025-12-23T20:44:50Z'
-updated: '2026-12-02T15:38:47Z'
+updated: '2027-01-02T07:08:05Z'
 generated_by: claude-sonnet
-workflow_run: 46915875303
+workflow_run: 53263517698
 issue: 981
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 84
 review:
   strengths:
-  - 'Native pygal slopegraph: pygal.Line with interpolate=None over exactly two x
-    labels, each point a dict with ''label'' and print_labels=True, so pygal itself
-    draws one straight line and both end labels per entity'
+  - 'Native pygal slopegraph: pygal.XY with interpolate=None, one chart.add series
+    per entity with two (x, y) points, and per-point dicts with ''label'' plus print_labels=True,
+    so pygal itself draws every straight line and both end labels'
+  - Start labels right-aligned left of the Q1 dots through an inline CSS rule on pygal's
+    .text-overlay label classes, so no line runs through a label while every dot stays
+    at its value
+  - x_value_formatter maps the numeric x positions 0/1 to the period names 'Q1 2024'
+    / 'Q4 2024', and xrange padding gives both label columns room inside the plot
   - 'Theme tokens threaded through the whole Style object, including value_colors=INK
-    for the end labels and guide_stroke_color=INK_MUTED for the grid, so every label
-    and the grid read on both #FAF8F1 and #1A1A17'
+    for the end labels and INK_MUTED for the grid, so all text reads on #FAF8F1 and
+    #1A1A17'
   - 'Direction colors applied by actual direction (Q4 >= Q1 in #009E73, else the semantic
     anchor #AE3030) and explained in the x-axis title'
-  - Value range derived from the data (min-10, max+6) and uniform 44 px tick labels
-    on both axes
   - Interactive HTML output keeps pygal's per-series hover tooltips
   weaknesses:
-  - 'VQ-02 (both): at the Q1 column the falling Apparel and Office Supplies lines
-    run through the top of their own labels, which pygal sets below-right of the dot
-    in the path of a line that falls from it → each end label clear of its own line
-    by a few px. Likely cause: the print_labels offset from value_font_size=32 places
-    the label text only about one text height below the dot; move falling-line labels
-    by a larger value_font_size offset or choose start values that keep the label
-    out of the line path.'
-  - 'Suggestion: a column header above each time point, in addition to the Q1/Q4 tick
-    labels, would make the two axes read as columns.'
+  - 'Suggestion: a matching vertical rule at the Q4 column would balance the lone
+    axis line drawn at Q1.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'slope-basic · python · pygal · anyplot.ai' centered at top in dark ink (~51 % of the width); rotated y-axis title 'Sales (thousands of units)'; x-axis title 'Time Period (green = increase, red = decrease)' below the 'Q1 2024' / 'Q4 2024' tick labels; y ticks 20-120 at one size; subtle dotted grey y grid. All readable.
-      Data: 10 straight lines with large dots at both ends; 6 rising entities (Furniture, Beauty, Home Decor, Electronics, Sporting Goods, Automotive) in #009E73, 4 falling (Apparel, Food & Bev, Office Supplies, Toys) in #AE3030. Entity names in dark ink below-right of every dot at both columns. Automotive now starts at 26, well clear of the Sporting Goods label; at Q1 the Apparel and Office Supplies lines cross the top of their own labels.
+      Chrome: title 'slope-basic · python · pygal · anyplot.ai' centered at top in dark ink (~51 % of the width); rotated y title 'Sales (thousands of units)'; x title 'Time Period (green = increase, red = decrease)'; x ticks 'Q1 2024' and 'Q4 2024' under the two columns; y ticks 20-120; subtle dotted grey horizontal grid; a thin vertical axis line at the Q1 column. All readable.
+      Data: 10 straight lines with large dots at both ends; 6 rising (Furniture, Beauty, Home Decor, Electronics, Sporting Goods, Automotive) in #009E73, 4 falling (Apparel, Food & Bev, Office Supplies, Toys) in #AE3030. Q1 names stand right-aligned left of their dots, vertically centred on them; Q4 names stand below-right of their dots. No line crosses any label; the crossings in the middle are line-on-line only.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, tick labels and all 20 entity labels in light ink #F0EFE8; dotted grid in INK_MUTED visible. No dark-on-dark text.
-      Data: identical #009E73 / #AE3030 line colors and geometry as the light render; only chrome flipped. Same small own-line crossings at the Q1 Apparel and Office Supplies labels.
+      Chrome: title, axis titles, ticks and all 20 entity labels in light ink #F0EFE8; dotted grid and the Q1 axis line in INK_MUTED visible. No dark-on-dark text.
+      Data: identical #009E73 / #AE3030 line colors and geometry as the light render; only chrome flipped. Same clean label placement.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,11 +58,11 @@ review:
           in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: At Q1 the Apparel and Office Supplies lines cross the top of their
-          own labels (defect line)
+        passed: true
+        comment: Q1 labels right-aligned left of their dots; no line runs through
+          any label in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,13 +74,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Direction color backed by slope direction, never the sole signal
+        comment: Direction color backed by slope direction and labels, never the sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, right margin holds the Q4 labels
+        comment: 3200x1800; both label columns fit inside the plot via xrange padding;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,10 +95,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 for increase, #AE3030 semantic anchor for decrease; backgrounds
+        comment: '#009E73 increase, #AE3030 semantic anchor for decrease; backgrounds
           #FAF8F1/#1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -111,15 +109,17 @@ review:
         comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Y-only dotted grid per the style guide, nothing beyond
+        passed: true
+        comment: 'Label placement chosen for this chart: start names right-aligned
+          outside the Q1 column, end names outside the Q4 column, both framed by deliberate
+          xrange padding'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Direction colors are what the Notes allow; no hierarchy chosen beyond
           them
     spec_compliance:
@@ -138,15 +138,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: labels at both ends, time-point names, direction colors
-          explained in the x-axis note'
+        comment: 'C1-C5 met: labels at both ends clear of every line, time-point names,
+          direction colors explained in the x-axis note'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ends at their values on one shared scale; range derived from the
-          data
+        comment: Dots at their values on one shared scale; only labels shifted, not
+          marks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -217,29 +217,30 @@ review:
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: pygal.Line with interpolate=None, per-value dicts with 'label' and
-          print_labels for native end labels, value_colors in Style
+        comment: pygal.XY with per-point label dicts and print_labels; default level
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates; HTML tooltips are
-          pygal defaults
+        passed: true
+        comment: pygal's css option with an inline rule targeting its .text-overlay
+          label classes to place start labels, beyond the prompt's axis-label pattern
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T15:35:47Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T07:04:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - grid-styling
