@@ -72,6 +72,8 @@ const bubbleLabels = {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     chart.data.datasets.forEach((dataset, dsIndex) => {
+      // A division switched off in the legend loses its labels with its circles.
+      if (!chart.isDatasetVisible(dsIndex)) return;
       const meta = chart.getDatasetMeta(dsIndex);
       meta.data.forEach((element, i) => {
         const point = dataset.data[i];
