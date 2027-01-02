@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-02
@@ -57,7 +57,7 @@ NORTH = "Distance North (km)"  # role: y
 ELEVATION = "Elevation (m)"  # role: z
 
 # Data: replace this block with your own table, for example df = pd.read_csv("terrain.csv")
-_gx, _gy = np.meshgrid(np.linspace(0, 10, 90), np.linspace(0, 10, 90))
+_gx, _gy = np.meshgrid(np.linspace(0, 10, 100), np.linspace(0, 10, 100))
 df = pd.DataFrame(
     {
         EAST: _gx.ravel(),
@@ -104,9 +104,9 @@ p = figure(
     x_range=(x.min(), x.max()),
     y_range=(y.min(), y.max()),
     match_aspect=same_unit,
-    min_border_bottom=160,
+    min_border_bottom=160 + (100 if same_unit else 0),
     min_border_left=180,
-    min_border_top=110,
+    min_border_top=110 + (100 if same_unit else 0),
     min_border_right=50,
 )
 
@@ -142,8 +142,16 @@ p.add_layout(colorbar, "right")
 
 # Invisible image renderer — enables HoverTool elevation readout in the HTML artifact
 _mapper = LinearColorMapper(palette=ANYPLOT_SEQ256, low=np.nanmin(elevation), high=np.nanmax(elevation))
+# padded by half a cell so the plot edges still hit a pixel
+_hx, _hy = (x[1] - x[0]) / 2, (y[1] - y[0]) / 2
 _img_r = p.image(
-    image=[elevation], x=x.min(), y=y.min(), dw=x.max() - x.min(), dh=y.max() - y.min(), color_mapper=_mapper, alpha=0
+    image=[elevation],
+    x=x.min() - _hx,
+    y=y.min() - _hy,
+    dw=x.max() - x.min() + 2 * _hx,
+    dh=y.max() - y.min() + 2 * _hy,
+    color_mapper=_mapper,
+    alpha=0,
 )
 p.add_tools(
     HoverTool(
