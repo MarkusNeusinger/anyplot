@@ -1,7 +1,7 @@
 # anyplot.ai
 # psychrometric-basic: Psychrometric Chart for HVAC
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 88/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 85/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -25,7 +25,7 @@ const PROC_ROSE = colorant"#954477"  # 7 — HVAC process path
 
 # Constants
 const P = 101325.0                              # Pa, standard sea-level pressure (101.325 kPa)
-const WB_ALPHA = THEME == "light" ? 0.5 : 0.85  # wet-bulb family needs more opacity on the dark page
+const FAMILY_WIDTH = 2.0                        # property-line families: clearly visible, thinner than the saturation curve
 
 # Magnus saturation vapour pressure over water (Pa)
 p_ws(t) = 610.94 .* exp.(17.625 .* t ./ (t .+ 243.04))
@@ -114,19 +114,19 @@ text!(ax, 23.0, 8.0; text = "Comfort\nzone", color = INK_SOFT, fontsize = 12,
 # --- Lines of constant specific volume (m³/kg) -------------------------------
 # Thinned family + lower alpha so the RH/saturation hierarchy reads cleanly upper-right.
 for (k, Wc) in enumerate(volume_W)
-    lines!(ax, dry_bulb, Wc; color = (VOL_CYAN, 0.45), linewidth = 1.0,
+    lines!(ax, dry_bulb, Wc; color = VOL_CYAN, linewidth = FAMILY_WIDTH,
            linestyle = :dashdot, label = k == 1 ? "Specific volume (m³/kg)" : nothing)
 end
 
 # --- Lines of constant enthalpy (kJ/kg) --------------------------------------
 for (k, Wc) in enumerate(enthalpy_W)
-    lines!(ax, dry_bulb, Wc; color = (ENT_OCHRE, 0.6), linewidth = 1.0,
+    lines!(ax, dry_bulb, Wc; color = ENT_OCHRE, linewidth = FAMILY_WIDTH,
            linestyle = :dot, label = k == 1 ? "Enthalpy (kJ/kg)" : nothing)
 end
 
 # --- Lines of constant wet-bulb temperature (°C) -----------------------------
 for (k, Wc) in enumerate(wet_bulb_W)
-    lines!(ax, dry_bulb, Wc; color = (WB_BLUE, WB_ALPHA), linewidth = 1.0,
+    lines!(ax, dry_bulb, Wc; color = WB_BLUE, linewidth = FAMILY_WIDTH,
            linestyle = :dash, label = k == 1 ? "Wet-bulb temp (°C)" : nothing)
 end
 
@@ -162,7 +162,7 @@ for h in (20.0, 40.0, 60.0, 80.0, 100.0)
     Wc = replace(enthalpy_W[findfirst(==(h), ENTHALPIES)], NaN => -Inf)
     j = argmax(Wc)
     text!(ax, dry_bulb[j] - 0.7, Wc[j] + 0.5; text = "$(round(Int, h))",
-          color = ENT_OCHRE, fontsize = 11, align = (:right, :bottom), font = :bold)
+          color = ENT_OCHRE, fontsize = 15, align = (:right, :bottom), font = :bold)
 end
 
 # Wet-bulb: at the dry end (lower right) of each line; a line that runs to the right
@@ -172,10 +172,10 @@ for twb in (5.0, 15.0, 25.0)
     j = argmin(Wc)
     if dry_bulb[j] > 48
         text!(ax, dry_bulb[j] - 0.4, Wc[j] - 0.4; text = "$(round(Int, twb))",
-              color = WB_BLUE, fontsize = 11, align = (:right, :top), font = :bold)
+              color = WB_BLUE, fontsize = 15, align = (:right, :top), font = :bold)
     else
         text!(ax, dry_bulb[j] + 0.4, Wc[j]; text = "$(round(Int, twb))",
-              color = WB_BLUE, fontsize = 11, align = (:left, :center), font = :bold)
+              color = WB_BLUE, fontsize = 15, align = (:left, :center), font = :bold)
     end
 end
 
@@ -185,7 +185,7 @@ for v in (0.80, 0.86, 0.92)
     valid = findall(i -> 0.5 <= Wv[i], eachindex(dry_bulb))
     isempty(valid) && continue
     m = valid[cld(length(valid), 2)]
-    text!(ax, dry_bulb[m], Wv[m]; text = "$(v)", color = VOL_CYAN, fontsize = 11,
+    text!(ax, dry_bulb[m], Wv[m]; text = "$(v)", color = VOL_CYAN, fontsize = 15,
           align = (:center, :bottom), font = :bold)
 end
 
