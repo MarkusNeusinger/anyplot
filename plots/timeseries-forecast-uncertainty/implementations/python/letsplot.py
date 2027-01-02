@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timeseries-forecast-uncertainty: Time Series Forecast with Uncertainty Band
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-22
@@ -39,6 +39,7 @@ LOWER_95 = "Lower 95%"  # role: lower_95
 UPPER_95 = "Upper 95%"  # role: upper_95
 VALUE_LABEL = "Energy Demand (MWh)"
 VALUE, SERIES, BAND, LOW, HIGH = "value", "series", "band", "low", "high"  # long-form helper columns
+TIP, TIP80, TIP95 = "tip", "tip80", "tip95"  # hover text columns
 
 # Data: replace this block with your own table, for example df = pd.read_csv("forecast.csv")
 # Monthly energy demand: 36 months history + 12 month forecast
@@ -80,7 +81,17 @@ forecast_start = fc[DATE].min()
 
 # Long-form frames so every series and confidence level gets its own legend entry
 hist_line = pd.DataFrame({DATE: hist[DATE], VALUE: hist[ACTUAL], SERIES: ACTUAL})
+hist_line[TIP] = "Historical: " + hist[ACTUAL].round(0).astype(int).astype(str) + " MWh"
+
+
+def rounded(column):
+    return fc[column].round(0).astype(int).astype(str)
+
+
 fc_line = pd.DataFrame({DATE: fc[DATE], VALUE: fc[FORECAST], SERIES: FORECAST})
+fc_line[TIP] = "Forecast: " + rounded(FORECAST) + " MWh"
+fc_line[TIP80] = "80% interval: " + rounded(LOWER_80) + " to " + rounded(UPPER_80) + " MWh"
+fc_line[TIP95] = "95% interval: " + rounded(LOWER_95) + " to " + rounded(UPPER_95) + " MWh"
 band_95 = pd.DataFrame({DATE: fc[DATE], LOW: fc[LOWER_95], HIGH: fc[UPPER_95], BAND: "95% CI"})
 band_80 = pd.DataFrame({DATE: fc[DATE], LOW: fc[LOWER_80], HIGH: fc[UPPER_80], BAND: "80% CI"})
 
@@ -95,7 +106,7 @@ plot = (
         data=hist_line,
         size=1.2,
         linetype="solid",
-        tooltips=layer_tooltips().line(f"@{{{VALUE}}}{{.0f}} MWh").line(f"@{{{DATE}}}"),
+        tooltips=layer_tooltips().line(f"@{{{TIP}}}").line(f"@{{{DATE}}}"),
     )
     # Forecast dashed line
     + geom_line(
@@ -103,7 +114,7 @@ plot = (
         data=fc_line,
         size=1.2,
         linetype="dashed",
-        tooltips=layer_tooltips().line(f"Forecast: @{{{VALUE}}}{{.0f}} MWh").line(f"@{{{DATE}}}"),
+        tooltips=layer_tooltips().line(f"@{{{TIP}}}").line(f"@{{{TIP80}}}").line(f"@{{{TIP95}}}").line(f"@{{{DATE}}}"),
     )
     + scale_color_manual(values={ACTUAL: IMPRINT_PALETTE[0], FORECAST: IMPRINT_PALETTE[1]}, name="")
     + scale_fill_manual(values={"80% CI": IMPRINT_PALETTE[1], "95% CI": IMPRINT_PALETTE[1]}, name="")
@@ -113,7 +124,7 @@ plot = (
     + theme_classic()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_grid_major_y=element_line(color=INK_GRID, size=0.5),
         axis_title=element_text(color=INK, size=12),
         axis_text=element_text(color=INK_SOFT, size=10),
