@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -20,7 +20,6 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-ANYPLOT_AMBER = "#DDCC77"  # warning / caution, outside the categorical pool
 FRESH, FATIGUED = IMPRINT_PALETTE[2], IMPRINT_PALETTE[4]  # semantic: blue = fresh form, red = fatigued form
 
 # Columns: set these to your table's column names
@@ -75,10 +74,10 @@ n = len(df)
 tsb_pos = df[TSB].clip(lower=0).tolist()
 tsb_neg = df[TSB].clip(upper=0).tolist()
 
-# Peak form after the taper (the race), marked on the fitness line
+# Peak form after the taper (the race), marked at its TSB value on top of the form area
 peak_idx = int(df[TSB].idxmax())
 peak_marker = [None] * n
-peak_marker[peak_idx] = float(df[CTL].iloc[peak_idx])
+peak_marker[peak_idx] = float(df[TSB].iloc[peak_idx])
 
 # One label per day, only the month starts are shown (major labels)
 x_labels = [d.strftime("%d %b") for d in df[DATE]]
@@ -98,7 +97,7 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=(INK_MUTED, IMPRINT_PALETTE[0], IMPRINT_PALETTE[1], FRESH, FATIGUED, IMPRINT_PALETTE[3], ANYPLOT_AMBER),
+    colors=(INK_MUTED, IMPRINT_PALETTE[0], IMPRINT_PALETTE[1], FRESH, FATIGUED, IMPRINT_PALETTE[3], INK),
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
@@ -121,6 +120,7 @@ chart = pygal.Line(
     legend_at_bottom=True,
     truncate_label=-1,  # keep month labels whole
     range=(y_low, y_high),
+    value_formatter=lambda v: f"{v:.1f}",  # one decimal in every hover box
 )
 chart.x_labels = x_labels
 chart.x_labels_major = x_major
@@ -133,7 +133,7 @@ chart.add(ATL, df[ATL].tolist(), stroke_style={"width": 3.5})
 chart.add("Form TSB (fresh)", tsb_pos, fill=True, stroke_style={"width": 1.5})
 chart.add("Form TSB (fatigued)", tsb_neg, fill=True, stroke_style={"width": 1.5})
 chart.add(TSS, df[TSS].tolist(), stroke=False, show_dots=True, dots_size=5)
-chart.add("Peak Form ★", peak_marker, allow_interruptions=True, stroke=False, show_dots=True, dots_size=14)
+chart.add("Peak Form", peak_marker, allow_interruptions=True, stroke=False, show_dots=True, dots_size=14)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
