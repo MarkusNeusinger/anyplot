@@ -103,10 +103,15 @@ categories.forEach((category, ci) => {
     const color = t.palette[gi];
     const { grid, density } = kde(values, kdeGridSize);
     // Two mirrored area series per violin, filled from the group's center line
+    // The first series of each group owns the legend entry; every other series
+    // of that group links to it, so one legend click toggles the whole group
+    const legendId = `group-${gi}`;
+    const isOwner = (si) => ci === 0 && si === 0;
     [1, -1].forEach((side, si) => {
       series.push({
         type: "area",
         name: group,
+        ...(isOwner(si) ? { id: legendId } : { linkedTo: legendId }),
         data: grid.map((v, i) => [v, center + side * density[i] * maxViolinHalfWidth]),
         threshold: center,
         color,
@@ -123,6 +128,7 @@ categories.forEach((category, ci) => {
     series.push({
       type: "scatter",
       name: `${category} · ${group} trials`,
+      linkedTo: legendId,
       data: values.map((v, i) => [v, center + offsets[i]]),
       marker: {
         symbol: "circle",
