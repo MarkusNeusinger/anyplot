@@ -1,7 +1,7 @@
 """ anyplot.ai
 pie-basic: Basic Pie Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-28
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -47,8 +47,8 @@ COMPANY = "company"  # role: category
 SHARE = "share"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("shares.csv")
-# Global smartphone market share (2024)
-df = pd.DataFrame({COMPANY: ["Apple", "Samsung", "Xiaomi", "OPPO", REST], SHARE: [23.1, 19.4, 13.7, 8.8, 35.0]})
+# Invented smartphone market shares for four invented brands
+df = pd.DataFrame({COMPANY: ["Lumora", "Kelvory", "Taivo", "Ondel", REST], SHARE: [23.1, 19.4, 13.7, 8.8, 35.0]})
 
 # Plot — square canvas (600×600 × scale=4 = 2400×2400 px)
 title = "pie-basic · python · letsplot · anyplot.ai"
@@ -87,7 +87,7 @@ plot = (
     )
     + scale_fill_manual(values=colors)
     + scale_color_identity()
-    + labs(title=title, subtitle=subtitle, fill="Brand", caption="Global smartphone market share, 2024")
+    + labs(title=title, subtitle=subtitle, fill="Brand", caption="Smartphone market share, invented brands")
     + ggsize(600, 600)
     + theme_void()
     + theme(
