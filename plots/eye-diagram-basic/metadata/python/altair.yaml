@@ -2,17 +2,17 @@ library: altair
 language: python
 specification_id: eye-diagram-basic
 created: '2026-03-17T23:34:52Z'
-updated: '2026-12-01T18:19:58Z'
+updated: '2027-01-02T11:55:21Z'
 generated_by: claude-sonnet
-workflow_run: 46712124193
+workflow_run: 53293122581
 issue: 4561
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Density heatmap from a fine 2D histogram drawn with mark_rect and exact x/x2/y/y2
@@ -21,32 +21,27 @@ review:
     bar reads directly in trace counts (1-20) in both themes
   - Sigmoid band-limited edges (~0.3 UI) that cross in clean X shapes with an open
     eye between them
-  - Eye height (0.836 V) and width (0.89 UI) computed from the data and marked with
-    dashed rules and endpoint diamonds
+  - Eye height (0.70 V, mean±3σ of the levels) and width (0.89 UI) computed from the
+    data and marked with dashed rules and endpoint diamonds in the theme's ink
   - HTML tooltips report time, voltage and per-bin trace count
   weaknesses:
-  - 'VQ-02 (both): the color-bar title ''Count per bin'' runs into the legend frame''s
-    right border with no gap → at least 4 px of padding inside the frame. Likely cause:
-    configure_legend without padding beside a title wider than the gradient column.'
-  - 'Suggestion: drop the unused IMPRINT_PALETTE constant (line 38); nothing reads
-    it.'
   - 'Suggestion: starting each trace half a UI earlier would centre the eye with full
     crossings at both window edges.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, frameless view, no grid.
-      Chrome: title 'eye-diagram-basic · python · altair · anyplot.ai' with subtitle 'NRZ signal — 300 traces'; axis titles 'Time (UI)' (ticks 0.0-2.0) and 'Voltage (V)' (-0.2 to 1.2) in dark ink; 'Count per bin' log color bar (1, 2, 3, 10, 20) in a light box at right, its title touching the frame's right border. All readable.
-      Data: rect heatmap on the imprint_seq light stops — pale mint #66E2B2 for sparse cells through #009E73 to deep blue/plum for the dense cores; levels at 0 and 1 V as the densest bands; sigmoid edges crossing in X shapes at ~0.3 and ~1.3 UI with one open eye between them and partial eyes at the edges. Red #AE3030 dashed height rule at ~0.84 UI and width rule at 0.5 V with diamond endpoints; labels 'Height 0.836 V' and 'Width 0.89 UI' inside the eye.
+      Chrome: title 'eye-diagram-basic · python · altair · anyplot.ai' with subtitle 'NRZ signal — 300 traces'; axis titles 'Time (UI)' (ticks 0.0-2.0) and 'Voltage (V)' (-0.2 to 1.2) in dark ink; 'Count per bin' log color bar (1, 2, 3, 10, 20) in a light framed box at right with comfortable inner padding. All readable.
+      Data: rect heatmap on the imprint_seq light stops — pale mint #66E2B2 sparse through #009E73 to deep blue/plum dense; levels at 0 and 1 V as the densest bands; sigmoid edges crossing in X shapes at ~0.3 and ~1.3 UI with one open eye and partial eyes at the edges. Near-black dashed height rule at ~0.84 UI from ~0.15 to ~0.85 V and width rule at 0.5 V from ~0.36 to ~1.25 UI, diamond endpoints at the inner band edges and crossings; bold labels 'Height 0.70 V' and 'Width 0.89 UI' inside the eye.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; legend box #242420.
       Chrome: title, subtitle, axis titles, ticks and legend labels in light ink; no dark-on-dark text.
-      Data: same layout; the continuous ramp uses the dark stops (olive #404C02 sparse -> #009E73 -> pale blue #CDD9FF dense), so the level cores are brightest. Red annotations same as light and readable.
+      Data: same layout; the continuous ramp uses the dark stops (olive #404C02 sparse -> #009E73 -> pale blue #CDD9FF dense), so level cores are brightest. Annotations in light ink #F0EFE8, clearly readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,27 +50,26 @@ review:
         max: 8
         passed: true
         comment: Title 16 px, axis titles 14, ticks and legend 12, annotations 12
-          bold; all readable in both themes
+          bold in the theme ink; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Color-bar title 'Count per bin' runs into the legend frame's right
-          border (defect line); no other collisions
+        passed: true
+        comment: No collisions; color-bar title has clear inner padding in its frame
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 350x225 bin grid shows the dense levels as solid bands and rare excursions
-          as single cells
+        comment: '350x225 bin grid: dense levels as solid bands, rare excursions as
+          single cells; annotation diamonds and rules clearly visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-ordered ramp; red annotations are not a sole signal
+        comment: Lightness-ordered ramp; annotations are not a color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -94,7 +88,7 @@ review:
         max: 2
         passed: true
         comment: 'imprint_seq field stops per theme (light #66E2B2->#351E45, dark
-          #404C02->#CDD9FF); backgrounds correct'
+          #404C02->#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -172,9 +166,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Levels 0 and 1 V, noise sigma 0.05 and jitter sigma 0.03 UI as the
-          Notes ask; eye height 0.836 V and width 0.89 UI computed from quantiles.
-          No Check values in the Notes
+        comment: Levels 0 and 1 V, noise sigma 0.05 V and jitter sigma 0.03 UI as
+          the Notes ask; eye height 0.70 V from upper mean-3σ to lower mean+3σ (diamonds
+          at ~0.85/~0.15 V, the inner band edges), width 0.89 UI. No Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -209,7 +204,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png with fit block and plot-{THEME}.html; Altair 6 API
+        comment: plot-{THEME}.png with the mandated fit block and plot-{THEME}.html;
+          Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -230,17 +226,17 @@ review:
           reads in counts; HTML tooltips with per-bin trace count
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T18:16:26Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T11:51:53Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
-  - annotations
   - colorbar
-  - hover-tooltips
+  - annotations
+  - layer-composition
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
@@ -248,3 +244,4 @@ impl_tags:
   - binning
   styling:
   - custom-colormap
+  - minimal-chrome
