@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-09
@@ -18,7 +18,7 @@ from plotnine import (
     ggplot,
     guide_colorbar,
     labs,
-    scale_fill_gradient,
+    scale_fill_gradientn,
     theme,
     theme_minimal,
 )
@@ -27,33 +27,37 @@ from plotnine import (
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: sequential imprint_seq runs from position 1 to position 3
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-SEQ_LOW, SEQ_HIGH = IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]
+# Imprint sequential ramp for marks (colored points on the page), (position, hex) stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Columns: set these to your table's column names
 X_POSITION = "X Position (m)"  # role: x
 Y_POSITION = "Y Position (m)"  # role: y
-TEMPERATURE = "Temperature (°C)"  # role: color
+MOISTURE = "Soil moisture (%)"  # role: color
 
-# Data: temperature readings across a sensor grid; replace with e.g. df = pd.read_csv("sensors.csv")
+# Data: soil moisture readings across a sensor grid; replace with e.g. df = pd.read_csv("sensors.csv")
 np.random.seed(42)
 n = 150
 x = np.random.uniform(0, 100, n)
 y = np.random.uniform(0, 100, n)
 # Spatial pattern: warmer toward the upper right
-temperature = 20 + 0.15 * x + 0.1 * y + np.random.normal(0, 3, n)
-df = pd.DataFrame({X_POSITION: x, Y_POSITION: y, TEMPERATURE: temperature})
+moisture = 20 + 0.15 * x + 0.1 * y + np.random.normal(0, 3, n)
+df = pd.DataFrame({X_POSITION: x, Y_POSITION: y, MOISTURE: moisture})
 
 # Plot: reads only df and the constants above
 plot = (
-    ggplot(df, aes(x=X_POSITION, y=Y_POSITION, fill=TEMPERATURE))
-    + geom_point(shape="o", size=3.2, stroke=0.3, color=INK, alpha=0.9)
-    + scale_fill_gradient(low=SEQ_LOW, high=SEQ_HIGH, guide=guide_colorbar(nbin=100))
+    ggplot(df, aes(x=X_POSITION, y=Y_POSITION, fill=MOISTURE))
+    + geom_point(shape="o", size=3.2, stroke=0.3, color=INK)
+    + scale_fill_gradientn(
+        colors=[c for _, c in SEQ_MARKS], values=[p for p, _ in SEQ_MARKS], guide=guide_colorbar(nbin=100)
+    )
     + labs(title="scatter-color-mapped · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
