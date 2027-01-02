@@ -8,15 +8,15 @@ const t = window.ANYPLOT_TOKENS;
 // Columns: set these to your data's column names
 const X = "Semantic Dimension 1 (t-SNE)"; // role: x
 const Y = "Semantic Dimension 2 (t-SNE)"; // role: y
-const LABEL = "Language"; // role: label
-const DOMAIN = "Domain"; // color grouping, not a spec role
+const LABEL = "Word"; // role: label
+const DOMAIN = "Topic"; // color grouping, not a spec role
 
 // Data: replace this block with your own records, one object per row
 // Deterministic t-SNE-style embedding; fixed-seed LCG because the browser has no seeded Math.random().
 const clusters = [
-  { domain: "Systems & Low-Level", center: [-7, 3], spread: 6, words: ["C", "C++", "Rust", "Go", "Zig", "Ada", "Fortran", "Assembly", "D", "Nim"] },
-  { domain: "Scripting & Web", center: [6, 1], spread: 7, words: ["JavaScript", "TypeScript", "Python", "Ruby", "PHP", "Perl", "Lua", "Dart", "Elixir", "Swift"] },
-  { domain: "Functional & Data", center: [1, -7], spread: 6, words: ["Haskell", "Scala", "Clojure", "F#", "Erlang", "OCaml", "Julia", "Elm", "Racket", "R"] },
+  { domain: "Kitchen", center: [-7, 3], spread: 6, words: ["kettle", "whisk", "ladle", "oven", "sieve", "grater", "teapot", "apron", "spatula", "cutting board"] },
+  { domain: "Garden", center: [6, 1], spread: 7, words: ["rake", "hose", "trowel", "hedge", "compost", "seedling", "greenhouse", "wheelbarrow", "sprinkler", "flowerpot"] },
+  { domain: "Workshop", center: [1, -7], spread: 6, words: ["hammer", "chisel", "pliers", "sandpaper", "drill", "clamp", "wrench", "sawdust", "toolbox", "screwdriver"] },
 ];
 let seed = 42;
 const rand = () => {
@@ -55,7 +55,7 @@ const wordImage = (word, color) => {
   c.strokeText(word, off.width / 2, off.height / 2);
   c.fillStyle = color;
   c.fillText(word, off.width / 2, off.height / 2);
-  const img = new Image();
+  const img = document.createElement("img");
   img.src = off.toDataURL();
   img.width = off.width / SCALE;
   img.height = off.height / SCALE;
@@ -79,7 +79,7 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Chart ---------------------------------------------------------------------
-const render = () => new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
   data: { datasets },
   options: {
@@ -123,6 +123,6 @@ const render = () => new Chart(canvas, {
     },
   },
 });
-// The images decode asynchronously; the chart is built once every word is ready.
+// The images decode asynchronously; the chart redraws once every word is ready.
 const images = datasets.flatMap((ds) => ds.pointStyle);
-Promise.all(images.map((img) => img.decode())).then(render);
+Promise.all(images.map((img) => img.decode())).then(() => chart.update());
