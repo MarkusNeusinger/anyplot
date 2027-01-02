@@ -58,6 +58,7 @@ for (const d of rows) {
 
 const calibrationPoints = [];
 const bubbleSizes = [];
+const pointCounts = [];
 const histCounts = [];
 let worstGapIndex = -1;
 let worstGap = 0;
@@ -67,6 +68,7 @@ for (let b = 0; b < BIN_COUNT; b++) {
     const meanPred = binSumProb[b] / binN[b];
     const fracPos = binSumPos[b] / binN[b];
     calibrationPoints.push([meanPred, fracPos]);
+    pointCounts.push(binN[b]);
     bubbleSizes.push(Math.round(8 + 22 * Math.sqrt(binN[b] / sampleCount)));
     const gap = fracPos - meanPred;
     if (Math.abs(gap) > Math.abs(worstGap)) {
@@ -104,13 +106,29 @@ chart.setOption({
   legend: {
     data: [
       { name: "Model calibration", icon: "circle" },
-      { name: "Perfect calibration", icon: "rect" },
+      { name: "Perfect calibration", icon: "path://M0,5h7v2h-7z M11,5h7v2h-7z M22,5h7v2h-7z" },
     ],
     top: 70,
     right: 140,
-    itemWidth: 22,
+    itemWidth: 30,
     itemHeight: 12,
     textStyle: { color: t.inkSoft, fontSize: 14 },
+  },
+  tooltip: {
+    trigger: "item",
+    formatter: (p) => {
+      if (p.seriesName === "Model calibration") {
+        return (
+          `Predicted probability: ${p.value[0].toFixed(3)}<br/>` +
+          `Fraction of positives: ${p.value[1].toFixed(3)}<br/>` +
+          `Count: ${pointCounts[p.dataIndex]}`
+        );
+      }
+      if (p.seriesName === "Predicted probability distribution") {
+        return `Bin ${p.value[0].toFixed(1)}–${p.value[1].toFixed(1)}<br/>Count: ${p.value[2]}`;
+      }
+      return "Perfect calibration";
+    },
   },
   grid: [
     { left: 140, right: 110, top: 130, height: 480 },
@@ -197,15 +215,19 @@ chart.setOption({
       lineStyle: { color: t.palette[0], width: 3 },
       itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 1.5 },
       markPoint: {
-        symbol: "pin",
-        symbolSize: 46,
-        itemStyle: { color: t.amber },
+        symbol: "circle",
+        symbolSize: 1,
+        itemStyle: { color: "transparent" },
         label: {
-          color: t.pageBg,
-          fontSize: 11,
-          fontWeight: 600,
-          formatter: () => (worstGap >= 0 ? "+" : "") + worstGap.toFixed(2),
+          show: true,
+          position: "bottom",
+          distance: 16,
+          color: t.ink,
+          fontSize: 14,
+          fontWeight: 500,
+          formatter: () => "largest gap " + (worstGap >= 0 ? "+" : "−") + Math.abs(worstGap).toFixed(2),
         },
+        tooltip: { show: false },
         data:
           worstGapIndex >= 0
             ? [{ name: "Largest gap", coord: calibrationPoints[worstGapIndex], value: worstGap }]
