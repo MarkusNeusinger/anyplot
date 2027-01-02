@@ -9,7 +9,8 @@ const INK_MUTED = THEME === "dark" ? "#A8A79F" : "#6B6A63"; // tertiary text (th
 
 // Constants
 const BLACKOUT_TYPE = "earnings"; // the event type that is preceded by a blackout window
-const BLACKOUT_ROWS = 6; // trading days either side of the first earnings flag shaded as its blackout window
+const BLACKOUT_LEAD_DAYS = 14; // calendar days before the quarter end at which the blackout window opens
+const BLACKOUT_TAIL_ROWS = 2; // trading days after the results at which it closes
 const AXIS_STEP = 20; // y-axis bounds snap to this step so the ticks come out evenly spaced
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // Event type -> display name and Imprint palette position (a type not listed takes the next free position)
@@ -41,10 +42,10 @@ const data = (() => {
     18: ["earnings", "Q4 Earnings"],
     42: ["dividend", "Div $0.24"],
     70: ["news", "Product Launch"],
-    90: ["earnings", "Q1 Earnings"],
+    85: ["earnings", "Q1 Earnings"],
     [splitRow]: ["split", "2-for-1 Split"],
     140: ["dividend", "Div $0.12"],
-    165: ["earnings", "Q2 Earnings"],
+    150: ["earnings", "Q2 Earnings"],
     195: ["news", "Analyst Upgrade"],
   };
   const rows = [];
@@ -102,11 +103,17 @@ const typeStyle = Object.fromEntries(
   }),
 );
 
-// Blackout window around the first earnings flag, clamped to the series.
-const firstBlackoutEvent = events.find((e) => e.type === BLACKOUT_TYPE);
-const blackout = firstBlackoutEvent
-  ? { start: Math.max(0, firstBlackoutEvent.row - BLACKOUT_ROWS), end: Math.min(data.length - 1, firstBlackoutEvent.row + BLACKOUT_ROWS) }
-  : null;
+// One blackout window per earnings flag: from BLACKOUT_LEAD_DAYS before the last quarter end
+// preceding the results to BLACKOUT_TAIL_ROWS trading days after them, cut at the series edges.
+const blackouts = events
+  .filter((e) => e.type === BLACKOUT_TYPE)
+  .map((e) => {
+    const day = new Date(data[e.row][DATE]);
+    const quarterEnd = Date.UTC(day.getUTCFullYear(), Math.floor(day.getUTCMonth() / 3) * 3, 0);
+    const startTime = quarterEnd - BLACKOUT_LEAD_DAYS * 86400000;
+    const firstRow = data.findIndex((d) => new Date(d[DATE]).getTime() >= startTime);
+    return { start: Math.max(0, firstRow), end: Math.min(data.length - 1, e.row + BLACKOUT_TAIL_ROWS) };
+  });
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -143,14 +150,15 @@ function drawRoundRect(ctx, x, y, w, h, r) {
 const eventFlagsPlugin = {
   id: "eventFlags",
   beforeDatasetsDraw(chart) {
-    if (!blackout) return;
     const { ctx, chartArea, scales } = chart;
-    const xStart = scales.x.getPixelForValue(blackout.start);
-    const xEnd = scales.x.getPixelForValue(blackout.end);
     ctx.save();
     ctx.fillStyle = INK_MUTED;
     ctx.globalAlpha = 0.12;
-    ctx.fillRect(xStart, chartArea.top, xEnd - xStart, chartArea.bottom - chartArea.top);
+    blackouts.forEach((b) => {
+      const xStart = scales.x.getPixelForValue(b.start);
+      const xEnd = scales.x.getPixelForValue(b.end);
+      ctx.fillRect(xStart, chartArea.top, xEnd - xStart, chartArea.bottom - chartArea.top);
+    });
     ctx.restore();
   },
   afterDatasetsDraw(chart) {
@@ -273,7 +281,7 @@ new Chart(canvas, {
               fontColor: t.ink,
               pointStyle: "rect",
             })),
-            ...(blackout
+            ...(blackouts.length
               ? [{ text: "Earnings blackout", fillStyle: INK_MUTED + "40", strokeStyle: INK_MUTED, fontColor: t.ink, lineWidth: 1, pointStyle: "rect" }]
               : []),
           ],
