@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-08
@@ -190,12 +190,7 @@ countries_data = {
     ],
 }
 df = pd.DataFrame(countries_data)
-df["highlight"] = (df["population"] < 15) & (df["gdp_per_capita"] > 50)
 df["size_key"] = np.sqrt(df["population"])
-
-# Stars shifted +1.8° north so they sit above their bubbles
-df_stars = df[df["highlight"]].copy()
-df_stars["lat"] = df_stars["lat"] + 1.8
 
 # Label color per bubble: ink or page color, whichever contrasts more with the bubble's
 # fill on the green-to-blue gradient, so every abbreviation reads in both themes
@@ -328,7 +323,7 @@ title_size = max(11, round(16 * 67 / n))
 
 # Map frame from the data: every bubble and the full reference outlines, with a margin
 lat_min = min(country_borders["lat"].min(), df["lat"].min()) - 1
-lat_max = max(country_borders["lat"].max(), df_stars["lat"].max()) + 1
+lat_max = max(country_borders["lat"].max(), df["lat"].max()) + 1
 
 plot = (
     ggplot()
@@ -348,8 +343,6 @@ plot = (
         .line("Population|@population M")
         .line("GDP/capita|$@gdp_per_capita K"),
     )
-    # Small-but-wealthy nations marked with a star above their bubbles, the same glyph as the key
-    + geom_text(aes(x="lon", y="lat"), data=df_stars, label="★", size=7, color=INK)
     + scale_size_area(max_size=26, name="Population (M)", breaks={f"{p}": np.sqrt(p) for p in POPULATION_KEYS})
     + guides(size=guide_legend(override_aes={"fill": INK_MUTED, "color": PAGE_BG}))
     + scale_fill_gradient(low=CMAP_LOW, high=CMAP_HIGH, name="GDP/capita (USD K)")
@@ -378,17 +371,7 @@ plot = (
         nudge_x=1.0,
     )
     + scale_color_identity()
-    # Annotation near Atlantic/Nordic highlighted cluster (IE/NO/DK area)
-    + geom_text(
-        aes(x="x", y="y"),
-        data=pd.DataFrame({"x": [-9.0], "y": [61.5]}),
-        label="Small nations,\nhighest wealth",
-        size=8,
-        color=INK_MUTED,
-        fontface="italic",
-        hjust=0,
-    )
-    + labs(title=title, subtitle="Bubble size = population  |  Color = GDP per capita  |  ★ = small but wealthy")
+    + labs(title=title, subtitle="Bubble size = population  |  Color = GDP per capita")
     + coord_cartesian(xlim=[-16, 33], ylim=[lat_min, lat_max])
     + ggsize(800, 450)
     + theme_minimal()
