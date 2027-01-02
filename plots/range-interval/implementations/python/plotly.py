@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 range-interval: Range Interval Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-22
@@ -42,7 +42,8 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 months = df[MONTH].tolist()
 midpoints = (df[TEMP_MIN] + df[TEMP_MAX]) / 2
-brand, secondary = IMPRINT_PALETTE[0], IMPRINT_PALETTE[1]
+brand = IMPRINT_PALETTE[0]
+MIN_COLOR, MAX_COLOR = IMPRINT_PALETTE[2], IMPRINT_PALETTE[3]  # blue minimum, ochre maximum
 
 fig = go.Figure()
 
@@ -60,13 +61,13 @@ for month, low, high in zip(df[MONTH], df[TEMP_MIN], df[TEMP_MAX], strict=True):
     )
 
 # Endpoint markers on the two bounds
-for column, label in ((TEMP_MIN, "Min Temperature"), (TEMP_MAX, "Max Temperature")):
+for column, label, color in ((TEMP_MIN, "Min Temperature", MIN_COLOR), (TEMP_MAX, "Max Temperature", MAX_COLOR)):
     fig.add_trace(
         go.Scatter(
             x=months,
             y=df[column],
             mode="markers",
-            marker={"color": secondary, "size": 9, "line": {"color": brand, "width": 1.5}},
+            marker={"color": color, "size": 11, "line": {"color": PAGE_BG, "width": 1.5}},
             name=label,
             hovertemplate=f"%{{x}}<br>{label}: %{{y:.1f}}°C<extra></extra>",
         )
@@ -78,7 +79,7 @@ fig.add_trace(
         x=months,
         y=midpoints,
         mode="markers",
-        marker={"color": INK, "size": 5, "line": {"color": brand, "width": 1}},
+        marker={"color": INK, "size": 10, "symbol": "diamond", "line": {"color": PAGE_BG, "width": 1}},
         name="Midpoint",
         hovertemplate="%{x}<br>Mid: %{y:.1f}°C<extra></extra>",
     )
