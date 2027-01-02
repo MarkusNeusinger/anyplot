@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 80/100 | Updated: 2027-01-02
@@ -112,7 +112,7 @@ frontier = (
     if by_risk[ON_FRONTIER].any()
     else by_risk[by_risk[RETURN] >= by_risk[RETURN].cummax()]
 )
-cloud = df
+cloud = df[~df[ON_FRONTIER]]
 
 min_var = frontier.loc[frontier[RISK].idxmin()]
 max_sharpe = frontier.loc[frontier[SHARPE].idxmax()]
@@ -166,7 +166,7 @@ anyplot_theme = theme(
 
 plot = (
     ggplot()
-    + geom_point(data=cloud, mapping=aes(x=RISK, y=RETURN, color=SHARPE), size=2.2, alpha=0.65)
+    + geom_point(data=cloud, mapping=aes(x=RISK, y=RETURN, color=SHARPE), size=2.2)
     + geom_line(data=cml, mapping=aes(x=RISK, y=RETURN), color=INK_SOFT, size=0.8, linetype="dashed")
     + geom_line(data=frontier, mapping=aes(x=RISK, y=RETURN), color=INK, size=1.6)
     + geom_point(
@@ -182,7 +182,7 @@ plot = (
         data=special,
         mapping=aes(x=RISK, y=RETURN, label="label"),
         color=INK,
-        size=4,
+        size=5.5,
         hjust="left",
         nudge_x=0.4,
         nudge_y=-0.6,
