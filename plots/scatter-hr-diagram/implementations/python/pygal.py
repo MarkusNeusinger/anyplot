@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -34,12 +34,13 @@ SPECTRAL_COLORS = {
     "M Stars": IMPRINT_PALETTE[4],
 }
 SUN_CLASS = "Sun ☉"
-# Region label anchor (a statistic of the region's luminosity) and gap as a share of the luminosity span
+# Region label anchor (a quantile of the region's luminosity: 1.0 = max, 0.5 = median, 0.0 = min)
+# and gap as a share of the luminosity span
 REGION_LABEL = {
-    "Supergiants": ("max", 0.06),
-    "Red Giants": ("max", 0.06),
-    "Main Sequence": ("median", -0.17),
-    "White Dwarfs": ("min", -0.06),
+    "Supergiants": (1.0, 0.06),
+    "Red Giants": (1.0, 0.06),
+    "Main Sequence": (0.5, -0.17),
+    "White Dwarfs": (0.0, -0.06),
 }
 SUN_LABEL_SHIFT = 0.0  # log10 units the Sun's label is moved along the temperature axis
 TICK_TEMPERATURES = [40000, 25000, 10000, 7500, 5000, 3500, 2500]
@@ -183,9 +184,9 @@ for name in series_names:
 
 # Region labels sit in the empty space next to their population, carried by an invisible dot
 for region in stars[REGION].drop_duplicates():
-    anchor, gap = REGION_LABEL.get(region, ("max", 0.06))
+    anchor, gap = REGION_LABEL.get(region, (1.0, 0.06))
     members = stars[stars[REGION] == region]
-    label_y = members[LUMINOSITY].agg(anchor) + gap * lum_span
+    label_y = members[LUMINOSITY].quantile(anchor) + gap * lum_span
     chart.add(
         None,
         [{"value": (hot_x[members.index].median(), label_y), "label": region}],
