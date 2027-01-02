@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pie-basic: Basic Pie Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-27
@@ -27,8 +27,10 @@ EXPLODE_OFFSET = 0.08
 PROVIDER = "Cloud provider"  # role: category
 SHARE = "Market share (%)"  # role: value
 
-# Data — global cloud infrastructure market share (2024)
-df = pd.DataFrame({PROVIDER: ["AWS", "Azure", "Google Cloud", "Alibaba Cloud", "Others"], SHARE: [31, 25, 11, 4, 29]})
+# Data — invented cloud infrastructure market shares
+df = pd.DataFrame(
+    {PROVIDER: ["Skylarde", "Boreval Cloud", "Mistholm", "Pellaric", "Others"], SHARE: [31, 25, 11, 4, 29]}
+)
 
 # Plot — square canvas, appropriate for pie charts
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
