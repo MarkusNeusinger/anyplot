@@ -1,7 +1,7 @@
 """ anyplot.ai
 chernoff-basic: Chernoff Faces for Multivariate Data
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -46,7 +46,7 @@ df.insert(0, OBSERVATION, [f"Flower {p + 1}" for p in picks])
 # Plot: reads only df and the constants above
 def ellipse(x, y, rx, ry):
     """Closed ellipse outline as x/y lists, ended by None so traces can chain several shapes."""
-    t = np.linspace(0, 2 * np.pi, 48)
+    t = np.linspace(0, 2 * np.pi, 180)
     return list(x + rx * np.cos(t)) + [None], list(y + ry * np.sin(t)) + [None]
 
 
@@ -61,7 +61,7 @@ def add_shape_trace(fig, parts, fill, line_color, line_width, name=None):
             mode="lines",
             fill="toself" if fill else None,
             fillcolor=fill,
-            line={"color": line_color, "width": line_width},
+            line={"color": line_color, "width": line_width, "simplify": False},
             name=name,
             showlegend=name is not None,
             hoverinfo="skip",
@@ -113,9 +113,10 @@ for r, (species, rows) in enumerate(groups):
             )
         )
 
-        mouth_x = np.linspace(cx - face_w * 0.5, cx + face_w * 0.5, 20)
+        mouth_x = np.linspace(cx - face_w * 0.5, cx + face_w * 0.5, 40)
         bow = 1 - ((mouth_x - cx) / (face_w * 0.5)) ** 2  # positive depth = smile, negative = frown
-        mouth_y = cy - face_h * 0.4 + (mouth_n - 0.5) * 0.6 * bow
+        # Curve scales with face height; the strongest frown peaks below the nose, the widest smile stays in the face
+        mouth_y = cy - face_h * 0.55 + (mouth_n - 0.5) * 0.5 * face_h * bow
         strokes.append((list(mouth_x) + [None], list(mouth_y) + [None]))
 
         fig.add_annotation(
@@ -126,6 +127,25 @@ for r, (species, rows) in enumerate(groups):
             font={"size": 9, "color": INK_SOFT},
         )
     add_shape_trace(fig, faces, color, INK_SOFT, 1.5, name=str(species))
+
+hover_x, hover_y, hover_text = [], [], []
+for r, (species, rows) in enumerate(groups):
+    for c, i in enumerate(rows.index):
+        hover_x.append(c * cell_w + cell_w / 2)
+        hover_y.append((n_rows - 1 - r) * cell_h + cell_h / 2)
+        details = "<br>".join(f"{v}: {df.loc[i, v]:.1f}" for v in VARIABLES)
+        hover_text.append(f"<b>{df.loc[i, OBSERVATION]}</b> ({species})<br>{details}")
+fig.add_trace(
+    go.Scatter(
+        x=hover_x,
+        y=hover_y,
+        mode="markers",
+        marker={"size": 60, "opacity": 0},
+        hovertext=hover_text,
+        hoverinfo="text",
+        showlegend=False,
+    )
+)
 
 add_shape_trace(fig, eyes, ELEVATED_BG, INK_SOFT, 1.5)
 add_shape_trace(fig, pupils, INK, INK, 0.5)
