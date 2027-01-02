@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: funnel-meta-analysis
 created: '2026-03-15T16:43:50Z'
-updated: '2026-11-30T23:40:11Z'
+updated: '2027-01-02T12:20:55Z'
 generated_by: claude-sonnet
-workflow_run: 46537790548
+workflow_run: 53295901165
 issue: 4590
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/altair/plot-dark.png
@@ -15,35 +15,35 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-me
 quality_score: 89
 review:
   strengths:
-  - 'All Notes and C1-C4 met: inverted SE axis, solid pooled-effect line, two straight
+  - 'All Notes and C1-C4 met: inverted SE axis, solid pooled-effect line, straight
     pseudo-95% diagonals from the apex, dashed null line at 0, points sized by inverse-variance
     weight'
+  - Both vertical lines named directly at the funnel base ('Pooled effect (-0.36)'
+    computed from the table, 'No effect (0)'), in ink at tick-label size, touching
+    no point or line
   - Funnel interior filled with mark_area(orient='horizontal') between the lower and
     upper limit columns
   - Within/outside studies encoded by Imprint green/red plus circle/diamond shape,
     so the classification is CVD-safe
   - Subtitle states the finding with the computed number of studies outside the funnel
-  - Legend card placed top-right in the empty area beside the funnel, clear of every
-    line and point
-  - x domain fitted to the funnel span with nice=False and autosize fit, so the chart
-    fills the 3200x1800 canvas in both themes
+  - Dashed funnel limits at full opacity and 2 px read clearly on both pages
   - Native Altair tooltips (study, effect, SE, classification) for the HTML view
   weaknesses:
-  - 'Suggestion: in the dark render the dashed funnel limits at opacity 0.6 of #4467A3
-    read faint against #1A1A17; a higher opacity would give them more presence.'
   - 'Suggestion: the within-funnel studies fall on an almost perfect diagonal; a little
     scatter around the small-study trend would read more like real trial data.'
+  - 'Suggestion: the pooled label prints ''-0.36'' with a hyphen-minus while the axis
+    ticks use a true minus sign; a matching ''−0.36'' would read more consistently.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: bold title 'funnel-meta-analysis · python · altair · anyplot.ai' and soft-ink subtitle ('Asymmetry suggests publication bias — 4 red points fall outside the 95% pseudo-confidence funnel'); axis titles 'Log odds ratio' / 'Standard error' in dark ink, ticks in INK_SOFT; left and bottom axes only, no grid; all readable
-      Data: 11 #009E73 circles inside a faintly blue-filled funnel bounded by two dashed #4467A3 diagonals from the apex at SE 0; solid blue pooled-effect line at about -0.36; dashed grey null line at 0; 4 #AE3030 diamonds outside (three lower left, one upper right); SE axis inverted (0 at top); marker size grows with weight; legend card top-right in empty space, covering nothing
+      Chrome: bold title 'funnel-meta-analysis · python · altair · anyplot.ai' and soft-ink subtitle (4 red points outside the funnel); axis titles 'Log odds ratio' / 'Standard error' in dark ink, ticks in INK_SOFT; left and bottom axes only, no grid; all readable
+      Data: 11 #009E73 circles inside a faintly filled funnel bounded by two full-opacity dashed #4467A3 diagonals from the apex at SE 0; solid blue pooled-effect line at -0.36 labelled 'Pooled effect (-0.36)' at the base; dashed grey null line at 0 labelled 'No effect (0)'; 4 #AE3030 diamonds outside (three lower left, one upper right); SE axis inverted; marker size grows with weight; legend card top-right in empty space
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title in light ink, subtitle, axis titles and ticks in light soft ink, all clearly readable; no dark-on-dark text; legend card #242420 with light labels, top-right
-      Data: same #009E73 circles and #AE3030 diamonds as the light render; point outlines switch to the page color; funnel fill a faint dark blue; dashed funnel limits visible but fainter than in light
+      Chrome: title, subtitle, axis titles, ticks and both line labels in light ink, all clearly readable; no dark-on-dark text; legend card #242420 with light labels
+      Data: same #009E73 circles and #AE3030 diamonds as the light render; point outlines switch to the page color; dashed funnel limits now clearly visible at full opacity on the dark page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,30 +56,29 @@ review:
         max: 8
         passed: true
         comment: Font sizes set explicitly (title 16, subtitle 11, axis titles 12,
-          ticks 11, legend 11), at or above the Altair reference; every text element
-          readable in both themes
+          ticks 11, legend 11, line labels 11); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend card sits top-right in the empty area right of the funnel;
-          it covers no line, point or text
+        comment: Legend card sits in the empty top-right area; no text collides with
+          points or lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 15 points sized 160-520 by inverse-variance weight with a page-colored
-          outline; funnel limits, pooled and null lines visible in both themes; legend
-          glyphs match the marks
+          outline; funnel limits, pooled and null lines clearly visible in both themes;
+          legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Within/outside encoded redundantly by color and shape (circle vs
-          diamond), so green/red is never the sole signal
+        comment: Within/outside encoded by color and shape (circle vs diamond), so
+          green/red is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -109,7 +108,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: semantic green/red with redundant shapes, a subtitle
           stating the finding with its computed count, a faint interior fill that
           makes the funnel read as a shape'
@@ -117,15 +116,15 @@ review:
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Beyond baseline: x domain trimmed to the funnel span so the apex
           meets the top edge and the base meets the axis; legend in an elevated rounded
-          card placed in the empty top-right area'
+          card in the empty top-right area'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Chosen focal point beyond the Notes: outside-funnel studies flagged
           red and counted in the subtitle, steering the eye to the asymmetric lower-left
           corner'
@@ -147,7 +146,7 @@ review:
         passed: true
         comment: 'Notes and C1-C4 met: inverted SE axis, solid pooled-effect line,
           two straight pseudo-95% diagonals from the apex, weight-sized points, dashed
-          null line at 0 distinct from the pooled line'
+          null line at 0, both vertical lines named directly in the plot'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,7 +160,7 @@ review:
         max: 3
         passed: true
         comment: Title matches the required format; legend entries 'Within funnel'/'Outside
-          funnel' are reader text
+          funnel' are reader text; both vertical lines carry direct labels
     data_quality:
       score: 15
       max: 15
@@ -178,16 +177,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 15 named drug-vs-placebo RCTs with log odds ratios, as the spec's
-          example; plausible and neutral
+        comment: 15 invented author-year drug-vs-placebo RCTs with invented log odds
+          ratios, as the spec's example; plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Log ORs -1.05 to -0.08 and SEs 0.09-0.28 are realistic; pooled effect
-          computed by inverse-variance weighting (~-0.36, read at the solid line);
-          outside count 4 checked against 1.96*SE; no Check values in the spec
+        comment: 'Checked: inverse-variance pooled effect = -0.359 (label -0.36, solid
+          line at -0.36); 4 studies outside 1.96*SE, matching the subtitle; log ORs
+          -1.05 to -0.08, SEs 0.09-0.28 realistic; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -211,7 +210,7 @@ review:
         max: 2
         passed: true
         comment: All imports used (importlib/sys for the altair.py self-import collision,
-          numpy for np.where, PIL for the canvas block)
+          numpy for np.where, PIL for the mandated canvas block)
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -234,9 +233,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Idiomatic alt.layer composition with shared alt.Scale objects, typed
-          escaped encodings, alt.Title subtitle, configure_* on the layer
+          escaped encodings, alt.Title subtitle, configure_* on the layer; lines labelled
+          with a data-driven mark_text layer on the shared scales
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -246,23 +246,18 @@ review:
           the limit columns; native tooltips for the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-30T23:36:57Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T12:17:34Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - reference-lines
-  - tooltips
+  - annotations
+  - hover-tooltips
   - html-export
-  patterns:
-  - explicit-data
-  - list-comprehension
-  dataprep:
-  - weighted-mean
-  - confidence-interval
+  patterns: []
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
-  - theme-tokens
