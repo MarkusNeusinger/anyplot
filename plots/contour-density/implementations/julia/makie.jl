@@ -1,7 +1,7 @@
 # anyplot.ai
 # contour-density: Density Contour Plot
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 85/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -86,7 +86,9 @@ ax = Axis(
 )
 
 cf = contourf!(ax, xgrid, ygrid, density; levels = 10, colormap = ANYPLOT_SEQ_FIELDS)
-contour!(ax, xgrid, ygrid, density; levels = 10, color = (PAGE_BG, 0.35), linewidth = 1)
+# Inner edges of the ten equal bands contourf! draws between the lowest and highest density
+band_edges = range(minimum(density), maximum(density); length = 11)[2:(end - 1)]
+contour!(ax, xgrid, ygrid, density; levels = collect(band_edges), color = (PAGE_BG, 0.35), linewidth = 1)
 scatter!(
     ax, duration, waiting;
     color       = (INK, 0.35),
