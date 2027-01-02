@@ -6,7 +6,9 @@ import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useXScale, useYScale } from "@mui/x-charts/hooks";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import type { ScatterMarkerProps } from "@mui/x-charts/ScatterChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -96,27 +98,33 @@ const legendSizes = [sizeMin, (sizeMin + sizeMax) / 2, sizeMax].map((v) => Math.
 const TITLE = "bubble-basic · javascript · muix · anyplot.ai";
 const SUBTITLE = `${data.length} observations · Bubble area ∝ ${SIZE}, ${sizeMin}–${sizeMax}`;
 
-function Bubbles() {
-  const xScale = useXScale("growth");
-  const yScale = useYScale("margin");
+const scatterSeries = segments.map((segment) => ({
+  type: "scatter" as const,
+  id: segment,
+  label: segment,
+  color: t.palette[segments.indexOf(segment)],
+  data: bubbles.filter((b) => b.segment === segment).map((b) => ({ x: b.x, y: b.y, id: b.id })),
+  valueFormatter: (v: { id?: string | number } | null) => {
+    const b = v ? bubbles[Number(v.id)] : null;
+    return b ? `${X}: ${b.x}, ${Y}: ${b.y}, ${SIZE}: ${b.size}` : "";
+  },
+}));
 
+// Marker slot: MUI X places each point; the area comes from the datum's size
+function BubbleMarker({ seriesId, dataIndex, x, y, color }: ScatterMarkerProps) {
+  const series = scatterSeries.find((s) => s.id === seriesId);
+  const pointId = series?.data[dataIndex]?.id;
+  const bubble = bubbles.find((b) => b.id === pointId);
   return (
-    <g>
-      {bubbles.map((d) => (
-        <circle
-          key={d.id}
-          cx={xScale(d.x)}
-          cy={yScale(d.y)}
-          r={d.r}
-          fill={d.color}
-          fillOpacity={BUBBLE_OPACITY}
-          stroke={t.pageBg}
-          strokeWidth={2}
-        >
-          <title>{`${d.segment}\n${X}: ${d.x}\n${Y}: ${d.y}\n${SIZE}: ${d.size}`}</title>
-        </circle>
-      ))}
-    </g>
+    <circle
+      cx={x}
+      cy={y}
+      r={bubble ? bubble.r : 0}
+      fill={color}
+      fillOpacity={BUBBLE_OPACITY}
+      stroke={t.pageBg}
+      strokeWidth={2}
+    />
   );
 }
 
@@ -212,7 +220,7 @@ export default function Chart() {
       <ChartsContainer
         width={width}
         height={chartHeight}
-        series={[]}
+        series={scatterSeries}
         skipAnimation
         margin={{ top: 20, right: 48, bottom: 20, left: 40 }}
         xAxis={[
@@ -250,7 +258,8 @@ export default function Chart() {
         }}
       >
         <ChartsGrid horizontal vertical />
-        <Bubbles />
+        <ScatterPlot slots={{ marker: BubbleMarker }} />
+        <ChartsTooltip trigger="item" />
         <ChartsXAxis axisId="growth" />
         <ChartsYAxis axisId="margin" />
       </ChartsContainer>
