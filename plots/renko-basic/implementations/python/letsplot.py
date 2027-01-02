@@ -1,7 +1,7 @@
 """anyplot.ai
 renko-basic: Basic Renko Chart
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 77/100 | Updated: 2026-11-22
+Quality: pending | Updated: 2026-11-22
 """
 
 import os
