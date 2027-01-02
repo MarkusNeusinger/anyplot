@@ -2,41 +2,44 @@ library: d3
 language: javascript
 specification_id: streamgraph-basic
 created: '2026-08-05T11:40:54Z'
-updated: '2026-12-13T14:32:00Z'
+updated: '2027-01-02T03:20:46Z'
 generated_by: claude-sonnet
-workflow_run: 49121316140
+workflow_run: 53240585742
 issue: 856
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
   - 'Idiomatic d3 streamgraph: d3.stack().offset(d3.stackOffsetWiggle).order(d3.stackOrderInsideOut)
-    gives a wiggle-minimizing centered stream with large layers in the middle'
-  - Smooth d3.curveBasis layer edges with layers lying directly on each other, so
-    thickness reads as value
+    gives a wiggle-minimizing centered stream with the large layers in the middle'
+  - d3.curveMonotoneX layer edges pass through every monthly value without overshoot,
+    so each layer's thickness at a month is its value (Classical Feb 2025 = 6.85)
+  - 'Centered subtitle ''Layer thickness: Streaming hours (millions)'' built from
+    the value constant names what the thickness measures, with its unit'
   - Tidy records with role constants reshaped by d3.groups and a stack value accessor,
     so the plot reads only data and the column constants
+  - Native SVG <title> tooltips on transparent points at each layer midpoint name
+    genre, month and value in the HTML view
   - 'Pop in #009E73 and the rest in canonical Imprint order; chrome threaded through
     theme tokens, legible in both renders'
-  - Neutral, plausible music-streaming scenario with per-genre seasonality and trends
   weaknesses:
   - 'Suggestion: a slightly wider gap between the plot''s right edge and the legend
-    column would make the legend read less like a continuation of the stream.'
+    column would keep the legend from reading as a continuation of the stream.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'Music Genre Streaming · streamgraph-basic · javascript · d3 · anyplot.ai' centered at top; x-axis ticks Jan 2024 to Oct 2025 every three months in soft ink with a thin domain line; axis title 'Month' below; no value axis. Legend on the right with six rounded swatches and dark labels. All readable; 'Jan 2024' clear of the left edge.
-      Data: six smooth stacked layers on a wiggle baseline, inside-out order: Electronic (blue) top, Pop (#009E73) large central band, Rock (ochre), Classical (cyan), Jazz (red), Hip-Hop (lavender) bottom. No gaps between layers.
+      Chrome: bold dark title 'Music Genre Streaming · streamgraph-basic · javascript · d3 · anyplot.ai' centered at top, soft-ink subtitle 'Layer thickness: Streaming hours (millions)' centered below it, clear of the stream; x-axis ticks Jan 2024 to Oct 2025 every three months with a thin domain line; axis title 'Month'; no value axis. Legend column on the right with six rounded swatches and dark labels. All readable.
+      Data: six smooth stacked layers on a wiggle baseline, inside-out order: Electronic (blue) top, Pop (#009E73) large band, Rock (ochre), Classical (cyan), Jazz (red), Hip-Hop (lavender) bottom. Layers lie directly on each other, no gaps; edges slightly more articulated at monthly points than a B-spline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, 'Month' axis title, tick labels and legend text in light ink; no dark-on-dark text.
+      Chrome: title, subtitle, 'Month', tick labels and legend text in light ink; no dark-on-dark text.
       Data: identical layer shapes and categorical colors to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
@@ -49,22 +52,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (title 20px bold, axis title 16px, ticks 14px,
-          legend 15px); all text readable in both themes
+        comment: Explicit px sizes (title 20px bold, subtitle and axis title 16px,
+          ticks 14px, legend 15px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; title, axis, legend and streams are all clear
-          of each other
+        comment: No text collisions; title, subtitle, axis, legend and streams are
+          clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six solid filled layers, all visible incl. thin Jazz and Classical;
-          legend swatches match the layer fills in both themes
+        comment: Six solid filled layers, thin Jazz and Classical still visible; legend
+          swatches match the layer fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -77,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Stream fills the plot area, legend sits right beside it, margins
-          hold title, ticks and legend; 'Jan 2024' tick clear of the left edge
+        comment: Stream fills the plot area with the legend column beside it; margins
+          hold title, ticks and legend, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -133,15 +136,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'curveBasis smoothing, centered wiggle baseline, distinct colors,
-          legend: all Notes bullets and C1-C5 met'
+        comment: 'curveMonotoneX smoothing through the monthly values, centered wiggle
+          baseline, distinct colors, legend, subtitle naming thickness and unit: all
+          Notes bullets and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x via scaleUtc, layer thickness = value via d3.stack; y domain
-          fitted to the stack extent
+        comment: Time on x via scaleUtc; layer thickness = value via d3.stack, monotone
+          curve passes through every monthly value without overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -158,23 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six genres with differing size, seasonality phase/amplitude and trend
+        comment: Six genres with differing size, seasonal phase/amplitude and trend
           (Hip-Hop and Electronic rising, Rock falling)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real, neutral scenario: monthly streaming hours by music genre,
+        comment: 'Plausible, neutral scenario: monthly streaming hours by music genre,
           2024-2025'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'No check values in the spec; checked: 24 months within the 10-100
-          range, 6 categories within 3-8, all values positive (floor at 2), relative
-          genre sizes plausible'
+        comment: 'No check values in the spec; checked: 24 months (10-100), 6 categories
+          (3-8), values 5.7-73.6 M hours all positive, Classical Feb 2025 = 6.85'
     code_quality:
       score: 10
       max: 10
@@ -203,7 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; stacking via d3.stack, grouping via d3.groups
+        comment: Appropriate complexity; stacking via d3.stack, grouping via d3.groups;
+          hover circles follow the library prompt's tooltip pattern
       - id: CQ-05
         name: Output & API
         score: 1
@@ -211,31 +215,32 @@ review:
         passed: true
         comment: Mount-node contract followed, no animation
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: d3.groups reshaping into d3.stack with a key/value accessor, data
-          join for layers, scaleUtc + utcFormat axis
+          join for the layers, scaleUtc + utcFormat axis
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: 'd3.stackOffsetWiggle with d3.stackOrderInsideOut: the built-in Byron-Wattenberg
-          streamgraph layout'
+        comment: 'd3.stackOffsetWiggle with d3.stackOrderInsideOut: d3''s built-in
+          Byron-Wattenberg streamgraph layout'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T14:28:50Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d6564eb890
+  rendered_at: '2027-01-02T03:17:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation

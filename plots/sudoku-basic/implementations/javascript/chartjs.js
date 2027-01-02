@@ -1,7 +1,7 @@
 // anyplot.ai
 // sudoku-basic: Basic Sudoku Grid
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-02
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -87,6 +87,14 @@ new Chart(canvas, {
         padding: { top: 12, bottom: 16 },
       },
       legend: { display: false },
+      tooltip: {
+        displayColors: false,
+        callbacks: {
+          title: () => "",
+          label: (c) =>
+            `Row ${Math.floor(c.raw.y) + 1}, column ${Math.floor(c.raw.x) + 1}: ${c.raw.v}`,
+        },
+      },
     },
     scales: {
       x: { ...gridAxis },
