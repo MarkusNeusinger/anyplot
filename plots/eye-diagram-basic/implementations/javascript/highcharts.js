@@ -12,8 +12,8 @@ const VOLTAGE = "Voltage (V)"; // role: voltage
 const TRACE_ID = "Trace"; // role: trace_id
 
 // Data: replace this block with your own records, one object per row
-// Simulated PCIe-style NRZ link: all 8 three-bit patterns, sigmoid band-limited
-// edges, additive Gaussian noise and random edge jitter, folded into a 0-2 UI window
+// Simulated PCIe-style NRZ link: all 16 four-bit patterns, sigmoid band-limited
+// edges at 0, 1 and 2 UI, additive Gaussian noise and random edge jitter, folded into a 0-2 UI window
 let seed = 42;
 const rand = () => {
   seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -27,18 +27,22 @@ const RISE_K = 14; // sigmoid steepness (~0.1 UI rise time)
 const NOISE_SIGMA = 0.04; // volts
 const JITTER_SIGMA = 0.03; // UI
 const SAMPLES_PER_UI = 100;
-const TRACES_PER_PATTERN = 32;
+const TRACES_PER_PATTERN = 16;
 
-const data = Array.from({ length: 8 * TRACES_PER_PATTERN }, (_, traceId) => {
+const data = Array.from({ length: 16 * TRACES_PER_PATTERN }, (_, traceId) => {
   const pattern = Math.floor(traceId / TRACES_PER_PATTERN);
-  const [v0, v1, v2] = [(pattern >> 2) & 1, (pattern >> 1) & 1, pattern & 1].map((b) => (b ? V_HIGH : V_LOW));
+  const [v0, v1, v2, v3] = [(pattern >> 3) & 1, (pattern >> 2) & 1, (pattern >> 1) & 1, pattern & 1].map((b) =>
+    b ? V_HIGH : V_LOW,
+  );
   const j0 = randn() * JITTER_SIGMA;
   const j1 = randn() * JITTER_SIGMA;
-  return Array.from({ length: 2 * SAMPLES_PER_UI }, (_, i) => {
+  const j2 = randn() * JITTER_SIGMA;
+  return Array.from({ length: 2 * SAMPLES_PER_UI + 1 }, (_, i) => {
     const time = i / SAMPLES_PER_UI;
     const s0 = 1 / (1 + Math.exp(-RISE_K * (time - j0)));
     const s1 = 1 / (1 + Math.exp(-RISE_K * (time - 1 - j1)));
-    const voltage = v0 + (v1 - v0) * s0 + (v2 - v1) * s1 + randn() * NOISE_SIGMA;
+    const s2 = 1 / (1 + Math.exp(-RISE_K * (time - 2 - j2)));
+    const voltage = v0 + (v1 - v0) * s0 + (v2 - v1) * s1 + (v3 - v2) * s2 + randn() * NOISE_SIGMA;
     return { [TRACE_ID]: traceId, [TIME]: time, [VOLTAGE]: voltage };
   });
 }).flat();
@@ -83,6 +87,7 @@ const cells = [...counts].map(([key, value]) => ({
   x: tMin + (key % NX) * ((tMax - tMin) / (NX - 1)),
   y: vMin + (Math.floor(key / NX) + 0.5) * ((vMax - vMin) / NY),
   color: densityColor(value),
+  count: value,
 }));
 
 Highcharts.chart("container", {
@@ -143,10 +148,19 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: { enabled: false },
+  tooltip: {
+    useHTML: false,
+    backgroundColor: t.elevatedBg,
+    borderColor: t.inkSoft,
+    style: { color: t.ink, fontSize: "14px" },
+    formatter() {
+      return `Time: ${this.x.toFixed(2)} UI<br/>Voltage: ${this.y.toFixed(2)} V<br/>Samples per cell: ${this.point.count}`;
+    },
+  },
   plotOptions: {
     series: {
       animation: false,
-      enableMouseTracking: false,
+      enableMouseTracking: true,
       states: { hover: { enabled: false }, inactive: { opacity: 1 } },
     },
   },
