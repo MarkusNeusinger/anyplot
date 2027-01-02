@@ -35,7 +35,7 @@ const data = [
 // Plot: reads only data and the constants above
 
 // --- Layout geometry (square working area for a distortion-free pack) -------
-const titleZone = Math.round(H * 0.09);
+const titleZone = Math.round(H * 0.105);
 const sideMargin = Math.round(W * 0.05);
 const bottomMargin = Math.round(H * 0.05);
 const boxSize = Math.min(W - sideMargin * 2, H - titleZone - bottomMargin);
@@ -133,57 +133,55 @@ for (let i = 0; i < n; i++) {
   radii[i] *= fillScale;
 }
 
-// Fill luminance decides label ink so text stays legible on every hue.
-function labelColorFor(hex) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.55 ? "#1A1A17" : "#FFFDF6";
+// One size for every name, taken from the "Lifestyle"-sized circle so the
+// small circles' names read as large as the others'.
+const LABEL_MIN_RADIUS = Math.max(...radii) * 0.115;
+const labelRadius = radii[data.findIndex((d) => d[CATEGORY] === "Lifestyle")];
+const LABEL_FONT = Math.max(14, Math.min(20, labelRadius * 0.18));
+
+// Break a name onto two lines when one line would be wider than the circle.
+function wrapName(rawName, r) {
+  const name = String(rawName ?? "");
+  const oneLineWidth = name.length * LABEL_FONT * 0.6;
+  if (oneLineWidth <= r * 1.7 || !name.includes(" ")) return name;
+  const words = name.split(" ");
+  let best = name;
+  let bestWidth = Infinity;
+  for (let k = 1; k < words.length; k++) {
+    const a = words.slice(0, k).join(" ");
+    const b = words.slice(k).join(" ");
+    const w = Math.max(a.length, b.length);
+    if (w < bestWidth) { bestWidth = w; best = a + "\n" + b; }
+  }
+  return best;
 }
 
-// Lighten a hex color toward white for the radial-gradient sphere highlight.
-function lighten(hex, amount) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const mix = (c) => Math.round(c + (255 - c) * amount);
-  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
-}
-
-const LABEL_MIN_RADIUS = boxSize * 0.045;
+const FILL = t.palette[0];
 const bubbleData = data.map((d, i) => {
   const r = radii[i];
-  const fill = t.palette[i % t.palette.length];
-  // Past the first 8 categories the palette recycles hues; give that second
-  // lap a dashed ring so a same-colored, unlabeled small circle stays
-  // distinguishable from its first-lap sibling without relying on the label.
-  const recycled = i >= t.palette.length;
   return {
     name: d[CATEGORY],
     value: [positions[i].x, positions[i].y, d[REVENUE]],
     symbolSize: r * 2,
     itemStyle: {
-      // Subtle radial highlight (light source top-left) gives the flat fill
-      // a touch of sphere-like depth instead of a plain solid disc.
+      // Soft highlight (light source top-left) on the one shared fill.
       color: new echarts.graphic.RadialGradient(0.3, 0.3, 0.75, [
-        { offset: 0, color: lighten(fill, 0.22) },
-        { offset: 1, color: fill },
+        { offset: 0, color: "#4DC4A2" },
+        { offset: 1, color: FILL },
       ]),
       borderColor: t.pageBg,
-      borderWidth: recycled ? 3 : 2,
-      borderType: recycled ? "dashed" : "solid",
-      opacity: 0.92,
+      borderWidth: 1.5,
+      borderType: "solid",
+      opacity: 1,
     },
     label: {
       show: r > LABEL_MIN_RADIUS,
       position: "inside",
-      formatter: d[CATEGORY],
-      color: labelColorFor(fill),
-      fontSize: Math.max(14, Math.min(20, r * 0.18)),
+      formatter: wrapName(d[CATEGORY], r),
+      color: "#1A1A17",
+      fontSize: LABEL_FONT,
       fontWeight: 500,
-      overflow: "truncate",
-      width: r * 1.7,
+      lineHeight: Math.round(LABEL_FONT * 1.15),
     },
     emphasis: { itemStyle: { opacity: 1 } },
   };
@@ -200,7 +198,10 @@ chart.setOption({
     text: "bubble-packed · javascript · echarts · anyplot.ai",
     left: "center",
     top: Math.round(H * 0.045),
+    subtext: `Circle area: ${REVENUE}`,
+    itemGap: 10,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
+    subtextStyle: { color: t.inkSoft, fontSize: 18 },
   },
   tooltip: {
     formatter: (params) => `${params.name}<br/>${REVENUE}: ${params.value[2].toLocaleString()}`,
