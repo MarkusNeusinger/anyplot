@@ -2,52 +2,48 @@ library: bokeh
 language: python
 specification_id: streamline-basic
 created: '2025-12-31T00:17:11Z'
-updated: '2026-11-21T14:52:47Z'
+updated: '2027-01-02T09:27:02Z'
 generated_by: claude-sonnet
-workflow_run: 44915366111
+workflow_run: 53273922475
 issue: 2861
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/python/bokeh/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
   - Square 2400x2400 canvas with match_aspect=True keeps the circular vortex circular
+  - Streamlines traced with scipy.integrate.solve_ivp, ending at the domain edge or
+    when a loop closes on its seed, so lines are smooth and loops never retrace
+  - Seeds skipped when an existing line already passes nearby, so neighbours stay
+    separate across the whole domain
+  - Flow speed mapped through the imprint_seq marks ramp of each theme, with a titled
+    ColorBar ('Flow speed (m/s)') showing the same ramp
   - All streamlines in one multi_line glyph and all arrowheads in one patches glyph,
-    fed from ColumnDataSource
-  - Seeds skipped when an existing line already passes nearby, so loops never retrace
-    or crowd each other
-  - Flow speed mapped through the imprint_seq ramp with a titled ColorBar ('Flow speed
-    (m/s)')
-  - HoverTool on the streamline renderer shows each line's speed in the HTML view
+    fed from ColumnDataSource; HoverTool bound to the streamline renderer shows each
+    line's speed
   - Theme tokens threaded through title, axes, ticks, grid and color bar; both renders
     read cleanly
   weaknesses:
-  - 'CQ-01 (code): the plot zone defines helper functions direction() (lines 75-82)
-    and trace() (lines 85-105) besides the prompt''s lerp_hex → inline the integration
-    in the seed loop as one solve_ivp call. Likely cause: RK4 integrator wrapped in
-    functions.'
-  - 'CQ-04 (code): line 28 IMPRINT_PALETTE and line 133 w1_x, w1_y, w2_x, w2_y are
-    never used, and lines 85-105 write out an RK4 integrator → remove the dead names
-    and integrate with `scipy.integrate.solve_ivp` (with an edge `events` function
-    and `max_step=step`). Likely cause: leftover arrow-wing code and a hand-rolled
-    integrator.'
-  - 'Suggestion: varying line width with flow speed (the Notes allow it) would reinforce
+  - 'Suggestion: varying line width with flow speed, as the Notes allow, would repeat
     the speed gradient beyond color alone.'
+  - 'Suggestion: map line color in the browser with a field transform (`transform(SPEED,
+    mapper)`) instead of indexing IMPRINT_SEQ256 by hand, so line colors and the color
+    bar share one mapper.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on both plot area and border; square 2400x2400 canvas.
-      Chrome: bold title 'streamline-basic · python · bokeh · anyplot.ai' top-left in dark ink; axis titles 'X position (m)' / 'Y position (m)' in italic dark ink; ticks -3..3 in soft grey; subtle grid; vertical color bar on the right titled 'Flow speed (m/s)' with ticks 0-4. All readable.
-      Data: six concentric closed circles around the origin plus eight corner arcs that end at the domain edges, all smooth and never touching; colors run from brand green #009E73 (inner, slow) to blue #4467A3 (outer, fast); one arrowhead per line pointing counter-clockwise with the vortex. Small empty patch inside r≈0.9 at the stagnation point.
+      Background: warm off-white #FAF8F1 on plot area and border; square 2400x2400 canvas.
+      Chrome: bold title 'streamline-basic · python · bokeh · anyplot.ai' top-left in dark ink; italic axis titles 'X position (m)' / 'Y position (m)'; ticks -3..3 in soft grey; subtle grid; vertical color bar on the right titled 'Flow speed (m/s)', ticks 0-4, ramp brand green to deep blue to dark violet. All readable.
+      Data: six concentric closed circles around the origin plus eight corner arcs ending at the domain edges, smooth and never touching; inner slow lines brand green #009E73, outer fast lines deep blue to dark navy-violet; one opaque arrowhead per line pointing counter-clockwise with the vortex. Small empty patch inside r~0.9 at the stagnation point.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink #F0EFE8, ticks and color-bar labels in light grey; grid faint but visible. No dark-on-dark text.
-      Data: identical streamlines, arrows and green-to-blue colors as the light render; only chrome flipped.
+      Chrome: title and axis titles in light ink #F0EFE8, ticks and color-bar labels light grey; grid faint but visible. No dark-on-dark text.
+      Data: same streamlines and arrows; the continuous ramp uses the dark marks stops (olive to brand green to pale blue): inner line brand green, outer lines pale blue, standing out from the page. Color bar shows the same dark ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,43 +62,43 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; streamlines never touch each other; arrows sit
-          on their own line
+        comment: No text collisions; streamlines never touch; each arrowhead sits
+          on its own line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at width 7 and one mid-line arrowhead per streamline are clearly
-          visible on both surfaces
+        comment: 14 lines at width 7 with one mid-line arrowhead each, clearly visible
+          on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Two-stop green-to-blue ramp, no red-green signal, good contrast on
-          both backgrounds
+        comment: Marks ramp changes lightness along its length (green to dark violet
+          on light, olive to pale blue on dark); no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas with match_aspect, plot area fills the canvas,
-          color bar fits on the right, nothing cut off
+        comment: 2400x2400 square canvas with match_aspect; plot area fills it, color
+          bar fits on the right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''X position (m)'', ''Y position (m)'' and color-bar ''Flow speed
-          (m/s)'' carry units'
+        comment: '''X position (m)'', ''Y position (m)'' and color-bar title ''Flow
+          speed (m/s)'' carry units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq ramp #009E73 -> #4467A3 for continuous speed; backgrounds
-          #FAF8F1 / #1A1A17; chrome flips correctly'
+        comment: 'imprint_seq marks ramp with the theme''s stops (SEQ_MARKS) for lines,
+          arrows and color bar; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -111,7 +107,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: The style-guide baseline (theme tokens, explicit sizes, Imprint ramp);
           nothing beyond it
       - id: DE-02
@@ -143,23 +139,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 smooth non-crossing RK4 curves, C2 seeds across the whole domain
-          at balanced spacing, C3 one arrow per line, C4 speed color with named color
-          bar, C6 single field - all met
+        comment: C1 smooth non-crossing curves, C2 seeds across the whole domain at
+          balanced spacing, C3 one arrow per line pointing counter-clockwise with
+          u=-y, v=x, C4 speed color with named color bar, C6 single field - all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Equal data scales keep circles circular; full -3..3 domain shown;
-          lines sit on the integrated paths
+          lines sit on their integrated paths
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'streamline-basic · python · bokeh · anyplot.ai' correct; no
-          legend needed (single field, color bar titled)
+        comment: Title 'streamline-basic · python · bokeh · anyplot.ai' correct; single
+          field, color bar titled - no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -169,38 +165,40 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows closed vortex loops, edge-terminated corner arcs, direction
-          and speed variation with radius
+        comment: Closed vortex loops, edge-terminated corner arcs, direction and speed
+          variation with radius
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Canonical vortex u=-y, v=x as the spec's example, in metres and m/s
+        comment: Canonical vortex u=-y, v=x as in the spec example, in metres and
+          m/s
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: speed grows linearly with radius; color bar 0 to ~4.24
-          m/s = hypot(3,3), matching the corner speed'
+        comment: 'Checked: speed grows linearly with radius; color bar runs 0 to ~4.24
+          m/s = hypot(3,3), the corner speed'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Three helper functions (lerp_hex from the library prompt, plus direction
-          and trace) - see defect line
+        comment: Top to bottom; only short top-level helpers (ramp_color from the
+          library prompt, flow, leave_domain) and a solve_ivp event; no drawing inside
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic analytic field
+        comment: Deterministic analytic field
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -209,11 +207,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Dead code (unused IMPRINT_PALETTE, unused arrow lists) and a hand-written
-          RK4 loop - see defect line
+        passed: true
+        comment: Integration through scipy.integrate.solve_ivp with edge and closed-loop
+          events; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,7 +220,7 @@ review:
         comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium with CDP
           viewport pin; current Bokeh 3 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -230,19 +228,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: All streamlines drawn as one multi_line glyph and all arrows as one
+        comment: All streamlines in one multi_line glyph and all arrowheads in one
           patches glyph from ColumnDataSource; LinearColorMapper + ColorBar
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: HoverTool bound to the multi_line renderer reports each line's flow
-          speed in the HTML view
+        comment: HoverTool is mandated by the library prompt; nothing distinctive
+          beyond it
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T14:48:29Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
+  rendered_at: '2027-01-02T09:23:22Z'
 impl_tags:
   dependencies:
   - scipy
@@ -252,12 +250,14 @@ impl_tags:
   - hover-tooltips
   - html-export
   - patches
+  - custom-colormap
   patterns:
   - data-generation
-  - long-to-wide
   - columndatasource
+  - explicit-figure
+  - long-to-wide
   dataprep:
   - interpolation
   styling:
-  - custom-colormap
+  - publication-ready
   - grid-styling
