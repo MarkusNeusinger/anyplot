@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -74,8 +74,9 @@ _p_sat_grid = np.where(
 )
 
 # Data — psychrometric property curves over the -10..50 °C dry-bulb range.
-t_range = np.linspace(-10, 50, 200)
+t_range = np.linspace(-10, 50, 3001)
 p_sat = np.interp(t_range, _t_grid, _p_sat_grid)
+w_sat = 0.621945 * p_sat / (P_ATM - p_sat) * 1000  # g/kg on the saturation curve
 
 # Relative-humidity curves (10% to 100%)
 rh_curves = []
@@ -88,36 +89,35 @@ for rh_pct in range(10, 110, 10):
 
 rh_df = pd.DataFrame(rh_curves)
 
-# Wet-bulb temperature lines (constant t_wb)
+# Wet-bulb temperature lines (constant t_wb); each starts on the saturation curve at t_db = t_wb
 wb_lines = []
 for t_wb_val in range(0, 36, 5):
     p_sat_wb = float(np.interp(t_wb_val, _t_grid, _p_sat_grid))
     w_s_wb = 0.621945 * p_sat_wb / (P_ATM - p_sat_wb)
-    for t_db in np.linspace(t_wb_val, 50, 80):
-        w = (2501 * w_s_wb - 1.006 * (t_db - t_wb_val)) / (2501 + 1.86 * t_db - 4.186 * t_wb_val)
+    for t_db in np.linspace(t_wb_val, 50, 400):
+        w = ((2501 - 2.326 * t_wb_val) * w_s_wb - 1.006 * (t_db - t_wb_val)) / (2501 + 1.86 * t_db - 4.186 * t_wb_val)
         w_gkg = w * 1000
         if 0 <= w_gkg <= 30:
             wb_lines.append({T_DB: float(t_db), W: float(w_gkg), WB: f"{t_wb_val}°C"})
 
 wb_df = pd.DataFrame(wb_lines)
 
-# Constant-enthalpy lines (h = 1.006*t + w*(2501 + 1.86*t), solved for w)
+# Constant-enthalpy lines (h = 1.006*t + w*(2501 + 1.86*t), solved for w), cut at the saturation curve
 enthalpy_lines = []
 for h_val in range(10, 120, 10):
-    for t_db in np.linspace(-10, 50, 80):
-        w_gkg = (h_val - 1.006 * t_db) / (2.501 + 0.00186 * t_db)
-        if 0 <= w_gkg <= 30:
+    w_h = (h_val - 1.006 * t_range) / (2.501 + 0.00186 * t_range)
+    for t_db, w_gkg, w_s in zip(t_range, w_h, w_sat, strict=True):
+        if 0 <= w_gkg <= min(30, w_s):
             enthalpy_lines.append({T_DB: float(t_db), W: float(w_gkg), H: f"{h_val} kJ/kg"})
 
 enthalpy_df = pd.DataFrame(enthalpy_lines)
 
-# Constant specific-volume lines (v = 0.287042*T_k*(1+1.6078*w)/P, solved for w)
+# Constant specific-volume lines (v = 0.287042*T_k*(1+1.6078*w)/P, solved for w), cut at the saturation curve
 vol_lines = []
 for v_val in [0.78, 0.82, 0.86, 0.90, 0.94]:
-    for t_db in np.linspace(-10, 50, 80):
-        w = (v_val * P_ATM / 1000 / (0.287042 * (t_db + 273.15)) - 1) / 1.6078
-        w_gkg = w * 1000
-        if 0 <= w_gkg <= 30:
+    w_v = (v_val * P_ATM / 1000 / (0.287042 * (t_range + 273.15)) - 1) / 1.6078 * 1000
+    for t_db, w_gkg, w_s in zip(t_range, w_v, w_sat, strict=True):
+        if 0 <= w_gkg <= min(30, w_s):
             vol_lines.append({T_DB: float(t_db), W: float(w_gkg), V: f"{v_val} m³/kg"})
 
 vol_df = pd.DataFrame(vol_lines)
@@ -147,25 +147,16 @@ process_points = pd.DataFrame(
 
 comfort_label_df = pd.DataFrame({T_DB: [23.0], W: [10.8], LABEL: ["Comfort Zone"]})
 
-# RH labels — staggered along the curves to avoid convergence overlap near saturation
-rh_labels = []
-for rh_pct in range(10, 110, 10):
-    if rh_pct == 100:
-        t_label = 31
-    elif rh_pct >= 80:
-        t_label = 35
-    elif rh_pct >= 60:
-        t_label = 39
-    elif rh_pct >= 40:
-        t_label = 43
-    else:
-        t_label = 47
-    p_sat_label = float(np.interp(t_label, _t_grid, _p_sat_grid))
-    w_label = 0.621945 * (rh_pct / 100) * p_sat_label / (P_ATM - (rh_pct / 100) * p_sat_label) * 1000
-    if w_label <= 30:
-        rh_labels.append({T_DB: float(t_label), W: float(w_label), LABEL: f"{rh_pct}%"})
-
-rh_label_df = pd.DataFrame(rh_labels)
+# RH labels — at the end of each curve: above the frame for curves leaving through the top,
+# right of the frame for the low-RH curves that reach 50 °C first.
+rh_end = rh_df.groupby(RH, sort=False).tail(1)
+rh_end = rh_end.copy()
+rh_end[LABEL] = rh_end[RH]
+rh_top_all = rh_end[(rh_end[W] > 29) & (rh_end[RH] != SATURATION)][[T_DB, W, LABEL]]
+rh_top_df = rh_top_all.iloc[1::2]  # 90%, 70%, 50% stay on the lower row
+rh_top_high_df = rh_top_all.iloc[0::2]  # 80%, 60%, 40% stand one row higher
+rh_sat_label_df = rh_end[rh_end[RH] == SATURATION][[T_DB, W, LABEL]]
+rh_right_df = rh_end[rh_end[W] <= 29][[T_DB, W, LABEL]]
 
 # Wet-bulb labels — placed in the interior along each line, away from the saturation crowd.
 # Per-line anchor offsets: 25 °C steps left to clear the red process marker (~35 °C, 17.8 g/kg);
@@ -176,33 +167,32 @@ for t_wb_val in range(0, 36, 5):
     p_sat_wb = float(np.interp(t_wb_val, _t_grid, _p_sat_grid))
     w_s_wb = 0.621945 * p_sat_wb / (P_ATM - p_sat_wb)
     t_at = t_wb_val + wb_label_offset.get(t_wb_val, 7)
-    w_at = (2501 * w_s_wb - 1.006 * (t_at - t_wb_val)) / (2501 + 1.86 * t_at - 4.186 * t_wb_val) * 1000
+    w_at = (
+        ((2501 - 2.326 * t_wb_val) * w_s_wb - 1.006 * (t_at - t_wb_val))
+        / (2501 + 1.86 * t_at - 4.186 * t_wb_val)
+        * 1000
+    )
     if 0 < w_at <= 28:
         wb_labels_data.append({T_DB: float(t_at), W: float(w_at), LABEL: f"{t_wb_val}°C WB"})
 
 wb_label_df = pd.DataFrame(wb_labels_data)
 
-# Enthalpy labels — anchored on the left/top edges where wet-bulb labels are absent
-enthalpy_labels = []
-for h_val in range(20, 120, 20):
-    w_at_left = (h_val - 1.006 * (-10)) / (2.501 + 0.00186 * (-10))
-    if 0 <= w_at_left <= 30:
-        enthalpy_labels.append({T_DB: -9.0, W: float(w_at_left), LABEL: f"{h_val} kJ/kg"})
-    else:
-        t_at_top = (h_val - 2.501 * 30) / (1.006 + 0.00186 * 30)
-        if -10 <= t_at_top <= 50:
-            enthalpy_labels.append({T_DB: float(t_at_top), W: 29.4, LABEL: f"{h_val} kJ/kg"})
+# Enthalpy labels — at the saturation end of the line (its lead end), just outside the curve
+enthalpy_end = enthalpy_df.groupby(H, sort=False).head(1)
+enthalpy_end = enthalpy_end.copy()
+enthalpy_end[LABEL] = enthalpy_end[H]
+enthalpy_label_df = enthalpy_end[enthalpy_end[W] < 29][[T_DB, W, LABEL]]
 
-enthalpy_label_df = pd.DataFrame(enthalpy_labels)
-
-# Volume labels — along the lower-right where the volume lines exit the frame
-vol_labels = []
-for v_val in [0.78, 0.82, 0.86, 0.90, 0.94]:
-    w_at = (v_val * P_ATM / 1000 / (0.287042 * (44 + 273.15)) - 1) / 1.6078 * 1000
-    if 0 <= w_at <= 30:
-        vol_labels.append({T_DB: 44.0, W: float(w_at), LABEL: f"{v_val} m³/kg"})
-
-vol_label_df = pd.DataFrame(vol_labels)
+# Volume labels — at the saturation end of each line, just outside the curve
+vol_end = vol_df.groupby(V, sort=False).head(1)
+vol_end = vol_end.copy()
+vol_end[LABEL] = vol_end[V]
+# The 0.78 line ends beside the 10 kJ/kg label, the 0.94 line at the top edge: each gets its own anchor
+vol_low_df = vol_end[vol_end[V] == "0.78 m³/kg"][[T_DB, W, LABEL]]
+vol_top_df = vol_df[(vol_df[V] == "0.94 m³/kg") & (vol_df[W] <= 26)].head(1).copy()
+vol_top_df[LABEL] = vol_top_df[V]
+vol_top_df = vol_top_df[[T_DB, W, LABEL]]
+vol_label_df = vol_end[(vol_end[W] <= 29) & (vol_end[V] != "0.78 m³/kg")][[T_DB, W, LABEL]]
 
 # Plot
 x_scale = alt.Scale(domain=[-10, 50])
@@ -240,7 +230,27 @@ vol_chart = (
 
 vol_text = (
     alt.Chart(vol_label_df)
-    .mark_text(fontSize=10, color=CLR_VOL, align="left", dx=3, dy=-4, fontWeight="bold")
+    .mark_text(fontSize=10, color=CLR_VOL, align="right", dx=-3, dy=-8, fontWeight="bold")
+    .encode(
+        x=alt.X(T_DB, type="quantitative", scale=x_scale),
+        y=alt.Y(W, type="quantitative", scale=y_scale),
+        text=alt.Text(LABEL, type="nominal"),
+    )
+)
+
+vol_text_low = (
+    alt.Chart(vol_low_df)
+    .mark_text(fontSize=10, color=CLR_VOL, align="right", dx=-3, dy=-24, fontWeight="bold")
+    .encode(
+        x=alt.X(T_DB, type="quantitative", scale=x_scale),
+        y=alt.Y(W, type="quantitative", scale=y_scale),
+        text=alt.Text(LABEL, type="nominal"),
+    )
+)
+
+vol_text_in = (
+    alt.Chart(vol_top_df)
+    .mark_text(fontSize=10, color=CLR_VOL, align="left", dx=5, dy=0, fontWeight="bold")
     .encode(
         x=alt.X(T_DB, type="quantitative", scale=x_scale),
         y=alt.Y(W, type="quantitative", scale=y_scale),
@@ -261,7 +271,7 @@ enthalpy_chart = (
 
 enthalpy_text = (
     alt.Chart(enthalpy_label_df)
-    .mark_text(fontSize=10, color=CLR_ENTHALPY, align="left", dx=2, dy=-4, fontWeight="bold")
+    .mark_text(fontSize=10, color=CLR_ENTHALPY, align="right", dx=-3, dy=-4, fontWeight="bold")
     .encode(
         x=alt.X(T_DB, type="quantitative", scale=x_scale),
         y=alt.Y(W, type="quantitative", scale=y_scale),
@@ -323,9 +333,39 @@ saturation = (
     )
 )
 
-rh_text = (
-    alt.Chart(rh_label_df)
-    .mark_text(fontSize=13, color=CLR_RH, fontWeight="bold")
+rh_text_top = (
+    alt.Chart(rh_top_df)
+    .mark_text(fontSize=12, color=CLR_RH, fontWeight="bold", align="center", dy=-9)
+    .encode(
+        x=alt.X(T_DB, type="quantitative", scale=x_scale),
+        y=alt.Y(W, type="quantitative", scale=y_scale),
+        text=alt.Text(LABEL, type="nominal"),
+    )
+)
+
+rh_text_top_high = (
+    alt.Chart(rh_top_high_df)
+    .mark_text(fontSize=12, color=CLR_RH, fontWeight="bold", align="center", dy=-22)
+    .encode(
+        x=alt.X(T_DB, type="quantitative", scale=x_scale),
+        y=alt.Y(W, type="quantitative", scale=y_scale),
+        text=alt.Text(LABEL, type="nominal"),
+    )
+)
+
+rh_text_sat = (
+    alt.Chart(rh_sat_label_df)
+    .mark_text(fontSize=13, color=CLR_RH, fontWeight="bold", align="right", dx=6, dy=-9)
+    .encode(
+        x=alt.X(T_DB, type="quantitative", scale=x_scale),
+        y=alt.Y(W, type="quantitative", scale=y_scale),
+        text=alt.Text(LABEL, type="nominal"),
+    )
+)
+
+rh_text_right = (
+    alt.Chart(rh_right_df)
+    .mark_text(fontSize=13, color=CLR_RH, fontWeight="bold", align="left", dx=6)
     .encode(
         x=alt.X(T_DB, type="quantitative", scale=x_scale),
         y=alt.Y(W, type="quantitative", scale=y_scale),
@@ -362,7 +402,7 @@ outdoor_label = (
 
 supply_label = (
     alt.Chart(process_points[process_points[ORDER] == 1])
-    .mark_text(fontSize=11, fontWeight="bold", color=CLR_PROCESS, align="right", dx=-14, dy=16)
+    .mark_text(fontSize=11, fontWeight="bold", color=CLR_PROCESS, align="right", dx=-40, dy=-36)
     .encode(
         x=alt.X(T_DB, type="quantitative", scale=x_scale),
         y=alt.Y(W, type="quantitative", scale=y_scale),
@@ -382,7 +422,12 @@ chart = (
         vol_text,
         enthalpy_text,
         wb_text,
-        rh_text,
+        rh_text_top,
+        rh_text_top_high,
+        vol_text_low,
+        vol_text_in,
+        rh_text_sat,
+        rh_text_right,
         comfort_label,
         process_line,
         outdoor_label,
@@ -391,7 +436,7 @@ chart = (
     .properties(
         width=800,
         height=450,
-        padding=10,
+        padding={"left": 10, "right": 40, "top": 44, "bottom": 10},
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(
