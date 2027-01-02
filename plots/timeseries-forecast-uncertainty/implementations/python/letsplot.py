@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timeseries-forecast-uncertainty: Time Series Forecast with Uncertainty Band
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-02
@@ -39,7 +39,7 @@ LOWER_95 = "Lower 95%"  # role: lower_95
 UPPER_95 = "Upper 95%"  # role: upper_95
 VALUE_LABEL = "Energy Demand (MWh)"
 VALUE, SERIES, BAND, LOW, HIGH = "value", "series", "band", "low", "high"  # long-form helper columns
-TIP, TIP80, TIP95 = "tip", "tip80", "tip95"  # hover text columns
+LO80, HI80, LO95, HI95 = "lo80", "hi80", "lo95", "hi95"  # hover columns, rounded by the tooltip format
 
 # Data: replace this block with your own table, for example df = pd.read_csv("forecast.csv")
 # Monthly energy demand: 36 months history + 12 month forecast
@@ -81,32 +81,25 @@ forecast_start = fc[DATE].min()
 
 # Long-form frames so every series and confidence level gets its own legend entry
 hist_line = pd.DataFrame({DATE: hist[DATE], VALUE: hist[ACTUAL], SERIES: ACTUAL})
-hist_line[TIP] = "Historical: " + hist[ACTUAL].round(0).astype(int).astype(str) + " MWh"
-
-
-def rounded(column):
-    return fc[column].round(0).astype(int).astype(str)
-
 
 fc_line = pd.DataFrame({DATE: fc[DATE], VALUE: fc[FORECAST], SERIES: FORECAST})
-fc_line[TIP] = "Forecast: " + rounded(FORECAST) + " MWh"
-fc_line[TIP80] = "80% interval: " + rounded(LOWER_80) + " to " + rounded(UPPER_80) + " MWh"
-fc_line[TIP95] = "95% interval: " + rounded(LOWER_95) + " to " + rounded(UPPER_95) + " MWh"
+fc_line[LO80], fc_line[HI80] = fc[LOWER_80], fc[UPPER_80]
+fc_line[LO95], fc_line[HI95] = fc[LOWER_95], fc[UPPER_95]
 band_95 = pd.DataFrame({DATE: fc[DATE], LOW: fc[LOWER_95], HIGH: fc[UPPER_95], BAND: "95% CI"})
 band_80 = pd.DataFrame({DATE: fc[DATE], LOW: fc[LOWER_80], HIGH: fc[UPPER_80], BAND: "80% CI"})
 
 plot = (
     ggplot()
     # 95% CI (outer, lighter) then 80% CI (inner, darker)
-    + geom_ribbon(aes(x=DATE, ymin=LOW, ymax=HIGH, fill=BAND, alpha=BAND), data=band_95, size=0)
-    + geom_ribbon(aes(x=DATE, ymin=LOW, ymax=HIGH, fill=BAND, alpha=BAND), data=band_80, size=0)
+    + geom_ribbon(aes(x=DATE, ymin=LOW, ymax=HIGH, fill=BAND, alpha=BAND), data=band_95, color="transparent")
+    + geom_ribbon(aes(x=DATE, ymin=LOW, ymax=HIGH, fill=BAND, alpha=BAND), data=band_80, color="transparent")
     # Historical solid line, tooltips show value on hover in HTML
     + geom_line(
         aes(x=DATE, y=VALUE, color=SERIES),
         data=hist_line,
         size=1.2,
         linetype="solid",
-        tooltips=layer_tooltips().line(f"@{{{TIP}}}").line(f"@{{{DATE}}}"),
+        tooltips=layer_tooltips().format("^y", ".0f").line("Historical: ^y MWh").line(f"@{{{DATE}}}"),
     )
     # Forecast dashed line
     + geom_line(
@@ -114,7 +107,16 @@ plot = (
         data=fc_line,
         size=1.2,
         linetype="dashed",
-        tooltips=layer_tooltips().line(f"@{{{TIP}}}").line(f"@{{{TIP80}}}").line(f"@{{{TIP95}}}").line(f"@{{{DATE}}}"),
+        tooltips=layer_tooltips()
+        .format("^y", ".0f")
+        .format("@lo80", ".0f")
+        .format("@hi80", ".0f")
+        .format("@lo95", ".0f")
+        .format("@hi95", ".0f")
+        .line("Forecast: ^y MWh")
+        .line(f"80% interval: @{{{LO80}}} to @{{{HI80}}} MWh")
+        .line(f"95% interval: @{{{LO95}}} to @{{{HI95}}} MWh")
+        .line(f"@{{{DATE}}}"),
     )
     + scale_color_manual(values={ACTUAL: IMPRINT_PALETTE[0], FORECAST: IMPRINT_PALETTE[1]}, name="")
     + scale_fill_manual(values={"80% CI": IMPRINT_PALETTE[1], "95% CI": IMPRINT_PALETTE[1]}, name="")
