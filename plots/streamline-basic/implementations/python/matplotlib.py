@@ -1,7 +1,7 @@
 """ anyplot.ai
 streamline-basic: Basic Streamline Plot
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-21
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -18,9 +18,13 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: position 1 is the brand green; the sequential map runs green to blue
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+# Imprint sequential ramp for marks (lines and arrowheads on the page), with its own stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Columns: set these to your table's column names
 X = "X Position (m)"  # role: x
@@ -51,8 +55,10 @@ v_arr = np.ma.masked_array(grid_v.to_numpy(), mask=mask)
 speed = np.ma.hypot(u_arr, v_arr)
 speed_norm = (speed - speed.min()) / (speed.max() - speed.min() + 1e-6)
 
-fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
-ax.set_facecolor(PAGE_BG)
+fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
+# Square axes fill 80 % of the figure height; the color bar spans the same height
+ax = fig.add_axes((0.08, 0.10, 0.78, 0.78), facecolor=PAGE_BG)
+cax = fig.add_axes((0.88, 0.10, 0.018, 0.78))
 
 # Color and line width both encode speed
 strm = ax.streamplot(
@@ -68,8 +74,8 @@ strm = ax.streamplot(
     arrowstyle="->",
 )
 
-cbar = fig.colorbar(strm.lines, ax=ax, shrink=0.8, pad=0.02)
-cbar.set_label("Velocity magnitude (m/s)", fontsize=10, color=INK)
+cbar = fig.colorbar(strm.lines, cax=cax)
+cbar.set_label("Velocity magnitude (m/s)", fontsize=10, color=INK, labelpad=4)
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
 cbar.outline.set_linewidth(0.5)
@@ -77,7 +83,7 @@ cbar.outline.set_linewidth(0.5)
 # Style
 ax.set_title("streamline-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.set_xlabel(X, fontsize=10, color=INK)
-ax.set_ylabel(Y, fontsize=10, color=INK)
+ax.set_ylabel(Y, fontsize=10, color=INK, labelpad=4)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.set_aspect("equal")
 ax.grid(True, alpha=0.10, linestyle="-", linewidth=0.8, color=INK)
