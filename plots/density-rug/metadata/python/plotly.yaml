@@ -2,45 +2,45 @@ library: plotly
 language: python
 specification_id: density-rug
 created: '2026-01-09T15:32:27Z'
-updated: '2026-11-22T08:45:39Z'
+updated: '2027-01-02T11:32:13Z'
 generated_by: claude-sonnet
-workflow_run: 45003837269
+workflow_run: 53290683358
 issue: 3505
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-rug/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-rug/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/density-rug/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-rug/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Rug drawn with plotly's native line-ns marker symbol at 60% alpha, so each observation
     is a thin tick at its exact value and clusters read darker in both themes
-  - Filled KDE (fill='tozeroy', 35% alpha) from scipy's gaussian_kde with a range
+  - Filled KDE (fill='tozeroy', 35% alpha) from scipy's gaussian_kde with the range
     padded by half the data's spread, so the curve agrees with the rug and the gridlines
     stay visible through the fill
+  - Density line drawn with simplify=False, so the curve and the edge of its fill
+    bend evenly over the whole 40-345 ms range
   - Theme tokens threaded through every chrome element; data colours identical in
     light and dark
-  - 'Adaptable structure: one column constant, a Data block binding df, a Plot block
-    reading only df'
   - Hovertemplates with units on both traces for the interactive HTML view
   weaknesses:
-  - 'Suggestion: a slightly tighter top margin would bring the plot area closer to
-    the title and reduce the empty band above it.'
+  - 'Suggestion: the top margin (t=80) leaves an empty band between the title and
+    the plot; t=60 would be enough for a one-line title.'
   - 'Suggestion: the vertical gridlines could be dropped so the horizontal density
     gridlines alone carry the reading.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
       Chrome: centred title 'density-rug · python · plotly · anyplot.ai' in dark ink; axis titles 'Response time (ms)' and 'Density' in dark ink; tick labels in soft dark grey; subtle grid both ways; legend box top-left on the elevated surface with a thin border. All readable.
-      Data: #009E73 KDE line (2 px) over a 35% green fill with a tall peak near 120 ms and a lower second peak near 245 ms; 120 thin translucent green rug ticks just below the zero baseline, darker where they cluster at 100-145 ms and sparse across the 160-210 ms gap.
+      Data: #009E73 KDE line (2 px), smooth with no visible corners, over a 35% green fill; tall peak near 122 ms, dip near 190 ms, lower second peak near 242 ms; 120 thin translucent green rug ticks just below the zero baseline, darker where they cluster at 95-145 ms and sparse across the 160-210 ms gap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis titles in light ink, tick labels in light soft grey, grid subtle, legend on the #242420 surface with a light border. No dark-on-dark text.
-      Data: same #009E73 line, fill and rug ticks as the light render; only chrome flips. Brand green reads well.
+      Data: same #009E73 smooth line, fill and rug ticks as the light render; only chrome flips. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -80,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed); balanced margins, title well inside
-          the width, nothing cut off
+        comment: 3200x1800 canvas (gate passed); plot fills the canvas, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,10 +93,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first series; backgrounds #FAF8F1 / #1A1A17; data colours
-          identical across themes, chrome flips'
+        comment: '#009E73 single series; backgrounds #FAF8F1 / #1A1A17; data colours
+          identical across themes, only chrome flips'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -108,10 +108,12 @@ review:
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and subtle grid rules met; nothing beyond
+        comment: 'Raised by 1: the rug sits in its own band below the zero baseline,
+          so the fill never covers a tick, and the legend is placed in the empty upper-left
+          corner'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,17 +135,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent fill (C1), one tick per observation at its value
-          below the baseline (C2), translucent ticks that darken in clusters (C3),
-          curve high where ticks crowd and low across the 160-210 ms gap (C5); no
-          jitter used (C4 conditional)
+        comment: Semi-transparent fill under a smooth curve (C1, now drawn from all
+          500 points), one tick per observation at its value below the baseline (C2),
+          translucent ticks that darken in clusters (C3), curve high where ticks crowd
+          and low across the 160-210 ms gap, tails near zero at the range ends (C5);
+          no jitter used (C4 conditional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = response time, y = density; rug ticks at exact values; axis range
-          covers all data
+        comment: x = response time, y = density; rug ticks at their exact values;
+          axis range covers all data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two-peaked sample with clusters, a gap and isolated tail ticks shows
-          every aspect of the type
+        comment: Two-peaked sample with a dense cluster, a 160-210 ms gap and isolated
+          tail ticks shows every aspect of the type
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Response times roughly 70-315 ms, densities up to ~0.009 per ms:
-          sensible for the domain'
+        comment: 'Response times about 70-315 ms, densities up to ~0.0087 per ms (read
+          off the axis): sensible; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -184,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script with the six zones: tokens, column constant, Data block
-          binding df, Plot block'
+        comment: 'Flat script: tokens, column constant, Data block binding df, Plot
+          block, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,8 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy gaussian_kde used; KDE range derived from the data's spread;
-          no dead code
+        comment: scipy gaussian_kde; KDE range derived from the data's spread; no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,12 +231,13 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: 'Raised by 1: line-ns marker symbol as a native rug and per-trace
-          hovertemplates with units for the HTML view'
+        comment: 'Raised by 1: line-ns marker symbol as a native rug, line simplify=False
+          so the curve is drawn from every KDE point, per-trace hovertemplates with
+          units for the HTML view'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
-  rendered_at: '2026-11-22T08:42:27Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-02T11:29:14Z'
 impl_tags:
   dependencies:
   - scipy
@@ -243,7 +247,6 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - kde
   styling:
