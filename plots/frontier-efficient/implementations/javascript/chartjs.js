@@ -1,7 +1,7 @@
 // anyplot.ai
 // frontier-efficient: Efficient Frontier for Portfolio Optimization
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-16
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -53,34 +53,62 @@ const displayRng = makeLcg(42);
 const data = Array.from({ length: 300 }, () => simulatePortfolio(randomWeights(displayRng)));
 
 // Plot: reads only data and the constants above
-// Dense hidden simulation the frontier is traced from
-const poolRng = makeLcg(1337);
-const frontierPool = Array.from({ length: 4000 }, () => simulatePortfolio(randomWeights(poolRng)));
-
 const sharpeOf = (p) => (p[RETURN] - RISK_FREE_RATE) / p[RISK];
 
-// Frontier trace: the best return in each risk bin of the dense pool, kept while it keeps rising
-const N_BINS = 60;
-const poolRisks = frontierPool.map((p) => p[RISK]);
-const minRisk = Math.min(...poolRisks);
-const maxRisk = Math.max(...poolRisks);
-const binWidth = (maxRisk - minRisk) / N_BINS;
-const bins = new Array(N_BINS + 1).fill(null);
-frontierPool.forEach((p) => {
-  const idx = Math.min(N_BINS, Math.floor((p[RISK] - minRisk) / binWidth));
-  if (!bins[idx] || p[RETURN] > bins[idx][RETURN]) bins[idx] = p;
-});
-const efficientFrontier = [];
-let runningMaxReturn = -Infinity;
-bins.forEach((b) => {
-  if (b && b[RETURN] > runningMaxReturn) {
-    runningMaxReturn = b[RETURN];
-    efficientFrontier.push(b);
+// Long-only efficient frontier, exact: for a target return, the lowest variance over every subset of
+// assets held (equality-constrained KKT system), keeping the best subset whose weights are all >= 0
+const ASSET_COV = ASSET_CORR.map((row, i) => row.map((c, j) => c * ASSET_VOL[i] * ASSET_VOL[j]));
+const solveLinear = (m, rhs) => {
+  const n = rhs.length;
+  const a = m.map((row, i) => [...row, rhs[i]]);
+  for (let c = 0; c < n; c++) {
+    let piv = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(a[r][c]) > Math.abs(a[piv][c])) piv = r;
+    if (Math.abs(a[piv][c]) < 1e-12) return null;
+    [a[c], a[piv]] = [a[piv], a[c]];
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = a[r][c] / a[c][c];
+      for (let k = c; k <= n; k++) a[r][k] -= f * a[c][k];
+    }
   }
-});
+  return a.map((row, i) => row[n] / row[i]);
+};
+const minVarianceFor = (targetReturn) => {
+  let best = null;
+  for (let mask = 1; mask < 1 << ASSET_MU.length; mask++) {
+    const idx = ASSET_MU.map((_, i) => i).filter((i) => mask & (1 << i));
+    const k = idx.length;
+    const cons = targetReturn === null ? [idx.map(() => 1)] : [idx.map(() => 1), idx.map((i) => ASSET_MU[i])];
+    const rhs = [...idx.map(() => 0), 1, ...(targetReturn === null ? [] : [targetReturn])];
+    const size = k + cons.length;
+    const m = Array.from({ length: size }, (_, r) =>
+      Array.from({ length: size }, (_, c) => {
+        if (r < k && c < k) return ASSET_COV[idx[r]][idx[c]];
+        if (r < k) return cons[c - k][r];
+        if (c < k) return cons[r - k][c];
+        return 0;
+      }),
+    );
+    const sol = solveLinear(m, rhs);
+    if (!sol || sol.slice(0, k).some((w) => w < -1e-9)) continue;
+    const w = ASSET_MU.map(() => 0);
+    idx.forEach((i, j) => (w[i] = sol[j]));
+    const point = simulatePortfolio(w);
+    if (!best || point[RISK] < best[RISK]) best = point;
+  }
+  return best;
+};
 
-const minVariancePortfolio = efficientFrontier[0];
-const tangencyPortfolio = frontierPool.reduce((best, p) => (sharpeOf(p) > sharpeOf(best) ? p : best));
+// Frontier: from the minimum variance portfolio up to just above the best return in the cloud
+const N_FRONTIER = 240;
+const minVariancePortfolio = minVarianceFor(null);
+const topReturn = Math.min(Math.max(...data.map((p) => p[RETURN])) * 1.05, Math.max(...ASSET_MU) * 0.995);
+const efficientFrontier = Array.from({ length: N_FRONTIER + 1 }, (_, i) =>
+  minVarianceFor(minVariancePortfolio[RETURN] + ((topReturn - minVariancePortfolio[RETURN]) * i) / N_FRONTIER),
+);
+const tangencyPortfolio = efficientFrontier.reduce((best, p) => (sharpeOf(p) > sharpeOf(best) ? p : best));
+const maxRisk = Math.max(...data.map((p) => p[RISK]));
 
 // Capital market line: from the risk-free rate through the tangency portfolio
 const cmlMaxRisk = maxRisk * 1.05;
@@ -147,7 +175,7 @@ new Chart(canvas, {
         pointRadius: 0,
         showLine: true,
         fill: false,
-        tension: 0.2,
+        tension: 0,
         order: 3,
       },
       {
