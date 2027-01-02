@@ -11,6 +11,15 @@ const ih = height - margin.top - margin.bottom;
 
 // Constants
 const RISK_FREE = 0.02; // annual return of the risk-free asset the capital market line starts from
+const ASSETS = [
+  { name: "Bonds", ret: 0.035, vol: 0.06, loading: 0.05 },
+  { name: "REIT", ret: 0.07, vol: 0.18, loading: 0.65 },
+  { name: "Intl Equity", ret: 0.08, vol: 0.19, loading: 0.75 },
+  { name: "US Equity", ret: 0.1, vol: 0.16, loading: 0.85 },
+  { name: "Commodities", ret: 0.05, vol: 0.22, loading: 0.55 },
+];
+// One-factor market model: corr_ij = loading_i * loading_j (i != j), always positive semidefinite
+const COV = ASSETS.map((a, i) => ASSETS.map((b, j) => (i === j ? 1 : a.loading * b.loading) * a.vol * b.vol));
 
 // Columns: set these to your data's column names
 const RISK = "Risk (annualized standard deviation)"; // role: risk
@@ -23,40 +32,66 @@ const data = (() => {
     state = (state * 1103515245 + 12345) % 2147483648;
     return state / 2147483648;
   };
-  const assets = [
-    { name: "Bonds", ret: 0.035, vol: 0.06, loading: 0.05 },
-    { name: "REIT", ret: 0.07, vol: 0.18, loading: 0.65 },
-    { name: "Intl Equity", ret: 0.08, vol: 0.19, loading: 0.75 },
-    { name: "US Equity", ret: 0.1, vol: 0.16, loading: 0.85 },
-    { name: "Commodities", ret: 0.05, vol: 0.22, loading: 0.55 },
-  ];
-  // One-factor market model: corr_ij = loading_i * loading_j (i != j), always positive semidefinite
-  const cov = assets.map((a, i) =>
-    assets.map((b, j) => (i === j ? 1 : a.loading * b.loading) * a.vol * b.vol)
-  );
   return Array.from({ length: 500 }, () => {
     // raising the exponential draws to 1.5 thins the weights, so the cloud reaches closer to the frontier
-    const raw = assets.map(() => (-Math.log(1 - rand())) ** 1.5);
+    const raw = ASSETS.map(() => (-Math.log(1 - rand())) ** 1.5);
     const sum = d3.sum(raw);
     const w = raw.map((v) => v / sum);
-    const variance = d3.sum(w, (wi, i) => d3.sum(w, (wj, j) => wi * wj * cov[i][j]));
-    return { [RISK]: Math.sqrt(variance), [RETURN]: d3.sum(w, (wi, i) => wi * assets[i].ret) };
+    const variance = d3.sum(w, (wi, i) => d3.sum(w, (wj, j) => wi * wj * COV[i][j]));
+    return { [RISK]: Math.sqrt(variance), [RETURN]: d3.sum(w, (wi, i) => wi * ASSETS[i].ret) };
   });
 })();
 
 // Plot: reads only data and the constants above
 const random = data.filter((d) => d[RISK] != null && d[RETURN] != null);
 const sharpe = (d) => (d[RETURN] - RISK_FREE) / d[RISK];
-// Efficient frontier of the sample: upper-left convex hull, from the lowest-risk portfolio to the highest-return one
-const byRisk = [...random].sort((a, b) => a[RISK] - b[RISK]);
-const cross = (o, a, b) => (a[RISK] - o[RISK]) * (b[RETURN] - o[RETURN]) - (a[RETURN] - o[RETURN]) * (b[RISK] - o[RISK]);
-const hull = [];
-for (const p of byRisk) {
-  while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], p) >= 0) hull.pop();
-  hull.push(p);
-}
-const frontier = hull.slice(0, hull.indexOf(d3.greatest(hull, (d) => d[RETURN])) + 1);
-const minVariance = frontier[0];
+const tipText = (d) =>
+  `Risk ${d3.format(".1%")(d[RISK])}, return ${d3.format(".1%")(d[RETURN])}, Sharpe ${d3.format(".2f")(sharpe(d))}`;
+// Efficient frontier from the assets themselves: for each target return, the long-only, fully invested
+// portfolio of least variance. Every subset of assets that can be held is solved as an equality-constrained
+// problem (Lagrange conditions), and the best feasible subset wins, so the curve is exact, not sampled.
+const solveLinear = (A, b) => {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    const p = d3.greatest(d3.range(c, n), (r) => Math.abs(M[r][c]));
+    if (Math.abs(M[p][c]) < 1e-12) return null;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c] / M[c][c];
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  return M.map((row, i) => row[n] / row[i]);
+};
+const leastVariance = (target) => {
+  let best = null;
+  for (let mask = 1; mask < 1 << ASSETS.length; mask++) {
+    const idx = d3.range(ASSETS.length).filter((i) => mask & (1 << i));
+    const m = idx.length;
+    const size = m + (target == null ? 1 : 2);
+    const A = d3.range(size).map((r) =>
+      d3.range(size).map((c) => {
+        if (r < m && c < m) return COV[idx[r]][idx[c]];
+        if (r < m) return c === m ? 1 : ASSETS[idx[r]].ret;
+        if (c < m) return r === m ? 1 : ASSETS[idx[c]].ret;
+        return 0;
+      })
+    );
+    const sol = solveLinear(A, [...Array(m).fill(0), 1, ...(target == null ? [] : [target])]);
+    if (!sol || sol.slice(0, m).some((v) => v < -1e-9)) continue;
+    const w = Array(ASSETS.length).fill(0);
+    idx.forEach((i, k) => (w[i] = Math.max(sol[k], 0)));
+    const variance = d3.sum(w, (wi, i) => d3.sum(w, (wj, j) => wi * wj * COV[i][j]));
+    if (!best || variance < best.variance) best = { w, variance };
+  }
+  return { [RISK]: Math.sqrt(best.variance), [RETURN]: d3.sum(best.w, (wi, i) => wi * ASSETS[i].ret) };
+};
+const minVariance = leastVariance(null);
+const frontier = d3
+  .range(601)
+  .map((k) => leastVariance(minVariance[RETURN] + ((d3.max(ASSETS, (a) => a.ret) - minVariance[RETURN]) * k) / 600));
 const maxSharpe = d3.greatest(frontier, sharpe);
 
 const maxRisk = d3.max(random, (d) => d[RISK]);
@@ -148,11 +183,14 @@ g.selectAll("circle.portfolio")
   .attr("cy", (d) => y(d[RETURN]))
   .attr("r", 6)
   .attr("fill", (d) => color(sharpe(d)))
-  .attr("fill-opacity", 0.55);
+  .attr("fill-opacity", 0.55)
+  .append("title")
+  .text(tipText);
 
 // Efficient frontier: one clean line, with a page-colored casing so it separates from the cloud
 const frontierPath = d3
   .line()
+  .curve(d3.curveMonotoneX)
   .x((d) => x(d[RISK]))
   .y((d) => y(d[RETURN]))
   (frontier);
@@ -186,11 +224,14 @@ g.append("circle")
   .attr("r", 11)
   .attr("fill", t.palette[1])
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 2.5);
+  .attr("stroke-width", 2.5)
+  .append("title")
+  .text(`Min variance: ${tipText(minVariance)}`);
 g.append("text")
   .call(labelStyle)
-  .attr("x", x(minVariance[RISK]) - 12)
-  .attr("y", y(minVariance[RETURN]) + 104)
+  .attr("x", x(minVariance[RISK]) - 20)
+  .attr("y", y(minVariance[RETURN]) + 40)
+  .attr("text-anchor", "end")
   .text("Min variance");
 
 g.append("path")
@@ -198,7 +239,9 @@ g.append("path")
   .attr("transform", `translate(${x(maxSharpe[RISK])},${y(maxSharpe[RETURN])})`)
   .attr("fill", t.palette[2])
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 2);
+  .attr("stroke-width", 2)
+  .append("title")
+  .text(`Max Sharpe: ${tipText(maxSharpe)}`);
 g.append("text")
   .call(labelStyle)
   .attr("x", x(maxSharpe[RISK]) - 22)
