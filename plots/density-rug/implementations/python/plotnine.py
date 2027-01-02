@@ -1,7 +1,7 @@
 """ anyplot.ai
 density-rug: Density Plot with Rug Marks
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-22
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -17,6 +17,7 @@ from plotnine import (
     geom_rug,
     ggplot,
     labs,
+    scale_x_continuous,
     theme,
     theme_minimal,
 )
@@ -42,10 +43,18 @@ flood_flow = rng.uniform(70, 130, size=10)
 df = pd.DataFrame({VALUES: np.concatenate([base_flow, flood_flow])})
 
 # Plot
+# The curve runs 2.5 bandwidths past the outermost observations (Silverman's rule of thumb, as geom_density
+# picks its bandwidth), so the tails reach near zero; the flow axis covers exactly that range
+values = df[VALUES]
+bandwidth = 0.9 * min(values.std(), (values.quantile(0.75) - values.quantile(0.25)) / 1.34) * len(values) ** -0.2
+x_low = max(values.min() - 2.5 * bandwidth, 0)
+x_high = values.max() + 2.5 * bandwidth
+
 plot = (
     ggplot(df, aes(x=VALUES))
     + geom_density(fill=IMPRINT_PALETTE[0], alpha=0.5, color=IMPRINT_PALETTE[0], size=1.2)
     + geom_rug(alpha=0.5, sides="b", size=0.8, color=IMPRINT_PALETTE[0], length=0.04)
+    + scale_x_continuous(limits=(x_low, x_high), expand=(0, 0))
     + labs(y="Density", title="density-rug · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
