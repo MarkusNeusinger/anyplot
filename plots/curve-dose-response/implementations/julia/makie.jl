@@ -166,6 +166,9 @@ for (i, name) in enumerate(compounds)
     scatter!(ax, log10.(x), y; color = color, markersize = 10, strokewidth = 1.0, strokecolor = PAGE_BG)
 end
 
+# Legend key for the dashed reference lines (EC50 crosshairs and plateaus)
+lines!(ax, [NaN], [NaN]; color = INK_SOFT, linestyle = :dash, linewidth = 1.5, label = "EC50 crosshairs, plateaus")
+
 axislegend(ax;
     position        = :lt,
     backgroundcolor = ELEVATED_BG,
