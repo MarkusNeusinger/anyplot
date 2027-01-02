@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 violin-grouped-swarm: Grouped Violin Plot with Swarm Overlay
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-22
@@ -20,10 +20,12 @@ from lets_plot import (
     ggplot,
     ggsize,
     labs,
+    layer_tooltips,
     position_dodge,
     position_jitterdodge,
     scale_color_manual,
     scale_fill_manual,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -61,12 +63,20 @@ for cat, placebo, treatment in [
 df = pd.DataFrame(rows)
 
 # Plot
+# Hover text for violins and points: "Low Dose, Placebo: 3.6"
+label = f"@{{{DOSAGE}}}, @{{{GROUP}}}"
+violin_hover = layer_tooltips().line(f"{label}: @..y..").format("@..y..", ".1f")
+point_hover = layer_tooltips().line(f"{label}: @{{{EFFICACY}}}").format(f"@{{{EFFICACY}}}", ".1f")
+
 plot = (
     ggplot(df, aes(x=DOSAGE, y=EFFICACY, fill=GROUP, color=GROUP))
-    + geom_violin(alpha=0.5, position=position_dodge(width=0.75), size=0.3, trim=False)
-    + geom_point(alpha=0.6, size=1.0, position=position_jitterdodge(jitter_width=0.1, dodge_width=0.75))
+    + geom_violin(alpha=0.5, position=position_dodge(width=0.75), size=0.3, trim=True, tooltips=violin_hover)
+    + geom_point(
+        alpha=0.95, size=1.5, position=position_jitterdodge(jitter_width=0.1, dodge_width=0.75), tooltips=point_hover
+    )
     + scale_fill_manual(values=IMPRINT_PALETTE)
     + scale_color_manual(values=IMPRINT_PALETTE)
+    + scale_y_continuous(breaks=list(range(1, 11)))
     + labs(title="violin-grouped-swarm · python · letsplot · anyplot.ai")
     + theme_minimal()
     + theme(
