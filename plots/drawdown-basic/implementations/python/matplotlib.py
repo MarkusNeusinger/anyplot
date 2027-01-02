@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 drawdown-basic: Drawdown Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-26
@@ -27,7 +27,7 @@ DRAWDOWN_COLOR = IMPRINT_PALETTE[4]
 RECOVERY_COLOR = IMPRINT_PALETTE[0]
 
 # Constants
-MIN_DROP = -0.5  # a return to a new high counts as a recovery after a drop deeper than this (%)
+MIN_DROP = -5.0  # a return to a new high counts as a recovery after a drawdown deeper than this (%)
 
 # Columns
 DATE = "Date"  # role: date
@@ -76,7 +76,11 @@ recovered = np.where(drawdown[max_dd_idx + 1 :] >= 0)[0]
 recovery_days = (dates[max_dd_idx + 1 + recovered[0]] - max_dd_date).days if len(recovered) else "N/A"
 
 # Recovery points: first bar where drawdown hits 0 after a meaningful drop
-recovery_indices = [i for i in range(1, len(drawdown)) if drawdown[i] >= 0 and drawdown[i - 1] < MIN_DROP]
+episode = np.cumsum(drawdown >= 0)
+episode_depth = pd.Series(drawdown).groupby(episode).transform("min").shift(1).to_numpy()
+back_at_zero = (drawdown >= 0) & (np.roll(drawdown, 1) < 0)
+back_at_zero[0] = False
+recovery_indices = np.where(back_at_zero & (episode_depth < MIN_DROP))[0]
 
 fig, ax1 = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax1.set_facecolor(PAGE_BG)
@@ -104,8 +108,9 @@ ax1.scatter([max_dd_date], [max_dd_value], color=DRAWDOWN_COLOR, s=100, zorder=6
 ax1.annotate(
     f"Max DD: {max_dd_value:.1f}%",
     xy=(max_dd_date, max_dd_value),
-    xytext=(35, 18),
+    xytext=(60, 0),
     textcoords="offset points",
+    va="center",
     fontsize=8,
     fontweight="bold",
     color=DRAWDOWN_COLOR,
@@ -114,18 +119,17 @@ ax1.annotate(
 )
 
 # Recovery markers at actual drawdown values (new highs: drawdown == 0)
-for idx in recovery_indices[:6]:
-    ax1.scatter(
-        [dates[idx]],
-        [drawdown[idx]],
-        color=RECOVERY_COLOR,
-        s=80,
-        marker="^",
-        zorder=5,
-        edgecolors=PAGE_BG,
-        linewidths=1.0,
-        clip_on=False,
-    )
+ax1.scatter(
+    dates[recovery_indices],
+    drawdown[recovery_indices],
+    color=RECOVERY_COLOR,
+    s=80,
+    marker="^",
+    zorder=5,
+    edgecolors=PAGE_BG,
+    linewidths=1.0,
+    clip_on=False,
+)
 
 # Statistics box
 stats_text = (
