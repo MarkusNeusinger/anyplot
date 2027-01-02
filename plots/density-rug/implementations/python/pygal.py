@@ -1,7 +1,7 @@
 """ anyplot.ai
 density-rug: Density Plot with Rug Marks
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -17,30 +17,33 @@ from scipy.stats import gaussian_kde
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: position 1 is the KDE curve, position 2 the rug
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-MEASUREMENT = "Measurement value"  # role: values
+MEASUREMENT = "Age at first marathon (years)"  # role: values
 
-# Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("runners.csv")
 np.random.seed(42)
 df = pd.DataFrame(
     {
-        MEASUREMENT: np.concatenate(
-            [np.random.normal(loc=35, scale=8, size=60), np.random.normal(loc=65, scale=10, size=90)]
+        MEASUREMENT: np.clip(
+            np.concatenate([np.random.normal(loc=27, scale=3.5, size=75), np.random.normal(loc=46, scale=5, size=75)]),
+            20,
+            60,
         )
     }
 )
 
 # Plot: reads only df and the constants above
 values = df[MEASUREMENT].dropna().to_numpy()
-spread = values.max() - values.min()
-x_range = np.linspace(values.min() - 0.15 * spread, values.max() + 0.15 * spread, 300)
-density = gaussian_kde(values)(x_range)
+kde = gaussian_kde(values)
+# Pad the grid by four bandwidths so the curve runs out to nearly zero at both ends
+pad = 4 * kde.factor * values.std(ddof=1)
+x_range = np.linspace(values.min() - pad, values.max() + pad, 300)
+density = kde(x_range)
 tick_height = 0.06 * density.max()
 
 custom_style = Style(
@@ -49,12 +52,14 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=tuple(IMPRINT_PALETTE),
     opacity=0.35,
     opacity_hover=0.5,
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
@@ -83,6 +88,13 @@ chart = pygal.XY(
     value_formatter=lambda v: f"{v:.3f}",
     x_value_formatter=lambda v: f"{v:.0f}",
     margin=40,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # pygal's .reactive rule fixes the path width through an id selector and beats the per-series width
+        "inline:.series.serie-0 .reactive { stroke-width: 7px !important; }",
+        "inline:.series.serie-1 .reactive { stroke-width: 4px !important; }",
+    ],
 )
 
 # Density curve with a semi-transparent fill that lets the rug and grid show through
@@ -94,11 +106,21 @@ chart.add(
 )
 
 # Rug: one short vertical tick per observation, each at its exact value; the path returns to the baseline after each tick
+# An invisible dot on each tick's top carries the hover text with the age
 rug = []
 for v in np.sort(values).tolist():
-    rug += [(v, 0.0), (v, tick_height), (v, 0.0)]
+    rug += [
+        {"value": (v, 0.0), "node": {"r": 0}},
+        {"value": (v, tick_height), "node": {"r": 14, "opacity": 0}},
+        {"value": (v, 0.0), "node": {"r": 0}},
+    ]
 chart.add(
-    f"Observations (n = {len(values)})", rug, fill=False, show_dots=False, stroke_style={"width": 4, "linecap": "butt"}
+    f"Observations (n = {len(values)})",
+    rug,
+    fill=False,
+    show_dots=True,
+    stroke_style={"width": 4, "linecap": "butt"},
+    formatter=lambda p: f"{p[0]:.1f} years",
 )
 
 # Save
