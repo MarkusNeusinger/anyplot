@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-02
@@ -47,6 +47,7 @@ V = "v"  # role: specific_volume
 LABEL = "label"  # role: extra
 RH_PCT = "rh_pct"  # role: extra
 ORDER = "order"  # role: extra
+G = "group"  # role: extra
 SATURATION = "100%"  # the saturation curve inside the RH family
 
 # Saturation pressure over a fine grid (ASHRAE 2017 formula), computed once.
@@ -145,8 +146,6 @@ process_points = pd.DataFrame(
     }
 )
 
-comfort_label_df = pd.DataFrame({T_DB: [23.0], W: [10.8], LABEL: ["Comfort Zone"]})
-
 # RH labels — at the end of each curve: above the frame for curves leaving through the top,
 # right of the frame for the low-RH curves that reach 50 °C first.
 rh_end = rh_df.groupby(RH, sort=False).tail(1)
@@ -161,21 +160,92 @@ rh_right_df = rh_end[rh_end[W] <= 29][[T_DB, W, LABEL]]
 # Wet-bulb labels — placed in the interior along each line, away from the saturation crowd.
 # Per-line anchor offsets: 25 °C steps left to clear the red process marker (~35 °C, 17.8 g/kg);
 # 30 °C steps right to descend out of the crowded saturation apex.
-wb_label_offset = {25: 4, 30: 11}
+#
+# Label placement: every interior label is centred on an anchor chosen by a search. Each candidate box
+# is tested against thinned samples of all property curves, the process path and its markers, and the
+# labels already placed; the candidate that touches the fewest curves (nearest the preferred spot on
+# ties) wins, so no curve runs through the text.
+PX_PER_C, PX_PER_G = 11.3, 9.9  # approximate pixels per °C and per g/kg at the chart's nominal size
+_parts = []
+for _df, _col, _tag in ((rh_df, RH, "rh"), (wb_df, WB, "wb"), (enthalpy_df, H, "h"), (vol_df, V, "v")):
+    _part = _df[[T_DB, W]].copy()
+    _part[G] = _tag + _df[_col]
+    _parts.append(_part)
+_curves = pd.concat(_parts)
+_curves = _curves.iloc[::8]
+_marker_pts = pd.DataFrame(
+    {
+        T_DB: np.concatenate([np.linspace(t1, t2, 80)] + [t + np.array([-0.6, 0, 0.6]) for t in (t1, t2)]),
+        W: np.concatenate([np.linspace(w1, w2, 80)] + [w + np.array([-0.6, 0, 0.6]) for w in (w1, w2)]),
+    }
+)
+_marker_pts[G] = "path"
+_obstacles = pd.concat([_curves, _marker_pts])
+_ob_t, _ob_w, _ob_g = _obstacles[T_DB].to_numpy(), _obstacles[W].to_numpy(), _obstacles[G].to_numpy()
+_boxes = []  # (t_lo, t_hi, w_lo, w_hi) of labels placed so far
+
+
+def place(cands, pref, n_chars, font):
+    """Return the (t, w) anchor whose text box touches the fewest curves, nearest `pref` on ties."""
+    half_t = n_chars * font * 0.62 / PX_PER_C / 2 + 0.3
+    half_w = font * 1.1 / PX_PER_G / 2
+    best, best_score = None, None
+    for t, w in cands:
+        lo_t, hi_t, lo_w, hi_w = t - half_t, t + half_t, w - half_w, w + half_w
+        if lo_t < -10 or hi_t > 50 or lo_w < 0 or hi_w > 30:
+            continue
+        inside = (_ob_t >= lo_t) & (_ob_t <= hi_t) & (_ob_w >= lo_w) & (_ob_w <= hi_w)
+        hits = len(set(_ob_g[inside]))
+        hits += 10 * sum(not (hi_t < b[0] or lo_t > b[1] or hi_w < b[2] or lo_w > b[3]) for b in _boxes)
+        score = hits * 100 + np.hypot((t - pref[0]) * PX_PER_C, (w - pref[1]) * PX_PER_G) / 20
+        if best_score is None or score < best_score:
+            best, best_score = (t, w), score
+    if best is None:
+        return None
+    _boxes.append((best[0] - half_t, best[0] + half_t, best[1] - half_w, best[1] + half_w))
+    return best
+
+
+def above_line(line, t, n_chars, font):
+    """Anchor centred at `t`, just above `line` even where the line is highest (its left end)."""
+    half_t = n_chars * font * 0.62 / PX_PER_C / 2 + 0.3
+    half_w = font * 1.1 / PX_PER_G / 2
+    return t, float(np.interp(t - half_t, line[T_DB], line[W])) + half_w + 0.35
+
+
+# Process labels first (they matter most), then comfort zone, wet-bulb and the 110 kJ/kg enthalpy line.
+_grid_t, _grid_w = np.meshgrid(np.arange(-9, 49.5, 0.5), np.arange(1, 29.5, 0.5))
+_grid = list(zip(_grid_t.ravel(), _grid_w.ravel(), strict=True))
+
+
+def _near(p, r_t, r_w):
+    return [c for c in _grid if abs(c[0] - p[0]) <= r_t and abs(c[1] - p[1]) <= r_w]
+
+
+_mark = process_points[[T_DB, W]].to_numpy()
+_outdoor = place(_near((_mark[0][0] + 7, _mark[0][1] - 2), 9, 5), (_mark[0][0] + 6, _mark[0][1] - 2.5), 26, 11)
+_supply = place(_near((_mark[1][0] - 6, _mark[1][1] + 3), 7, 4), (_mark[1][0] - 6, _mark[1][1] + 2.0), 26, 11)
+_comfort = place(_near((23, 9), 4, 5), (23, 9), 12, 12)
+outdoor_label_df = pd.DataFrame({T_DB: [_outdoor[0]], W: [_outdoor[1]], LABEL: [process_points[LABEL][0]]})
+supply_label_df = pd.DataFrame({T_DB: [_supply[0]], W: [_supply[1]], LABEL: [process_points[LABEL][1]]})
+comfort_label_df = pd.DataFrame({T_DB: [_comfort[0]], W: [_comfort[1]], LABEL: ["Comfort Zone"]})
+
 wb_labels_data = []
 for t_wb_val in range(0, 36, 5):
-    p_sat_wb = float(np.interp(t_wb_val, _t_grid, _p_sat_grid))
-    w_s_wb = 0.621945 * p_sat_wb / (P_ATM - p_sat_wb)
-    t_at = t_wb_val + wb_label_offset.get(t_wb_val, 7)
-    w_at = (
-        ((2501 - 2.326 * t_wb_val) * w_s_wb - 1.006 * (t_at - t_wb_val))
-        / (2501 + 1.86 * t_at - 4.186 * t_wb_val)
-        * 1000
-    )
-    if 0 < w_at <= 28:
-        wb_labels_data.append({T_DB: float(t_at), W: float(w_at), LABEL: f"{t_wb_val}°C WB"})
+    line = wb_df[wb_df[WB] == f"{t_wb_val}°C"]
+    cands = [above_line(line, t, 7, 11) for t in np.arange(t_wb_val + 2, min(48.5, line[T_DB].max() - 2.5), 0.5)]
+    pref_t = t_wb_val + 10
+    spot = place(cands, above_line(line, pref_t, 7, 11), 7, 11)
+    if spot is not None:  # the 35 °C line barely enters the frame and gets no label
+        wb_labels_data.append({T_DB: float(spot[0]), W: float(spot[1]), LABEL: f"{t_wb_val}°C WB"})
 
 wb_label_df = pd.DataFrame(wb_labels_data)
+
+# The 110 kJ/kg line enters through the top edge, so its label sits along the line inside the frame.
+h110 = enthalpy_df[enthalpy_df[H] == "110 kJ/kg"]
+h110_cands = [above_line(h110, t, 9, 10) for t in np.arange(h110[T_DB].min() + 1, 48.5, 0.5)]
+h110_t, h110_w = place(h110_cands, h110_cands[len(h110_cands) // 3], 9, 10)
+enthalpy_top_df = pd.DataFrame({T_DB: [h110_t], W: [h110_w], LABEL: ["110 kJ/kg"]})
 
 # Enthalpy labels — at the saturation end of the line (its lead end), just outside the curve
 enthalpy_end = enthalpy_df.groupby(H, sort=False).head(1)
@@ -209,7 +279,7 @@ comfort = (
 
 comfort_label = (
     alt.Chart(comfort_label_df)
-    .mark_text(fontSize=12, color=CLR_COMFORT, fontWeight="bold", fontStyle="italic")
+    .mark_text(fontSize=12, color=CLR_COMFORT, fontWeight="bold", fontStyle="italic", align="center")
     .encode(
         x=alt.X(T_DB, type="quantitative", scale=x_scale),
         y=alt.Y(W, type="quantitative", scale=y_scale),
@@ -279,6 +349,16 @@ enthalpy_text = (
     )
 )
 
+enthalpy_text_top = (
+    alt.Chart(enthalpy_top_df)
+    .mark_text(fontSize=10, color=CLR_ENTHALPY, align="center", fontWeight="bold")
+    .encode(
+        x=alt.X(T_DB, type="quantitative", scale=x_scale),
+        y=alt.Y(W, type="quantitative", scale=y_scale),
+        text=alt.Text(LABEL, type="nominal"),
+    )
+)
+
 # Wet-bulb lines (lavender)
 wb_chart = (
     alt.Chart(wb_df)
@@ -297,7 +377,7 @@ wb_chart = (
 
 wb_text = (
     alt.Chart(wb_label_df)
-    .mark_text(fontSize=11, color=CLR_WB, align="left", dx=2, dy=-5, fontWeight="bold")
+    .mark_text(fontSize=11, color=CLR_WB, align="center", fontWeight="bold")
     .encode(
         x=alt.X(T_DB, type="quantitative", scale=x_scale),
         y=alt.Y(W, type="quantitative", scale=y_scale),
@@ -391,8 +471,8 @@ process_line = (
 )
 
 outdoor_label = (
-    alt.Chart(process_points[process_points[ORDER] == 0])
-    .mark_text(fontSize=11, fontWeight="bold", color=CLR_PROCESS, align="left", dx=12, dy=26)
+    alt.Chart(outdoor_label_df)
+    .mark_text(fontSize=11, fontWeight="bold", color=CLR_PROCESS, align="center")
     .encode(
         x=alt.X(T_DB, type="quantitative", scale=x_scale),
         y=alt.Y(W, type="quantitative", scale=y_scale),
@@ -401,8 +481,8 @@ outdoor_label = (
 )
 
 supply_label = (
-    alt.Chart(process_points[process_points[ORDER] == 1])
-    .mark_text(fontSize=11, fontWeight="bold", color=CLR_PROCESS, align="right", dx=-40, dy=-36)
+    alt.Chart(supply_label_df)
+    .mark_text(fontSize=11, fontWeight="bold", color=CLR_PROCESS, align="center")
     .encode(
         x=alt.X(T_DB, type="quantitative", scale=x_scale),
         y=alt.Y(W, type="quantitative", scale=y_scale),
@@ -421,6 +501,7 @@ chart = (
         saturation,
         vol_text,
         enthalpy_text,
+        enthalpy_text_top,
         wb_text,
         rh_text_top,
         rh_text_top_high,
