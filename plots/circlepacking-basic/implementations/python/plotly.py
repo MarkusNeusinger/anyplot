@@ -1,7 +1,7 @@
 """anyplot.ai
 circlepacking-basic: Circle Packing Chart
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 79/100 | Updated: 2027-01-02
+Quality: pending | Updated: 2027-01-02
 """
 
 import os
