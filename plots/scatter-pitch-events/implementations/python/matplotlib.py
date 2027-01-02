@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -24,16 +24,18 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: all eight positions, one per event type in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-ANYPLOT_AMBER = "#DDCC77"  # warning / caution semantic anchor
 
 # Pitch-specific surface colors (not chrome: the pitch is the data canvas)
 PITCH_BG = "#24512e" if THEME == "light" else "#1e4d2b"
-PITCH_LINE = "#FAF8F1" if THEME == "light" else "#e0e0e0"
+PITCH_LINE = "#F4F1E6" if THEME == "light" else "#e0e0e0"
 
 # Constants
 PITCH_LENGTH = 105  # FIFA standard pitch, meters
 PITCH_WIDTH = 68
-PITCH_MARGIN = 3  # empty space around the touchlines, meters
+PITCH_MARGIN = 3  # grass beyond the lines on every side, meters
+GOAL_WIDTH = 7.32  # distance between the posts, meters
+GOAL_DEPTH = 2  # goal frame behind the goal line, meters
+MISS_CLEARANCE = 2  # a missed shot passes at least this far outside a post, meters
 SUCCESS = "successful"  # outcome value that is drawn bright
 # Per event type, by order of appearance: marker, marker area, outline, alpha (successful, unsuccessful)
 MARKERS = ["o", "*", "^", "D", "s", "v", "P", "X"]
@@ -61,9 +63,19 @@ pass_success = rng.choice([True, False], n_passes, p=[0.78, 0.22])
 
 shot_x = rng.uniform(70, 104, n_shots)
 shot_y = rng.uniform(15, 53, n_shots)
-shot_end_x = shot_x + np.clip(105 - shot_x, 1, 35) * rng.uniform(0.5, 1.0, n_shots)
-shot_end_y = shot_y + (34 - shot_y) * rng.uniform(-0.3, 0.3, n_shots)
+shot_reach = rng.uniform(0.5, 1.0, n_shots)
+shot_aim = rng.uniform(-0.3, 0.3, n_shots)
 shot_success = rng.choice([True, False], n_shots, p=[0.35, 0.65])
+# Successful shots end between the posts, missed ones pass wide of a post, the lowest reaches are blocked short
+half_goal = GOAL_WIDTH / 2
+shot_blocked = ~shot_success & (shot_reach < 0.625)
+shot_wide = np.sign(shot_aim) * (half_goal + MISS_CLEARANCE + np.abs(shot_aim) / 0.3 * 6)
+shot_end_x = np.where(shot_blocked, shot_x + (PITCH_LENGTH - shot_x) * shot_reach, PITCH_LENGTH)
+shot_end_y = np.where(
+    shot_success,
+    PITCH_WIDTH / 2 + shot_aim / 0.3 * (half_goal - 0.36),
+    np.where(shot_blocked, shot_y + (PITCH_WIDTH / 2 - shot_y) * shot_aim, PITCH_WIDTH / 2 + shot_wide),
+)
 
 tackle_x = rng.uniform(5, 80, n_tackles)
 tackle_y = rng.uniform(5, 63, n_tackles)
@@ -97,7 +109,16 @@ mid_x, mid_y = length / 2, width / 2
 lw = 1.5
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-ax.add_patch(patches.Rectangle((0, 0), PITCH_LENGTH, PITCH_WIDTH, facecolor=PITCH_BG, edgecolor="none", zorder=0))
+ax.add_patch(
+    patches.Rectangle(
+        (-PITCH_MARGIN, -PITCH_MARGIN),
+        length + 2 * PITCH_MARGIN,
+        width + 2 * PITCH_MARGIN,
+        facecolor=PITCH_BG,
+        edgecolor="none",
+        zorder=0,
+    )
+)
 
 # Pitch outline and markings
 line_style = {"linewidth": lw, "edgecolor": PITCH_LINE, "facecolor": "none"}
@@ -119,8 +140,17 @@ for side in (0, 1):
             (spot_x, mid_y), 18.3, 18.3, theta1=-53 + 180 * side, theta2=53 + 180 * side, color=PITCH_LINE, linewidth=lw
         )
     )
-    # Goal mouth on the goal line
-    ax.plot([edge, edge], [mid_y - 3.66, mid_y + 3.66], color=PITCH_LINE, linewidth=3, solid_capstyle="round")
+    # Goal frame behind the goal line, as wide as the distance between the posts
+    ax.add_patch(
+        patches.Rectangle(
+            (edge - GOAL_DEPTH * (1 - side), mid_y - GOAL_WIDTH / 2),
+            GOAL_DEPTH,
+            GOAL_WIDTH,
+            edgecolor=PITCH_LINE,
+            facecolor=to_rgba(PITCH_LINE, 0.3),
+            linewidth=2.5,
+        )
+    )
 
 # Corner arcs: radius 1 m, each quarter circle curves into the pitch
 for corner_x, corner_y, start in [(0, 0, 0), (length, 0, 90), (length, width, 180), (0, width, 270)]:
@@ -135,7 +165,7 @@ ax.add_patch(
         length * 0.31,
         width - 10,
         boxstyle="round,pad=2",
-        facecolor=ANYPLOT_AMBER,
+        facecolor=PITCH_LINE,
         alpha=0.07,
         edgecolor="none",
         zorder=1,
@@ -146,7 +176,7 @@ ax.text(
     width - 2,
     "Attacking Third",
     fontsize=7,
-    color=ANYPLOT_AMBER,
+    color=PITCH_LINE,
     alpha=0.9,
     ha="center",
     va="top",
@@ -172,6 +202,8 @@ for i, (event, rows) in enumerate(df.groupby(EVENT_TYPE, sort=False)):
                     "lw": 1.0,
                     "alpha": a,
                     "mutation_scale": 12 if i == 1 else 10,
+                    "shrinkA": 0,
+                    "shrinkB": 0,
                 },
             )
             # Thin pale halo keeps arrows readable on the green pitch
@@ -206,7 +238,7 @@ for label, shade in [("Successful (bright)", "#aaaaaa"), ("Unsuccessful (faded)"
 
 # Axes
 ax.set_xlim(-PITCH_MARGIN, length + PITCH_MARGIN)
-ax.set_ylim(-5, width + 5)
+ax.set_ylim(-PITCH_MARGIN, width + PITCH_MARGIN)
 ax.set_aspect("equal")
 ax.axis("off")
 
@@ -232,7 +264,7 @@ ax.legend(
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
     labelcolor=INK_SOFT,
-    bbox_to_anchor=(0.5, -0.06),
+    bbox_to_anchor=(0.5, -0.1),
 )
 
 # Save: no bbox_inches, to keep the exact 3200x1800 canvas
