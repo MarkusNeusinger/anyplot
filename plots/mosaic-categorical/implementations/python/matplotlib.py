@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 mosaic-categorical: Mosaic Plot for Categorical Association Analysis
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 81/100 | Updated: 2027-01-02
@@ -60,9 +60,9 @@ mosaic(
     statistic=False,
 )
 
-# Count labels: white for contrast against the colored cells
+# Count labels: dark ink on the mid-tone fills, identical in both themes
 for text in ax.texts:
-    text.set_color("white")
+    text.set_color("#1A1A17")
     text.set_fontsize(10)
     text.set_fontweight("bold")
 
@@ -71,8 +71,9 @@ ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad
 ax.set_xlabel(PASSENGER_CLASS, fontsize=10, color=INK, labelpad=6)
 ax.set_ylabel(OUTCOME, fontsize=10, color=INK, labelpad=6)
 ax.tick_params(length=0, labelcolor=INK_SOFT, labelsize=8)
-for spine in ax.spines.values():
-    spine.set_color(INK_SOFT)
+for axis in fig.axes:  # the mosaic adds a twin axes whose spines default to black
+    for spine in axis.spines.values():
+        spine.set_color(INK_SOFT)
 
 legend_handles = [
     mpatches.Patch(facecolor=color, edgecolor=INK_SOFT, linewidth=0.8, label=level)
