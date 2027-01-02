@@ -43,14 +43,11 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 // --- Scales ---------------------------------------------------------------
 const x = d3.scaleLinear().domain([0, d3.max(data, (d) => d[FUNDING])]).nice().range([0, iw]);
 const y = d3.scaleLinear().domain(d3.extent(data, (d) => d[GROWTH])).nice().range([ih, 0]);
-const teamExtent = d3.extent(data, (d) => d[TEAM]);
-// Radius scaled by sqrt(team) so the bubble AREA (not radius) is proportional
-// to team size, per the spec's perceptual-accuracy requirement.
-const r = d3.scaleSqrt().domain(teamExtent).range([7, 18]);
-// Stroke weight steps up across team-size terciles — a secondary encoding
-// that reinforces the size channel with an outline cue, mirrored in the
-// legend below so the reference set and the real bubbles agree.
-const strokeWidth = d3.scaleQuantize().domain(teamExtent).range([1, 2, 3.5]);
+const teamMax = d3.max(data, (d) => d[TEAM]);
+// Area is proportional to team size counted from zero: the domain starts at 0
+// and the range starts at a radius of 0, so doubling the team doubles the area.
+const r = d3.scaleSqrt().domain([0, teamMax]).range([0, 24]);
+const OUTLINE = 1.5;
 
 // --- Gridlines --------------------------------------------------------------
 const gridX = g.append("g")
@@ -96,7 +93,9 @@ g.append("text")
 // Every bubble sits at its true (funding, growth) coordinate — overlap in the
 // densest funding cluster is handled through fill-opacity and a thin
 // page-colored outline, not by displacing marks from their data values.
-g.selectAll("circle.bubble").data(data).join("circle")
+// Larger bubbles are drawn first so smaller ones lie on top of them.
+const drawOrder = [...data].sort((a, b) => b[TEAM] - a[TEAM]);
+g.selectAll("circle.bubble").data(drawOrder).join("circle")
   .attr("class", "bubble")
   .attr("cx", (d) => x(d[FUNDING]))
   .attr("cy", (d) => y(d[GROWTH]))
@@ -104,15 +103,12 @@ g.selectAll("circle.bubble").data(data).join("circle")
   .attr("fill", t.palette[0])
   .attr("fill-opacity", 0.58)
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", (d) => strokeWidth(d[TEAM]));
+  .attr("stroke-width", OUTLINE)
+  .append("title")
+  .text((d) => `${FUNDING}: ${d[FUNDING]}\n${GROWTH}: ${d[GROWTH]}\n${TEAM}: ${d[TEAM]}`);
 
 // --- Size legend ------------------------------------------------------------
-const teamMedian = d3.median(data, (d) => d[TEAM]);
-const legendValues = [
-  Math.round(teamExtent[0] / 5) * 5,
-  Math.round(teamMedian / 5) * 5,
-  Math.round(teamExtent[1] / 5) * 5,
-];
+const legendValues = [10, 50, 100];
 const legendBoxW = 260;
 const legendBoxH = 140;
 const legend = svg.append("g")
@@ -135,10 +131,10 @@ legend.append("text")
 
 // Legend circles echo the real bubble treatment (brand-green tint at the
 // same 0.58 fill-opacity as the real marks, with the same background-colored
-// cutout stroke) and reuse the same team-size stroke-width scale as the real
-// bubbles, so the reference set matches the data in fill and outline alike.
-const baselineY = 110;
-const legendX = [60, 140, 210];
+// cutout stroke) and the same radius rule as the real bubbles, so the
+// reference set matches the data in fill, outline and size alike.
+const baselineY = 112;
+const legendX = [55, 135, 205];
 const legendItems = legendValues.map((v, i) => ({ v, x: legendX[i] }));
 legend.selectAll("circle").data(legendItems).join("circle")
   .attr("cx", (d) => d.x)
@@ -147,7 +143,7 @@ legend.selectAll("circle").data(legendItems).join("circle")
   .attr("fill", t.palette[0])
   .attr("fill-opacity", 0.58)
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", (d) => strokeWidth(d.v));
+  .attr("stroke-width", OUTLINE);
 legend.selectAll("text.value").data(legendItems).join("text")
   .attr("class", "value")
   .attr("x", (d) => d.x)
