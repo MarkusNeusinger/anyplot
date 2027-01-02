@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-decision-boundary: Decision Boundary Classifier Visualization
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-21
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -82,10 +82,23 @@ fig.add_trace(
         y=gy,
         z=proba,
         showscale=False,
+        colorscale=[[0, INK_SOFT], [1, INK_SOFT]],
         contours=dict(start=0.5, end=0.5, size=0.1, coloring="lines", showlabels=False),
         line=dict(color=INK_SOFT, width=2, dash="dash"),
         hoverinfo="skip",
         showlegend=False,
+    )
+)
+
+# Legend key for the boundary: contour traces draw no line glyph, so an empty line trace stands in
+fig.add_trace(
+    go.Scatter(
+        x=[None],
+        y=[None],
+        mode="lines",
+        line=dict(color=INK_SOFT, width=2, dash="dash"),
+        name="Decision boundary (P = 0.5)",
+        hoverinfo="skip",
     )
 )
 

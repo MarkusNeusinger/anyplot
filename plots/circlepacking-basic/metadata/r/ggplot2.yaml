@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: circlepacking-basic
 created: '2026-09-02T15:36:31Z'
-updated: '2026-12-06T18:12:07Z'
+updated: '2027-01-02T10:54:26Z'
 generated_by: claude-sonnet
-workflow_run: 47682981798
+workflow_run: 53286043403
 issue: 2498
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,35 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circlepac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 84
 review:
   strengths:
-  - Three-level hierarchy (root > category > file) with area-accurate radii r = sqrt(value
-    / pi), as the spec's area-encoding note asks
+  - Front-chain packing (largest circle first, each next one tangent to two placed
+    circles) with each parent the smallest enclosing circle plus padding, so siblings
+    sit closely and every circle grows
+  - Area-accurate radii r = sqrt(value / pi), as the spec's area-encoding note asks
+  - Folder-name boxes reserved inside the packing so each name stands directly above
+    its own circle and inside the root
+  - File names fitted per circle from 6.5 to 10 pt, broken onto two lines at - / _
+    / . when that fits larger, with per-fill luma-chosen ink
   - 'Imprint palette in canonical order with Source Code on #009E73; leaf colors identical
     across themes and all chrome theme-adaptive'
-  - Category labels anchored outward with angle-aware hjust/vjust and sized by category
-    radius, so each sits just outside its circle and Assets reads first
-  - Leaf label ink chosen per fill luminance and drawn through scale_color_identity,
-    so logo.png reads dark on ochre in both themes
-  - 'Adaptable data block: column constants with !!NAME := and .data[[...]] lookups,
-    so a user''s id/parent/label/value table drops in'
+  - 'Adaptable data block: column constants with !!NAME := and .data[[...]] lookups'
   weaknesses:
-  - 'Suggestion: a gentle centripetal pull in pack_children would pack sibling circles
-    more tightly and shrink the empty margin inside the root.'
-  - 'Suggestion: alpha = 0.7 on the category-outline geom_polygon has no effect because
-    fill = NA; drop it or set the outline color directly.'
+  - 'Suggestion: the root circle leaves a wide empty crescent on its left; packing
+    the folders around their joint centroid rather than the label-box extents could
+    let the folders grow into it.'
+  - 'Suggestion: the medium Tests and Scripts leaves stay unnamed because their long
+    names miss the 6.5 pt floor; an abbreviated stem (test_api) would let them carry
+    a name.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 with a slightly lighter #FFFDF6 root circle enclosing all six category circles with padding.
-      Chrome: bold dark title 'circlepacking-basic · r · ggplot2 · anyplot.ai' centered at top, about 68 % of the width; six bold dark category labels (Assets largest, then Config, Scripts, Tests, Source Code, Documentation) just outside their circles. All text readable.
-      Data: category circles as thin INK_SOFT outlines; leaf circles filled in Imprint order (Source Code #009E73 first, Tests #C475FD, Documentation #4467A3, Assets #BD8233, Config #AE3030, Scripts #2ABCCD) with thin page-colored outlines. Only the largest leaf, logo.png, carries a dark label inside it; no other leaf is labelled. No axes, grid, highlight or callout.
+      Background: warm off-white #FAF8F1 page with a slightly lighter #FFFDF6 root circle filling most of the square canvas.
+      Chrome: bold dark title 'circlepacking-basic · r · ggplot2 · anyplot.ai' centered at top (~68 % of the width); six bold dark folder names (Documentation, Scripts, Config, Assets, Source Code, Tests) each directly above its own circle, all inside the root. All text readable.
+      Data: folder circles as thin INK_SOFT outlines enclosing tightly packed leaf circles in Imprint order (Source Code #009E73, Tests #C475FD, Documentation #4467A3, Assets #BD8233, Config #AE3030, Scripts #2ABCCD) with thin page-colored outlines. Nine larger leaves carry dark file names inside them (footer-art.png, favicon.png, background.png, banner.png, avatar.png, utils.R, parser.R, router.R, auth.R), most on two lines. No axes, grid or callouts.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with a #242420 root circle.
-      Chrome: title and category labels in light ink, clearly readable; category outlines flip to light grey; no dark-on-dark text.
-      Data: leaf fill colors identical to the light render; leaf outlines flip to the dark page color; logo.png keeps dark ink on ochre, readable.
+      Background: warm near-black #1A1A17 page with a #242420 root circle.
+      Chrome: title and folder names in light ink, clearly readable; folder outlines flip to light grey; no dark-on-dark chrome text.
+      Data: leaf fills identical to the light render; leaf outlines flip to the dark page color; file names stay dark ink on ochre and green fills, readable against those fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,52 +55,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, category labels and the logo.png leaf label readable in both
-          themes; every leaf label now meets the 2.5 mm annotation floor
+        comment: Title 12 pt, folder names 10 pt bold, file names sized to fit their
+          circle from 6.5 to 10 pt; dark ink on ochre and green is readable, all chrome
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Category labels anchored outward clear of every circle and of each
-          other; leaf labels sit inside their circles
+        comment: Each folder name stands right above its own circle, clear of neighbours;
+          file names sit inside their circles; no circle crosses another
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Leaf circles visible with thin page-colored outlines; category outlines
-          in INK_SOFT visible in both themes
+        comment: Leaves visible with thin page-colored outlines, folder outlines in
+          INK_SOFT visible in both themes; the smallest config leaf still visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six Imprint hues plus direct category labels and spatial grouping,
-          so color is not the sole signal
+        comment: Six Imprint hues plus direct folder labels and spatial grouping;
+          color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Square 2400x2400 canvas; root circle fills it with even margins;
-          nothing cut off
+          the empty part of the root is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (packing has none); category labels are reader text,
-          not raw keys
+        comment: N/A for axes (packing has none); folder names are reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order, first category Source Code = #009E73, backgrounds
-          #FAF8F1 / #1A1A17, leaf colors identical across themes'
+        comment: 'Imprint canonical order with Source Code on #009E73; backgrounds
+          #FAF8F1 / #1A1A17; leaf fills identical across themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -105,22 +108,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Elevated-surface fill (#FFFDF6 / #242420) for the root circle as
-          a depth cue and per-fill luma-chosen leaf label ink go beyond the baseline'
+        comment: Three-tier type hierarchy (title, bold folder names, fit-sized file
+          names with two-line breaks at - / . boundaries) beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Angle-aware hjust/vjust anchoring places each category label just
-          outside its circle; page-colored leaf outlines separate touching circles
+        comment: Folder name boxes reserved in the packing so each name stands directly
+          above its circle; file-name size fitted to each circle
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Category label size scales with category radius, so the biggest folder
-          (Assets) reads first
+        passed: false
+        comment: Data displayed; no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -130,30 +132,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-level circle packing (root > category > file); no axes, grid,
+        comment: Three-level circle packing (root > folder > file); no axes, grid,
           color scale, reference lines or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Packing algorithm, color by category, labels for the larger circles
-          (logo.png and the six categories), area scaling r = sqrt(value/pi), padded
-          root: C1-C5 met'
+        comment: C1 area scaling r = sqrt(value/pi); C2 siblings packed tangent inside
+          smallest enclosing parents, root encloses all with padding; C3 color by
+          folder with outlined folder level; C4 larger leaves labelled, readable on
+          their fill; C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Layout-positioned type; leaf areas proportional to value; every leaf
-          inside its category, every category inside the root
+          inside its folder, every folder inside the root
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'circlepacking-basic · r · ggplot2 · anyplot.ai' correct; categories
-          directly labelled, so no legend is needed
+        comment: Title 'circlepacking-basic · r · ggplot2 · anyplot.ai' correct; folders
+          directly labelled, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -163,22 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three hierarchy levels, six categories of very different total size
-          (Assets dominant, Config small), leaf sizes varying within each
+        comment: Three levels, six folders of very different total size, varied leaf
+          sizes within each
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A repository's directory tree sized by file weight in KB; neutral
-          and plausible
+        comment: A repository's directory tree sized in KB, every file name unique
+          within its folder; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Lognormal file sizes per folder (config files ~20 KB, images ~450
-          KB) are plausible; no Check values in the spec
+        comment: Lognormal sizes per folder (config ~20 KB, images several hundred
+          KB) plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -188,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; pack_children is a layout helper (circle packing),
-          circle_points a short helper
+        comment: Top to bottom; pack_circles, enclose, tangent helpers are layout
+          math CQ-01 does not deduct; no drawing inside functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,25 +211,24 @@ review:
         max: 2
         passed: true
         comment: No circle-packing package is available in the R runtime, so the written-out
-          packing is not a deduction; no fake UI
+          front-chain packing is allowed; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png via ragg::agg_png, current ggplot2 4 API
+        comment: ggsave plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Grammar-native: geom_polygon with group aesthetic for every circle,
-          scale_fill_manual, scale_color_identity / scale_size_identity for per-row
-          computed text color and size, coord_fixed with expand = FALSE, theme_void'
+        comment: 'geom_polygon with group for every circle, scale_fill_manual, identity
+          scales, coord_fixed, theme_void: correct but ordinary'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,18 +237,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T18:08:39Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
+  rendered_at: '2027-01-02T10:50:06Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  dataprep: []
   styling:
   - minimal-chrome
+  - edge-highlighting
   - alpha-blending
