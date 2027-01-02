@@ -298,7 +298,9 @@ Decisions this module takes where the design leaves room:
   inside plotnine's packages but the themes', and an expression string calls no layer, mapping or
   facet, whose own strings the walk would not read. The functions and methods that evaluate what
   they are handed, which a build calls on its own, are banned by name (`LIBRARY_BANS`; a test
-  walks the package for them). The render guard is the second wall: it lets
+  walks the package for them). A plot may be built before it is drawn (`plot._build()`,
+  `PRIVATE_CALLS`), which evaluates a part of what `draw()` does. The render guard is the
+  second wall: it lets
   plotnine compile only the strings the plot file holds as literals of an expression call
   (`harness.EXPRESSION_COMPILERS`), and what they reach stays under the guard
   (`harness.CODE_BUILDERS`).
@@ -322,9 +324,11 @@ Decisions this module takes where the design leaves room:
   and an element takes any other one, so both names are banned (`LIBRARY_BANS`), and so is
   assigning a method that pygal hands an element or whose result it saves
   (`_check_pygal_methods`). A file that draws more adds SVG text to the rendered chart
-  (`chart.render().decode().replace("</svg>", extra + "</svg>")`), which the rules for
-  strings read. The attributes that a value gives its mark (`{"value": 3, "node": {...}}`)
-  are literal names out of `PYGAL_MARK_ATTRIBUTES` (`_check_pygal_marks`).
+  (`chart.render().decode().replace("</svg>", extra + "</svg>")`). The rules for strings read
+  such a text as any other, its length and its URLs, and not its markup: it goes into the
+  picture and never into the chat's page, which pygal writes from the chart alone. The
+  attributes that a value gives its mark (`{"value": 3, "node": {...}}`) are literal names
+  out of `PYGAL_MARK_ATTRIBUTES` (`_check_pygal_marks`).
 * **lets-plot.** `LetsPlot` is used only as `LetsPlot.setup_html()` without arguments
   (every one of the 325 catalogue files; `set` points the HTML's script at any URL and
   `setup_show_ext` starts a browser), and `.props`, which hands out a layer's spec dict
@@ -1901,6 +1905,10 @@ and `fig._validate = False` write past its validators, and neither library's cat
 PRIVATE_ATTRIBUTE_LIBRARIES = PRIVATE_NAME_LIBRARIES | {"plotnine"}
 """The profiles that ban a private attribute on every receiver. A plotnine layer keeps the mapping it was given in one;
 a private keyword there is a column of `df.assign(_order=...)`."""
+PRIVATE_CALLS: dict[str, frozenset[str]] = {"plotnine": frozenset({"_build"})}
+"""The private methods such a profile lets a file call, without arguments. `ggplot._build()` computes what the layers
+show, which `violin-basic` reads to place its quartile lines. `draw()` starts with the same call on the same plot, so it
+evaluates nothing that `draw()` would not, and leaves nothing behind that `draw()` does not leave."""
 URL_CONTEXTS: dict[str, frozenset[str]] = {
     "plotly": frozenset({"geojson", "include_plotlyjs", "include_mathjax"}),
     "bokeh": frozenset({"url", "urls"}),
@@ -3377,6 +3385,10 @@ class _Scan:
                 continue  # `_check_names` reports it, like a dunder in any other identifier field
             if attribute.attr == "format" and self.library == "letsplot" and self._is_builder_format(attribute):
                 continue  # lets-plot's tooltip and label builders (module docstring, "lets-plot")
+            if attribute.attr == "evaluate" and self._is_density(attribute):
+                continue  # scipy's own method, which shares its name with plotnine's function
+            if self._is_private_call(attribute):
+                continue
             elif attribute.attr == "type":
                 # A column (`df.type.unique()`) or an axis (`fig.layout.yaxis.type = "log"`); as a value it may be a
                 # metaclass.
@@ -3416,6 +3428,30 @@ class _Scan:
             elif attribute.attr.startswith("_") and self.resolve(attribute.value) is not None:
                 # `collections._sys`, `dataclasses._FuncBuilder`: private helpers of an imported name.
                 self.add("banned-attribute", f"the private attribute '{_snippet(attribute)}' is not allowed", attribute)
+
+    def _is_private_call(self, attribute: ast.Attribute) -> bool:
+        """A call of one of the library's `PRIVATE_CALLS` on a value of the file, without arguments."""
+        if self.data_profile or attribute.attr not in PRIVATE_CALLS.get(self.library or "", ()):
+            return False
+        call = self.parents.get(attribute)
+        called = isinstance(call, ast.Call) and call.func is attribute and not call.args and not call.keywords
+        return called and self.resolve(attribute.value) is None
+
+    def _is_density(self, attribute: ast.Attribute) -> bool:
+        """`kde.evaluate(x)`, called on one of the `densities`."""
+        return self._is_called(attribute) and getattr(attribute.value, "id", None) in self.densities
+
+    @cached_property
+    def densities(self) -> frozenset[str]:
+        """The names that only ever hold a `gaussian_kde(...)`, whose own name only scipy's import binds."""
+
+        def is_made(place: ast.AST) -> bool:
+            value = getattr(self.parents.get(place), "value", None)
+            if not isinstance(value, ast.Call) or self.resolve(value.func) != "scipy.stats.gaussian_kde":
+                return False
+            return self._bindings(ast.unparse(value.func).partition(".")[0]) == 1
+
+        return frozenset(name for name, places in self.binding_places.items() if all(map(is_made, places)))
 
     def _in_surface(self, path: str) -> bool:
         return _module_allowed(path, self.allowed_imports) and not _module_allowed(path, DENIED_IMPORTS)

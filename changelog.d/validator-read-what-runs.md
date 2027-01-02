@@ -13,10 +13,11 @@
 - **Agent chat code validator: the page a pygal chart draws stays the chart's
   own.** A pygal plot no longer changes the elements of its page while the chart
   is drawn. A plot that shows more than its data, such as labels in the cells of
-  a heatmap, adds them as SVG text to the finished chart, which the check reads,
-  and the message says so. Every pygal plot of the catalogue that the chat
-  accepted before is still accepted.
+  a heatmap, adds them as SVG text to the finished picture, and the message says
+  so. Every pygal plot of the catalogue that the chat accepted before is still
+  accepted.
 - **Agent chat code validator: a JavaScript plot takes only the chart from its
-  library.** Members that hand out the page's window or load a file are refused
-  in JavaScript, and a test checks every export of the installed chart libraries
-  for new ones. No JavaScript plot of the catalogue uses one.
+  library.** Exports of a JavaScript chart library that hand out the page's
+  window or load a file are refused, and a test checks every export of the
+  installed libraries for new ones. No JavaScript plot of the catalogue uses
+  one.

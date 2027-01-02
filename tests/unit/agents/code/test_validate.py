@@ -3530,6 +3530,53 @@ class TestPlotnineProfile:
         assert rules_of(plotnine_plot("x = geom_point()._kwargs\n"), "plotnine") == {"banned-attribute"}
         assert rules_of(plotnine_plot("df = df.assign(_order=df.a)\n"), "plotnine") == set()
 
+    def test_a_plot_may_be_built_before_it_is_drawn(self) -> None:
+        """`violin-basic` reads the widths of its violins from the built layer."""
+        built = "built = ggplot(df)\nbuilt._build()\nshapes = built.layers[0].data\n"
+        assert rules_of(plotnine_plot(built), "plotnine") == set()
+        assert rules_of(library_plot("plotly", "x = df._build()\n"), "plotly") == {"banned-attribute"}
+
+    @pytest.mark.parametrize(
+        "use", ["ggplot(df)._build(df)", "ggplot(df)._build(x=1)", "ggplot(df)._build", "ggplot._build()"]
+    )
+    def test_the_build_is_only_called_on_a_plot_and_without_arguments(self, use: str) -> None:
+        assert "banned-attribute" in rules_of(plotnine_plot(f"x = {use}\n"), "plotnine")
+
+    def test_draw_starts_with_the_same_build_of_the_same_plot(self) -> None:
+        """Why `PRIVATE_CALLS` lets a file call it: it evaluates a part of what the allowed `draw()` evaluates."""
+        plotnine = import_library("plotnine")
+        source = ast.parse(inspect.getsource(plotnine.ggplot))
+        (draw,) = [node for node in ast.walk(source) if isinstance(node, ast.FunctionDef) and node.name == "draw"]
+        called = {ast.unparse(node) for node in ast.walk(draw) if isinstance(node, ast.Call)}
+        stored = {node.id for node in ast.walk(draw) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)}
+        assert "self._build()" in called
+        assert "self" not in stored
+
+    @pytest.mark.parametrize(
+        ("body", "allowed"),
+        [
+            pytest.param("kde = gaussian_kde(df.a)\ny = kde.evaluate(df.a)\n", True, id="a density"),
+            pytest.param("kde = stats.gaussian_kde(df.a)\ny = kde.evaluate(df.a)\n", True, id="from its module"),
+            pytest.param(
+                "for g, t in df.groupby('a'):\n    kde = gaussian_kde(t.a)\n    y = kde.evaluate(t.a)\n",
+                True,
+                id="a loop",
+            ),
+            pytest.param("kde = gaussian_kde(df.a)\ny = kde(df.a)\n", True, id="called itself"),
+            pytest.param("kde = gaussian_kde(df.a)\ny = kde.evaluate\n", False, id="the method as a value"),
+            pytest.param("kde = gaussian_kde(df.a)\nkde = df\ny = kde.evaluate(df.a)\n", False, id="bound again"),
+            pytest.param(
+                "gaussian_kde = df\nkde = gaussian_kde(df.a)\ny = kde.evaluate(df.a)\n", False, id="not scipy's"
+            ),
+            pytest.param("def f(kde):\n    return kde.evaluate(df.a)\n", False, id="a parameter"),
+        ],
+    )
+    def test_a_scipy_density_evaluates(self, body: str, allowed: bool) -> None:
+        code = plotnine_plot("from scipy import stats\nfrom scipy.stats import gaussian_kde\n" + body)
+        findings = validate_security(code, library="plotnine")
+        assert [f.rule for f in findings] == ([] if allowed else ["banned-attribute"])
+        assert allowed or "call a scipy density itself: kde(x)" in findings[0].message
+
     @pytest.mark.parametrize(("statement", "expected"), PARAMS_USES)
     def test_params_are_read_and_never_written(self, statement: str, expected: set[str]) -> None:
         body = f"import numpy as np\nimport statsmodels.api as sm\nmodel = sm.OLS(df.a, df.a).fit()\n{statement}\n"

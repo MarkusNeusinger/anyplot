@@ -119,6 +119,26 @@ def test_a_library_has_one_name_and_its_members_are_named(body: str) -> None:
     assert findings(body, "d3")
 
 
+def test_a_key_that_code_computes_is_answered_with_a_table() -> None:
+    table = "{ a: d3.interpolateViridis, b: d3.interpolatePlasma }[name]"
+    for key in ("name", "`interpolate${name}`"):
+        (message,) = findings(f"return d3[{key}];", "d3")
+        assert "{ a: d3.nameA, b: d3.nameB }[key]" in message
+    assert findings(f"return {table};", "d3") == []
+
+
+@pytest.mark.parametrize(("library", "name"), [("d3", "d3"), ("highcharts", "Highcharts")])
+def test_a_library_may_be_tested_for(library: str, name: str) -> None:
+    assert findings(f'if (typeof {name} === "undefined") return null;', library) == []
+    assert findings(f"return typeof ({name});", library) == []
+    assert findings(f"return !{name};", library)
+
+
+def test_a_call_of_the_window_is_answered_with_another_name() -> None:
+    (message,) = findings("const panel = { open: () => name };\n  return panel.open();", "chartjs")
+    assert "give a function of your own another name" in message
+
+
 def test_a_library_without_such_members_is_a_value() -> None:
     assert findings("text(Chart);", "chartjs") == []
     button = 'import Button from "@mui/material/Button";\nimport { Box } from "@mui/material";'
@@ -139,9 +159,60 @@ def test_a_function_of_the_window_is_called_on_no_value_and_a_field_of_that_name
     assert findings(f"return [row.{name}, row.{name} - value];", "chartjs") == []
 
 
-@pytest.mark.parametrize("call", ["assign(text)", "replace(text)", "reload()"])
+@pytest.mark.parametrize("call", ["assign(text)", "replace(text)", "reload()", "navigate(text)"])
 def test_no_value_navigates(call: str) -> None:
     assert findings(f"value.{call};", "chartjs")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "value.location = text;",
+        "value.location.hash = text;",
+        "value?.view.location[name] = text;",
+        "(value.location.host) = text;",
+        "value.location.port += text;",
+        "delete value.location.port;",
+        "[value.location] = [text];",
+        "({ name: value.location.host } = row);",
+        "({ name: value.location.host = text } = row);",
+        "[...value.location.host] = text;",
+        "for (value.location.host of [text]) el.append(name);",
+        "Object.assign(value.location, row);",
+        "value.location.replace(text, 0);",
+        "value.location?.replace(...text);",
+        'value["location"]["replace"](text, name);',
+        "value.location.replace();",
+    ],
+)
+def test_a_location_is_not_written_and_no_address_replaces_it(body: str) -> None:
+    assert findings(body, "chartjs")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "return [row.location, row.location.x, row.location.length];",
+        "return row.location.toUpperCase().slice(0, 3);",
+        'return row.location.replace(/_/g, " ");',
+        'return row.location.replace("_", text);',
+        "return [row].sort((a, b) => a.location.localeCompare(b.location));",
+        "const { location, size = row.location.size } = row;\n  return [location.x, size];",
+        "const place = { ...row.location, x: 1 };\n  place.x += 1;",
+        "return Object.assign({}, row.location, { x: 1 });",
+    ],
+)
+def test_a_data_field_named_location_is_read(body: str) -> None:
+    assert findings(body, "chartjs") == []
+
+
+@pytest.mark.parametrize("target", ["(el.src)", "[el.src]", "({ name: el.href } = row), [el.href]", "[el.src = text]"])
+def test_a_url_is_written_by_no_other_form_of_an_assignment(target: str) -> None:
+    assert findings(f"{target} = [text];", "chartjs")
+
+
+def test_a_drawn_url_is_written_in_parentheses_too() -> None:
+    assert findings("(el.src) = el.toDataURL();", "chartjs") == []
 
 
 @pytest.mark.parametrize("member", ["getRootNode", "composedPath", "ownerWindow", "ownerDocument"])

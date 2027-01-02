@@ -70,9 +70,11 @@ SECURITY rules (rule ids in parentheses):
   template the escape is ordinary text.
 * **Functions of the page on any value** (`banned-name`, `banned-call`): a chart's elements
   and events belong to the page, and these rules follow no value, so they can't promise that
-  no value is the window. What would run a string, load a URL, open a window or navigate is
-  therefore refused on any receiver by its name: a call of `PAGE_FUNCTIONS`, a timer without
-  a function, a location's methods (`NAVIGATION_METHODS`).
+  no value is the window. They go by the name where the code writes it, whatever stands
+  before it: a call of `PAGE_FUNCTIONS`, a timer without a function, `NAVIGATION_METHODS`, and
+  `replace` with one argument, or on a member named `location` with a first argument that
+  isn't written in place (`d.location.replace(/_/g, " ")` changes a text). They don't hold
+  for a function or an object that got another name first, nor for a name that code computes.
 * **Computed keys** (`banned-name`, review of JS-3): a key that code builds from strings (a
   `+` chain with a string, a template with a substitution, or a name given such a value)
   must not be able to spell a member of `DENIED_MEMBER_STRINGS` once the run fills in its
@@ -119,7 +121,8 @@ SECURITY rules (rule ids in parentheses):
   `href` is written, by assignment or by a setter (`ATTRIBUTE_SETTERS`: the DOM's, D3's),
   only with a data URL the code drew (`canvas.toDataURL()` or a `const` declared with one:
   the catalogue's raster heatmaps), and `location`, `action`, `cookie`, `srcdoc` and
-  `formAction` are never written. A setter's attribute name is checked for every literal it
+  `formAction` are never written, nor is a member of a `location` (a data field of that name
+  is only read). A setter's attribute name is checked for every literal it
   can be (`flag ? "x" : "href"`), a name code computes is refused (no catalogue file
   computes one), and an inline handler attribute (`setAttribute("onerror", ...)`, any case)
   is refused, because the attribute compiles its text. The same names are checked on an
@@ -196,6 +199,7 @@ from ...treesitter import (
     COMMENTS,
     JS_FUNCTIONS,
     JS_STRINGS,
+    JS_TYPE_WRAPPERS,
     JsBinding,
     JsReference,
     Source,
@@ -536,9 +540,11 @@ PAGE_FUNCTIONS = frozenset(
 """The functions and constructors of `DENIED_NAMES` that run a string, load a URL or reach another window: called on no
 value, because a chart's elements and events belong to the page and the rules follow no value. No catalogue file calls
 one; a field of such a name (`d.open`) is only read."""
-NAVIGATION_METHODS = frozenset({"assign", "reload"})
-"""What a page's location navigates with besides `replace(url)`, which a string calls with two arguments; `assign` is
-otherwise `Object`'s alone."""
+NAVIGATION_METHODS = frozenset({"assign", "reload", "navigate"})
+"""What a page's location and its navigation go elsewhere with, besides `replace`, which a string has too
+(`_Scan.check_page_function`); `assign` is otherwise `Object`'s alone."""
+LOCATION = "location"
+"""The page's address, or a data field of that name, which a chart only reads."""
 FUNCTION_LITERALS = frozenset({"arrow_function", "function_expression", "function"})
 THIS_BINDING_METHODS = frozenset(
     {
@@ -701,6 +707,11 @@ _DIRECTIVE_TEXT = re.compile(r"(?i)anyplot-orientation")
 _HEX = re.compile(r"#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?")
 _WHITESPACE = re.compile(r"\s+")
 _WRITES = frozenset({"assignment_expression", "augmented_assignment_expression"})
+_TARGET_FIELDS = {
+    **dict.fromkeys((*_WRITES, "assignment_pattern", "for_in_statement"), "left"),
+    "pair_pattern": "value",
+}
+"""The nodes that write to one of their children → the field that holds it."""
 _WILDCARD = "(?s:.*)"
 """What the run puts into a key, any text of any length (`key_pattern`)."""
 
@@ -1065,6 +1076,9 @@ class _Scan:
         name = js_property(self.source, node)
         inner = js_object(node)
         owner = self.page_object(inner)
+        if self.is_location(inner) and self.writer(node) is not None:
+            message = f"a member of '.{LOCATION}' is never written: it navigates; build a new object instead"
+            self.add("banned-statement", message, node)
         if node.type == "subscript_expression" and name is None:
             if owner is not None:
                 self.add("banned-name", f"{owner}[...] reads a member that code computes; name the member", node)
@@ -1077,9 +1091,8 @@ class _Scan:
             return
         if name in DENIED_MEMBERS:
             self.add("banned-name", f"the member '{name}' is not allowed: it leads to code, frames or the window", node)
-        if (name in NAVIGATION_MEMBERS or name in URL_MEMBERS) and self.is_written(node):
-            assignment = node.parent
-            value = assignment.child_by_field_name("right") if assignment is not None else None
+        if (name in NAVIGATION_MEMBERS or name in URL_MEMBERS) and (writer := self.writer(node)) is not None:
+            value = writer.child_by_field_name("right") if writer.type in _WRITES else None
             if name in NAVIGATION_MEMBERS or value is None or not self.drawn_url(value):
                 message = f"'.{name}' is written only with a data URL the code drew (canvas.toDataURL())"
                 if name in NAVIGATION_MEMBERS:
@@ -1092,7 +1105,7 @@ class _Scan:
                 self.add(
                     "banned-name", f"'{WINDOW}.{name}' is not allowed; the plot reads only the render context", node
                 )
-            elif name not in WINDOW_WRITABLE and self.is_written(node):
+            elif name not in WINDOW_WRITABLE and self.writer(node) is not None:
                 self.add("banned-statement", f"'{WINDOW}.{name}' is the harness's and is never written", node)
         elif owner == DOCUMENT and name not in DOCUMENT_MEMBERS:
             self.add("banned-name", f"'{DOCUMENT}.{name}' is not allowed; the plot only finds and makes elements", node)
@@ -1138,13 +1151,18 @@ class _Scan:
         if not self.library_denied(node):
             return
         holder = _holder(node)
+        name = self.source.text(node)
+        if holder is not None and self.operator(holder) == "typeof":
+            return  # a word, not the library
         if self.is_member_object(visit):
             if holder is None or holder.type != "subscript_expression" or js_property(self.source, holder) is not None:
                 return
-        elif holder is not None and (pattern := self.taken_apart(holder)) is not None:
+            hint = f"list the members the plot needs, as in {{ a: {name}.nameA, b: {name}.nameB }}[key]"
+            self.add("banned-name", f"'{name}' takes no key that code computes; {hint}", node)
+            return
+        if holder is not None and (pattern := self.taken_apart(holder)) is not None:
             if all(part.type != "rest_pattern" for part in js_named(pattern)):
                 return
-        name = self.source.text(node)
         self.add("banned-name", f"'{name}' is only ever the object of a member access, as in {name}.name", node)
 
     def taken_apart(self, holder: Node) -> Node | None:
@@ -1163,20 +1181,28 @@ class _Scan:
         value = holder.child_by_field_name("value") or holder.child_by_field_name("right")
         return js_unwrap(value) if value is not None else None
 
-    def is_written(self, node: Node) -> bool:
-        """Whether a member access is the target of an assignment, an update or a `delete`."""
-        parent = node.parent
+    def writer(self, node: Node) -> Node | None:
+        """What writes to a member access: an assignment, an update, a `delete`, a loop that counts in it, or a pattern
+        that takes a value apart into it. None where it is only read."""
+        target, parent = node, node.parent
+        while parent is not None and (parent.type == "parenthesized_expression" or parent.type in JS_TYPE_WRAPPERS):
+            target, parent = parent, parent.parent
         if parent is None:
-            return False
-        if parent.type in _WRITES:
-            left = parent.child_by_field_name("left")
-            return left is not None and left.id == node.id
-        if parent.type == "update_expression":
-            return True
-        if parent.type == "unary_expression":
-            operator = parent.child_by_field_name("operator")
-            return operator is not None and self.source.text(operator) == "delete"
-        return False
+            return None
+        if parent.type in ("update_expression", "array_pattern", "rest_pattern") or self.operator(parent) == "delete":
+            return parent
+        field = _TARGET_FIELDS.get(parent.type)
+        written = parent.child_by_field_name(field) if field is not None else None
+        return parent if written is not None and written.id == target.id else None
+
+    def operator(self, node: Node) -> str | None:
+        """The operator of a `unary_expression` (`typeof`, `delete`, `!`), None for any other node."""
+        operator = node.child_by_field_name("operator") if node.type == "unary_expression" else None
+        return self.source.text(operator) if operator is not None else None
+
+    def is_location(self, node: Node | None) -> bool:
+        """Whether an expression reads a member named `location`."""
+        return node is not None and js_property(self.source, js_unwrap(node)) == LOCATION
 
     def check_call(self, node: Node) -> None:
         name = self.callee_name(node)
@@ -1208,10 +1234,12 @@ class _Scan:
         if name == "Object.assign" and arguments and js_unwrap(arguments[0]).type != "object":
             for written in arguments[1:]:  # onto an existing value, maybe an element; a fresh `{}` target is data
                 self.check_written_source(written, node, attribute=False)
+            if self.is_location(arguments[0]):
+                self.add("banned-call", f"Object.assign writes onto a '.{LOCATION}'; start it with a fresh {{}}", node)
         if name in MUTATING_OBJECT_CALLS and arguments and self.token_root(arguments[0]) is not None:
             token = self.token_root(arguments[0])
             self.add("banned-statement", f"the theme token {token} is read only; copy it before changing it", node)
-        self.check_page_function(node, name, len(arguments))
+        self.check_page_function(node, name, arguments)
         function = node.child_by_field_name("function")
         if function is not None and node.type == "call_expression":
             unwrapped = js_unwrap(function)
@@ -1221,9 +1249,10 @@ class _Scan:
             if method in MUTATING_METHODS and token is not None:
                 self.add("banned-statement", f"the theme token {token} is read only; copy it before changing it", node)
 
-    def check_page_function(self, call: Node, name: str, arguments: int) -> None:
+    def check_page_function(self, call: Node, name: str, arguments: list[Node]) -> None:
         """A call or `new` of a member that only the page's objects have: a function of the window that runs, loads or
-        opens something, or a method with which its location navigates."""
+        opens something, or a method with which its location navigates. A text has a `replace` too, with two arguments,
+        so on a member named `location`, which may be a text of the data, the first one has to be written in place."""
         callee = call.child_by_field_name("function") or call.child_by_field_name("constructor")
         member = js_unwrap(callee) if callee is not None else None
         if member is None or member.type not in ("member_expression", "subscript_expression"):
@@ -1234,9 +1263,16 @@ class _Scan:
         if method in PAGE_FUNCTIONS:
             message = f"'.{method}(...)' is a function of the window; give a function of your own another name"
             self.add("banned-name", message, call)
-        elif (method in NAVIGATION_METHODS and name != "Object.assign") or (method == "replace" and arguments == 1):
-            own = {"assign": "; only Object.assign is allowed", "replace": " with one argument; a text takes two"}
-            self.add("banned-call", f"'.{method}(...)' navigates the page{own.get(str(method), '')}", call)
+        elif method in NAVIGATION_METHODS and name != "Object.assign":
+            own = "; only Object.assign is allowed" if method == "assign" else ""
+            self.add("banned-call", f"'.{method}(...)' navigates the page{own}", call)
+        elif method == "replace" and len(arguments) == 1:
+            self.add("banned-call", "'.replace(...)' navigates the page with one argument; a text takes two", call)
+        elif method == "replace" and self.is_location(inner):
+            first = js_unwrap(arguments[0]) if arguments else None
+            if first is None or (first.type != "regex" and js_string(self.source, first) is None):
+                hint = 'write what it replaces in place, as in .replace(/_/g, " ")'
+                self.add("banned-call", f"'.{LOCATION}.replace(...)' may navigate the page; {hint}", call)
 
     def method_of(self, call: Node) -> str | None:
         """The member a call calls (`append` in `svg.append("g")`, `createElement` in `React.createElement(...)`), or
@@ -1456,7 +1492,7 @@ class _Scan:
             if kind.member:
                 message = "a key built from strings could name a member that leads to code; name the key"
                 self.add("banned-name", message, node)
-            elif kind.write and (pair or (node.type == "subscript_expression" and self.is_written(node))):
+            elif kind.write and (pair or (node.type == "subscript_expression" and self.writer(node) is not None)):
                 message = "a write by a key built from strings could set a URL, markup or a handler; name the member"
                 self.add("banned-statement", message, node)
             elif not pair and kind.builder:
