@@ -63,28 +63,9 @@ df <- tibble::tibble(
 )
 
 # Plot: reads only df and the constants above
-# 2D density grid: vectorised findInterval + tabulate -> geom_raster
-n_bins_x <- 200
-n_bins_y <- 150
-t_rng    <- range(df[[TIME]], na.rm = TRUE)
-t_span   <- diff(t_rng)
-v_rng    <- range(df[[VOLTAGE]], na.rm = TRUE)
-t_breaks <- seq(t_rng[1], t_rng[2], length.out = n_bins_x + 1L)
-v_breaks <- seq(v_rng[1], v_rng[2], length.out = n_bins_y + 1L)
-t_mids   <- (t_breaks[-1L] + t_breaks[-length(t_breaks)]) / 2
-v_mids   <- (v_breaks[-1L] + v_breaks[-length(v_breaks)]) / 2
-
-t_bin_idx <- pmin(pmax(findInterval(df[[TIME]],    t_breaks), 1L), n_bins_x)
-v_bin_idx <- pmin(pmax(findInterval(df[[VOLTAGE]], v_breaks), 1L), n_bins_y)
-count_vec <- tabulate((t_bin_idx - 1L) * n_bins_y + v_bin_idx, nbins = n_bins_x * n_bins_y)
-
-# Full rectangular grid for geom_raster; empty cells are NA so the scale maps
-# them to PAGE_BG and the eye opening shows through
-raster_df <- data.frame(
-    x       = rep(t_mids, each = n_bins_y),
-    y       = rep(v_mids, times = n_bins_x),
-    density = ifelse(count_vec > 0L, count_vec, NA_integer_)
-)
+t_rng  <- range(df[[TIME]], na.rm = TRUE)
+t_span <- diff(t_rng)
+v_rng  <- range(df[[VOLTAGE]], na.rm = TRUE)
 
 # Eye height at the centre of the second eye (75 % of the window)
 at_center  <- which(df[[TIME]] >= t_rng[1] + 0.70 * t_span & df[[TIME]] <= t_rng[1] + 0.80 * t_span)
@@ -101,8 +82,8 @@ eye_ht_v   <- max(0, eye_hi - eye_lo)
 x_bar <- t_rng[1] + 0.75 * t_span
 x_tip <- 0.01 * t_span
 
-p <- ggplot(raster_df, aes(x = x, y = y)) +
-    geom_raster(aes(fill = density), interpolate = TRUE) +
+p <- ggplot(df, aes(x = .data[[TIME]], y = .data[[VOLTAGE]])) +
+    geom_bin_2d(bins = c(200, 150)) +
     # Eye height bracket: bar + end ticks + measurement label
     annotate("segment", x = x_bar, xend = x_bar, y = eye_lo, yend = eye_hi,
              color = INK, linewidth = 0.6) +
