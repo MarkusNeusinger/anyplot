@@ -2787,14 +2787,15 @@ async function route(req, res) {
     const spec = url.searchParams.get('spec');
     const library = url.searchParams.get('library');
     if (!SPECS[spec]) return fail(res, 404, 'not_found', ref);
+    // The public lane says yes or no; the reasons stay in the admin lane.
+    const entryOf = lib => {
+      const entry = eligibilityOf(spec, lib);
+      return publicLane ? { eligible: entry.eligible } : entry;
+    };
     // Without a library: the answer for each library that implements the spec.
     const answer = library
-      ? eligibilityOf(spec, library)
-      : {
-          libraries: Object.fromEntries(
-            AGENT_LIBRARIES.map(lib => [lib, eligibilityOf(spec, lib)])
-          ),
-        };
+      ? entryOf(library)
+      : { libraries: Object.fromEntries(AGENT_LIBRARIES.map(lib => [lib, entryOf(lib)])) };
     return json(res, 200, answer, ref);
   }
   if (method === 'POST' && sub === '/sessions') {

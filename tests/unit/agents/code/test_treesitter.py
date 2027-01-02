@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from importlib.metadata import version
 from pathlib import Path
 from typing import cast
@@ -150,6 +151,16 @@ def test_only_the_served_grammars_load() -> None:
     for grammar in ("python", "typescript"):
         with pytest.raises(ValueError, match="no tree-sitter grammar"):
             treesitter.language(cast(treesitter.Grammar, grammar))
+
+
+def test_a_grammar_loads_in_any_thread_and_serves_every_other() -> None:
+    """The eligibility scan reads files in worker threads, the pipeline on the event loop."""
+    treesitter.language.cache_clear()
+    for grammar in treesitter.GRAMMARS:
+        with ThreadPoolExecutor(1) as fresh_thread:
+            loaded = fresh_thread.submit(treesitter.language, grammar).result()
+        assert treesitter.language(grammar) is loaded
+        assert parse("f(1)", grammar).root_node.has_error is False
 
 
 def test_the_parse_gate_reads_every_merged_r_file() -> None:

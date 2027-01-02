@@ -112,6 +112,20 @@ async def test_a_library_the_chat_refuses_is_neither_named_nor_taken(
     assert "library_unavailable" in str(fake.requests[1].contents)
 
 
+async def test_a_library_nobody_asked_about_yet_is_named_and_taken(
+    client: httpx.AsyncClient, swap_models, services: Services
+) -> None:
+    """After a restart the service knows no answer until the page asks: the switch's own check decides then."""
+    fake = swap_models("gemini", root_script({"call": "switch_plot", "args": {"library": "seaborn"}}))
+    sid = await open_confirmed(client)
+    assert services.eligibility.known("scatter-basic", "seaborn") is None
+
+    events = await say(client, sid, "make it in seaborn")
+
+    assert "- Libraries to switch to (switch_plot): seaborn" in str(fake.requests[0].config.system_instruction)
+    assert events[-1][1]["switch"] == {"library": "seaborn", "plot": True}
+
+
 @pytest.mark.parametrize(
     ("first", "second", "code"),
     [

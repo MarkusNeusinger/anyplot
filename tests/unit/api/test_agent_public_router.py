@@ -360,19 +360,43 @@ class TestRoutes:
 
         assert public - {("GET", "/agent/lane")} == mapped
 
-    def test_eligibility_is_the_same_for_everyone_so_browsers_keep_it(self, client, upstream) -> None:
-        answers = {"matplotlib": {"eligible": True, "status": "clean", "reasons": []}}
-        upstream.handler = lambda request: httpx.Response(200, json={"libraries": answers})
+    @pytest.mark.parametrize(
+        ("answer", "kept"),
+        [
+            ({"eligible": True, "status": "clean", "reasons": []}, True),
+            ({"eligible": True, "status": "coupled", "reasons": ["limits: 1 line"]}, True),
+            ({"eligible": False, "status": "blocked", "reasons": ["security: banned-call at line 3"]}, True),
+            # the service couldn't read the file, which may be over in a moment
+            ({"eligible": False, "status": "blocked", "reasons": ["snapshot"]}, False),
+            ({"eligible": False, "status": "blocked", "reasons": ["scan-failed"]}, False),
+        ],
+    )
+    def test_eligibility_says_yes_or_no_and_browsers_keep_what_is_settled(self, client, upstream, answer, kept) -> None:
+        """The reasons name the rule and the line that refuse a file, so they stay in the admin lane."""
+        upstream.handler = lambda request: httpx.Response(200, json={"libraries": {"matplotlib": answer}})
 
         with patch("api.routers.agent.load_catalogue_snapshots", AsyncMock(return_value={"matplotlib": _snapshot()})):
-            single = client.get("/agent/eligibility?spec=scatter-basic&library=matplotlib", headers=HEADERS)
-            every = client.get("/agent/eligibility?spec=scatter-basic", headers=HEADERS)
+            response = client.get("/agent/eligibility?spec=scatter-basic&library=matplotlib", headers=HEADERS)
 
-        assert single.status_code == 200 and single.json() == answers["matplotlib"]
-        assert every.status_code == 200 and every.json() == {"libraries": answers}
-        for response, request in zip((single, every), upstream.requests, strict=True):
-            assert response.headers["Cache-Control"] == "public, max-age=300"
-            assert (request.method, request.url.path) == ("POST", "/v1/eligibility")
+        assert (response.status_code, response.json()) == (200, {"eligible": answer["eligible"]})
+        assert response.headers["Cache-Control"] == ("public, max-age=300" if kept else "private, no-store")
+
+    def test_the_eligibility_of_a_whole_spec_always_reaches_the_service(self, client, upstream) -> None:
+        """The chat knows a refused library from this very question, also after the service started again."""
+        answers = {
+            "matplotlib": {"eligible": True, "status": "clean", "reasons": []},
+            "seaborn": {"eligible": False, "status": "blocked", "reasons": ["security: banned-call at line 3"]},
+        }
+        upstream.handler = lambda request: httpx.Response(200, json={"libraries": answers})
+
+        snapshots = AsyncMock(return_value={library: _snapshot() for library in answers})
+        with patch("api.routers.agent.load_catalogue_snapshots", snapshots):
+            response = client.get("/agent/eligibility?spec=scatter-basic", headers=HEADERS)
+
+        assert response.status_code == 200
+        assert response.json() == {"libraries": {"matplotlib": {"eligible": True}, "seaborn": {"eligible": False}}}
+        assert response.headers["Cache-Control"] == "private, no-store"
+        assert [(asked.method, asked.url.path) for asked in upstream.requests] == [("POST", "/v1/eligibility")]
 
     def test_an_eligibility_nobody_could_answer_is_not_kept(self, client, upstream) -> None:
         """A cached failure would hide the button for five minutes after the agents service is back."""

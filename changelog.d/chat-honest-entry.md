@@ -8,15 +8,16 @@
   file changes: a regenerated picture gets its button without a deploy. The
   library menu inside the chat, a switch asked for in words and the admin's
   `.plot_all()` leave the refused libraries out too. `GET /agent/eligibility`
-  without `library` answers for every library of a spec at once.
+  without `library` answers for every library of a spec at once, and its answer
+  says only `eligible`: the reasons stay in the admin lane.
 
 ### Fixed
 
 - **A column may be called "Frame", "Script", "Embed" or "Portal" in the five
-  JavaScript libraries.** The safety check refused these words wherever they
-  stood, so a table with such a column never became a plot in Chart.js, D3,
-  ECharts, Highcharts or MUI X. It now refuses them where the code makes such an
-  element: in a call that creates one, an option that names a tag, a JSX tag or
-  markup, also when the word arrives through a variable, a joined string or an
-  object's value. Three catalogue pictures that failed on the word alone now open
-  in the chat.
+  JavaScript libraries.** These words are also the names of page elements that
+  the safety check refuses, and it refused them wherever they stood, so a table
+  with such a column never became a plot in Chart.js, D3, ECharts, Highcharts or
+  MUI X. The word alone is now plain text. While a file holds one, every place in
+  it that makes an element has to show which one, written out on the spot; a
+  place that doesn't is refused. Three catalogue pictures that failed on the word
+  alone now open in the chat.

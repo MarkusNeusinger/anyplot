@@ -2764,7 +2764,9 @@ class TestPassThroughRoutes:
             assert (response.status_code, response.json()["detail"]) == (404, "not_found")
         assert upstream.requests == []
 
-    @pytest.mark.parametrize("answer", [{"libraries": {}}, {"libraries": None}, {"eligible": True}, []])
+    @pytest.mark.parametrize(
+        "answer", [{"libraries": {}}, {"libraries": None}, {"libraries": {"matplotlib": True}}, {"eligible": True}, []]
+    )
     def test_eligibility_never_guesses_from_an_answer_it_cannot_read(
         self, client, upstream, db_with_spec, answer
     ) -> None:

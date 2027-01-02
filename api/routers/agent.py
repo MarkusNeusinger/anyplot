@@ -1447,9 +1447,9 @@ async def agent_eligibility(
     body = {"spec_id": spec, "snapshots": {name: snapshot.model_dump() for name, snapshot in snapshots.items()}}
     answer = await _call_upstream(client, ctx, "POST", "/eligibility", json_body=body)
     libraries = answer.get("libraries") if isinstance(answer, dict) else None
-    if not isinstance(libraries, dict) or not libraries.keys() >= snapshots.keys():
+    if not isinstance(libraries, dict) or not all(isinstance(libraries.get(name), dict) for name in snapshots):
         raise AgentHTTPError(502, "upstream", ctx.request_id)
-    return {"libraries": libraries} if library is None else libraries[library]
+    return {"libraries": {name: libraries[name] for name in snapshots}} if library is None else libraries[library]
 
 
 @router.post("/sessions")

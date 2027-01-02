@@ -28,6 +28,7 @@ Used by the `/v1` routes and by the development fixture seed, so a seeded sessio
 exactly what the routes would have built. No ADK import.
 """
 
+import asyncio
 import copy
 import csv
 import hashlib
@@ -109,23 +110,42 @@ class EligibilityBook:
     The same `assess` answers the plot page's button and opens the session, so the two cannot disagree. A pair's entry
     holds the hash of its code: regenerated code is read again at the next question, and a deploy that changes the
     rules starts an empty book. It holds at most one entry per catalogue pair.
+
+    Files are read in a worker thread, one at a time: the event loop carries the turns' streams, which a scan would
+    hold up.
     """
 
     def __init__(self) -> None:
         self._answers: dict[tuple[str, str], tuple[str, Eligibility]] = {}
+        self._reading = asyncio.Lock()
 
-    def assess(self, snapshot: CatalogueSnapshot, library: str, settings: AgentSettings) -> tuple[Eligibility, str]:
+    async def assess(
+        self, snapshot: CatalogueSnapshot, library: str, settings: AgentSettings
+    ) -> tuple[Eligibility, str]:
         """`assess`, remembered: what opening or switching a session needs, with the normalised code."""
-        eligibility, normalised = assess(snapshot, library, settings)
+        async with self._reading:
+            return await self._read(snapshot, library, settings)
+
+    async def answer(self, snapshot: CatalogueSnapshot, library: str, settings: AgentSettings) -> Eligibility:
+        """The eligibility alone: remembered for the same code, else read now."""
+        remembered = self._remembered(snapshot, library)
+        if remembered is not None:
+            return remembered
+        async with self._reading:
+            # Another request may have read the same file while this one waited for the lock.
+            return self._remembered(snapshot, library) or (await self._read(snapshot, library, settings))[0]
+
+    async def _read(
+        self, snapshot: CatalogueSnapshot, library: str, settings: AgentSettings
+    ) -> tuple[Eligibility, str]:
+        eligibility, normalised = await asyncio.to_thread(assess, snapshot, library, settings)
         self._answers[(snapshot.spec_id, library)] = (_code_hash(snapshot.code), eligibility)
         return eligibility, normalised
 
-    def answer(self, snapshot: CatalogueSnapshot, library: str, settings: AgentSettings) -> Eligibility:
-        """The eligibility alone: remembered for the same code, else read now (about 20 ms, at most 0.3 s a file)."""
-        known = self._answers.get((snapshot.spec_id, library))
-        if known is not None and known[0] == _code_hash(snapshot.code):
-            return known[1]
-        return self.assess(snapshot, library, settings)[0]
+    def _remembered(self, snapshot: CatalogueSnapshot, library: str) -> Eligibility | None:
+        """The answer for this very code, if the book has it."""
+        answer = self._answers.get((snapshot.spec_id, library))
+        return answer[1] if answer is not None and answer[0] == _code_hash(snapshot.code) else None
 
     def known(self, spec_id: str, library: str) -> Eligibility | None:
         """The pair's latest answer; None when nobody has asked about it yet."""

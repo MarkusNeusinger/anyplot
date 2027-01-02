@@ -1516,8 +1516,9 @@ export const agentApi = {
     if (!budget) throw new AgentApiError(502, 'upstream');
     return budget;
   },
+  /** Whether the chat takes the plot; only the admin lane says why not. */
   eligibility: (token: string, spec: string, library: string, signal?: AbortSignal) =>
-    agentJson<Eligibility>(
+    agentJson<Pick<Eligibility, 'eligible'>>(
       `/eligibility?spec=${encodeURIComponent(spec)}&library=${encodeURIComponent(library)}`,
       token,
       { signal }

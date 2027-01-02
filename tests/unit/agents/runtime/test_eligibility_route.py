@@ -3,6 +3,8 @@
 The answer is the one `POST /v1/sessions` would give for the same snapshot, read from the code it is sent.
 """
 
+import asyncio
+import threading
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
@@ -130,11 +132,47 @@ async def test_each_version_of_a_file_is_read_once(client: httpx.AsyncClient, mo
     assert await eligible(before) is True
 
 
+async def test_a_scan_leaves_the_event_loop_to_the_turns(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """While a file is read the service answers others, and a second question about the file waits for that reading."""
+    real, read = opening.assess, []
+    started, finish = threading.Event(), threading.Event()
+
+    def assess(snapshot: Any, library: str, settings: Any) -> Any:
+        read.append(threading.current_thread())
+        started.set()
+        assert finish.wait(10)
+        return real(snapshot, library, settings)
+
+    monkeypatch.setattr(opening, "assess", assess)
+    asked = [asyncio.create_task(ask(client, "scatter-basic", {"matplotlib": snapshot_body()})) for _ in range(2)]
+    try:
+        assert await asyncio.to_thread(started.wait, 10)
+        status = await asyncio.wait_for(client.get("/v1/status", headers=HEADERS), 5)
+        assert status.status_code == 200 and not any(task.done() for task in asked)
+    finally:
+        finish.set()
+    first, second = await asyncio.gather(*asked)
+
+    assert first.json() == second.json() and first.json()["libraries"]["matplotlib"]["eligible"] is True
+    assert len(read) == 1 and read[0] is not threading.main_thread()
+
+
+async def test_a_library_the_service_does_not_list_is_one_refused_library(client: httpx.AsyncClient) -> None:
+    """The catalogue can hold a library before the service does; the spec's others keep their answers."""
+    snapshots = {"excel": {**snapshot_body(), "library": "excel"}, "matplotlib": snapshot_body()}
+
+    answer = (await ask(client, "scatter-basic", snapshots)).json()["libraries"]
+
+    assert answer["excel"] == {"eligible": False, "status": "blocked", "reasons": ["unsupported-library"]}
+    assert answer["matplotlib"]["eligible"] is True
+
+
 @pytest.mark.parametrize(
     "body",
     [
         {"spec_id": "scatter-basic", "snapshots": {}},
-        {"spec_id": "scatter-basic", "snapshots": {"excel": {}}},
         {"spec_id": "scatter-basic"},
         {"spec_id": "Scatter Basic", "snapshots": {"matplotlib": {}}},
     ],

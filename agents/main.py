@@ -10,7 +10,7 @@ lifetime (`max-instances=1`), so a restart answers `404 session_expired`.
 |---|---|---|---|
 | `GET /v1/status` | | `{libraries, model, location, version, provider, waiting, in_flight, user_max_runs, tier, paused, resets_at}` (`waiting` and `in_flight`: every lane of the run queue; `user_max_runs`: the caller's own cap, `AGENT_USER_MAX_RUNS` or, for an admin, `AGENT_ADMIN_USER_MAX_RUNS`; `tier`: `admin` or `public`, as the request was served; `paused`: the service's day budget is spent, so every turn gets `service_paused` until `resets_at`, the next 00:00 UTC) | |
 | `GET /v1/budget` | | `{date, since, started_at, resets_at, paused, model, tokens, budget_tokens, usd, budget_usd, users, users_at_limit, limits}`: the admin's live view of the day from the usage book (`UsageBook.snapshot`), counts only, never a user id: the service's weighted tokens against `AGENT_GLOBAL_DAILY_TOKEN_BUDGET`, both in USD at the main model's list price (`ledger.weighted_usd`, null for a model without one), the users seen today, how many are at one or more of their own day caps, and how many at each (`limits`: `tokens`, `runs`, `data_runs`, `messages`, `pastes`, `conversions`, `locked_out`; an admin counts only at `pastes`, `conversions` and `locked_out`, the caps that bind every tier). In memory: `since` is when today's counts began, the instance's start or 00:00 UTC | |
-| `POST /v1/eligibility` | `{spec_id, snapshots}` (`snapshots`: per library the catalogue snapshot that would open its session) | `{libraries}`: per library `{eligible, status, reasons}`, the answer `POST /v1/sessions` would give for that code (`opening.EligibilityBook`); no model call, and each version of a file is read once per process | `422 invalid` (an unknown library, or a snapshot of another spec) |
+| `POST /v1/eligibility` | `{spec_id, snapshots}` (`snapshots`: per library the catalogue snapshot that would open its session) | `{libraries}`: per library `{eligible, status, reasons}`, the answer `POST /v1/sessions` would give for that code (`opening.EligibilityBook`); no model call, and each version of a file is read once per process, off the event loop. A library the service doesn't list is one blocked entry | `422 invalid` (a snapshot of another spec) |
 | `POST /v1/sessions` | `{user, spec_id, library, locale, snapshot, source?}` (`source`: `fanout` for a session the admin's "plot in all libraries" opens; its telemetry lines carry that source) | `{session_id, eligibility, roles}` (`roles`: the spec's data roles as the dataset route names them, at most `MAX_DONE_ROLES`, so the page can say which columns the plot expects before any data) | `422 not_eligible`, `429 session_limit` (an anonymous caller's network already holds `AGENT_IP_MAX_SESSIONS` live sessions) |
 | `POST /v1/sessions/{sid}/library` | `{library, snapshot, source?}` (`source`: `menu`, the default, or `chat`, for the telemetry) | `{session_id, eligibility, target, carry}`: `target` the new `{spec_id, library}`; `carry` `{decisions, newer, target_has_plot, from_plot, offer}` (`switch.SwitchSummary`), with `offer` true when the page should offer the carry run (`carry_plot`): the data, bindings, confirmation, language, kept note, versions and plot memory stay, and the switch's carry (`switch.Carry`) waits for the first run in the new target | `422 not_eligible`, `422 invalid` (another spec), `409 run_active` |
 | `GET /v1/sessions/{sid}/memory` | | `{entries, max_entries, written}`: the plot memory, oldest first, each `{id, kind, target, text, expect, turn}` (`memory.py`); `written` once it ever held an entry, from then on its entries alone travel | |
@@ -950,10 +950,11 @@ class _Body(BaseModel):
 
 class EligibilityBody(_Body):
     """The spec's implementations in question: for each library the snapshot that would open its session. Checked one
-    by one (`_eligibility`), so a file over the snapshot's limits is one blocked library and no `422` for the spec."""
+    by one (`_eligibility`), so a file over the snapshot's limits is one blocked library and no `422` for the spec. The
+    catalogue may hold libraries that this service doesn't list yet, hence the room for more than it lists."""
 
     spec_id: str = Field(pattern=SPEC_PATTERN)
-    snapshots: dict[str, dict[str, Any]] = Field(min_length=1, max_length=len(SUPPORTED_LIBRARIES))
+    snapshots: dict[str, dict[str, Any]] = Field(min_length=1, max_length=2 * len(SUPPORTED_LIBRARIES))
 
 
 class CreateSessionBody(_Body):
@@ -1115,24 +1116,20 @@ def _usd(value: float | None) -> float | None:
 @app.post("/v1/eligibility", dependencies=v1_dependencies)
 async def eligibility(body: EligibilityBody, _: NamedUser) -> dict[str, Any]:
     """Which of a spec's implementations the chat takes: the check that opens a session, on the snapshots that would
-    open one (`opening.EligibilityBook`). No model is asked.
+    open one (`opening.EligibilityBook`, which reads each version of a file once). No model is asked.
 
-    The caller is checked as named (`NamedUser`), never bound to a network: the plot page asks on every visit, and
-    nothing here is booked. The code comes from the BFF's catalogue query, so one file is read once per version of
-    it. The event loop gets its turn between two files, since the turns' streams run on it too.
+    The caller is checked as named (`NamedUser`): the question comes before any session.
     """
-    for library in body.snapshots:
-        _library(library)
-    answers: dict[str, dict[str, Any]] = {}
-    for library, raw in body.snapshots.items():
-        answers[library] = _eligibility(body.spec_id, library, raw).public()
-        await asyncio.sleep(0)
-    return {"libraries": answers}
+    answers = {library: await _eligibility(body.spec_id, library, raw) for library, raw in body.snapshots.items()}
+    return {"libraries": {library: answer.public() for library, answer in answers.items()}}
 
 
-def _eligibility(spec_id: str, library: str, raw: dict[str, Any]) -> Eligibility:
-    """One pair's eligibility. A snapshot that `POST /v1/sessions` would answer with an error opens no chat either, so
-    it is blocked too, and the spec's other libraries keep their answers."""
+async def _eligibility(spec_id: str, library: str, raw: dict[str, Any]) -> Eligibility:
+    """One pair's eligibility. What `POST /v1/sessions` would answer with an error opens no chat either, so a library
+    the service doesn't list and a snapshot it can't read are blocked too, and the spec's other libraries keep their
+    answers."""
+    if library not in SUPPORTED_LIBRARIES:
+        return Eligibility(eligible=False, status="blocked", reasons=["unsupported-library"])
     try:
         snapshot = CatalogueSnapshot.model_validate(raw)
     except ValidationError:
@@ -1140,7 +1137,7 @@ def _eligibility(spec_id: str, library: str, raw: dict[str, Any]) -> Eligibility
     if snapshot.spec_id != spec_id:
         raise AgentsError(422, "invalid")
     try:
-        return get_services().eligibility.answer(snapshot, library, get_settings())
+        return await get_services().eligibility.answer(snapshot, library, get_settings())
     except Exception as exc:
         logger.warning("eligibility scan of %s/%s failed: %s", spec_id, library, type(exc).__name__)
         return Eligibility(eligible=False, status="blocked", reasons=["scan-failed"])
@@ -1154,7 +1151,7 @@ async def create_session(body: CreateSessionBody, user: User, named: NamedUser, 
         raise AgentsError(422, "invalid")
     library = _library(body.library)
     services = get_services()
-    result, normalised = services.eligibility.assess(body.snapshot, library, settings)
+    result, normalised = await services.eligibility.assess(body.snapshot, library, settings)
     if not result.eligible:
         raise AgentsError(422, "not_eligible")
     # An anonymous caller's network holds at most `AGENT_IP_MAX_SESSIONS` live sessions: tab ids cost nothing. The
@@ -1252,9 +1249,13 @@ async def switch_library(
     if view is None or body.snapshot.spec_id != view.spec_id:
         raise AgentsError(422, "invalid")
     library = _library(body.library)
-    result, normalised = services.eligibility.assess(body.snapshot, library, get_settings())
+    result, normalised = await services.eligibility.assess(body.snapshot, library, get_settings())
     if not result.eligible:
         raise AgentsError(422, "not_eligible")
+    # The scan let other requests in, and one of them may have started a run or written to the session.
+    session = await runtime.session(user, sid)
+    _active(runtime, sid)
+    view = read_session(session.state) or view
     source = Target(spec_id=view.spec_id, library=view.library)
     target = Target(spec_id=body.snapshot.spec_id, library=library)
     memory = read_memory(session.state)
