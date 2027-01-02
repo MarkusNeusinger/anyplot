@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-11-30
@@ -22,16 +22,13 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
 # Constants
 # Ordered opinion scale: discrete steps of the Imprint diverging marks ramp, red pole (Strongly Oppose)
 # -> grey midpoint (Neutral) -> green pole (Strongly Support).
 DIV_MARKS = [(0.0, "#AE3030"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#009E73")]
 imprint_div = LinearSegmentedColormap.from_list("imprint_div", DIV_MARKS)
 STABLE_ALPHA = 0.55
-CHANGED_ALPHA = 0.22
+CHANGED_ALPHA = 0.22 if THEME == "light" else 0.36
 
 # Column constants
 WAVE = "Survey wave"  # role: wave
@@ -41,7 +38,7 @@ TARGET = "Opinion in next wave"  # role: target_category
 FLOW = "Respondents"  # role: flow_count
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
-# Voter opinion on climate legislation, 1000 respondents tracked across 4 quarterly waves
+# Members' opinion on a new club jersey, 1000 respondents tracked across 4 quarterly waves
 waves_sample = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
 opinions_sample = ["Strongly Support", "Support", "Neutral", "Oppose", "Strongly Oppose"]
 # One matrix per wave transition: row = opinion in the wave, column = opinion in the next wave
@@ -203,33 +200,19 @@ for t_idx, wave in enumerate(waves):
         color=INK,
     )
 
-# Trend annotations to the right of the last wave: the middle category and the two extremes
-middle, first, last = categories[len(categories) // 2], categories[0], categories[-1]
-neutral_start, neutral_end = node_values[(waves[0], middle)], node_values[(waves[-1], middle)]
-strong_start = node_values[(waves[0], first)] + node_values[(waves[0], last)]
-strong_end = node_values[(waves[-1], first)] + node_values[(waves[-1], last)]
+# Net change of every opinion, beside its own block in the last wave
+middle = categories[len(categories) // 2]
 annotation_x = x_positions[-1] + node_width / 2 + 0.15
-
-
-def node_mid(wave, cat):
-    node = node_bounds[(wave, cat)]
-    return node["y_start"] + node["height"] / 2
-
-
-ax.annotate(
-    f"{middle}: {neutral_start} → {neutral_end}  ({neutral_end - neutral_start:+,.0f})".replace("-", "−"),
-    xy=(annotation_x, node_mid(waves[-1], middle)),
-    fontsize=8,
-    color=INK_MUTED,
-    va="center",
-)
-ax.annotate(
-    f"Strong views: {strong_start} → {strong_end}  ({strong_end - strong_start:+,.0f})".replace("-", "−"),
-    xy=(annotation_x, node_mid(waves[-1], first)),
-    fontsize=8,
-    color=colors[first],
-    va="center",
-)
+for cat in categories:
+    start, end = node_values[(waves[0], cat)], node_values[(waves[-1], cat)]
+    node = node_bounds[(waves[-1], cat)]
+    ax.annotate(
+        f"{cat}: {start} → {end} ({end - start:+,.0f})".replace("-", "−"),
+        xy=(annotation_x, node["y_start"] + node["height"] / 2),
+        fontsize=8,
+        color=INK,
+        va="center",
+    )
 
 # Legend
 legend_elements = [
@@ -252,13 +235,13 @@ title = "alluvial-opinion-flow · python · matplotlib · anyplot.ai"
 title_n = len(title)
 title_fontsize = max(8, round(12 * 67 / title_n)) if title_n > 67 else 12
 
-ax.set_xlim(0.5, x_positions[-1] + 4.5)
+ax.set_xlim(0.5, x_positions[-1] + 5.0)
 ax.set_ylim(-1.2, total_height + 2.4)
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", pad=24, color=INK)
 ax.text(
     0.5,
     1.012,
-    f"{middle} stance shrinks as voter opinion on climate policy polarizes toward stronger positions",
+    f"{middle} stance shrinks as members' opinion on a new club jersey polarizes toward stronger positions",
     transform=ax.transAxes,
     ha="center",
     va="bottom",
