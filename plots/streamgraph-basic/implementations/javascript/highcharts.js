@@ -112,11 +112,14 @@ Highcharts.chart("container", {
   tooltip: {
     shared: false,
     formatter: function () {
-      return `<b>${this.x}</b><br/><span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.y}M</b> subscribers`;
+      return `<b>${this.point.category}</b><br/><span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.y}M</b> subscribers`;
     },
   },
   plotOptions: {
     series: {
+      // The whole filled layer answers the pointer, so the tooltip names the layer under it.
+      trackByArea: true,
+      stickyTracking: false,
       animation: false,
       marker: { enabled: false },
       lineWidth: 1.5,
