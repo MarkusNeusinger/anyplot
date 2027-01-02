@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -29,15 +29,13 @@ TARGET_GROUP = "Target module type"  # role: target_group
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
 edges = [
-    ("engine", "memory"), ("engine", "scheduler"), ("engine", "logger"),
-    ("runtime", "memory"), ("runtime", "cache"),
-    ("compiler", "parser"), ("compiler", "memory"),
-    ("logger", "config"), ("cache", "memory"), ("parser", "validator"),
-    ("api", "engine"), ("api", "logger"), ("api", "config"), ("api", "cache"),
-    ("cli", "engine"), ("cli", "parser"), ("cli", "formatter"),
-    ("web", "runtime"), ("web", "logger"), ("web", "cache"),
+    ("engine", "logger"), ("runtime", "cache"), ("compiler", "parser"),
+    ("cache", "memory"), ("memory", "logger"), ("scheduler", "logger"),
+    ("api", "engine"), ("api", "logger"), ("api", "config"), ("api", "cache"), ("api", "runtime"),
+    ("cli", "engine"), ("cli", "parser"), ("cli", "formatter"), ("cli", "config"),
+    ("web", "runtime"), ("web", "logger"), ("web", "cache"), ("web", "engine"),
     ("rest", "engine"), ("rest", "validator"),
-    ("grpc", "runtime"), ("grpc", "config"),
+    ("grpc", "runtime"), ("grpc", "config"), ("grpc", "engine"),
 ]  # fmt: skip
 core = {"engine", "runtime", "compiler", "memory", "scheduler"}
 utility = {"logger", "parser", "config", "cache", "validator", "formatter"}
@@ -61,18 +59,18 @@ nodes = ends.groupby("module", sort=False).agg(group=("group", "first"), degree=
 groups = list(nodes["group"].unique())
 group_color = {g: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, g in enumerate(groups)}
 group_angle = {g: np.radians(90 + 360 / len(groups) * i) for i, g in enumerate(groups)}
-group_nodes = {g: nodes[nodes["group"] == g].sort_values("degree", ascending=False, kind="stable") for g in groups}
+group_nodes = {g: nodes[nodes["group"] == g].sort_values(["degree", "module"], kind="stable") for g in groups}
 module_group = dict(zip(nodes["module"], nodes["group"], strict=True))
 
-# Position along each axis: highest degree innermost, evenly ranked outward
-positions = {}
+# Position along each axis: rank by degree, highest outermost; ties follow the name
+polar = {}
 for g in groups:
     members = group_nodes[g]
     n = len(members)
     for rank, module in enumerate(members["module"]):
         t = rank / (n - 1) if n > 1 else 0.5
-        r = INNER_RADIUS + t * (OUTER_RADIUS - INNER_RADIUS)
-        positions[module] = (r * np.cos(group_angle[g]), r * np.sin(group_angle[g]))
+        polar[module] = (INNER_RADIUS + t * (OUTER_RADIUS - INNER_RADIUS), group_angle[g])
+positions = {m: (r * np.cos(a), r * np.sin(a)) for m, (r, a) in polar.items()}
 
 fig = go.Figure()
 
@@ -90,61 +88,83 @@ for g in groups:
         )
     )
 
-# Edges: quadratic bezier curves pulled toward the center, translucent
-t_vals = np.linspace(0, 1, 40)
-for source, target in df[[SOURCE, TARGET]].itertuples(index=False):
+# Edges: cubic Bezier curves whose control points sit at each node's radius on the angle halfway
+# between the two axes, so every curve leaves its node slanted toward the other axis
+t_vals = np.linspace(0, 1, 60)
+for source, target in zip(df[SOURCE], df[TARGET], strict=True):
+    (r0, a0), (r1, a1) = polar[source], polar[target]
+    mid = a0 + ((a1 - a0 + np.pi) % (2 * np.pi) - np.pi) / 2
     x0, y0 = positions[source]
     x1, y1 = positions[target]
-    cx, cy = (x0 + x1) / 2 * 0.25, (y0 + y1) / 2 * 0.25
+    cx0, cy0 = r0 * np.cos(mid), r0 * np.sin(mid)
+    cx1, cy1 = r1 * np.cos(mid), r1 * np.sin(mid)
+    w = [(1 - t_vals) ** 3, 3 * (1 - t_vals) ** 2 * t_vals, 3 * (1 - t_vals) * t_vals**2, t_vals**3]
     fig.add_trace(
         go.Scatter(
-            x=(1 - t_vals) ** 2 * x0 + 2 * (1 - t_vals) * t_vals * cx + t_vals**2 * x1,
-            y=(1 - t_vals) ** 2 * y0 + 2 * (1 - t_vals) * t_vals * cy + t_vals**2 * y1,
+            x=w[0] * x0 + w[1] * cx0 + w[2] * cx1 + w[3] * x1,
+            y=w[0] * y0 + w[1] * cy0 + w[2] * cy1 + w[3] * y1,
             mode="lines",
             line={"color": group_color[module_group[source]], "width": 1.5},
-            opacity=0.35,
+            opacity=0.4,
             showlegend=False,
             hoverinfo="skip",
         )
     )
 
-# Nodes, one trace per group; labels sit beside the axis, away from it
-label_side = {0: "middle right", 1: "top left", 2: "top right"}
-for i, g in enumerate(groups):
+# Nodes, one trace per group
+for g in groups:
     members = group_nodes[g]
     fig.add_trace(
         go.Scatter(
             x=[positions[m][0] for m in members["module"]],
             y=[positions[m][1] for m in members["module"]],
-            mode="markers+text",
+            mode="markers",
             marker={"size": 16, "color": group_color[g], "line": {"color": PAGE_BG, "width": 1.5}},
             text=members["module"],
-            textposition=label_side.get(i, "top center"),
-            textfont={"size": 11, "color": INK_SOFT},
             name=str(g).capitalize(),
             hovertemplate="<b>%{text}</b><br>Degree: %{customdata}<extra></extra>",
             customdata=members["degree"],
         )
     )
 
-# Axis labels beyond the outermost nodes
-for g in groups:
-    a = group_angle[g]
+# Node names on a page-colored ground, so a curve passing behind one never cuts through the text
+for module, (x, y) in positions.items():
+    right = np.cos(polar[module][1]) > -0.01
     fig.add_annotation(
-        x=OUTER_RADIUS * 1.22 * np.cos(a),
-        y=OUTER_RADIUS * 1.22 * np.sin(a),
-        text=f"<b>{str(g).upper()}</b>",
+        x=x,
+        y=y,
+        text=module,
         showarrow=False,
-        font={"size": 14, "color": group_color[g]},
+        xanchor="left" if right else "right",
+        xshift=13 if right else -13,
+        bgcolor=PAGE_BG,
+        borderpad=1,
+        font={"size": 11, "color": INK_SOFT},
     )
+
+# Axis labels beyond the outermost nodes
+label_xy = {
+    g: (OUTER_RADIUS * 1.22 * np.cos(group_angle[g]), OUTER_RADIUS * 1.22 * np.sin(group_angle[g])) for g in groups
+}
+for g, (x, y) in label_xy.items():
+    fig.add_annotation(
+        x=x, y=y, text=f"<b>{str(g).upper()}</b>", showarrow=False, font={"size": 14, "color": group_color[g]}
+    )
+
+# Square window that holds the axis labels and the node names for any number of axes
+xs, ys = zip(*label_xy.values(), strict=True)
+half = max(max(xs) - min(xs) + 0.5, max(ys) - min(ys) + 0.3) / 2
+cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
 
 # Style
 fig.update_layout(
     autosize=False,
+    width=600,
+    height=600,
     title={
         "text": (
             "hive-basic · python · plotly · anyplot.ai"
-            "<br><sup>Software dependency network: axis by module type, distance from center by degree</sup>"
+            "<br><sup>Software dependency network: axis by module type, distance from center = rank by degree</sup>"
         ),
         "font": {"size": 16, "color": INK},
         "x": 0.5,
@@ -161,13 +181,15 @@ fig.update_layout(
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
+        "itemclick": False,
+        "itemdoubleclick": False,
     },
-    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-1.15, 1.15]},
+    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [cx - half, cx + half]},
     yaxis={
         "showgrid": False,
         "zeroline": False,
         "showticklabels": False,
-        "range": [-0.8, 1.3],
+        "range": [cy - half, cy + half],
         "scaleanchor": "x",
         "scaleratio": 1,
     },
