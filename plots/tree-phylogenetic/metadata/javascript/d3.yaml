@@ -2,49 +2,46 @@ library: d3
 language: javascript
 specification_id: tree-phylogenetic
 created: '2026-09-09T20:38:41Z'
-updated: '2026-12-13T15:03:01Z'
+updated: '2027-01-02T00:37:12Z'
 generated_by: claude-sonnet
-workflow_run: 49124633916
+workflow_run: 53223196459
 issue: 3070
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'Correct phylogram: horizontal position is the cumulative branch length from the
-    root, so each branch''s own length carries the divergence and the tips stay at
-    the layout''s spacing'
+    root, so each branch''s own length carries the divergence and the tip spacing
+    comes from d3.cluster'
   - Monophyly-based clade coloring via root.eachAfter keeps the deep backbone neutral
     and colors each clade's branches, nodes and tips as one unit, explained by a legend
+  - Divergence axis counts back from the present (0 under the tips, 65 at the root)
+    via axisBottom tickValues/tickFormat, doubling as the labeled branch-length scale
   - 'Imprint palette in canonical order with #009E73 first; chrome flips cleanly between
     themes with identical data colors'
   - Italic species names and hollow internal vs filled tip nodes give a clear typographic
     and mark hierarchy
-  - Data join over root.links() and root.descendants() with d3.scaleLinear and d3.axisBottom
-    doubling as the labeled branch-length scale
+  - Hover tooltip (d3.pointer) gives each node's name and age in million years ago
+    in the HTML view
   weaknesses:
-  - 'CQ-04 (code): lines 87–95 write out the tip spacing (evenly spaced leaves) and
-    the parent-at-mean-of-children placement that d3.cluster computes the same way
-    → d3.cluster().size([ih, iw]).separation(() => 1)(root) and read node.x as the
-    vertical position, keeping x(d.len) for the horizontal one. Likely cause: hand-rolled
-    layout instead of the d3-hierarchy layout the library prompt names.'
-  - 'Suggestion: the clade legend is centered 70 px left of the axis center; centering
-    it under the axis would balance the bottom whitespace.'
+  - 'Suggestion: the clade legend is centered 70 px left of the axis center (legendStartX
+    … - 70); centering it under the axis would balance the bottom whitespace.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'tree-phylogenetic · javascript · d3 · anyplot.ai' centered at top; bottom axis 0–60 with soft-ink tick labels, axis title 'Divergence time since common ancestor (million years, mtDNA estimate)' with clear space below the ticks; four-item clade legend centered-ish below. All dark text readable.
-      Data: rectangular phylogram of nine primates with right-angled branches; neutral dark-gray backbone; Ring-tailed Lemur in #009E73, Common Marmoset lavender, baboon/macaque blue, the five apes ochre; hollow internal nodes for mixed clades, filled nodes inside clades, larger filled tips; italic species labels at the branch ends, all tips aligned at 65 Mya (ultrametric).
+      Chrome: bold dark title 'tree-phylogenetic · javascript · d3 · anyplot.ai' centered at top; bottom axis counting back from 60 on the left to 0 under the tips on the right (root at 65, unlabeled end), soft-ink ticks, axis title 'Divergence time (million years ago)'; four-item clade legend below. All text readable.
+      Data: rectangular phylogram of nine primates with right-angled branches; dark-gray neutral backbone with hollow nodes; Ring-tailed Lemur in #009E73, Common Marmoset lavender, baboon/macaque blue, the five apes ochre with filled nodes; italic species labels at the tips, all tips aligned at 0 Mya. Human-chimp split reads 6, Old World monkey-ape split 29.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title, axis, axis title and legend in light ink; tick labels and axis title in light gray; no dark-on-dark text.
-      Data: clade colors identical to the light render; the backbone flips to light gray (chrome token) and stays visible; tip labels in near-white italics.
+      Chrome: same title, axis, axis title and legend in light ink; no dark-on-dark text.
+      Data: clade colors identical to the light render; backbone flips to light gray and stays visible; tip labels near-white italics.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,49 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (22 px title, 16 px leaf labels, 15 px axis
-          title, 14 px ticks/legend); readable in both themes
+        comment: All font sizes explicit (22 px title, 16 px italic tip labels, 15
+          px axis title, 14 px ticks and legend); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the axis title sits clear of the tick labels
-          and the legend clear of the axis title in both renders
+        comment: No text collisions; axis title clear of the tick labels, legend clear
+          of the axis title, tip labels clear of the branches
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Branches at 2.5 px and leaf nodes r=6 suit a sparse 9-tip tree; legend
-          glyphs match the clade colors in both themes
+        comment: 2.5 px branches and r=6 tip dots suit a sparse nine-tip tree; legend
+          dots match the clade colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four CVD-distinguishable Imprint hues, backbone neutral; no red-green
+        comment: Four CVD-distinguishable Imprint hues, neutral backbone; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tree spans the canvas width, tip labels fit in the right margin,
-          axis title and legend stacked below with clear gaps
+        comment: Tree spans the canvas width, tip labels fit the right margin, axis
+          title and legend stacked below with clear gaps
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis title names the quantity and unit (million years, mtDNA estimate)
+        comment: Axis title 'Divergence time (million years ago)' names the quantity
+          and unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First clade #009E73, then lavender, blue, ochre in canonical Imprint
-          order; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'First clade #009E73, then the canonical Imprint order; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -109,14 +107,14 @@ review:
         max: 8
         passed: false
         comment: Italic species names per taxonomic convention and hollow internal
-          vs filled tip nodes, a typographic hierarchy beyond the baseline
+          vs filled tip nodes give a typographic and mark hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: No grid at all for a tree read off one axis, single bottom spine,
-          tip labels set just off the branch ends
+        comment: No grid for a tree read off one axis, a single bottom spine doubling
+          as scale, tip labels set just off the branch ends
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -140,15 +138,15 @@ review:
         max: 4
         passed: true
         comment: Proportional branch lengths (C1), right-angled layout (C2), every
-          tip labeled (C3), labeled branch-length axis (C4), clade coloring with legend
-          (C5)
+          tip labeled (C3), branch-length axis counting back from the present (C4),
+          clade coloring with legend (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = cumulative branch length from root, axis 0 to 65 covers all nodes;
-          tips at layout-given spacing
+        comment: x = cumulative branch length from the root, the axis covers all nodes;
+          tips at layout-given spacing; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,18 +169,19 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real primate species with mtDNA divergence estimates; neutral scientific
-          topic
+        comment: Real primates joined as accepted taxonomy has them, with published-range
+          divergence times; neutral scientific topic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against the code: lemur split at 0, tips at 65 Mya; human-chimp
-          split ~6 Mya, gorilla ~9 Mya, Old World monkey split ~11 Mya, all plausible;
-          no Check values in the Notes'
+        comment: 'Checked in render and code: root at 65 Mya, human-chimp split 6,
+          gorilla 9, orangutan 15, gibbon 20, Old World monkey-ape split 29, baboon-macaque
+          11, marmoset split 40 — all within published ranges; no Check values in
+          the Notes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -190,14 +189,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom, data block then plot, no functions holding the
-          plot
+        comment: 'Reads top to bottom: data block, hierarchy, marks, axis, legend,
+          title; only the one-line cladeColor helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic tree
+        comment: Hard-coded deterministic tree
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,47 +205,49 @@ review:
         comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Leaf spacing and parent midpoint positions (layout lines) written
-          out where d3.cluster computes the same (defect line)
+        passed: true
+        comment: Layout computed by d3.cluster().separation(() => 1) instead of written
+          out; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container per the harness contract; no animation'
+        comment: 'Renders one svg into #container sized from ANYPLOT_SIZE; no animation'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: d3.hierarchy, links()/descendants() data joins, scaleLinear and axisBottom;
-          the layout itself is hand-rolled rather than d3.cluster
+        comment: d3.hierarchy + d3.cluster, data joins over root.links() and root.descendants(),
+          scaleLinear with axisBottom tickValues/tickFormat for the reversed time
+          scale
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: d3-hierarchy traversal (each for cumulative length, eachAfter for
-          monophyly-based clade inheritance) drives both layout and coloring
+          monophyly-based clade inheritance) and a d3.pointer hover tooltip giving
+          each node's age in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T14:59:56Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d6564eb890
+  rendered_at: '2027-01-02T00:33:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - html-export
+  - manual-ticks
+  - hover-tooltips
   patterns:
   - data-generation
-  dataprep:
-  - cumulative-sum
+  dataprep: []
   styling:
   - publication-ready
