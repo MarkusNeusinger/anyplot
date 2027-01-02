@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -8,6 +8,7 @@ import os
 
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 from mizani.formatters import label_dollar
 from plotnine import (
     aes,
@@ -16,9 +17,10 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
+    geom_line,
     geom_point,
+    geom_ribbon,
     geom_rug,
-    geom_smooth,
     ggplot,
     labs,
     scale_x_continuous,
@@ -52,13 +54,15 @@ df = pd.DataFrame({SPEND: spend, REVENUE: revenue})
 
 # Plot: reads only df and the constants above
 valid = df[[SPEND, REVENUE]].dropna()
-coeffs = np.polyfit(valid[SPEND], valid[REVENUE], 2)
-y_pred = np.poly1d(coeffs)(valid[SPEND])
-ss_res = np.sum((valid[REVENUE] - y_pred) ** 2)
-ss_tot = np.sum((valid[REVENUE] - valid[REVENUE].mean()) ** 2)
-r_squared = 1 - (ss_res / ss_tot)
+fit = sm.OLS(valid[REVENUE], np.vander(valid[SPEND], 3)).fit()
+curve_x = np.linspace(valid[SPEND].min(), valid[SPEND].max(), 80)
+band = fit.get_prediction(np.vander(curve_x, 3)).summary_frame()
+curve = pd.DataFrame(
+    {SPEND: curve_x, "fit": band["mean"], "lower": band["mean_ci_lower"], "upper": band["mean_ci_upper"]}
+)
+r_squared = fit.rsquared
 
-a, b, c = coeffs
+a, b, c = fit.params
 b_sign = "+" if b >= 0 else "-"
 c_sign = "+" if c >= 0 else "-"
 equation_text = f"y = {a:.4f}x² {b_sign} {abs(b):.3f}x {c_sign} {abs(c):.2f}"
@@ -73,7 +77,8 @@ plot = (
     ggplot(df, aes(x=SPEND, y=REVENUE))
     + geom_point(size=4, alpha=0.65, color=BRAND)
     + geom_rug(sides="b", alpha=0.35, color=BRAND, length=0.025)
-    + geom_smooth(method="lm", formula="y ~ I(x) + I(x**2)", se=True, color=TREND, fill=INK_MUTED, alpha=0.25, size=2)
+    + geom_ribbon(aes(x=SPEND, ymin="lower", ymax="upper"), data=curve, inherit_aes=False, fill=INK_MUTED, alpha=0.25)
+    + geom_line(aes(x=SPEND, y="fit"), data=curve, inherit_aes=False, color=TREND, size=2)
     + annotate(
         "label",
         x=label_x,
