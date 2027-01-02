@@ -17,7 +17,8 @@ rewrites, in the order `_STEPS` runs them, each only when it applies:
    `[<descriptive> · ]<spec-id> · julia · makie · anyplot.ai`) becomes `""`; the call
    that shows it stays. All 325 files hold exactly one such literal (plain strings; one
    writes `\\$2.00` with an escape, none interpolates), in `Axis(...; title = ...)` or bound
-   to a name first (`title_str = "..."`).
+   to a name first (`title_str = "..."`). Where the file divides by its length, that counts
+   as the length of a title of full size (`title_length.py`).
 4. **`resolution =`.** The `resolution` keyword of the `Figure(...)` call becomes `size`
    (122 files). Makie 0.24 still accepts `resolution` and renders the same PNG, but warns
    on every run ("The `resolution` keyword for `Scene`s and `Figure`s has been
@@ -59,6 +60,7 @@ from fractions import Fraction
 from tree_sitter import Node
 
 from ...normalise import MAX_IMAGE_PIXELS, TARGETS, TOLERANCE, Canvas, Normalised, is_catalogue_title
+from ...title_length import length_guards
 from ...treesitter import (
     Source,
     jl_arguments,
@@ -174,16 +176,19 @@ def _strip_title(code: str) -> StepResult:
     source = Source(code, "julia")
     edits: list[TextEdit] = []
     changes: list[str] = []
+    titles: list[Node] = []
     for node in walk(source.root):
         if node.type != "string_literal":
             continue
         value = jl_string(source, node)
         if value is None or not is_catalogue_title(value):
             continue
+        titles.append(node)
         span = source.node_span(node)
         edits.append((span.start, span.end, '""'))
         changes.append(f"emptied the catalogue title at {span.lines()}")
-    return _apply(code, edits), changes, []
+    guards, guarded = length_guards(source, titles, length="length({})", greatest="max")
+    return _apply(code, edits + guards), changes + guarded, []
 
 
 # --- resolution --------------------------------------------------------------------------

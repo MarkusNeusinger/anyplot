@@ -161,6 +161,7 @@ CATALOGUE_CHANGES = frozenset(
     {
         "removed the catalogue header",
         "emptied the catalogue title",
+        "guarded the length of the emptied title",
         DEFAULT_ORIENTATION,
         "moved the orientation directive (landscape)",
         "moved the orientation directive (square)",

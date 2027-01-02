@@ -20,10 +20,9 @@ order `_STEPS` runs them, each only when it applies:
    anyplot.ai")` keeps its first part, which does not have the form on its own, with a
    note (4 files outside the map specs), and a title that was a `sprintf` format leaves
    `sprintf("", ...)`, which R evaluates to `""` with a warning that the arguments are
-   unused (line-timeseries-rolling), also with a note. Known issue, not worked around
-   (owner decision of 2026-10-29): 67 catalogue files size the title's font from
-   `nchar(<title name>)` (66 in the design pass's count), which then sees 0 characters;
-   the adapter writes a new title anyway.
+   unused (line-timeseries-rolling), also with a note. Where the file divides by
+   `nchar(<title name>)`, that counts as the length of a title of full size
+   (`title_length.py`).
 4. **Canvas**, last: only `dpi =` of the protected save changes, so the PNG lands on
    3200x1800 or 2400x2400 while the layout in inches stays (the counterpart of lets-plot's
    scale-only rewrite, owner decision of 2026-10-29). ggsave hands `width` and `height`
@@ -51,6 +50,7 @@ from fractions import Fraction
 from tree_sitter import Node
 
 from ...normalise import MAX_IMAGE_PIXELS, TARGETS, TOLERANCE, Canvas, Normalised, is_catalogue_title
+from ...title_length import length_guards
 from ...treesitter import (
     Source,
     Visit,
@@ -187,6 +187,7 @@ def _strip_title(code: str) -> StepResult:
     edits: list[TextEdit] = []
     changes: list[str] = []
     notes: list[str] = []
+    titles: list[Node] = []
     for visit in visits(source.root):
         node = visit.node
         if node.type != "string" or (
@@ -196,6 +197,7 @@ def _strip_title(code: str) -> StepResult:
         value = r_string_value(source, node)
         if value is None or not is_catalogue_title(value):
             continue
+        titles.append(node)
         span = source.node_span(node)
         edits.append((span.start, span.end, '""'))
         changes.append(f"emptied the catalogue title at {span.lines()}")
@@ -218,7 +220,8 @@ def _strip_title(code: str) -> StepResult:
                 f"title: the catalogue title at {span.lines()} was a {callee} format; it now formats an empty "
                 "string, and R warns that its arguments are unused"
             )
-    return _apply(code, edits), changes, notes
+    guards, guarded = length_guards(source, titles, length="nchar({})", greatest="max")
+    return _apply(code, edits + guards), changes + guarded, notes
 
 
 def _enclosing_call(visit: Visit) -> Node | None:

@@ -12,9 +12,10 @@ bokeh) and makes these rewrites, in the order `_steps` runs them, each only when
    anyplot.ai` (also with the legacy `pyplots.ai`, or with the descriptive part ended by
    a newline), becomes `""` after the guards: it names the catalogue's spec and demo
    data, and the catalogue title rule does not apply to user plots. The call that shows
-   it stays, so code that positions the title keeps working. A title the adapter wrote
-   in its own words does not have that form and stays, and so does a title built by an
-   f-string.
+   it stays, so code that positions the title keeps working, and where the file divides by
+   its length, that counts as the length of a title of full size (`title_length.py`). A
+   title the adapter wrote in its own words does not have that form and stays, and so does
+   a title built by an f-string.
 2. **lets-plot's imports** (letsplot only). `from lets_plot.export import ggsave as
    export_ggsave` (17 catalogue files) becomes `... import ggsave` and every
    `export_ggsave` becomes `ggsave`, so the save rule sees the save; when the file binds
@@ -215,6 +216,7 @@ from .regions import (
     save_rule,
     save_target,
 )
+from .title_length import python_length_guards
 
 
 SUPPORTED_LIBRARIES = frozenset(SAVE_RULES)
@@ -1484,21 +1486,20 @@ def _strip_title(code: str) -> StepResult:
     tree = ast.parse(code)
     in_fstrings = {id(part) for node in ast.walk(tree) if isinstance(node, ast.JoinedStr) for part in node.values}
     index = SourceIndex(code)
-    spans = sorted(
-        (
-            index.node_span(node)
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Constant)
-            and isinstance(node.value, str)
-            and id(node) not in in_fstrings
-            and is_catalogue_title(node.value)
-        ),
-        key=lambda span: span.start,
-    )
-    if not spans:
+    titles = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and id(node) not in in_fstrings
+        and is_catalogue_title(node.value)
+    ]
+    if not titles:
         return code, [], []
+    spans = sorted((index.node_span(node) for node in titles), key=lambda span: span.start)
     changes = [f"emptied the catalogue title at {span.lines()}" for span in spans]
-    return _apply(code, [(span.start, span.end, '""') for span in spans]), changes, []
+    guards, guarded = python_length_guards(tree, index, titles)
+    return _apply(code, [(span.start, span.end, '""') for span in spans] + guards), changes + guarded, []
 
 
 # --- lets-plot imports -------------------------------------------------------------------

@@ -12,6 +12,14 @@
   place, which draws the same picture. This opens bifurcation-basic, whose
   200,000 points take about five seconds, and manhattan-gwas.
 
+### Fixed
+
+- **A catalogue plot without its title no longer fails in the chat.** The chat
+  starts from a catalogue file with an empty title, and many files divide by the
+  title's length to choose its font size. An unchanged form stopped with a
+  division by zero or drew an empty picture. The length now counts as that of a
+  title that fits, in all four languages; this changes the form of 551 files.
+
 ### Security
 
 - **Agent chat code validator: a name built step by step is read in full.** Where
