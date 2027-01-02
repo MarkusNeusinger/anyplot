@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 88/100 | Updated: 2027-01-02
@@ -213,7 +213,7 @@ plot = (
         data=annotation_df,
         color=INK,
         fill=ELEVATED_BG,
-        size=3.5,
+        size=LABEL_SIZE,
         fontface="bold",
         hjust=0,
         show_legend=False,
