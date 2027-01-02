@@ -179,10 +179,52 @@ circle_polys <- bind_rows(lapply(seq_len(nrow(df)), function(i) {
 })) |>
   mutate(sector = factor(sector, levels = sector_levels))
 
-# Labels only for circles large enough to hold text
+# Labels: name + value in the larger circles, name alone in the Emerging sector's
+# small circles; text stays inside its circle, clear of the rim, or is left out
 LUM_DARK_FILL <- 0.2  # relative luminance below which a fill takes white label ink
+SMALL_SECTOR  <- as.character(df[[SECTOR]][which.min(df[[VALUE]])])  # sector of the smallest circle: its small circles carry a name at LABEL_PT_SMALL
+LABEL_PT      <- 7.7          # name and value in the larger circles
+LABEL_PT_SMALL <- 5.6         # names in the small circles, regular weight
+RIM_CLEARANCE <- 0.82         # text block corners stay within this share of the radius
+PT_PER_MM     <- 72.27 / 25.4
+
+# Inches per data unit: panel extent of the cluster on the square canvas
+# (canvas less margins, title, subtitle and legend), equal aspect
+PANEL_W_IN <- 5.7
+PANEL_H_IN <- 4.3
+span_x <- diff(range(c(df$x - df$radius, df$x + df$radius)))
+span_y <- diff(range(c(df$y - df$radius, df$y + df$radius)))
+in_per_unit <- min(PANEL_W_IN / span_x, PANEL_H_IN / span_y)
+
+text_in <- function(txt, pt, bold = TRUE) {
+  mapply(\(t, p) {
+    systemfonts::shape_string(t, weight = if (bold) "bold" else "normal", size = p, res = 720)$metrics$width / 720
+  }, txt, rep_len(pt, length(txt)), USE.NAMES = FALSE)
+}
+RIM_CLEARANCE_SMALL <- 0.92   # small circles have little room to spare
+fits <- function(w_in, h_in, r_in, clearance = RIM_CLEARANCE) {
+  sqrt((w_in / 2)^2 + (h_in / 2)^2) <= clearance * r_in
+}
+
+value_txt <- format(df[[VALUE]], trim = TRUE)
+big       <- df$radius >= 0.526 * R_MAX
+small_lab <- !big & as.character(df[[SECTOR]]) == SMALL_SECTOR
+r_in      <- df$radius * in_per_unit
+name_w    <- ifelse(big, text_in(df[[LABEL]], LABEL_PT),
+                    text_in(df[[LABEL]], LABEL_PT_SMALL, bold = FALSE))
+pair_w    <- pmax(name_w, text_in(value_txt, LABEL_PT))
+line_h    <- function(pt) pt / 72 * 1.15
+two_ok    <- big & fits(pair_w, 2 * line_h(LABEL_PT), r_in)
+one_ok    <- (big & !two_ok & fits(name_w, line_h(LABEL_PT), r_in)) |
+  (small_lab & fits(name_w, line_h(LABEL_PT_SMALL), r_in, RIM_CLEARANCE_SMALL))
+
 label_df <- df |>
-  filter(radius >= 0.526 * R_MAX) |>
+  mutate(
+    label = ifelse(two_ok, paste0(.data[[LABEL]], "\n", value_txt), .data[[LABEL]]),
+    pt    = ifelse(big, LABEL_PT, LABEL_PT_SMALL),
+    face  = ifelse(big, "bold", "plain")
+  ) |>
+  filter(two_ok | one_ok) |>
   mutate(
     # Label ink follows the fill, not the theme: white on dark fills (blue, red),
     # dark ink on the lighter ones (green, lavender, ochre)
@@ -191,7 +233,8 @@ label_df <- df |>
       rgb_lin <- (col2rgb(h)[, 1] / 255)^2.2
       sum(c(0.2126, 0.7152, 0.0722) * rgb_lin)
     }, numeric(1)),
-    label_color = ifelse(fill_lum < LUM_DARK_FILL, "#FFFFFF", "#1A1A17")
+    label_color = ifelse(fill_lum < LUM_DARK_FILL, "#FFFFFF", "#1A1A17"),
+    size_mm     = pt / PT_PER_MM
   )
 
 # Title — square canvas, no scaling needed (42 chars < 67)
@@ -208,17 +251,22 @@ p <- ggplot() +
   ) +
   geom_text(
     data     = label_df,
-    aes(x = x, y = y, label = .data[[LABEL]], color = label_color),
-    size     = 2.7,
-    fontface = "bold"
+    aes(x = x, y = y, label = label, color = label_color, size = size_mm, fontface = face),
+    lineheight = 0.95
   ) +
   scale_color_identity() +
+  scale_size_identity() +
+  scale_x_continuous(expand = expansion(mult = 0.01)) +
+  scale_y_continuous(expand = expansion(mult = 0.01)) +
   scale_fill_manual(
     values = setNames(IMPRINT_PALETTE[seq_along(sector_levels)], sector_levels),
     name   = SECTOR
   ) +
   coord_equal() +
-  labs(title = plot_title) +
+  labs(
+    title    = plot_title,
+    subtitle = sprintf("Circle area: %s in USD billion (illustrative figures)", tolower(sub(" \\(.*", "", VALUE)))
+  ) +
   theme_void(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG,     color = NA),
@@ -228,7 +276,13 @@ p <- ggplot() +
       size   = title_sz,
       hjust  = 0.5,
       face   = "plain",
-      margin = margin(t = 14, b = 10)
+      margin = margin(t = 10, b = 4)
+    ),
+    plot.subtitle     = element_text(
+      color  = INK_SOFT,
+      size   = 9,
+      hjust  = 0.5,
+      margin = margin(b = 6)
     ),
     plot.title.position = "plot",
     legend.position   = "bottom",
