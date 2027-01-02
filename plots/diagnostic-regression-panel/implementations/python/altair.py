@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -75,7 +75,9 @@ df[OBS] = df.index
 ordered = df.sort_values(STD_RESID)
 (theoretical, sample), (slope, intercept, _) = probplot(ordered[STD_RESID], fit=True)
 THEORETICAL = "Theoretical quantile"
-qq = pd.DataFrame({THEORETICAL: theoretical, STD_RESID: sample, LABEL: ordered[LABEL].to_numpy()})
+qq = pd.DataFrame(
+    {THEORETICAL: theoretical, STD_RESID: sample, LABEL: ordered[LABEL].to_numpy(), OBS: ordered[OBS].to_numpy()}
+)
 qq_line = pd.DataFrame({THEORETICAL: theoretical[[0, -1]], STD_RESID: intercept + slope * theoretical[[0, -1]]})
 
 smooth_resid = lowess(df[RESIDUAL], df[FITTED], frac=0.4)
@@ -85,7 +87,7 @@ loess_scale = pd.DataFrame({FITTED: smooth_scale[:, 0], SQRT_ABS: smooth_scale[:
 
 n_params = round(df[LEVERAGE].sum())  # the hat values sum to the number of model parameters
 lev_max = df[LEVERAGE].max() * 2.1
-resid_max = df[STD_RESID].abs().max() * 1.17
+resid_max = df[STD_RESID].abs().max() * 1.3
 h = np.linspace(lev_max / 500, lev_max, 500)
 contours = []
 for level in (0.5, 1.0):
@@ -101,7 +103,20 @@ POINTS = {"color": BRAND, "opacity": 0.65, "size": 22}
 TEXT = {"color": INK, "fontSize": 10, "fontWeight": "bold", "dx": 5, "dy": -6}
 labeled = df[df[LABEL] != ""]
 fit_axis = alt.Axis(format="$~s", tickCount=5)
-fit_scale = alt.Scale(zero=False)
+
+
+def padded(values, frac):
+    # Axis domain widened on both sides so the marks and labels at the extremes stay whole inside the frame
+    low, high = float(np.min(values)), float(np.max(values))
+    return alt.Scale(domain=[low - (high - low) * frac, high + (high - low) * frac], nice=False)
+
+
+fit_scale = padded(df[FITTED], 0.08)
+resid_scale_fit = padded(df[RESIDUAL], 0.14)
+scale_scale_y = padded(df[SQRT_ABS], 0.14)
+qq_x_scale = padded(qq[THEORETICAL], 0.08)
+qq_y_scale = padded(qq[STD_RESID], 0.14)
+NO_TIP = alt.value(None)  # only the points answer a hover
 
 
 def panel_title(text):
@@ -116,6 +131,7 @@ def labels(data, x, y):
             x=alt.X(field(x), type="quantitative"),
             y=alt.Y(field(y), type="quantitative"),
             text=alt.Text(field(LABEL), type="nominal"),
+            tooltip=NO_TIP,
         )
     )
 
@@ -124,7 +140,7 @@ def smoother(data, y):
     return (
         alt.Chart(data)
         .mark_line(color=ACCENT, strokeWidth=1.6)
-        .encode(x=alt.X(field(FITTED), type="quantitative"), y=alt.Y(field(y), type="quantitative"))
+        .encode(x=alt.X(field(FITTED), type="quantitative"), y=alt.Y(field(y), type="quantitative"), tooltip=NO_TIP)
     )
 
 
@@ -137,7 +153,8 @@ def points(data, x, y, x_axis=alt.Axis(), x_scale=alt.Undefined, y_scale=alt.Und
             y=alt.Y(field(y), type="quantitative", title=y, scale=y_scale),
             tooltip=[
                 alt.Tooltip(field(OBS), type="quantitative"),
-                alt.Tooltip(field(y), type="quantitative", format=".3f"),
+                alt.Tooltip(field(x), type="quantitative", format=".4~g"),
+                alt.Tooltip(field(y), type="quantitative", format=".4~g"),
             ],
         )
     )
@@ -147,29 +164,31 @@ def guide(data, y):
     return (
         alt.Chart(data)
         .mark_rule(color=INK_SOFT, strokeDash=[5, 3], strokeWidth=1)
-        .encode(y=alt.Y(field(y), type="quantitative"))
+        .encode(y=alt.Y(field(y), type="quantitative"), tooltip=NO_TIP)
     )
 
 
 zero = pd.DataFrame({RESIDUAL: [0.0], STD_RESID: [0.0]})
 
 chart_resid = (
-    points(df, FITTED, RESIDUAL, fit_axis, fit_scale)
+    points(df, FITTED, RESIDUAL, fit_axis, fit_scale, resid_scale_fit)
     + guide(zero, RESIDUAL)
     + smoother(loess_resid, RESIDUAL)
     + labels(labeled, FITTED, RESIDUAL)
 ).properties(width=W, height=H, title=panel_title("Residuals vs Fitted"))
 
 chart_qq = (
-    points(qq, THEORETICAL, STD_RESID)
+    points(qq, THEORETICAL, STD_RESID, x_scale=qq_x_scale, y_scale=qq_y_scale)
     + alt.Chart(qq_line)
     .mark_line(color=INK_SOFT, strokeDash=[5, 3], strokeWidth=1)
-    .encode(x=alt.X(field(THEORETICAL), type="quantitative"), y=alt.Y(field(STD_RESID), type="quantitative"))
+    .encode(
+        x=alt.X(field(THEORETICAL), type="quantitative"), y=alt.Y(field(STD_RESID), type="quantitative"), tooltip=NO_TIP
+    )
     + labels(qq[qq[LABEL] != ""], THEORETICAL, STD_RESID)
 ).properties(width=W, height=H, title=panel_title("Normal Q–Q"))
 
 chart_scale = (
-    points(df, FITTED, SQRT_ABS, fit_axis, fit_scale)
+    points(df, FITTED, SQRT_ABS, fit_axis, fit_scale, scale_scale_y)
     + smoother(loess_scale, SQRT_ABS)
     + labels(labeled, FITTED, SQRT_ABS)
 ).properties(width=W, height=H, title=panel_title("Scale–Location"))
@@ -183,6 +202,7 @@ contour_lines = (
         x=alt.X(field(LEVERAGE), type="quantitative"),
         y=alt.Y(field(STD_RESID), type="quantitative"),
         detail=alt.Detail("Branch", type="nominal"),
+        tooltip=NO_TIP,
         strokeDash=alt.StrokeDash("Level", type="nominal", legend=None, scale=alt.Scale(range=[[5, 3], [1, 2]])),
     )
 )
@@ -193,6 +213,7 @@ contour_text = (
         x=alt.X(field(LEVERAGE), type="quantitative"),
         y=alt.Y(field(STD_RESID), type="quantitative"),
         text=alt.Text("Level", type="nominal"),
+        tooltip=NO_TIP,
     )
 )
 chart_leverage = (
