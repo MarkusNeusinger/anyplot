@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -21,16 +21,15 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Spectral type colors — astrophysical convention (semantic exception from Imprint categorical order)
-# A-type (#c8ddf0, blue-white) is now clearly distinct from B-type (#4488cc, blue)
+# Spectral type colors — astrophysical convention mapped onto Imprint tones (semantic exception to the categorical order)
 spectral_colors = {
-    "O": "#2244aa",  # blue-violet (hottest)
-    "B": "#4488cc",  # blue
-    "A": "#c8ddf0",  # blue-white (distinctly lighter than B)
-    "F": "#e8e8b0",  # yellow-white
-    "G": "#ffcc00",  # yellow
-    "K": "#ee7711",  # orange
-    "M": "#cc2200",  # red (coolest)
+    "O": "#4467A3",  # Imprint blue (hottest)
+    "B": "#2ABCCD",  # Imprint cyan, lighter than O
+    "A": "#E4E6EA",  # pale tone for blue-white
+    "F": "#EDE3A6",  # lighter shade of amber
+    "G": "#DDCC77",  # Imprint amber (yellow)
+    "K": "#BD8233",  # Imprint ochre (orange)
+    "M": "#AE3030",  # Imprint red (coolest)
 }
 
 # Constants
@@ -135,13 +134,13 @@ for sp in SPECTRAL_ORDER:
 ax.scatter(
     SUN_TEMPERATURE,
     SUN_LUMINOSITY,
-    c="#ffcc00",
-    s=350,
+    c=ELEVATED_BG,
+    s=420,
     edgecolors=INK,
     linewidth=1.5,
     zorder=5,
     marker="*",
-    path_effects=[pe.withSimplePatchShadow(offset=(1, -1), shadow_rgbFace="#ccaa00", alpha=0.4)],
+    path_effects=[pe.withSimplePatchShadow(offset=(1, -1), shadow_rgbFace=INK_SOFT, alpha=0.4)],
 )
 ax.annotate(
     "Sun",
