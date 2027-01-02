@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stock-event-flags: Stock Chart with Event Flags
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-04
@@ -61,14 +61,20 @@ events = df.dropna(subset=[EVENT_DATE])
 event_types = list(dict.fromkeys(events[EVENT_TYPE]))
 type_color = {t: IMPRINT_PALETTE[(1 + i) % len(IMPRINT_PALETTE)] for i, t in enumerate(event_types)}
 
-# Flag bands above the price, one per event type
+# Flags alternate between two heights above the price, so neighbouring labels and connectors stay apart
 low, high = df[CLOSE].min(), df[CLOSE].max()
 span = high - low
-band = {t: high + span * (0.12 + 0.08 * i) for i, t in enumerate(event_types)}
+flag_y = [high + span * (0.16 if i % 2 == 0 else 0.42) for i in range(len(events))]
+label_lift = span * 0.14
+flag_height = dict(zip(events[EVENT_DATE], flag_y, strict=True))
 
-# Series colors cycle in order: price, one connector per event, one group of flags per type
-colors = [IMPRINT_PALETTE[0]] + [type_color[t] for t in events[EVENT_TYPE]] + [type_color[t] for t in event_types]
+# Series colors cycle in order: price, then one series (flags + connectors) per event type
+colors = [IMPRINT_PALETTE[0]] + [type_color[t] for t in event_types]
 n_series = len(colors)
+
+# Price ticks stop at the top of the price range; the space above holds only flags
+tick_step = 20
+y_ticks = list(range(int(np.ceil(low / tick_step) * tick_step), int(high // tick_step * tick_step) + 1, tick_step))
 
 custom_style = Style(
     background=PAGE_BG,
@@ -102,6 +108,8 @@ chart = pygal.DateTimeLine(
     x_labels=[d.to_pydatetime() for d in month_starts],
     x_value_formatter=lambda d: d.strftime("%b '%y"),
     x_label_rotation=0,
+    y_labels=y_ticks,
+    range=(low - span * 0.06, high + span * 0.58),
     show_x_guides=False,
     show_y_guides=True,
     stroke=True,
@@ -116,6 +124,13 @@ chart = pygal.DateTimeLine(
     margin=60,
     spacing=30,
     print_labels=True,
+    allow_interruptions=True,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # Flag labels: centered above their own dot
+        "inline:.text-overlay text.label { text-anchor: middle; transform: translate(-46, 0); }",
+    ],
 )
 
 # Main stock price line (first series, brand green)
@@ -123,24 +138,31 @@ chart.add(
     "Price", list(zip(df[DATE].dt.to_pydatetime(), df[CLOSE], strict=True)), show_dots=False, stroke_style={"width": 4}
 )
 
-# Dashed connectors from the price at each event date up to its flag
-for _, row in events.iterrows():
-    kind = row[EVENT_TYPE]
-    chart.add(
-        None,
-        [(row[DATE].to_pydatetime(), row[CLOSE]), (row[DATE].to_pydatetime(), band[kind])],
-        stroke=True,
-        stroke_style={"width": 3, "dasharray": "6,4"},
-        show_dots=False,
-    )
-
-# Flags grouped by event type (drives the legend), each carrying its label
+# One series per event type: dashed connector from the close up to the flag, the flag dot carries label and hover
 for kind in event_types:
-    flags = events[events[EVENT_TYPE] == kind]
+    points = []
+    for _, row in events[events[EVENT_TYPE] == kind].iterrows():
+        when = row[DATE].to_pydatetime()
+        hover = f"{row[EVENT_LABEL]}, {when.day} {when:%b %Y}, ${row[CLOSE]:.2f}"
+        points.append({"value": (when, row[CLOSE]), "node": {"r": 9, "opacity": 0}, "formatter": lambda _, h=hover: h})
+        flag = flag_height[row[EVENT_DATE]]
+        points.append({"value": (when, flag), "formatter": lambda _, h=hover: h})
+        points.append(None)
+        # The label hangs on its own invisible point above the flag, so it prints centered above the dot
+        points.append(
+            {
+                "value": (when, flag + label_lift),
+                "label": row[EVENT_LABEL],
+                "node": {"r": 1, "opacity": 0},
+                "formatter": lambda _, h=hover: h,
+            }
+        )
+        points.append(None)
     chart.add(
         kind.capitalize(),
-        [{"value": (row[DATE].to_pydatetime(), band[kind]), "label": row[EVENT_LABEL]} for _, row in flags.iterrows()],
-        stroke=False,
+        points,
+        stroke=True,
+        stroke_style={"width": 3, "dasharray": "6,4"},
         show_dots=True,
         dots_size=18,
     )
