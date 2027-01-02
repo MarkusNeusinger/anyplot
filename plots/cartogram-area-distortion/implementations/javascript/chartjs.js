@@ -122,8 +122,9 @@ const COS = Math.cos((midLat * Math.PI) / 180);
 const projX = (lon) => lon * COS;
 
 // Circle area is proportional to population: radius = K * sqrt(pop), with no minimum size.
-// The largest circle is 1.9 map units wide-radius; the key and the map share this one scale.
-const K = 1.9 / Math.sqrt(maxPop);
+// The largest circle has a radius of 2.7 map units, large enough that neighbours touch after the
+// relaxation; the key and the map share this one scale.
+const K = 2.7 / Math.sqrt(maxPop);
 const circles = relax(
   rows.map((d) => ({ x: projX(d[LON]), y: d[LAT], hx: projX(d[LON]), hy: d[LAT], r: K * Math.sqrt(d[POP]), label: d[STATE], pop: d[POP] })),
   0.06,
@@ -179,7 +180,7 @@ const labelPlugin = {
       const { r, label } = chart.data.datasets[0].data[i];
       const fs = Math.max(13, Math.min(Math.round(r * 0.6), 22));
       ctx.font = `bold ${fs}px sans-serif`;
-      if (ctx.measureText(label).width > r * 1.7) return;
+      if (ctx.measureText(label).width > r * 1.5) return;
       // Light ramp end (dark theme): dark ink on the pale fill, white with a shadow elsewhere
       const fill = chart.data.datasets[0].backgroundColor[i];
       const lum = [1, 3, 5].reduce((s, k, n) => s + [0.2126, 0.7152, 0.0722][n] * parseInt(fill.slice(k, k + 2), 16), 0) / 255;
