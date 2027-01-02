@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timeseries-forecast-uncertainty: Time Series Forecast with Uncertainty Band
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-22
@@ -141,34 +141,59 @@ forecast_annotation = (
     )
 )
 
-# Legend via invisible size-0 points: fixed-color layers have no legend of their own
-legend_df = pd.DataFrame({DATE: [forecast_start] * len(LEGEND_LABELS), "type": LEGEND_LABELS})
-legend_chart = (
-    alt.Chart(legend_df)
-    .mark_point(size=0)
+# Legend via invisible size-0 points: fixed-color layers have no legend of their own.
+# Band swatches are the shades the bands show on the page: the 95% band over the page,
+# the 80% band over the 95% band.
+purple = np.array([int(IMPRINT_PALETTE[1][i : i + 2], 16) for i in (1, 3, 5)])
+shade_95 = np.array([int(PAGE_BG[i : i + 2], 16) for i in (1, 3, 5)]) * (1 - BAND_95_OPACITY) + purple * BAND_95_OPACITY
+shade_80 = shade_95 * (1 - BAND_80_OPACITY) + purple * BAND_80_OPACITY
+hex_95, hex_80 = ("#" + "".join(f"{round(v):02X}" for v in shade) for shade in (shade_95, shade_80))
+LINE_LABELS, BAND_LABELS = LEGEND_LABELS[:2], LEGEND_LABELS[2:]
+legend_kwargs = {"orient": "right", "titleFontSize": 12, "labelFontSize": 10}
+legend_x = alt.X(field[DATE], type="temporal")
+
+# Lines: a solid and a dashed line sample
+line_legend = (
+    alt.Chart(pd.DataFrame({DATE: [forecast_start] * 2, "type": LINE_LABELS}))
+    .mark_line()
     .encode(
-        x=alt.X(field[DATE], type="temporal"),
+        x=legend_x,
         color=alt.Color(
             "type:N",
-            scale=alt.Scale(
-                domain=LEGEND_LABELS,
-                range=[
-                    IMPRINT_PALETTE[0],
-                    IMPRINT_PALETTE[1],
-                    "rgba(196, 117, 253, 0.60)",
-                    "rgba(196, 117, 253, 0.25)",
-                ],
-            ),
-            legend=alt.Legend(title="Series", orient="right", titleFontSize=12, labelFontSize=10),
+            scale=alt.Scale(domain=LINE_LABELS, range=IMPRINT_PALETTE[:2]),
+            legend=alt.Legend(title="Series", **legend_kwargs),
+        ),
+        strokeDash=alt.StrokeDash(
+            "type:N",
+            scale=alt.Scale(domain=LINE_LABELS, range=[[1, 0], [8, 4]]),
+            legend=alt.Legend(title="Series", **legend_kwargs),
+        ),
+    )
+)
+
+# Bands: filled squares in the shades the bands show
+band_legend = (
+    alt.Chart(pd.DataFrame({DATE: [forecast_start] * 2, "type": BAND_LABELS}))
+    .mark_square(size=0)
+    .encode(
+        x=legend_x,
+        color=alt.Color(
+            "type:N",
+            scale=alt.Scale(domain=BAND_LABELS, range=[hex_80, hex_95]),
+            legend=alt.Legend(title="Interval", **legend_kwargs),
         ),
     )
 )
 
 chart = (
-    alt.layer(band_95, band_80, historical_line, forecast_line, vertical_rule, forecast_annotation, legend_chart)
+    alt.layer(
+        band_95, band_80, historical_line, forecast_line, vertical_rule, forecast_annotation, line_legend, band_legend
+    )
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "timeseries-forecast-uncertainty · python · altair · anyplot.ai",
@@ -192,7 +217,12 @@ chart = (
     )
     .configure_axisX(grid=False)
     .configure_view(fill=PAGE_BG, strokeWidth=0)
+    .resolve_scale(color="independent", strokeDash="independent")
     .configure_legend(
+        padding=10,
+        titlePadding=8,
+        symbolSize=500,
+        symbolStrokeWidth=3,
         titleFontSize=12,
         labelFontSize=10,
         fillColor=ELEVATED_BG,
@@ -206,12 +236,12 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Pad (never crop) the PNG up to the canonical 3200 x 1800 canvas
+# Pad (never crop) the PNG up to the canonical 3200 x 1800 canvas; a fitted chart already matches
 TARGET_W, TARGET_H = 3200, 1800
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-if img.width > TARGET_W or img.height > TARGET_H:
-    raise SystemExit(f"altair produced {img.width}x{img.height}, exceeds {TARGET_W}x{TARGET_H}; shrink width/height")
 if img.size != (TARGET_W, TARGET_H):
+    scale = min(1.0, TARGET_W / img.width, TARGET_H / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
     canvas = Image.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
     canvas.paste(img, ((TARGET_W - img.width) // 2, (TARGET_H - img.height) // 2))
     canvas.save(f"plot-{THEME}.png")
