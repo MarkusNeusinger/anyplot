@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-line: Polar Line Plot
 Library: bokeh 3.10.1 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-09
@@ -127,7 +127,13 @@ theta = rows[HOUR].to_numpy(dtype=float) * (2 * np.pi / CYCLE)
 for i, series in enumerate(DAYS):
     radius = rows[series].to_numpy(dtype=float)
     points = ColumnDataSource(
-        {"x": radius * np.sin(theta), "y": radius * np.cos(theta), "hour": rows[HOUR], "speed": radius}
+        {
+            "x": radius * np.sin(theta),
+            "y": radius * np.cos(theta),
+            "hour": rows[HOUR],
+            "speed": radius,
+            "series": [series] * len(rows),
+        }
     )
     loop_theta = np.append(theta, theta[0])
     loop_radius = np.append(radius, radius[0])
@@ -145,8 +151,7 @@ for i, series in enumerate(DAYS):
     )
     p.add_tools(
         HoverTool(
-            renderers=[markers],
-            tooltips=[("Series", str(series)), (HOUR, "@hour{0.[0]}"), (RADIUS_LABEL, "@speed{0.0}")],
+            renderers=[markers], tooltips=[("Series", "@series"), (HOUR, "@hour{0.[0]}"), (RADIUS_LABEL, "@speed{0.0}")]
         )
     )
 
