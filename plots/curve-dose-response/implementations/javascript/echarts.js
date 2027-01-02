@@ -134,8 +134,11 @@ function pointSeries(c) {
     type: "custom",
     name: `${c.name} points`,
     legendHoverLink: false,
-    silent: true,
     z: 10,
+    tooltip: {
+      formatter: (p) =>
+        `${c.name}<br/>${CONC}: ${fmtConc(p.value[0])}<br/>${RESPONSE}: ${p.value[1].toFixed(1)} ± ${p.value[2].toFixed(1)}`,
+    },
     data: c.pts,
     renderItem(_params, api) {
       const [px, py] = api.coord([api.value(0), api.value(1)]);
@@ -159,6 +162,12 @@ function pointSeries(c) {
 const refLabel = (text, position) => ({
   show: true, formatter: text, position, color: t.ink, fontSize: 14, distance: [0, 4],
 });
+// Molar concentration as a readable value, e.g. 6.5e-7 -> "650 nM"
+const fmtConc = (m) => {
+  const units = [[1, "M"], [1e-3, "mM"], [1e-6, "µM"], [1e-9, "nM"], [1e-12, "pM"]];
+  const [scale, unit] = units.find(([s]) => m >= s * 0.9995) ?? units[units.length - 1];
+  return `${Number((m / scale).toPrecision(3))} ${unit}`;
+};
 const plateauLine = (c, y, text, position) => [
   { coord: [xMin, y], lineStyle: { color: c.color + "80", type: "dashed", width: 1.5 } },
   { coord: [xMax, y], label: refLabel(text, position) },
@@ -177,6 +186,8 @@ chart.setOption({
     top: 18,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
   },
+
+  tooltip: { trigger: "item", confine: true },
 
   legend: {
     data: [
@@ -198,13 +209,13 @@ chart.setOption({
     type: "log",
     name: CONC,
     nameLocation: "middle",
-    nameGap: 44,
+    nameGap: 52,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     min: xMin,
     max: xMax,
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 14,
+      fontSize: 22,
       // Decade ticks as 10 with a superscript exponent, e.g. 10⁻⁷
       formatter(v) {
         const logV = Math.log10(v);
@@ -264,6 +275,10 @@ chart.setOption({
       const topPos = i % 2 === 0 ? "insideEndTop" : "insideEndBottom";
       const botPos = i % 2 === 0 ? "insideEndBottom" : "insideEndTop";
       const upperIsTop = f.top >= f.bot;
+      // Potency label beside the vertical EC50 line, in free space away from the curves:
+      // first compound above the half-maximal level on the line's left, the next below it on the right.
+      const left = i % 2 === 0;
+      const labelY = left ? mid + (f.top - mid) * 0.5 : mid - (mid - f.bot) * 0.55;
       return {
         type: "line",
         name: c.name,
@@ -272,6 +287,24 @@ chart.setOption({
         color: c.color,
         lineStyle: { color: c.color, width: 3 },
         z: 5,
+        markPoint: {
+          silent: true,
+          symbol: "circle",
+          symbolSize: 1,
+          itemStyle: { color: "transparent" },
+          data: [{
+            coord: [f.ec50, labelY],
+            label: {
+              show: true,
+              formatter: `IC₅₀ = ${fmtConc(f.ec50)}`,
+              position: left ? "left" : "right",
+              distance: 10,
+              color: c.color,
+              fontSize: 20,
+              fontWeight: "bold",
+            },
+          }],
+        },
         markLine: {
           silent: true,
           symbol: "none",
