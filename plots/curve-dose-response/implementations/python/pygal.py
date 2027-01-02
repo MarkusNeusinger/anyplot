@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-02
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -49,7 +49,7 @@ SEM = "Response SEM (%)"  # role: response_sem
 np.random.seed(42)
 concentrations = np.logspace(-9, -4, 8)
 # (name, bottom, top, EC50, Hill slope, SEM range): a potent and a moderate agonist
-compounds = [("Compound A", 5, 95, 1e-7, 1.2, (2, 5)), ("Compound B", 10, 85, 1e-6, 0.9, (2, 6))]
+compounds = [("AX-417", 5, 95, 1e-7, 1.2, (2, 5)), ("AX-522", 10, 85, 1e-6, 0.9, (2, 6))]
 frames = []
 for name, bottom, top, ec50, hill, sem_range in compounds:
     sem = np.random.uniform(*sem_range, len(concentrations))
@@ -99,7 +99,7 @@ series_colors = (
     + [colors[g] for g in groups]  # data points
     + [ci_color]  # 95% CI band
     + [colors[g] for g in groups]  # EC50 references
-    + [INK_MUTED]  # asymptotes (structural, very subtle)
+    + [colors[g] for g in groups]  # asymptotes, one per compound
     + [colors[g] for g in groups]  # error bars
 )
 
@@ -185,7 +185,7 @@ for g in groups:
 band = list(zip(log_smooth.tolist(), ci_upper.tolist(), strict=True)) + list(
     zip(log_smooth[::-1].tolist(), ci_lower[::-1].tolist(), strict=True)
 )
-chart.add(f"95% CI ({ci_group[-1]})", band + band[:1], show_dots=False, fill=True, stroke=True)
+chart.add(f"95% CI ({ci_group})", band + band[:1], show_dots=False, fill=True, stroke=True)
 
 # EC50 reference lines: vertical + horizontal crosshair per compound
 for i, g in enumerate(groups):
@@ -201,11 +201,15 @@ for i, g in enumerate(groups):
     )
 
 # Asymptote lines (very fine dash: background reference only)
-asymptotes = []
-for g in groups:
+for i, g in enumerate(groups):
     bottom, top = fits[g][0][:2]
-    asymptotes += [(x_lo, top), (x_hi, top), None, (x_lo, bottom), (x_hi, bottom), None]
-chart.add("Asymptotes", asymptotes[:-1], show_dots=False, dots_size=0, stroke_style={"width": 1.5, "dasharray": "4, 8"})
+    chart.add(
+        "Asymptotes (compound color)" if i == 0 else None,
+        [(x_lo, top), (x_hi, top), None, (x_lo, bottom), (x_hi, bottom)],
+        show_dots=False,
+        dots_size=0,
+        stroke_style={"width": 2, "dasharray": "4, 8"},
+    )
 
 # Error bars: stems and caps
 cap = 0.06
