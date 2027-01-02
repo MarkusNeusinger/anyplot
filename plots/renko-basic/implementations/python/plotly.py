@@ -24,9 +24,6 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 BULLISH = IMPRINT_PALETTE[0]  # green, position 1
 BEARISH = IMPRINT_PALETTE[4]  # red, position 5
 
-# Constants
-BRICK_SIZE = 2.0  # price move that draws one brick
-
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
 CLOSE = "Price (USD)"  # role: close
@@ -44,6 +41,7 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 prices = df.sort_values(DATE)[CLOSE].dropna().to_numpy()
+BRICK_SIZE = float(f"{prices.mean() * 0.02:.1g}")  # price move that draws one brick: 2% of the mean price
 base_price = round(prices[0] / BRICK_SIZE) * BRICK_SIZE
 opens, directions = [], []
 last_open, last_close, last_dir = base_price, base_price, 0
@@ -87,13 +85,13 @@ fig.update_layout(
     autosize=False,
     width=800,
     height=450,
-    margin=dict(l=80, r=40, t=110, b=60),
+    margin=dict(l=80, r=40, t=72, b=60),
     title=dict(
         text="renko-basic · python · plotly · anyplot.ai",
         font=dict(size=16, color=INK),
         x=0.5,
         xanchor="center",
-        y=0.97,
+        y=0.985,
         yanchor="top",
     ),
     xaxis=dict(
