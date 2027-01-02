@@ -822,6 +822,17 @@ class TestTableAmongOtherLines:
         assert list(parsed.column_dtypes) == ["Region", "Sales", "Costs", "Notes Status", "Notes Source"]
         assert parsed.profile.rows == rows
 
+    @pytest.mark.parametrize(("sparse", "rows"), [("", 3), ("West,,\n", 4)], ids=["full-first-row", "sparse-first-row"])
+    def test_a_title_over_a_blank_line_never_joins_the_header(self, sparse: str, rows: int) -> None:
+        """`Region,Counts,Counts` looks like the group line of a header in two lines; the blank line says it is none."""
+        parsed = parse_dataset(
+            f"Region,Counts,Counts\n\nRegion,Foxes,Hares\n{sparse}North,11,4\nSouth,12,5\nEast,13,6\n"
+        )
+
+        assert list(parsed.column_dtypes) == ["Region", "Foxes", "Hares"]
+        assert parsed.profile.rows == rows
+        assert parsed.context_lines == ["Region, Counts, Counts"]
+
     def test_a_plain_table_and_a_text_table_are_unchanged(self) -> None:
         plain = parse_dataset("x,y\n1,2\n3,4\n5,6\n")
         text_only = parse_dataset("Name,Stadt\nAnna,Wien\nBen,Graz\nCem,Linz\n")

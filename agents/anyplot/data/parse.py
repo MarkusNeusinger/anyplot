@@ -1205,7 +1205,9 @@ def _read_delimited(
         if find_table
         else TableBlock(0, len(records))
     )
-    joined = _joined_header(records, block) if find_table and not spaced else None
+    # A blank line between two lines says that they are no header in two lines, but a title and a header.
+    apart = block.start < len(records) and records[block.start][0] in after_blank
+    joined = _joined_header(records, block) if find_table and not spaced and not apart else None
     if joined is not None:
         # The two header lines become one, in the place of the first: every index after the second moves up one.
         names, example = joined
