@@ -202,7 +202,7 @@ const pxPerUnit = gridPx / (2 * domain);
 const DIVISION_FONT_MAX = 22;
 const DIVISION_FONT_MIN = 16;
 const LEAF_FONT_MAX = 17;
-const LEAF_FONT_MIN = 10;
+const LEAF_FONT_MIN = 13;
 const LINE_HEIGHT = 1.2;
 const LABEL_GAP_PX = 22;
 
