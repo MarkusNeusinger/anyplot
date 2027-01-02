@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -84,7 +84,7 @@ landmark_names = [
     "Gipfelkreuz Peak",
     "Bergdorf Village",
 ]
-landmark_distances = np.array([0, 20, 38, 50, 65, 80, 95, 120])
+landmark_distances = np.array([0, 20, 36, 50, 65, 80, 95, 120])
 landmark_rows = np.abs(distance[:, None] - landmark_distances[None, :]).argmin(axis=0)
 
 df = pd.DataFrame(
@@ -123,16 +123,33 @@ y_span = df[ELEVATION].max() - df[ELEVATION].min()
 y_floor = df[ELEVATION].min() - 0.03 * y_span
 y_top = df[ELEVATION].max() + 0.25 * y_span
 
-# Landmark rows with label positions. Two-tier staggering in the dense middle zone:
-# Steinberg and Hochwand go high; Grünsee and Felsentor go low. The last label is
-# right-aligned (hjust=1) so it does not overflow the plot.
+# Landmark rows with label positions. Each name is centered above its ring (a few
+# shifted sideways by LABEL_SHIFT_KM), and its baseline sits above the highest terrain
+# under the name's own width, so the profile never runs through a label. The first and
+# last labels are aligned inward (hjust 0 / 1) so they do not overflow the plot.
 landmarks = df[df[LANDMARK].notna()].copy()
 n_marks = len(landmarks)
-nudge_y = np.resize([0.20, 0.27, 0.21, 0.34, 0.11, 0.23, 0.27, 0.50], n_marks) * y_span
-nudge_x = np.resize([-0.017, -0.042, -0.07, -0.05, 0.033, 0.008, 0.008, 0.0], n_marks) * x_span
-landmarks["label_x"] = landmarks[DISTANCE] + nudge_x
-landmarks["label_y"] = landmarks[ELEVATION] + nudge_y
-landmarks["hjust"] = (np.arange(n_marks) == n_marks - 1).astype(int)
+elev = landmarks[ELEVATION].to_numpy()
+is_dip = np.zeros(n_marks, dtype=bool)  # landmark far lower than both neighbours: the lake between two mountains
+is_dip[1:-1] = (elev[1:-1] < elev[:-2] - 0.25 * y_span) & (elev[1:-1] < elev[2:] - 0.25 * y_span)
+LABEL_SHIFT_KM = {1: -3.0}  # the second landmark (the pass) steps a little to the left
+KM_PER_CHAR = 1.75  # width of one bold 14 pt character, in km of the x axis
+LABEL_GAP = 0.055 * y_span  # clearance between terrain and the label's lower edge
+landmarks["hjust"] = np.select([np.arange(n_marks) == 0, np.arange(n_marks) == n_marks - 1], [0.0, 1.0], 0.5)
+label_x, label_y = [], []
+for pos, (_, row) in enumerate(landmarks.iterrows()):
+    x = row[DISTANCE] + LABEL_SHIFT_KM.get(pos, 0.0) - 4.0 * is_dip[pos]
+    half = KM_PER_CHAR * max(len(line) for line in str(row[LANDMARK]).split("\n")) / 2
+    lo, hi = {0.0: (x, x + 2 * half), 0.5: (x - half, x + half), 1.0: (x - 2 * half, x)}[row["hjust"]]
+    under = df.loc[(df[DISTANCE] >= lo) & (df[DISTANCE] <= hi), ELEVATION].max()
+    label_x.append(x)
+    label_y.append(max(under, row[ELEVATION]) + LABEL_GAP)
+landmarks["label_x"] = label_x
+landmarks["label_y"] = label_y
+# A name floats high between the two mountains that frame it
+landmarks.loc[is_dip, "label_y"] += 0.10 * y_span
+# Dotted connectors rise straight from the ring and stop just below the label
+landmarks["line_end"] = landmarks["label_y"] - 0.012 * y_span
 # Start and end labels carry their elevation; they sit at their own end of the profile
 LABEL = "Label"
 landmarks[LABEL] = landmarks[LANDMARK]
@@ -189,7 +206,7 @@ plot = (
     # Dotted connector lines from labels to points
     + geom_segment(
         data=landmarks,
-        mapping=aes(x=DISTANCE, y=ELEVATION, xend="label_x", yend="label_y"),
+        mapping=aes(x=DISTANCE, y=ELEVATION, xend=DISTANCE, yend="line_end"),
         color=INK_MUTED,
         size=0.35,
         linetype="dotted",
@@ -200,6 +217,7 @@ plot = (
         data=landmarks,
         mapping=aes(x="label_x", y="label_y", label=LABEL, hjust="hjust"),
         size=5,
+        vjust=0,
         color=INK,
         fontface="bold",
         inherit_aes=False,
