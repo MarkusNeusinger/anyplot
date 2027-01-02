@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-timeseries: Time Series Line Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -40,32 +40,27 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const dated = data.filter((d) => d[DATE] != null);
 const dates = dated.map((d) => new Date(d[DATE]));
 const prices = dated.map((d) => d[CLOSE]);
-const dateLabels = dates.map((d) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`);
+const formatDay = (ms) => {
+  const d = new Date(ms);
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+};
+// Each close sits at its own timestamp on a linear axis, so weekends keep their width.
+const points = dates.map((d, i) => ({ x: d.getTime(), y: prices[i] }));
 
-// Highlight the year's peak close, a focal point for an otherwise flat line.
+// Highlight the year's peak close as the focal point of the line.
 const peakIndex = prices.indexOf(Math.max(...prices.filter((v) => v != null)));
 
-// Brand-green fill fading to transparent, built from the chart's own canvas
-// context so it scales with the actual plot area (Chart.js scriptable option).
-function hexToRgba(hex, alpha) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+// One tick per calendar month (UTC), from the first day of the first month.
+// Chart.js has no bundled date adapter, so the month starts are computed here.
+const firstDay = new Date(points[0].x);
+const axisMin = Date.UTC(firstDay.getUTCFullYear(), firstDay.getUTCMonth(), 1);
+const axisMax = points[points.length - 1].x;
+const monthStarts = [];
+for (let m = axisMin; m <= axisMax; ) {
+  monthStarts.push(m);
+  const cur = new Date(m);
+  m = Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth() + 1, 1);
 }
-function areaGradient({ chart }) {
-  const { ctx, chartArea } = chart;
-  if (!chartArea) return hexToRgba(t.palette[0], 0);
-  const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-  gradient.addColorStop(0, hexToRgba(t.palette[0], 0.32));
-  gradient.addColorStop(1, hexToRgba(t.palette[0], 0));
-  return gradient;
-}
-
-// One tick per calendar month (UTC). Chart.js has no bundled date adapter, so
-// the month spacing is chosen here rather than by a `type: 'time'` scale.
-const monthTickIndices = new Set();
-dates.forEach((d, i) => {
-  if (i === 0 || d.getUTCMonth() !== dates[i - 1].getUTCMonth()) monthTickIndices.add(i);
-});
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -73,20 +68,20 @@ document.getElementById("container").appendChild(canvas);
 new Chart(canvas, {
   type: "line",
   data: {
-    labels: dateLabels,
     datasets: [
       {
         label: CLOSE,
-        data: prices,
+        data: points,
         borderColor: t.palette[0],
-        backgroundColor: areaGradient,
+        backgroundColor: t.palette[0],
         borderWidth: 3,
         pointRadius: (ctx) => (ctx.dataIndex === peakIndex ? 6 : 0),
         pointHoverRadius: 4,
         pointBackgroundColor: t.palette[0],
         pointBorderColor: t.pageBg,
         pointBorderWidth: 2,
-        fill: true,
+        fill: false,
+        clip: false,
         tension: 0,
       },
     ],
@@ -107,7 +102,7 @@ new Chart(canvas, {
       legend: { display: false },
       tooltip: {
         callbacks: {
-          title: (items) => dateLabels[items[0].dataIndex],
+          title: (items) => formatDay(items[0].parsed.x),
           label: (item) =>
             item.dataIndex === peakIndex
               ? `${CLOSE}: ${item.parsed.y.toFixed(2)} (year high)`
@@ -117,16 +112,18 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        type: "category",
+        type: "linear",
+        min: axisMin,
+        max: axisMax,
         afterBuildTicks: (axis) => {
-          axis.ticks = axis.ticks.filter((tick) => monthTickIndices.has(tick.value));
+          axis.ticks = monthStarts.map((value) => ({ value }));
         },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
           callback: (value) => {
-            const d = dates[value];
-            const isYearStart = value === 0 || d.getUTCMonth() === 0;
+            const d = new Date(value);
+            const isYearStart = value === axisMin || d.getUTCMonth() === 0;
             return isYearStart ? `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` : MONTHS[d.getUTCMonth()];
           },
         },
