@@ -1,7 +1,7 @@
 """ anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-02
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -118,6 +118,13 @@ for location, dimension in ((p_cutoff, "width"), (FC_THRESHOLD, "height"), (-FC_
             line_alpha=0.6,
         )
     )
+
+# Short labels that say what each threshold line marks
+label_style = {"text_font_size": "34pt", "text_color": INK_SOFT, "x_units": "data", "y_units": "data"}
+x_max, y_max = df[LOG2_FC].max(), df[NEG_LOG_P].max()
+p.add_layout(Label(x=x_max, y=p_cutoff, text="p = 0.05", text_align="right", y_offset=8, **label_style))
+p.add_layout(Label(x=-FC_THRESHOLD, y=y_max, text="2-fold decrease", text_align="right", x_offset=-12, **label_style))
+p.add_layout(Label(x=FC_THRESHOLD, y=y_max, text="2-fold increase", x_offset=12, **label_style))
 
 # Style
 p.title.text_font_size = "50pt"
