@@ -6,40 +6,40 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const LABEL = "Language";  // role: label
+const LABEL = "Word";  // role: label
 const X = "t-SNE dimension 1";  // role: x
 const Y = "t-SNE dimension 2";  // role: y
-const FAMILY = "Language family";  // role: extra
+const FAMILY = "Topic";  // role: extra
 
 // Data: replace this block with your own records, one object per row.
-// Synthetic 2D projection (e.g. a t-SNE/UMAP embedding) of programming
-// language names, loosely clustered by language family.
+// Synthetic 2D projection (e.g. a t-SNE/UMAP embedding) of everyday words,
+// loosely clustered by topic.
 const data = [
-  { [LABEL]: "Python", [X]: 1.6, [Y]: 4.8, [FAMILY]: "Data & scientific" },
-  { [LABEL]: "R", [X]: 2.6, [Y]: 5.6, [FAMILY]: "Data & scientific" },
-  { [LABEL]: "Julia", [X]: 0.6, [Y]: 5.4, [FAMILY]: "Data & scientific" },
-  { [LABEL]: "MATLAB", [X]: 3.2, [Y]: 6.6, [FAMILY]: "Data & scientific" },
-  { [LABEL]: "SAS", [X]: 3.6, [Y]: 4.4, [FAMILY]: "Data & scientific" },
-  { [LABEL]: "JavaScript", [X]: 5.8, [Y]: 1.4, [FAMILY]: "Web & frontend" },
-  { [LABEL]: "TypeScript", [X]: 6.6, [Y]: 2.4, [FAMILY]: "Web & frontend" },
-  { [LABEL]: "PHP", [X]: 4.8, [Y]: 0.6, [FAMILY]: "Web & frontend" },
-  { [LABEL]: "Ruby", [X]: 5.4, [Y]: -0.6, [FAMILY]: "Web & frontend" },
-  { [LABEL]: "Dart", [X]: 7.2, [Y]: 1.0, [FAMILY]: "Web & frontend" },
-  { [LABEL]: "C", [X]: -2.4, [Y]: -0.4, [FAMILY]: "Systems programming" },
-  { [LABEL]: "C++", [X]: -1.4, [Y]: 0.6, [FAMILY]: "Systems programming" },
-  { [LABEL]: "Rust", [X]: -3.2, [Y]: 1.2, [FAMILY]: "Systems programming" },
-  { [LABEL]: "Go", [X]: -2.0, [Y]: 2.0, [FAMILY]: "Systems programming" },
-  { [LABEL]: "Zig", [X]: -3.6, [Y]: -0.8, [FAMILY]: "Systems programming" },
-  { [LABEL]: "Java", [X]: 3.4, [Y]: -2.6, [FAMILY]: "JVM & enterprise" },
-  { [LABEL]: "Kotlin", [X]: 4.4, [Y]: -1.8, [FAMILY]: "JVM & enterprise" },
-  { [LABEL]: "Scala", [X]: 2.6, [Y]: -3.4, [FAMILY]: "JVM & enterprise" },
-  { [LABEL]: "C#", [X]: 5.2, [Y]: -3.0, [FAMILY]: "JVM & enterprise" },
-  { [LABEL]: "VB.NET", [X]: 3.8, [Y]: -4.2, [FAMILY]: "JVM & enterprise" },
-  { [LABEL]: "Bash", [X]: -4.6, [Y]: 3.8, [FAMILY]: "Scripting & ops" },
-  { [LABEL]: "Perl", [X]: -3.8, [Y]: 4.8, [FAMILY]: "Scripting & ops" },
-  { [LABEL]: "Lua", [X]: -5.4, [Y]: 4.4, [FAMILY]: "Scripting & ops" },
-  { [LABEL]: "PowerShell", [X]: -4.2, [Y]: 5.6, [FAMILY]: "Scripting & ops" },
-  { [LABEL]: "Groovy", [X]: -2.8, [Y]: 4.2, [FAMILY]: "Scripting & ops" },
+  { [LABEL]: "pencil", [X]: 1.6, [Y]: 4.8, [FAMILY]: "School" },
+  { [LABEL]: "ruler", [X]: 2.6, [Y]: 5.6, [FAMILY]: "School" },
+  { [LABEL]: "eraser", [X]: 0.6, [Y]: 5.4, [FAMILY]: "School" },
+  { [LABEL]: "notebook", [X]: 3.2, [Y]: 6.6, [FAMILY]: "School" },
+  { [LABEL]: "crayon", [X]: 3.6, [Y]: 4.4, [FAMILY]: "School" },
+  { [LABEL]: "wave", [X]: 5.8, [Y]: 1.4, [FAMILY]: "Sea" },
+  { [LABEL]: "tide", [X]: 6.6, [Y]: 2.4, [FAMILY]: "Sea" },
+  { [LABEL]: "reef", [X]: 4.8, [Y]: 0.6, [FAMILY]: "Sea" },
+  { [LABEL]: "gull", [X]: 5.4, [Y]: -0.6, [FAMILY]: "Sea" },
+  { [LABEL]: "anchor", [X]: 7.2, [Y]: 1.0, [FAMILY]: "Sea" },
+  { [LABEL]: "moss", [X]: -2.4, [Y]: -0.4, [FAMILY]: "Forest" },
+  { [LABEL]: "fern", [X]: -1.4, [Y]: 0.6, [FAMILY]: "Forest" },
+  { [LABEL]: "pine", [X]: -3.2, [Y]: 1.2, [FAMILY]: "Forest" },
+  { [LABEL]: "owl", [X]: -2.0, [Y]: 2.0, [FAMILY]: "Forest" },
+  { [LABEL]: "mushroom", [X]: -3.6, [Y]: -0.8, [FAMILY]: "Forest" },
+  { [LABEL]: "tram", [X]: 3.4, [Y]: -2.6, [FAMILY]: "City" },
+  { [LABEL]: "bridge", [X]: 4.4, [Y]: -1.8, [FAMILY]: "City" },
+  { [LABEL]: "plaza", [X]: 2.6, [Y]: -3.4, [FAMILY]: "City" },
+  { [LABEL]: "tower", [X]: 5.2, [Y]: -3.0, [FAMILY]: "City" },
+  { [LABEL]: "market", [X]: 3.8, [Y]: -4.2, [FAMILY]: "City" },
+  { [LABEL]: "sofa", [X]: -4.6, [Y]: 3.8, [FAMILY]: "Home" },
+  { [LABEL]: "lamp", [X]: -3.8, [Y]: 4.8, [FAMILY]: "Home" },
+  { [LABEL]: "carpet", [X]: -5.4, [Y]: 4.4, [FAMILY]: "Home" },
+  { [LABEL]: "mirror", [X]: -4.2, [Y]: 5.6, [FAMILY]: "Home" },
+  { [LABEL]: "pillow", [X]: -2.8, [Y]: 4.2, [FAMILY]: "Home" },
 ];
 
 // Plot: reads only data and the constants above
@@ -48,30 +48,9 @@ const xs = data.map((d) => d[X]);
 const ys = data.map((d) => d[Y]);
 const pad = 1.2;
 
-// The first family is the featured one: a low-opacity halo at its centroid
-// gives the chart one focal point. Series order controls z-order, so the
-// halo series comes first and stays beneath every text label.
-const featured = data.filter((d) => d[FAMILY] === families[0]);
-const mean = (rows, key) => rows.reduce((s, d) => s + d[key], 0) / rows.length;
-const focusHalo = {
-  type: "scatter",
-  name: "focus-halo",
-  showInLegend: false,
-  enableMouseTracking: false,
-  dataLabels: { enabled: false },
-  data: [{ x: mean(featured, X), y: mean(featured, Y) }],
-  marker: {
-    enabled: true,
-    radius: 130,
-    fillColor: "rgba(0, 158, 115, 0.1)",
-    lineWidth: 0,
-    states: { hover: { enabled: false } },
-  },
-};
-
 const needsLift = (i) => i === 4 && t.theme === "dark";
 
-const clusterSeries =families.map((family, i) => {
+const clusterSeries = families.map((family, i) => {
   // Matte red sits close to the WCAG contrast floor on the near-black dark
   // background; a theme-adaptive ink-colored outline lifts it above the floor
   // there. Every other family keeps the page-background outline.
@@ -101,8 +80,6 @@ const clusterSeries =families.map((family, i) => {
     },
   };
 });
-
-const series = [focusHalo, ...clusterSeries];
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -167,5 +144,5 @@ Highcharts.chart("container", {
     itemHoverStyle: { color: t.ink },
   },
   plotOptions: { series: { animation: false } },
-  series,
+  series: clusterSeries,
 });
