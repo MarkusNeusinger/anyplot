@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -29,7 +29,6 @@ from selenium.webdriver.chrome.options import Options
 # Theme tokens — Imprint palette / anyplot style guide
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
@@ -54,7 +53,7 @@ OUTCOME_STYLE = {
 BASELINE_Y = -5.25  # baseline sits 5.25 ft behind the basket center
 HALF_WIDTH = 25.0  # court is 50 ft wide
 HALF_COURT_Y = BASELINE_Y + 47.0  # court is 47 ft deep
-BACKBOARD_Y = -4.0
+BACKBOARD_Y = BASELINE_Y + 4.0  # backboard stands 4 ft in front of the baseline (1.25 ft behind the basket)
 LANE_HALF_WIDTH = 8.0  # paint is 16 ft wide
 FT_LINE_Y = BASELINE_Y + 19.0  # free-throw line, 19 ft from the baseline
 FT_RADIUS = 6.0
@@ -62,13 +61,16 @@ RESTRICTED_RADIUS = 4.0
 HOOP_RADIUS = 0.75
 THREE_TOP = 23.75  # three-point distance at the top of the arc
 THREE_CORNER = 22.0  # three-point distance in the corners
-# Where each zone's efficiency label sits on the court (feet from the basket)
+CORNER_ANGLE = np.arccos(THREE_CORNER / THREE_TOP)  # where the arc meets the straight corner lines
+CORNER_Y = THREE_TOP * np.sin(CORNER_ANGLE)
+FREE_THROW = "free-throw"
+# Where each zone's label sits (feet from the basket): behind the backboard, on empty floor, below the baseline
 ZONE_ANCHORS = {
-    "Paint": [(-4.8, 8.3)],
-    "Mid-Range": [(15.5, 13.0)],
-    "Three-Point": [(0.0, 32.0)],
-    "Corner 3": [(-23.5, 12.5), (23.5, 12.5)],
-    "Free Throw": [(0.0, 18.0)],
+    "Paint": (0.0, -3.25),
+    "Mid-Range": (15.0, 2.5),
+    "Above the Break 3": (0.0, 30.0),
+    "Left Corner 3": (-18.5, BASELINE_Y - 0.5),
+    "Right Corner 3": (18.5, BASELINE_Y - 0.5),
 }
 
 # Columns: set these to your table's column names
@@ -81,34 +83,41 @@ DISTANCE = "Distance (ft)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("shots.csv")
 np.random.seed(42)
-n_shots = 350
+# Shots per zone as (attempts, made); each zone's shots are drawn inside that zone's floor area
+ZONE_TALLY = {
+    "Paint": (116, 64),
+    "Mid-Range": (42, 17),
+    "Above the Break 3": (92, 27),
+    "Left Corner 3": (20, 8),
+    "Right Corner 3": (16, 5),
+    "Free Throw": (64, 43),
+}
 rows = []
-for _ in range(n_shots):
-    zone = np.random.choice(["paint", "midrange", "three", "corner3", "ft"], p=[0.25, 0.20, 0.30, 0.10, 0.15])
-    if zone == "paint":
-        sx, sy = np.random.uniform(-8, 8), np.random.uniform(-3, 12)
-        hit = np.random.random() < 0.55
-        rows.append((sx, sy, hit, "2-pointer", "Paint"))
-    elif zone == "midrange":
-        sx, sy = np.random.uniform(-16, 16), np.random.uniform(5, 20)
-        while np.hypot(sx, sy) > 23.0 or np.hypot(sx, sy) < 5:
+for zone, (n_zone, n_made) in ZONE_TALLY.items():
+    for hit in np.random.permutation([True] * n_made + [False] * (n_zone - n_made)):
+        if zone == "Paint":  # 2-pointers in the key, none behind the backboard
+            sx, sy = np.random.uniform(-LANE_HALF_WIDTH, LANE_HALF_WIDTH), np.random.uniform(-0.5, 12.5)
+            shot_type = "2-pointer"
+        elif zone == "Mid-Range":  # 2-pointers outside the key, inside the arc
             sx, sy = np.random.uniform(-16, 16), np.random.uniform(5, 20)
-        hit = np.random.random() < 0.42
-        rows.append((sx, sy, hit, "2-pointer", "Mid-Range"))
-    elif zone == "three":
-        angle, r = np.random.uniform(0.25, np.pi - 0.25), np.random.uniform(24, 28)
-        sx, sy = np.clip(r * np.cos(angle), -24, 24), np.clip(r * np.sin(angle), 10, 33)
-        hit = np.random.random() < 0.36
-        rows.append((sx, sy, hit, "3-pointer", "Three-Point"))
-    elif zone == "corner3":
-        sx = np.random.choice([-1, 1]) * np.random.uniform(22.3, 24)
-        sy = np.random.uniform(-4, 8.5)
-        hit = np.random.random() < 0.39
-        rows.append((sx, sy, hit, "3-pointer", "Corner 3"))
-    else:
-        sx, sy = np.random.uniform(-0.5, 0.5), np.random.uniform(13.2, 14.3)
-        hit = np.random.random() < 0.78
-        rows.append((sx, sy, hit, "free-throw", "Free Throw"))
+            while np.hypot(sx, sy) > 23.0 or np.hypot(sx, sy) < 5 or (abs(sx) <= LANE_HALF_WIDTH and sy <= FT_LINE_Y):
+                sx, sy = np.random.uniform(-16, 16), np.random.uniform(5, 20)
+            shot_type = "2-pointer"
+        elif zone == "Above the Break 3":  # 3-pointers beyond the arc, clear of the corner lines
+            angle, r = np.random.uniform(0.25, np.pi - 0.25), np.random.uniform(24, 28)
+            sx, sy = r * np.cos(angle), r * np.sin(angle)
+            while abs(sx) > 24 or sy < CORNER_Y + 0.5:
+                angle, r = np.random.uniform(0.25, np.pi - 0.25), np.random.uniform(24, 28)
+                sx, sy = r * np.cos(angle), r * np.sin(angle)
+            shot_type = "3-pointer"
+        elif "Corner" in zone:  # 3-pointers between the corner line and the sideline
+            side = -1 if zone.startswith("Left") else 1
+            sx, sy = side * np.random.uniform(22.4, 24.3), np.random.uniform(-4.5, 8.0)
+            shot_type = "3-pointer"
+        else:  # free throws on the line
+            sx, sy = np.random.uniform(-0.5, 0.5), np.random.uniform(13.2, 14.3)
+            shot_type = FREE_THROW
+        rows.append((sx, sy, hit, shot_type, zone))
 df = pd.DataFrame(rows, columns=[X_FT, Y_FT, RESULT, SHOT_TYPE, ZONE])
 df[RESULT] = np.where(df[RESULT], MADE, "Missed")
 df[DISTANCE] = np.hypot(df[X_FT], df[Y_FT]).round(1)
@@ -121,7 +130,7 @@ p = figure(
     height=2400,
     title=title,
     x_range=Range1d(-HALF_WIDTH - margin, HALF_WIDTH + margin),
-    y_range=Range1d(BASELINE_Y - margin, HALF_COURT_Y + margin),
+    y_range=Range1d(BASELINE_Y - margin - 2.0, HALF_COURT_Y + margin),  # 2 ft extra below the baseline for labels
     toolbar_location=None,
     match_aspect=True,
     min_border_bottom=50,
@@ -173,15 +182,13 @@ p.line(
     RESTRICTED_RADIUS * np.cos(theta_top), RESTRICTED_RADIUS * np.sin(theta_top), line_color=COURT_LINE, line_width=3
 )
 for side in (-1, 1):
-    p.line([side * RESTRICTED_RADIUS] * 2, [BASELINE_Y + 1.25, 0], line_color=COURT_LINE, line_width=3)
+    p.line([side * RESTRICTED_RADIUS] * 2, [BACKBOARD_Y, 0], line_color=COURT_LINE, line_width=3)
 
 # Three-point arc (23.75 ft at the top, 22 ft in the corners) and its corner lines
-corner_angle = np.arccos(THREE_CORNER / THREE_TOP)
-theta_3pt = np.linspace(corner_angle, np.pi - corner_angle, 200)
+theta_3pt = np.linspace(CORNER_ANGLE, np.pi - CORNER_ANGLE, 200)
 p.line(THREE_TOP * np.cos(theta_3pt), THREE_TOP * np.sin(theta_3pt), line_color=COURT_LINE, line_width=3)
-corner_y = THREE_TOP * np.sin(corner_angle)
 for side in (-1, 1):
-    p.line([side * THREE_CORNER] * 2, [BASELINE_Y, corner_y], line_color=COURT_LINE, line_width=3)
+    p.line([side * THREE_CORNER] * 2, [BASELINE_Y, CORNER_Y], line_color=COURT_LINE, line_width=3)
 
 # Backboard, rim and the short connector between them
 hoop_theta = np.linspace(0, 2 * np.pi, 50)
@@ -231,13 +238,18 @@ p.legend.padding = 20
 p.legend.background_fill_alpha = 0.0
 p.legend.border_line_color = None
 
-# Overall FG% above the three-point label
-n_made = int((df[RESULT] == MADE).sum())
+# Field-goal percentage counts 2- and 3-pointers only; free throws get their own
+is_ft = df[SHOT_TYPE] == FREE_THROW
+fg_made, fg_n = int((df.loc[~is_ft, RESULT] == MADE).sum()), int((~is_ft).sum())
+ft_made, ft_n = int((df.loc[is_ft, RESULT] == MADE).sum()), int(is_ft.sum())
 p.add_layout(
     Label(
         x=0,
         y=HALF_COURT_Y - 4.0,
-        text=f"FG: {n_made / len(df) * 100:.1f}%  ·  {len(df)} attempts",
+        text=(
+            f"FG: {fg_made / max(fg_n, 1) * 100:.1f}% ({fg_made}/{fg_n}) · "
+            f"FT: {ft_made / max(ft_n, 1) * 100:.1f}% ({ft_made}/{ft_n})"
+        ),
         text_font_size="30pt",
         text_color=INK_MUTED,
         text_align="center",
@@ -245,35 +257,22 @@ p.add_layout(
     )
 )
 
-# Zone efficiency labels: FG% over made/total
-for zone, shots in df.groupby(ZONE, sort=False):
+# One label per zone of 2- and 3-pointers: name, FG%, made/attempts
+for zone, shots in df[~is_ft].groupby(ZONE, sort=False):
     z_made = int((shots[RESULT] == MADE).sum())
-    for zx, zy in ZONE_ANCHORS.get(zone, [(shots[X_FT].mean(), shots[Y_FT].mean())]):
-        p.add_layout(
-            Label(
-                x=zx,
-                y=zy,
-                text=f"{z_made / len(shots) * 100:.0f}%",
-                text_font_size="26pt",
-                text_color=INK,
-                text_align="center",
-                text_font_style="bold",
-                background_fill_color=ELEVATED_BG,
-                background_fill_alpha=0.85,
-            )
+    zx, zy = ZONE_ANCHORS.get(zone, (shots[X_FT].mean(), shots[Y_FT].mean()))
+    p.add_layout(
+        Label(
+            x=zx,
+            y=zy,
+            text=f"{zone}: {z_made / len(shots) * 100:.0f}% ({z_made}/{len(shots)})",
+            text_font_size="24pt",
+            text_color=INK,
+            text_align="center",
+            text_baseline="top" if zy < BASELINE_Y else "middle",
+            text_font_style="bold",
         )
-        p.add_layout(
-            Label(
-                x=zx,
-                y=zy - 2.0,
-                text=f"{z_made}/{len(shots)}",
-                text_font_size="22pt",
-                text_color=INK_SOFT,
-                text_align="center",
-                background_fill_color=ELEVATED_BG,
-                background_fill_alpha=0.85,
-            )
-        )
+    )
 
 # Chrome — theme-adaptive
 p.title.text_font_size = "50pt"
