@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-scatter: Polar Scatter Plot
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -72,6 +72,7 @@ for i, (period, rows) in enumerate(df.groupby(PERIOD, sort=False)):
             theta=rows[DIRECTION],
             mode="markers",
             name=str(period),
+            hovertemplate="Direction %{theta:.0f}°<br>Speed %{r:.1f} m/s<extra>%{fullData.name}</extra>",
             marker={"size": 8, "color": IMPRINT_PALETTE[i], "opacity": 0.75, "line": {"width": 0.6, "color": PAGE_BG}},
         )
     )
