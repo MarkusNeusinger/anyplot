@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-sp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-split/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Native violin!(side = :left / :right) draws each split group as its own half density
@@ -22,22 +22,25 @@ review:
   - Theme tokens threaded through title, labels, ticks, spines, grid and median lines
     — both renders fully legible
   - 'Data with real asymmetry: skewed halves and a bimodal rain-fed rice distribution'
+  - Largest median gain computed from the data and marked with Makie's bracket! recipe
   weaknesses:
-  - 'Suggestion: the vertical stroke of the bracket runs into the closing ''(Rice)''
-    of the callout text — a slightly larger text offset would clear it.'
+  - 'Suggestion: the bracket''s vertical stroke runs through the closing ''e)'' of
+    the callout text and its upper part lies on the irrigated Rice half — stand the
+    bracket in the free space left of the violin and right-align the text clear of
+    it.'
   - 'Suggestion: quartile markers (a thin inner box per half next to show_median)
     would add the inner box plot the Notes suggest.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "violin-split · julia · makie · anyplot.ai" centered at the top (~30% of width); axis titles "Crop" and "Yield (tons per hectare)" in dark ink; tick labels (Wheat, Corn, Soybean, Rice; 0/2/4/6/8) in soft grey; subtle horizontal grid; only left and bottom spines. Frameless legend upper-left (Irrigated, Rain-fed). Bracket between the Rice medians with "Largest irrigation gain: +2.5 t/ha (Rice)" to its left; the bracket's vertical stroke touches the closing "e)".
-      Data: four split violins, Irrigated #009E73 on the left half and Rain-fed #C475FD on the right, meeting at the center line, each half with a dark median line. Every half ends flat at its own data range (e.g. rain-fed wheat ~0.7–4.05, rain-fed rice ~1.4–6.1, irrigated rice ~4.3–8.7); the axis runs 0–9 only because rain-fed soybean reaches ~0.1. Rain-fed rice is bimodal; halves differ in width and height.
+      Chrome: bold dark title "violin-split · julia · makie · anyplot.ai" centered at the top (~30% of width); axis titles "Crop" and "Yield (tons per hectare)" in dark ink; tick labels (Wheat, Corn, Soybean, Rice; 0/2/4/6/8) in soft grey; subtle horizontal grid; only left and bottom spines. Frameless legend upper-left (Irrigated, Rain-fed). A square bracket between the Rice medians (~6.65 and ~4.2) whose vertical stroke sits on the left edge of the irrigated Rice half, its upper part lying on the green fill; the text "Largest irrigation gain: +2.5 t/ha (Rice)" sits to its left and the stroke runs through the closing "e)".
+      Data: four split violins, Irrigated #009E73 on the left half and Rain-fed #C475FD on the right, meeting at the center line, each half with a dark median line. Each half ends flat at its own data range (rain-fed wheat ~0.7–4.05, rain-fed rice ~1.4–6.1, irrigated rice ~4.3–8.7); the axis reaches 0 only because rain-fed soybean reaches ~0.1. Rain-fed rice is bimodal; halves differ in width and height.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, legend labels and callout in light ink; tick labels light grey; grid faint; no dark-on-dark text anywhere.
-      Data: the same #009E73 / #C475FD fills as the light render; median lines and the bracket switch to light ink and stay visible on the fills.
+      Chrome: title, axis titles, legend labels and callout text in light ink; tick labels light grey; grid faint; no dark-on-dark text anywhere.
+      Data: the same #009E73 / #C475FD fills as the light render; median lines and the bracket switch to light ink and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,9 +59,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Violins, legend and axis text clear of each other; the callout text
-          touching its own bracket stroke is polish of an annotation the spec does
-          not request (suggestion)
+        comment: Violins, legend and axis text clear of each other; the callout bracket
+          crossing the irrigated Rice half and its closing '(Rice)' is polish of an
+          annotation the spec does not request (suggestion)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,8 +81,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Violins fill the plot area with balanced margins; legend in the empty
-          upper-left corner; nothing cut off
+        comment: Violins span the plot height with balanced margins; legend in the
+          empty upper-left corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,7 +97,7 @@ review:
         comment: 'Irrigated #009E73 (first Imprint), Rain-fed #C475FD (second); backgrounds
           #FAF8F1 / #1A1A17; data colors identical in both renders'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -113,11 +116,12 @@ review:
           rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed with medians; the bracket callout is an annotation
-          layer the spec does not request and earns no credit
+        passed: true
+        comment: 'A focal point chosen by the implementation: a bracket between the
+          Rice medians, computed from the data as the largest irrigation gain (+2.5
+          t/ha)'
     spec_compliance:
       score: 15
       max: 15
@@ -141,7 +145,8 @@ review:
         max: 3
         passed: true
         comment: X = crop, Y = yield; each half's KDE ends at its own data range (datalimits
-          = extrema), so the shared axis fits the data (C5 met)
+          = extrema); axis not forced to zero — it reaches 0 only because rain-fed
+          soybean does (C5 met)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -158,7 +163,7 @@ review:
         max: 6
         passed: true
         comment: Halves differ in width, center and shape; rain-fed rice bimodal;
-          skewed tails — the asymmetries the chart exists to show
+          skewed tails
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Yields of about 2–7 t/ha are plausible per crop (wheat ~4, corn ~6,
-          soybean ~3, rice ~6.6 irrigated); the spec has no Check values
+        comment: Yields of about 2–7 t/ha plausible per crop (wheat ~4.3 irrigated,
+          corn ~6.1, soybean ~3.2, rice ~6.6); the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -200,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; KDE and medians computed by violin!, no hand-rolled
-          algorithm
+        comment: Appropriate complexity; KDE and medians computed by violin! and median,
+          no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,19 +224,25 @@ review:
         max: 5
         passed: true
         comment: Native violin! per group with side, show_median and datalimits =
-          extrema, PolyElement legend entries — idiomatic Makie
+          extrema, PolyElement legend entries, overlay Legend in the axis cell — idiomatic
+          Makie
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Makie's native half-violin split via the side keyword of violin!
-          and per-half datalimits, beyond the generic violin! call the library prompt
+        comment: Makie's native half-violin split via the side keyword and the bracket!
+          recipe for the callout, beyond the generic violin! call the library prompt
           shows
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-088727901d
   rendered_at: '2026-12-09T00:17:02Z'
+  last_kept:
+    pr: 26895
+    code: no_defect_improvement
+    note: '#26895 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
