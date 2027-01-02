@@ -50,7 +50,7 @@ from fractions import Fraction
 from tree_sitter import Node
 
 from ...normalise import MAX_IMAGE_PIXELS, TARGETS, TOLERANCE, Canvas, Normalised, is_catalogue_title
-from ...title_length import title_lengths
+from ...title_length_treesitter import title_lengths
 from ...treesitter import (
     Source,
     Visit,

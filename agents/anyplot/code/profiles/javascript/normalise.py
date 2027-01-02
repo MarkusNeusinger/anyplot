@@ -47,7 +47,7 @@ from collections.abc import Callable
 from tree_sitter import Node
 
 from ...normalise import TARGETS, Canvas, Normalised, is_catalogue_title
-from ...title_length import title_lengths
+from ...title_length_treesitter import title_lengths
 from ...treesitter import Source, js_string, syntax_problems, walk
 from .regions import DIRECTIVE, Orientation, find_directives, grammar_for
 
