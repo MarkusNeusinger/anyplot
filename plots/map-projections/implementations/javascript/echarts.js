@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-projections: World Map with Different Projections
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 80/100 | Updated: 2026-12-20
+// Quality: pending | Updated: 2026-12-20
 
 const t = window.ANYPLOT_TOKENS;
 const SIZE = window.ANYPLOT_SIZE;
