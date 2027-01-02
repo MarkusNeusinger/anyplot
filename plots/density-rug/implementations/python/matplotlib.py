@@ -1,7 +1,7 @@
 """ anyplot.ai
 density-rug: Density Plot with Rug Marks
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -33,8 +33,9 @@ df = pd.DataFrame({RESPONSE_TIME: response_times[response_times > 0]})
 
 # Plot: reads only df and the constants above
 values = df[RESPONSE_TIME].dropna().to_numpy()
-kde = gaussian_kde(values, bw_method="scott")
-x_range = np.linspace(values.min() - 10, values.max() + 10, 500)
+kde = gaussian_kde(values, bw_method=0.17)  # narrow width (~7 ms) so the curve follows the gaps in the rug
+bandwidth = kde.factor * values.std(ddof=1)  # smoothing width in data units
+x_range = np.linspace(values.min() - 3 * bandwidth, values.max() + 3 * bandwidth, 500)
 density = kde(x_range)
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
