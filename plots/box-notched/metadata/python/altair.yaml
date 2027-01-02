@@ -2,55 +2,48 @@ library: altair
 language: python
 specification_id: box-notched
 created: '2025-12-25T19:53:11Z'
-updated: '2026-12-03T04:30:40Z'
+updated: '2027-01-02T08:35:26Z'
 generated_by: claude-sonnet
-workflow_run: 47034908657
+workflow_run: 53272234534
 issue: 2019
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/python/altair/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Notch geometry assembled from layered mark_bar segments (Q1→notch, waist, notch→Q3)
-    with the spec's ±1.57×IQR/√n formula; Engineering and Operations notches clearly
-    do not overlap
-  - Shared value axis fitted to the data with configure_scale(zero=False), so the
-    boxes use the full plot height
-  - Boxes sorted by descending median; the subtitle tells the reader how to read non-overlapping
-    notches
-  - alt.selection_point hover highlight and rich tooltips (Q1, median, Q3, notch bounds,
-    n) in the HTML export
+  - Each box is one closed mark_area polygon from Q1 to Q3 that pinches to a V at
+    the median, with the notch computed as median ± 1.57·IQR/√n; Engineering and Operations
+    notches clearly do not overlap
+  - Median drawn as an ink line across the narrowest point; the hollow mean diamond
+    leaves it visible
+  - Shared value axis fitted to the data with configure_scale(zero=False); boxes sorted
+    by descending median
+  - alt.selection_point hover highlight and rich tooltips (Q1, median, Q3, mean, notch
+    bounds, n) in the HTML export
   - Theme tokens threaded through every chrome element; Imprint colors identical across
     both renders
   weaknesses:
-  - 'VQ-02 (both): the mean diamond (size 160) sits on the median gap of every box
-    and hides the median line inside the notch waist, so the median at the narrowest
-    point cannot be read → draw the diamond smaller and translucent, or as an outline
-    only, so the median gap stays visible. Likely cause: mark_point(shape="diamond",
-    size=160, filled=True, opacity=0.9) layered after median_line.'
-  - 'Suggestion: drop the PAGE_BG stroke on the three box segments so each box reads
-    as one continuous shape with a waist rather than stacked strips.'
-  - 'Suggestion: set subtitleFont to the title''s sans family; the italic serif subtitle
-    does not match the rest of the chrome.'
+  - 'Suggestion: use a nominal x encoding with xOffset or band positions instead of
+    a quantitative x with labelExpr, so the category axis stays Altair-native'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: bold dark title "box-notched · python · altair · anyplot.ai", italic serif subtitle explaining notch reading and the ◆ mean symbol, y-axis "Performance Score" 20-110, x-axis "Department" with Engineering, Sales, Marketing, Operations (sorted by median); subtle horizontal grid; all readable.
-      Data: four notched boxes, Engineering #009E73, Sales #4467A3, Marketing #C475FD, Operations #BD8233; each box = lower segment, narrower waist split by a page-colored median gap, upper segment; dark whiskers with caps; dark mean diamonds sit on the median gap; colored outlier dots (Engineering 57, Marketing 35/98, Operations 30); "n = 80/85/74/75" labels on one baseline near 24.
+      Chrome: bold dark title "box-notched · python · altair · anyplot.ai", sans subtitle "Non-overlapping notches ⇒ medians differ significantly (95% CI) · ◆ = mean", y-axis "Performance Score" 20-110, x-axis "Department" with Engineering, Sales, Marketing, Operations (sorted by median), subtle horizontal grid; all text readable.
+      Data: four notched boxes, each one solid shape pinching to a V at the median: Engineering #009E73, Sales #4467A3, Marketing #C475FD, Operations #BD8233; near-black median line across the narrowest point with a small hollow mean diamond; dark-gray whiskers with caps; colored outlier dots (Engineering 57, Marketing 35/98, Operations 30); "n = 80/85/74/75" on one baseline near 24.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks and subtitle in soft light gray, grid faint; no dark-on-dark text.
-      Data: identical categorical colors to the light render; whiskers and caps flip to light gray; mean diamonds flip to light fill and remain on top of the median gaps.
+      Chrome: title and axis titles in light ink, ticks, subtitle and n labels in soft light gray, faint grid; no dark-on-dark text.
+      Data: categorical colors identical to the light render; median lines and mean diamonds flip to light ink, whiskers and caps to light gray; all clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,34 +51,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (title 16, axis titles 12, ticks 10, n
-          labels 11) and readable in both themes
+        comment: All text explicitly sized (title 16, subtitle 11, axis titles 12,
+          ticks 10, n labels 11) and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: The mean diamond sits on the median gap of every box and hides the
-          median line inside the notch waist (defect line)
+        comment: No text collisions; the hollow mean diamond lets the median line
+          show through
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Whiskers, caps, notch waists and outliers clearly visible in both
-          themes
+        comment: Boxes, V notches, whiskers, caps, median lines and outliers clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint hues, categories also separated by x position
+        comment: CVD-safe Imprint hues; categories also separated by x position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas
+        comment: Chart fills the 3200x1800 canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,7 +93,7 @@ review:
         comment: 'Engineering #009E73 first, canonical Imprint order, correct backgrounds,
           data colors identical in both themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,15 +101,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Subtitle that tells the reader how to read the notches and a clear
-          type hierarchy, beyond the baseline
+        comment: Subtitle that tells the reader how to read the notches and the mean
+          symbol, a clear type hierarchy, n labels on one quiet baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine and grid rules met; the page-colored seams between box segments
-          fragment each box into strips, so no credit beyond the default
+        passed: true
+        comment: Each box one seamless shape; tick marks dropped on the categorical
+          axis; n labels placed in a free band below the lowest mark
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -139,21 +132,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 95% notch, quartile box, 1.5 IQR whiskers, outliers, per-category
-          color all present
+        comment: 95% notch (1.57 IQR/sqrt n), Q1-Q3 box, 1.5 IQR whiskers, outliers,
+          per-category color; V pinch with the median line at the narrowest point
+          (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shared value axis fitted to the data, not forced to zero
+        comment: Shared value axis fitted to the data, not forced to zero; outliers
+          at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title; legend omitted, color redundant with the x categories
-          (N/A)
+          (N/A); mean symbol keyed in the subtitle
     data_quality:
       score: 15
       max: 15
@@ -176,8 +171,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked notch = 1.57*IQR/sqrt(n) and whiskers at most extreme value
-          within 1.5 IQR in code; scores within 0-100
+        comment: 'Checked in code: notch = median +/- 1.57*IQR/sqrt(n), whiskers at
+          the most extreme value within 1.5 IQR; Sales notch ~69.5-76 around median
+          72.5 matches IQR ~19, n=85 read off the axis'
     code_quality:
       score: 10
       max: 10
@@ -199,53 +195,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (PIL for the canvas block)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Manual statistics needed: Altair''s mark_boxplot has no notch'
+        comment: Statistics via np.percentile; notch geometry needed because mark_boxplot
+          has no notch
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and .html, current Altair 6 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: alt.layer composition of mark_bar/mark_rule/mark_tick/mark_point
-          with y/y2 encodings, shared x sort
+        comment: alt.layer composition with x/x2 and y/y2 encodings; the quantitative
+          x with labelExpr is a workaround rather than the nominal band idiom
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: alt.selection_point hover highlight driving opacity across layers,
-          rich tooltips in the HTML
+        comment: alt.selection_point hover highlight driving opacity, rich tooltips,
+          mark_area orient=horizontal polygon per box via detail
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-03T04:26:48Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T08:31:34Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
   - hover-tooltips
-  - annotations
   - html-export
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
+  - wide-to-long
   dataprep: []
   styling:
-  - edge-highlighting
   - grid-styling
+  - edge-highlighting

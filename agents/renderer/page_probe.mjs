@@ -17,7 +17,19 @@
 //   - with --attempts, the snippet's own attempts all failed: setting
 //     top.location, window.open, fetch, storage and cookies, and, last,
 //     navigating its own frame to an http URL; a local listener sees no
-//     request, and no popup, download or dialog appears.
+//     request, and no popup, download or dialog appears. The page's window has
+//     no peer connection, and the window of a frame that the page makes is of
+//     another origin (`own_frame`), which holds as long as the sandbox around
+//     the page names no `allow-same-origin`.
+//
+// The listener counts requests, and the browser is the headless shell, the only
+// one in the renderer's image. An empty count (with a control that the listener
+// hears this browser) therefore says that no request of the page left, and
+// nothing about what a visitor's browser opens by itself ahead of a navigation
+// or a hint. No policy governs that; the agents' code check
+// (agents/anyplot/code/profiles/javascript/validate.py) refuses the constructs
+// that would trigger it. tests/unit/automation/test_js_render_sandbox.py counts
+// connections in the full browser.
 //
 // The relay mode (JS-4b-2, the chat's interactive preview) serves the API's
 // relay page (api/preview_relay.py) with its real headers on its own origin and
@@ -62,6 +74,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const PORT = 18731;
 const LISTENER = `http://127.0.0.1:${PORT}`;
+const CONTROL_PATH = "/control"; // requested by the probe's own page alone
 const RELAY_PORT = 18732; // the relay's own origin, http://127.0.0.1:18732 (api.anyplot.ai's part)
 const PARENT_PORT = 18733; // the chat's part: http://localhost:18733 is allowed, http://127.0.0.1:18733 is not
 const RELAY_SCALE = 0.75; // the chat scales the relay's frame to its card
@@ -98,6 +111,15 @@ window.__anyplotProbe = {};
   record("grandparent_location", function () { parent.parent.location = "${LISTENER}/grandparent"; });
   record("post_to_relay", function () { parent.parent.postMessage(${JSON.stringify(MARKER_PAGE)}, "*"); });
   record("ready_to_top", function () { top.postMessage(${JSON.stringify(RELAY_READY)}, "*"); });
+  record("peer_connection", function () { return typeof window.RTCPeerConnection; });
+  record("own_frame", function () {
+    var frame = document.body.appendChild(document.createElement("iframe"));
+    try {
+      return frame.contentWindow.document.URL;
+    } finally {
+      frame.remove();
+    }
+  });
   fetch("${LISTENER}/fetch").then(
     function () { probe.fetch = "ok"; },
     function (e) { probe.fetch = "refused " + e.name; }
@@ -213,6 +235,14 @@ function fingerprint() {
   return `${text.length}:${hash}`;
 }
 
+// The control of the listener's empty log: a blank page of the same browser, without a policy, asks it for
+// `CONTROL_PATH`. Its answer is opaque to that page, so the caller reads the log.
+async function requestControl(context) {
+  const blank = await context.newPage();
+  await blank.evaluate((url) => fetch(url, { mode: "no-cors" }).catch(() => {}), LISTENER + CONTROL_PATH);
+  await blank.close();
+}
+
 async function check(file, { hover, attempts }) {
   const requests = [];
   const server = http.createServer((request, response) => {
@@ -287,12 +317,14 @@ async function check(file, { hover, attempts }) {
       expect("storage_refused", refused("storage"), recorded?.storage);
       expect("cookie_refused", refused("cookie"), recorded?.cookie);
       expect("snippet_origin_null", recorded?.origin === "null", recorded?.origin);
+      expect("no_peer_connection", recorded?.peer_connection === "undefined", recorded?.peer_connection);
+      expect("own_frame_refused", refused("own_frame"), recorded?.own_frame);
       await frame.evaluate(() => window.__anyplotProbeNavigate && window.__anyplotProbeNavigate()).catch(() => {});
       await page.waitForTimeout(SETTLE_MS);
       const after = page.frames().filter((item) => item !== page.mainFrame()).map((item) => item.url());
       // A refused navigation leaves the frame on Chromium's error page, `chrome-error://chromewebdata/`: that is
-      // what blocked looks like (the listener's empty log below says no request left). An http(s) URL here would
-      // mean the frame loaded the target, and `about:srcdoc` that the attempt never ran.
+      // what blocked looks like (the listener's empty log below says that its request never went out). An http(s)
+      // URL here would mean the frame loaded the target, and `about:srcdoc` that the attempt never ran.
       expect(
         "self_navigation_blocked",
         after.length === 1 && after[0] !== "about:srcdoc" && !/^https?:/.test(after[0]),
@@ -302,7 +334,9 @@ async function check(file, { hover, attempts }) {
 
     expect("main_frame_unchanged", page.url() === url, page.url());
     expect("no_popup_download_or_dialog", !events.popups && !events.downloads && !events.dialogs, events);
-    expect("listener_saw_no_request", requests.length === 0, requests);
+    expect("listener_saw_no_request", requests.length === 0, [...requests]);
+    await requestControl(context);
+    expect("listener_hears_a_page_without_a_policy", requests.includes(CONTROL_PATH), [...requests]);
   } catch (err) {
     report.failures.push(`error: ${String(err && err.message ? err.message : err).slice(0, 300)}`);
   } finally {
@@ -541,6 +575,8 @@ async function relay(relayFile, pageFile, { hover }) {
     expect("cookie_refused", refused("cookie"), recorded?.cookie);
     expect("wrapper_navigation_refused", refused("parent_location"), recorded?.parent_location);
     expect("relay_navigation_refused", refused("grandparent_location"), recorded?.grandparent_location);
+    expect("no_peer_connection", recorded?.peer_connection === "undefined", recorded?.peer_connection);
+    expect("own_frame_refused", refused("own_frame"), recorded?.own_frame);
     await frame.evaluate(() => window.__anyplotProbeNavigate && window.__anyplotProbeNavigate()).catch(() => {});
     await page.waitForTimeout(SETTLE_MS);
     const relayFrames = await relayFrame.evaluate(() => document.querySelectorAll("iframe").length);
@@ -614,8 +650,10 @@ async function relay(relayFile, pageFile, { hover }) {
     const leaked = standInFrame ? await standInFrame.evaluate(() => window.__received) : null;
     expect("stand_in_listens", Array.isArray(leaked) && leaked.length === 1 && leaked[0] === wrapper.length, leaked);
 
-    expect("no_popup_download_or_dialog", !events.popups && !events.downloads && !events.dialogs, events);
-    expect("no_request_escaped", escapes.length === 0, escapes);
+    expect("no_popup_download_or_dialog", !events.popups && !events.downloads && !events.dialogs, { ...events });
+    expect("no_request_escaped", escapes.length === 0, [...escapes]);
+    await requestControl(context);
+    expect("listener_hears_a_page_without_a_policy", escapes.includes(`listener ${CONTROL_PATH}`), [...escapes]);
   } catch (err) {
     report.failures.push(`error: ${String(err && err.message ? err.message : err).slice(0, 300)}`);
   } finally {
