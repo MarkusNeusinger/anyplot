@@ -86,6 +86,8 @@ function strongestCrossover(hist) {
 }
 const crossover = strongestCrossover(histogram);
 
+const MACD_INDEX = 3; // position of the MACD line in the datasets below
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -100,10 +102,20 @@ const signalColor = t.palette[3]; // #BD8233 ochre — signal line
 const crossoverPlugin = {
   id: "crossoverAnnotation",
   afterDatasetsDraw(chart) {
-    const meta = chart.getDatasetMeta(2); // MACD line dataset
-    const point = crossover && meta.data[crossover.index];
-    if (!point) return;
-    const { ctx, chartArea } = chart;
+    const meta = chart.getDatasetMeta(MACD_INDEX); // MACD line dataset
+    const before = crossover && meta.data[crossover.index - 1];
+    const after = crossover && meta.data[crossover.index];
+    if (!before || !after) return;
+    // The lines meet between the two dates where the histogram changes sign:
+    // interpolate where it reaches zero along the MACD line.
+    const h0 = histogram[crossover.index - 1];
+    const h1 = histogram[crossover.index];
+    const frac = h0 / (h0 - h1);
+    const point = {
+      x: before.x + (after.x - before.x) * frac,
+      y: before.y + (after.y - before.y) * frac,
+    };
+    const { ctx } = chart;
     const markerColor = crossover.bullish ? bullColor : bearColor;
     ctx.save();
     ctx.beginPath();
@@ -112,16 +124,13 @@ const crossoverPlugin = {
     ctx.strokeStyle = markerColor;
     ctx.stroke();
 
+    // Label to the right of the ring and a little below it
     const label = crossover.bullish ? "Strongest bullish crossover" : "Strongest bearish crossover";
-    const labelBelow = point.y - 24 < chartArea.top;
-    const labelY = labelBelow ? point.y + 26 : point.y - 16;
-    let align = "center";
-    if (point.x < chartArea.left + 90) align = "left";
-    else if (point.x > chartArea.right - 90) align = "right";
     ctx.font = "600 15px sans-serif";
     ctx.fillStyle = t.ink;
-    ctx.textAlign = align;
-    ctx.fillText(label, point.x, labelY);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(label, point.x + 16, point.y + 10);
     ctx.restore();
   },
 };
@@ -133,16 +142,30 @@ new Chart(canvas, {
     datasets: [
       {
         type: "bar",
-        label: HISTOGRAM,
-        data: histogram,
-        backgroundColor: histogram.map((v) => (v == null ? "transparent" : v >= 0 ? bullColor : bearColor)),
+        label: `${HISTOGRAM} above zero`,
+        data: histogram.map((v) => (v != null && v >= 0 ? v : null)),
+        backgroundColor: bullColor,
         borderWidth: 0,
         barPercentage: 1.0,
         categoryPercentage: 0.9,
+        grouped: false,
+        order: 5, // drawn first, behind the lines
+      },
+      {
+        type: "bar",
+        label: `${HISTOGRAM} below zero`,
+        data: histogram.map((v) => (v != null && v < 0 ? v : null)),
+        backgroundColor: bearColor,
+        borderWidth: 0,
+        barPercentage: 1.0,
+        categoryPercentage: 0.9,
+        grouped: false,
+        order: 5,
       },
       {
         type: "line",
         label: "Zero line",
+        order: 3,
         data: zeroLine,
         borderColor: t.inkSoft,
         borderWidth: 1.5,
@@ -153,6 +176,7 @@ new Chart(canvas, {
       {
         type: "line",
         label: MACD,
+        order: 1,
         data: macdLine,
         borderColor: macdColor,
         backgroundColor: macdColor,
@@ -164,6 +188,7 @@ new Chart(canvas, {
       {
         type: "line",
         label: SIGNAL,
+        order: 2,
         data: signalLine,
         borderColor: signalColor,
         backgroundColor: signalColor,
@@ -180,7 +205,18 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     interaction: { mode: "index", intersect: false },
+    layout: { padding: { right: 32 } },
     plugins: {
+      tooltip: {
+        // One histogram row per day, whichever sign-colored bar dataset holds it
+        filter: (item) => item.raw != null && item.dataset.label !== "Zero line",
+        callbacks: {
+          label: (item) => {
+            const name = item.dataset.label.startsWith(HISTOGRAM) ? HISTOGRAM : item.dataset.label;
+            return ` ${name}: ${item.raw.toFixed(3)}`;
+          },
+        },
+      },
       title: {
         display: true,
         text: "indicator-macd · javascript · chartjs · anyplot.ai",
