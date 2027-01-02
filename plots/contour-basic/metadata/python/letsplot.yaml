@@ -2,42 +2,51 @@ library: letsplot
 language: python
 specification_id: contour-basic
 created: '2025-12-23T10:03:27Z'
-updated: '2026-12-02T08:23:36Z'
+updated: '2027-01-02T04:00:03Z'
 generated_by: claude-sonnet
-workflow_run: 46839716973
+workflow_run: 53243626369
 issue: 855
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - 'Filled and line contours come from lets-plot''s own stats: geom_contourf maps
-    the computed ..level.. variable to fill and geom_contour draws the isolines on
-    the same 12 bins, so lines and fill bands follow the same levels'
-  - 'Imprint diverging field ramp (#AE3030 / page color / #4467A3) centered on z =
-    0, so the small negative hollow reads red against the blue hills in both themes'
-  - layer_tooltips() shows the elevation of each band on hover in the HTML export
-  - Concrete terrain context with units on every axis and on the color bar ('Easting
-    (km)', 'Northing (km)', 'Elevation (km)')
-  - Theme tokens applied to every chrome element; all text readable in both renders
+    the computed ..level.. to fill and geom_contour draws the isolines on the same
+    binwidth, so lines and bands follow the same levels'
+  - coord_fixed draws Easting and Northing at the same scale, so the round hills stay
+    round, inside a one-panel gggrid that paints the whole square canvas
+  - 'Imprint diverging field ramp (#AE3030 / page color / #4467A3) centered on 0 km:
+    the hollow reads red, the flat ground takes the page color and the hills turn
+    blue in both themes'
+  - Evenly stepped 0.1 km bands with the color bar labelled at band centers (-0.10
+    ... 0.90) in a fixed two-decimal format
+  - layer_tooltips().format('^fill', '.2f') gives a clean two-decimal elevation readout
+    on hover in the HTML, and the isoline layer is kept silent with tooltips='none'
   weaknesses:
-  - 'Suggestion: label two or three key levels (for example 0.2, 0.5, 0.8) on their
+  - 'SC-02 (both): the innermost rings around (1,1) and (-1,-1) and the outline of
+    the hollow near (-0.4,1.7) show visible polygon corners at full size, against
+    C2''s smooth curves → smooth rings at the grid the spec allows at most, 100x100
+    (+20 points per axis). Likely cause: np.linspace(-3, 3, 80) for the grid.'
+  - 'Suggestion: the y-axis ticks step 0.5 km while the x-axis ticks step 1 km on
+    an equal-scale map; matching steps would make the two axes read alike.'
+  - 'Suggestion: label two or three key levels (for example 0.2, 0.5, 0.8 km) on their
     isolines, as the Notes allow when practical.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1; not pure white.
-      Chrome: title "contour-basic · python · letsplot · anyplot.ai" top-left in dark ink, about half the width; axis titles "Easting (km)" / "Northing (km)" in dark ink; tick labels -3 to 3 in steps of 0.5 in INK_SOFT; thin left and bottom axis lines; subtle major grid; color bar "Elevation (km)" at the right on an elevated off-white box with ticks 0 to 0.8. All readable.
-      Data: 12 filled contour bands of the Imprint diverging field ramp: two blue hills (the higher at (1, 1), the lower at (-1, -1)), a pale saddle between them, a small salmon hollow near (-0.4, 1.7); near-zero bands fade to the page color. Thin semi-transparent ink isolines on every band edge, smooth closed rings, none crossing. No categorical series (continuous field), so #009E73 does not apply.
+      Background: warm off-white, matches #FAF8F1; not pure white. Square 2400x2400 canvas painted edge to edge.
+      Chrome: title "contour-basic · python · letsplot · anyplot.ai" top-left in dark ink, about 57 % of the width; axis titles "Easting (km)" / "Northing (km)" in dark ink; ticks -3..3 (x every 1, y every 0.5) in INK_SOFT; thin left and bottom axis lines; horizontal color bar "Elevation (km)" below the map on an elevated off-white box, labels -0.10 to 0.90 every 0.2. All readable.
+      Data: equal-scale map of filled 0.1 km bands in the Imprint diverging field ramp: a saturated red hollow near (-0.4, 1.7), the flat ground in the page color, two blue hills (the higher, darker one at (1,1), the lower at (-1,-1)) joined by a saddle. Thin semi-transparent ink isolines on every band edge, closed rings, none crossing; the smallest rings show slight polygon corners. No categorical series, so #009E73 does not apply.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17; not pure black.
-      Chrome: title, axis titles in light ink, tick labels in light grey, color bar box on #242420 with light labels. No dark-on-dark text.
-      Data: the same geometry with the dark field stops: blue hills brighten toward their summits, the hollow is dark red-brown, near-zero bands blend into the page; light-ink isolines at low alpha stay visible on every band.
+      Chrome: title and axis titles in light ink, tick labels light grey, color bar box on #242420 with light labels. No dark-on-dark text.
+      Data: the same geometry; the hollow deep red, low bands blend toward the page, the hills brighten to blue at their summits; light isolines visible on every band. Same ramp endpoints as the light render, mid in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,49 +58,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 16, axis titles 12, ticks 10, legend
-          10/12); every text readable in both themes
+        comment: Sizes set explicitly (title 16, axis titles 12, ticks 10, legend
+          10/12); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; color bar clear of the panel
+        comment: No text collisions; the color bar sits below the map, clear of the
+          axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Fills and alpha-0.35 ink isolines visible in both themes; color bar
-          swatches visible
+          steps visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp with luminance steps; isolines carry the
-          structure without hue
+        comment: Red-blue diverging ramp, CVD-safe; the isolines separate bands whose
+          fills are close
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Panel fills the 3200x1800 landscape canvas, color bar close beside
-          it, nothing cut off
+        comment: Square canvas for an equal-scale map; the panel fills it with the
+          color bar below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Easting (km)'' / ''Northing (km)'' with units'
+        comment: '''Easting (km)'', ''Northing (km)'', ''Elevation (km)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint diverging field ramp #AE3030 / page color / #4467A3 centered
-          at 0; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct; no categorical
-          series'
+          at 0; backgrounds #FAF8F1 / #1A1A17; no categorical series'
     design_excellence:
       score: 8
       max: 20
@@ -100,22 +109,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Spine and grid rules met (the fills cover the grid), nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Field displayed, no hierarchy chosen beyond the Notes
+        comment: Field displayed; the red hollow stands out only because of the diverging
+          ramp the Notes ask for
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -123,21 +133,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Contour plot with filled regions and isolines; no excluded additions
-          (C6)
+        comment: Filled contour plot with isolines of one scalar field; no unasked
+          layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Diverging colormap, color bar, lines plus fills, smooth 80x80 grid
-          (C1-C3 met); level labels are optional (C4 conditional)
+        passed: false
+        comment: Color bar, filled regions, isolines, equal axis scale all present;
+          the innermost rings and the hollow are visibly faceted (defect line, C2)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y mapped correctly, axes fit -3..3, color bar ticks 0..0.8 readable
+        comment: x/y/z mapped correctly; axes fitted to the grid -3..3; color bar
+          ticks every 0.2 km on band centers
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -153,21 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Two peaks of different height, a saddle and a negative basin: closed
-          rings, crowding on slopes, sparse lines on flat ground'
+        comment: 'Two peaks, a hollow, a saddle, steep and flat ground: every aspect
+          of a contour map shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Terrain elevation with easting/northing in km: concrete and neutral'
+        comment: 'Invented terrain elevation with easting/northing in km: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: z peaks near 1.0 at (1,1), about 0.7 at (-1,-1), minimum
-          about -0.25 near (0,1.5) in the code and the color bar; 80x80 inside 20-100'
+        comment: 'Checked: peaks about 1.0 km at (1,1) and 0.7 km at (-1,-1), hollow
+          about -0.12 km near (-0.4,1.7) in the code and on the color bar; 80x80 grid
+          inside 20-100'
     code_quality:
       score: 10
       max: 10
@@ -177,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, constants, Data, Plot, Save top to bottom; no functions
+        comment: Imports, tokens, constants, Data, Plot, Save top to bottom; only
+          a lambda passed to min()
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,7 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Contours computed by the library's stats; no hand-rolled algorithm
+        comment: The shift and frame around the grid place the stat's breaks, which
+          geom_contourf cannot take directly; no hand-rolled contour algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -210,20 +225,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Grammar-of-graphics composition with the stat-computed ..level..
-          variable mapped to fill and shared bins for both contour geoms
+        passed: false
+        comment: Stat-computed ..level.. mapped to fill, one binwidth shared by geom_contourf
+          and geom_contour, coord_fixed for equal scale
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with @..level.. for hover readout of the band value
-          in the HTML
+        comment: layer_tooltips().format('^fill', '.2f') gives a two-decimal band
+          readout in the HTML; tooltips='none' on the isoline layer
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T08:20:16Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T03:55:25Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -233,8 +248,9 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - long-to-wide
   - matrix-construction
   dataprep: []
   styling:
+  - custom-colormap
   - alpha-blending
-  - gradient-fill
