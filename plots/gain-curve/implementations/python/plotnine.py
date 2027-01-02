@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gain-curve: Cumulative Gains Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-21
@@ -17,6 +17,8 @@ from plotnine import (
     ggplot,
     labs,
     scale_color_manual,
+    scale_linetype_manual,
+    scale_size_manual,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -64,6 +66,8 @@ total_positives = ranked.sum()
 positive_rate = total_positives / n_rows * 100
 curves = pd.concat(
     [
+        pd.DataFrame({POPULATION: [0, 100], CAPTURED: [0, 100], CURVE: "Random"}),
+        pd.DataFrame({POPULATION: [0, positive_rate, 100], CAPTURED: [0, 100, 100], CURVE: "Perfect"}),
         pd.DataFrame(
             {
                 POPULATION: np.arange(n_rows + 1) / n_rows * 100,
@@ -71,21 +75,24 @@ curves = pd.concat(
                 CURVE: "Model",
             }
         ),
-        pd.DataFrame({POPULATION: [0, 100], CAPTURED: [0, 100], CURVE: "Random"}),
-        pd.DataFrame({POPULATION: [0, positive_rate, 100], CAPTURED: [0, 100, 100], CURVE: "Perfect"}),
     ],
     ignore_index=True,
 )
 
-groups = curves[CURVE].unique().tolist()
-palette = [IMPRINT_PALETTE[0], INK_MUTED, IMPRINT_PALETTE[4]]
+# Legend order Model, Random, Perfect; the model is the last group in the data, so it draws on top
+groups = ["Model", "Random", "Perfect"]
+palette = [IMPRINT_PALETTE[0], INK_MUTED, IMPRINT_PALETTE[1]]
+linetypes = ["solid", "dashed", "dashed"]
+widths = [1.2, 1.0, 0.9]
 x_max = curves[POPULATION].max()
 y_max = curves[CAPTURED].max()
 
 plot = (
-    ggplot(curves, aes(x=POPULATION, y=CAPTURED, color=CURVE))
-    + geom_line(size=1.2)
+    ggplot(curves, aes(x=POPULATION, y=CAPTURED, color=CURVE, linetype=CURVE, size=CURVE))
+    + geom_line()
     + scale_color_manual(values=palette, limits=groups)
+    + scale_linetype_manual(values=linetypes, limits=groups)
+    + scale_size_manual(values=widths, limits=groups)
     + scale_x_continuous(breaks=np.arange(0, x_max + 1, GRID_STEP), limits=(0, x_max))
     + scale_y_continuous(breaks=np.arange(0, y_max + 1, GRID_STEP), limits=(0, y_max))
     + labs(title="gain-curve · python · plotnine · anyplot.ai")
@@ -96,7 +103,6 @@ plot = (
         panel_background=element_rect(fill=PAGE_BG),
         panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
         panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
-        panel_border=element_rect(color=INK_SOFT, fill=None, size=0.5),
         axis_title=element_text(color=INK, size=10),
         axis_text=element_text(color=INK_SOFT, size=8),
         axis_line=element_line(color=INK_SOFT, size=0.5),
