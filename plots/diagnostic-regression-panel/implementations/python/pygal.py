@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-02
@@ -97,8 +97,8 @@ def make_style(colors, title_size=40):
         foreground_subtle=INK_MUTED,
         colors=tuple(colors),
         title_font_size=title_size,
-        label_font_size=28,
-        major_label_font_size=28,
+        label_font_size=36,
+        major_label_font_size=36,
         legend_font_size=26,
         value_font_size=30,
         value_colors=tuple([INK] * len(colors)),
@@ -112,46 +112,8 @@ def line_xy(xs, ys):
     return [(float(a), float(b)) for a, b in zip(xs, ys, strict=True)]
 
 
-def panel(title, x_title, y_title, xs, ys, lines, extra_labels=None):
-    """One XY panel: all points, labeled influential points, then (name, points, color) lines."""
-    colors = [c for _, _, c in lines] + [POINT, POINT]
-    if extra_labels:
-        colors.append(INK)
-    labels = {(round(float(xs[i]), 9), round(float(ys[i]), 9)): str(i) for i in influential}
-    labels.update(extra_labels or {})
-    all_x = np.concatenate([np.asarray(xs, float)] + [[p[0] for p in pts] for _, pts, _ in lines])
-    all_y = np.concatenate([np.asarray(ys, float)] + [[p[1] for p in pts] for _, pts, _ in lines])
-    x_span, y_span = np.nanmax(all_x) - np.nanmin(all_x), np.nanmax(all_y) - np.nanmin(all_y)
-    chart = pygal.XY(
-        xrange=(float(np.nanmin(all_x) - 0.02 * x_span), float(np.nanmax(all_x) + 0.05 * x_span)),
-        range=(float(np.nanmin(all_y) - 0.09 * y_span), float(np.nanmax(all_y) + 0.05 * y_span)),
-        style=make_style(colors),
-        width=W,
-        height=H,
-        title=title,
-        x_title=x_title,
-        y_title=y_title,
-        show_legend=False,
-        print_values=True,
-        print_values_position="top",
-        formatter=lambda v: labels.get((round(float(v[0]), 9), round(float(v[1]), 9)), ""),
-        stroke=False,
-        dots_size=5,
-        show_x_guides=False,
-        show_y_guides=True,
-        margin=20,
-    )
-    for name, pts, _ in lines:
-        chart.add(name, pts, stroke=True, dots_size=0)
-    chart.add("Observations", line_xy(xs, ys))
-    chart.add("Influential", line_xy(xs[influential], ys[influential]), dots_size=8)
-    if extra_labels:
-        chart.add("Labels", list(extra_labels), stroke=False, dots_size=0)
-    return chart
-
-
 # Panel 1: Residuals vs Fitted
-chart1 = panel(
+spec1 = (
     "Residuals vs Fitted",
     FITTED,
     RESIDUALS,
@@ -167,7 +129,7 @@ chart1 = panel(
 ref_lo = float(min(theoretical_q.min(), sorted_std_res.min()))
 ref_hi = float(max(theoretical_q.max(), sorted_std_res.max()))
 rank = np.argsort(np.argsort(std_res))
-chart2 = panel(
+spec2 = (
     "Normal Q-Q",
     "Theoretical Quantiles",
     STD_RESIDUALS,
@@ -177,7 +139,7 @@ chart2 = panel(
 )
 
 # Panel 3: Scale-Location
-chart3 = panel(
+spec3 = (
     "Scale-Location",
     FITTED,
     "√|Standardized Residuals|",
@@ -206,9 +168,46 @@ for lvl, color in zip(COOK_LEVELS, cook_colors, strict=False):
     at = min(int(np.searchsorted(xs_up, h_grid.max() * 0.72)), len(upper) - 1)
     gap = 1.0 if lvl == max(COOK_LEVELS) else -0.2
     contour_labels[(round(upper[at][0], 9), round(upper[at][1] + gap, 9))] = f"Cook's D = {lvl:g}"
-chart4 = panel("Residuals vs Leverage", LEVERAGE, STD_RESIDUALS, leverage, std_res, contours, contour_labels)
+spec4 = ("Residuals vs Leverage", LEVERAGE, STD_RESIDUALS, leverage, std_res, contours, contour_labels)
 
-charts = [chart1, chart2, chart3, chart4]
+# Draw each panel: all points, labeled influential points, then (name, points, color) lines
+charts = []
+for title, x_title, y_title, xs, ys, lines, *rest in (spec1, spec2, spec3, spec4):
+    extra_labels = rest[0] if rest else None
+    colors = [c for _, _, c in lines] + [POINT, POINT]
+    if extra_labels:
+        colors.append(INK)
+    labels = {(round(float(xs[i]), 9), round(float(ys[i]), 9)): str(i) for i in influential}
+    labels.update(extra_labels or {})
+    all_x = np.concatenate([np.asarray(xs, float)] + [[p[0] for p in pts] for _, pts, _ in lines])
+    all_y = np.concatenate([np.asarray(ys, float)] + [[p[1] for p in pts] for _, pts, _ in lines])
+    x_span, y_span = np.nanmax(all_x) - np.nanmin(all_x), np.nanmax(all_y) - np.nanmin(all_y)
+    chart = pygal.XY(
+        xrange=(float(np.nanmin(all_x) - 0.02 * x_span), float(np.nanmax(all_x) + 0.05 * x_span)),
+        range=(float(np.nanmin(all_y) - 0.09 * y_span), float(np.nanmax(all_y) + 0.05 * y_span)),
+        style=make_style(colors),
+        width=W,
+        height=H,
+        title=title,
+        x_title=x_title,
+        y_title=y_title,
+        show_legend=False,
+        print_values=True,
+        print_values_position="top",
+        formatter=lambda v, labels=labels: labels.get((round(float(v[0]), 9), round(float(v[1]), 9)), ""),
+        stroke=False,
+        dots_size=5,
+        show_x_guides=False,
+        show_y_guides=True,
+        margin=20,
+    )
+    for name, pts, _ in lines:
+        chart.add(name, pts, stroke=True, dots_size=0)
+    chart.add("Observations", line_xy(xs, ys))
+    chart.add("Influential", line_xy(xs[influential], ys[influential]), dots_size=8)
+    if extra_labels:
+        chart.add("Labels", list(extra_labels), stroke=False, dots_size=0)
+    charts.append(chart)
 
 # Figure title band, rendered by pygal so it shares the panel typeface
 FIGURE_TITLE = "diagnostic-regression-panel · python · pygal · anyplot.ai"
