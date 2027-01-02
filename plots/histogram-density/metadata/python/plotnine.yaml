@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: histogram-density
 created: '2025-12-29T22:48:11Z'
-updated: '2027-01-02T08:41:45Z'
+updated: '2027-01-02T08:48:06Z'
 generated_by: claude-sonnet
-workflow_run: 53273029070
+workflow_run: 53273773220
 issue: 2442
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 83
 review:
   strengths:
   - 'Idiomatic grammar-of-graphics layering: geom_histogram with aes(y=after_stat(''density''))
@@ -26,31 +26,23 @@ review:
   - Bimodal test-score mixture (n=500, 30 bins) inside 0-100 shows both modes, the
     dip and both tails
   weaknesses:
-  - 'DE-02 (both): all four spines are drawn as a panel border around the plot where
-    nothing requires them → keep only the left and bottom axis lines (L-shaped frame).
-    Likely cause: panel_border=element_rect(color=INK_SOFT, fill=None) in anyplot_theme.'
-  - 'VQ-05 (both): the legend frame is about twice as tall as its one entry, with
-    an empty band above ''Kernel density estimate'' → a frame no larger than its content.
-    Likely cause: labs(color="") keeps an empty legend title row; drop the title with
-    legend_title=element_blank(), and the frame per the library prompt (legend_background
-    color="none").'
   - 'Suggestion: a normal-mixture PDF instead of (or beside) the KDE would show the
     theoretical overlay the Notes mention.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape canvas.
-      Chrome: title 'histogram-density · python · plotnine · anyplot.ai' in dark INK centered at top (~50% width); axis titles 'Test score (points)' and 'Density' in dark ink; tick labels in soft gray (x 40-100, y 0.00-0.03); subtle horizontal major and faint minor grid; a full INK_SOFT panel border on all four sides; legend box (#FFFDF6 fill, gray frame) at top right with a purple line key and 'Kernel density estimate', an empty band above the entry. All text readable.
-      Data: 30 contiguous #009E73 bars (alpha 0.8) with thin page-colored separators, bimodal with peaks near 62 and 80 points, right-most bar ending at 100, densities up to ~0.038; purple #C475FD KDE line drawn over the bars, first series is #009E73.
+      Chrome: title 'histogram-density · python · plotnine · anyplot.ai' in dark INK centered at top; axis titles 'Test score (points)' and 'Density' in dark ink; tick labels in soft gray (x 40-100, y 0.00-0.03); subtle horizontal grid; L-shaped frame (left and bottom axis lines only); borderless #FFFDF6 legend box at top right holding one purple line key and 'Kernel density estimate', no empty title band. All text readable.
+      Data: 30 contiguous #009E73 bars (alpha 0.8) with thin page-colored separators, bimodal with peaks near 62 and 80 points, densities up to ~0.038; purple #C475FD KDE line drawn over the bars. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, same canvas.
-      Chrome: title and axis titles in light #F0EFE8; tick labels light gray #B8B7B0; grid subtle but visible; light gray four-sided panel border; legend box #242420 with light text and the purple line key. No dark-on-dark text.
+      Chrome: title and axis titles in light #F0EFE8; tick labels light gray #B8B7B0; grid subtle but visible; light gray L-shaped frame; borderless #242420 legend box with light text and the purple line key. No dark-on-dark text.
       Data: identical #009E73 bars and #C475FD curve to the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,8 +57,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the empty space above the right
-          tail
+        comment: No text collisions; the legend sits in the empty space above the
+          right tail
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -83,11 +75,11 @@ review:
           in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Drawing fills the 3200x1800 canvas; the legend frame carries an empty
-          band above its single entry (defect line)
+        passed: true
+        comment: Drawing fills the 3200x1800 canvas; the borderless legend box fits
+          its single entry
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,7 +94,7 @@ review:
         comment: 'Bars #009E73, curve #C475FD (Imprint 1 and 2); #FAF8F1 / #1A1A17
           backgrounds and theme-correct chrome in both renders'
     design_excellence:
-      score: 6
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -114,11 +106,11 @@ review:
           it
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 2
         max: 6
         passed: false
-        comment: All four spines drawn through panel_border where nothing requires
-          them, short of the L-frame baseline (defect line)
+        comment: The L-shaped frame and subtle y grid of the style guide, nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -157,7 +149,7 @@ review:
         max: 3
         passed: true
         comment: Title 'histogram-density · python · plotnine · anyplot.ai'; legend
-          entry 'Kernel density estimate', blank title
+          entry 'Kernel density estimate'
     data_quality:
       score: 15
       max: 15
@@ -180,9 +172,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores now span about 38-100 points, within a 0-100 test; densities
-          0-0.038 consistent with a ~60-point spread (area 1). No Check values in
-          the Notes
+        comment: Scores span about 38-100 points inside a 0-100 test; densities 0-0.038
+          consistent with a ~60-point spread at unit area. No Check values in the
+          Notes
     code_quality:
       score: 10
       max: 10
@@ -239,7 +231,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
-  rendered_at: '2027-01-02T08:38:16Z'
+  rendered_at: '2027-01-02T08:45:12Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,5 +243,3 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling

@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-density: Density Histogram
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-21
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -26,23 +26,29 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Columns: set these to your table's column names
 SCORE = "Test Score (points)"  # role: values
 
+# Constants
+MAX_SCORE = 100  # a test ends at 100 points
+
 # Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 np.random.seed(42)
 df = pd.DataFrame(
     {
         SCORE: np.concatenate(
             [
-                np.random.normal(loc=65, scale=8, size=350),  # main group (lower peak)
-                np.random.normal(loc=90, scale=6, size=200),  # high performers (upper peak)
+                np.random.normal(loc=62, scale=8, size=350),  # main group (lower peak)
+                np.random.normal(loc=84, scale=5, size=200),  # high performers (upper peak)
             ]
-        )
+        ).clip(max=MAX_SCORE)
     }
 )
 
 # Plot: reads only df and the constants above
 scores = df[SCORE].dropna()
-x_range = np.linspace(scores.min() - 5, scores.max() + 5, 200)
+bin_size = 5
+bin_start = MAX_SCORE - bin_size * np.ceil((MAX_SCORE - scores.min()) / bin_size)
+x_range = np.linspace(scores.min(), scores.max(), 600)
 kde = stats.gaussian_kde(scores)
+density = kde(x_range)
 
 fig = go.Figure()
 
@@ -51,7 +57,7 @@ fig.add_trace(
     go.Histogram(
         x=scores,
         histnorm="probability density",
-        nbinsx=30,
+        xbins={"start": bin_start, "end": MAX_SCORE, "size": bin_size},
         marker={"color": IMPRINT_PALETTE[0], "line": {"color": PAGE_BG, "width": 0.5}},
         opacity=0.75,
         name="Histogram (density)",
@@ -63,9 +69,9 @@ fig.add_trace(
 fig.add_trace(
     go.Scatter(
         x=x_range,
-        y=kde(x_range),
+        y=density,
         mode="lines",
-        line={"color": IMPRINT_PALETTE[1], "width": 2.5},
+        line={"color": IMPRINT_PALETTE[1], "width": 2.5, "simplify": False},
         name="Density curve (KDE)",
         hovertemplate="<b>Score</b>: %{x:.1f}<br><b>Density</b>: %{y:.4f}<extra></extra>",
     )
@@ -78,7 +84,7 @@ axis_style = {
     "gridcolor": GRID,
     "gridwidth": 1,
     "linecolor": INK_SOFT,
-    "zerolinecolor": INK_SOFT,
+    "zeroline": False,
 }
 fig.update_layout(
     autosize=False,
@@ -88,16 +94,20 @@ fig.update_layout(
         "x": 0.5,
         "xanchor": "center",
     },
-    xaxis={"title": {"text": SCORE, "font": {"size": 12, "color": INK}}, **axis_style},
-    yaxis={"title": {"text": "Density (probability per unit)", "font": {"size": 12, "color": INK}}, **axis_style},
+    xaxis={"title": {"text": SCORE, "font": {"size": 12, "color": INK}}, "range": [bin_start, MAX_SCORE], **axis_style},
+    yaxis={
+        "title": {"text": "Density (probability per unit)", "font": {"size": 12, "color": INK}},
+        "range": [0, max(density.max(), 0.001) * 1.3],
+        **axis_style,
+    },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     legend={
         "font": {"size": 11, "color": INK_SOFT},
-        "x": 0.98,
+        "x": 0.02,
         "y": 0.98,
-        "xanchor": "right",
+        "xanchor": "left",
         "yanchor": "top",
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
