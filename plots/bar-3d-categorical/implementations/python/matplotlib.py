@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-21
@@ -10,7 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap, Normalize
-from mpl_toolkits.mplot3d import Axes3D  # noqa: F401
+from matplotlib.path import Path
+from mpl_toolkits.mplot3d import proj3d
 
 
 # Theme tokens
@@ -19,8 +20,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint ramp for the value: brand green to blue
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
 
 # Columns: set these to your table's column names
@@ -45,6 +45,7 @@ table = df.pivot_table(index=FIELD, columns=FERTILIZER, values=YIELD, sort=False
 top = np.nanmax(table.to_numpy())
 norm = Normalize(vmin=np.nanmin(table.to_numpy()), vmax=top)
 bar_size = 0.55
+label_size = 8
 
 fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax = fig.add_subplot(111, projection="3d", computed_zorder=False)
@@ -57,30 +58,85 @@ for pane in (ax.xaxis.pane, ax.yaxis.pane, ax.zaxis.pane):
     pane.set_alpha(0.4)
 ax.grid(True, alpha=0.15, linewidth=0.4, color=INK)
 
-for i, field in enumerate(table.index):
-    for j, fert in enumerate(table.columns):
-        value = table.loc[field, fert]
-        if np.isnan(value):
-            continue
-        ax.bar3d(
-            i - bar_size / 2,
-            j - bar_size / 2,
-            0,
-            bar_size,
-            bar_size,
-            value,
-            color=imprint_seq(norm(value)),
-            alpha=0.92,
-            shade=True,
-        )
-        ax.text(i, j, value + top * 0.03, f"{value:.1f}", ha="center", va="bottom", fontsize=7, color=INK, zorder=10)
-
-ax.view_init(elev=42, azim=-58)
+ax.view_init(elev=52, azim=-58)
 ax.set_zlim(0, top * 1.2)
+ax.set_xlim(-0.6, len(table.index) - 0.4)
+ax.set_ylim(-0.6, len(table.columns) - 0.4)
 
-ax.set_xticks(range(len(table.index)), table.index, fontsize=6.5, color=INK_SOFT)
-ax.set_yticks(range(len(table.columns)), table.columns, fontsize=6.5, color=INK_SOFT)
-ax.tick_params(axis="z", labelsize=7, colors=INK_SOFT)
+# The camera looks from high x and low y, so a bar is nearer the higher its field index and the lower its
+# fertilizer index. Drawing far to near (computed_zorder is off) lets every bar cover the ones behind it.
+depth_order = [(i, j) for i in range(len(table.index)) for j in reversed(range(len(table.columns)))]
+corner_offsets = np.array([(dx, dy, dz) for dx in (-1, 1) for dy in (-1, 1) for dz in (0, 1)])
+faces = [(0, 2, 6, 4), (1, 3, 7, 5), (0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6)]
+label_px = np.array([(dx, dy) for dx in (-38, -19, 0, 19, 38) for dy in (-20, -10, 0, 10, 20)])
+spots = sorted(
+    ((dx, dy) for dx in np.linspace(-0.25, 0.25, 11) for dy in np.linspace(-0.25, 0.25, 11)), key=lambda d: np.hypot(*d)
+)
+fig.canvas.draw()  # settles the axes box so the screen positions below match the saved picture
+proj = ax.get_proj()
+
+
+def screen(x, y, z):
+    x2, y2, _ = proj3d.proj_transform(x, y, z, proj)
+    return ax.transData.transform(np.column_stack([x2, y2]))
+
+
+# A label is drawn only where no nearer bar covers its patch of the lid
+for n, (i, j) in enumerate(depth_order):
+    value = table.iloc[i, j]
+    if np.isnan(value):
+        continue
+    color = imprint_seq(norm(value))
+    ax.bar3d(
+        i - bar_size / 2,
+        j - bar_size / 2,
+        0,
+        bar_size,
+        bar_size,
+        value,
+        color=color,
+        alpha=0.92,
+        shade=True,
+        zorder=2 * n,
+    )
+
+    lid = Path(
+        screen(
+            i + np.array([-1, 1, 1, -1]) * bar_size / 2, j + np.array([-1, -1, 1, 1]) * bar_size / 2, np.full(4, value)
+        )
+    )
+    nearer = []
+    for i2, j2 in depth_order[n + 1 :]:
+        v2 = table.iloc[i2, j2]
+        if np.isnan(v2):
+            continue
+        corners = corner_offsets * [bar_size / 2, bar_size / 2, 1] + [i2, j2, 0]
+        corners[:, 2] *= v2
+        xy = screen(corners[:, 0], corners[:, 1], corners[:, 2])
+        nearer += [Path(xy[list(face)]) for face in faces]
+    label_at = None
+    for dx, dy in spots:
+        patch = screen(np.array([i + dx]), np.array([j + dy]), np.array([value]))[0] + label_px
+        if lid.contains_points(patch).all() and not any(face.contains_points(patch).any() for face in nearer):
+            label_at = (i + dx, j + dy)
+            break
+    if label_at is None:
+        continue
+    ax.text(
+        *label_at,
+        value,
+        f"{value:.1f}",
+        ha="center",
+        va="center",
+        fontsize=label_size,
+        color=INK,
+        bbox={"boxstyle": "round,pad=0.08", "facecolor": PAGE_BG, "edgecolor": "none"},
+        zorder=2 * n + 1,
+    )
+
+ax.set_xticks(range(len(table.index)), table.index, fontsize=8, color=INK_SOFT)
+ax.set_yticks(range(len(table.columns)), table.columns, fontsize=8, color=INK_SOFT)
+ax.tick_params(axis="z", labelsize=8, colors=INK_SOFT)
 ax.tick_params(axis="x", pad=-3)
 ax.tick_params(axis="y", pad=-3)
 ax.set_xlabel(FIELD, fontsize=9, color=INK, labelpad=6)
@@ -96,7 +152,7 @@ sm = plt.cm.ScalarMappable(cmap=imprint_seq, norm=norm)
 sm.set_array([])
 cbar = fig.colorbar(sm, cax=cbar_ax)
 cbar.set_label(YIELD, fontsize=9, color=INK)
-cbar.ax.tick_params(labelsize=7, colors=INK_SOFT)
+cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
