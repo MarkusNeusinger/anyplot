@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 86/100 | Updated: 2027-01-02
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -20,8 +20,13 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint ramp for the value: brand green to blue
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint sequential ramp for the value (marks stops: coloured bars sit on the page)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Columns: set these to your table's column names
 FIELD = "Field"  # role: x_category
@@ -95,7 +100,7 @@ for n, (i, j) in enumerate(depth_order):
         bar_size,
         value,
         color=color,
-        alpha=0.92,
+        alpha=1.0,
         shade=True,
         zorder=2 * n,
     )
