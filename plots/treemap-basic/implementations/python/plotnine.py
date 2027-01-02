@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-basic: Basic Treemap
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -163,7 +163,7 @@ plot = (
         aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"), data=blocks, fill=None, color=PAGE_BG, size=2.2
     )
     + geom_text(
-        aes(x="xc", y="yc", label="label", color="ink"), data=labeled, size=6.5, fontweight="bold", lineheight=1.15
+        aes(x="xc", y="yc", label="label", color="ink"), data=labeled, size=7.5, fontweight="bold", lineheight=1.15
     )
     + scale_fill_manual(values=fill_of, limits=departments)
     + scale_color_identity()
