@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -42,7 +42,6 @@ ACCENT_FEV1 = IMPRINT_PALETTE[3]  # ochre focal for FEV1 landmark
 
 # Constants
 FLOW_LABEL = "Flow (L/s)"  # y-axis title the spec mandates for both limbs
-FEV1_SHARE = 3.3 / 4.2  # FEV1 as a share of FVC (clinical FEV1/FVC ratio)
 
 # Columns: set these to your table's column names
 VOLUME = "Volume (L)"  # role: volume
@@ -104,7 +103,6 @@ df = pd.DataFrame(
 fvc = df[VOLUME].max()
 fvc_pred = df[VOLUME_PRED].max()
 pef = df[FLOW_EXP].max()
-fev1 = fvc * FEV1_SHARE
 
 # Close each loop into one connected path: expiration out, inspiration back
 loop_measured = {
@@ -122,8 +120,19 @@ source_predicted = ColumnDataSource(loop_predicted)
 pef_idx = int(np.nanargmax(df[FLOW_EXP]))
 pef_volume = df[VOLUME].iloc[pef_idx]
 pef_flow = df[FLOW_EXP].iloc[pef_idx]
-fev1_idx = int(np.nanargmin(np.abs(df[VOLUME] - fev1)))
-fev1_flow = df[FLOW_EXP].iloc[fev1_idx]
+
+# FEV1 = volume exhaled after one second: each volume step takes dV / mean flow seconds
+step_flow = (df[FLOW_EXP].to_numpy()[1:] + df[FLOW_EXP].to_numpy()[:-1]) / 2
+step_volume = np.diff(df[VOLUME].to_numpy())
+valid = np.isfinite(step_flow) & np.isfinite(step_volume) & (step_flow > 0)
+elapsed = np.concatenate([[0.0], np.cumsum(step_volume[valid] / step_flow[valid])])
+volume_at_step = np.concatenate([[df[VOLUME].iloc[0]], df[VOLUME].to_numpy()[1:][valid]])
+fev1 = float(np.interp(1.0, elapsed, volume_at_step))
+fev1_flow = float(np.interp(fev1, df[VOLUME], df[FLOW_EXP]))
+
+# Landmark points as data sources, so the hover reads the same columns as the loops
+source_pef = ColumnDataSource({VOLUME: [pef_volume], FLOW_LABEL: [pef_flow]})
+source_fev1 = ColumnDataSource({VOLUME: [fev1], FLOW_LABEL: [fev1_flow]})
 
 p = figure(
     width=3200,
@@ -168,7 +177,9 @@ r_pred = p.line(
 r_meas = p.line(x=VOLUME, y=FLOW_LABEL, source=source_measured, line_color=BRAND, line_width=6)
 
 # PEF focal marker + label
-p.scatter(x=[pef_volume], y=[pef_flow], size=26, fill_color=ACCENT_PEF, line_color=PAGE_BG, line_width=4)
+r_pef = p.scatter(
+    x=VOLUME, y=FLOW_LABEL, source=source_pef, size=26, fill_color=ACCENT_PEF, line_color=PAGE_BG, line_width=4
+)
 p.add_layout(
     Label(
         x=pef_volume,
@@ -183,18 +194,21 @@ p.add_layout(
 )
 
 # FEV1 marker + label
-p.scatter(x=[fev1], y=[fev1_flow], size=22, fill_color=ACCENT_FEV1, line_color=PAGE_BG, line_width=4)
+r_fev1 = p.scatter(
+    x=VOLUME, y=FLOW_LABEL, source=source_fev1, size=22, fill_color=ACCENT_FEV1, line_color=PAGE_BG, line_width=4
+)
 p.add_layout(
     Label(
         x=fev1,
-        y=fev1_flow,
+        y=0,
         text=f"FEV1 = {fev1:.1f} L",
         text_font_size="30pt",
         text_color=ACCENT_FEV1,
         text_font_style="bold",
-        x_offset=-10,
         text_align="right",
-        y_offset=-90,
+        text_baseline="top",
+        x_offset=-10,
+        y_offset=-24,
     )
 )
 
@@ -235,9 +249,11 @@ legend = Legend(
 p.add_layout(legend)
 
 # Hover tool — Bokeh's interactive inspection (retained in the HTML artifact)
-p.add_tools(
-    HoverTool(tooltips=[(VOLUME, f"@{{{VOLUME}}}{{0.2f}}"), (FLOW_LABEL, f"@{{{FLOW_LABEL}}}{{0.2f}}")], mode="mouse")
+hover_html = (
+    f'<div style="font-size:30pt;color:{INK};background:{ELEVATED_BG};padding:8px 14px;border:2px solid {INK_SOFT};">'
+    f"Volume (L): @{{{VOLUME}}}{{0.00}}<br>Flow (L/s): @{{{FLOW_LABEL}}}{{0.00}}</div>"
 )
+p.add_tools(HoverTool(renderers=[r_meas, r_pred, r_pef, r_fev1], tooltips=hover_html, mode="mouse"))
 
 # Style — theme-adaptive chrome
 p.title.text_font_size = "50pt"
