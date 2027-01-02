@@ -2,17 +2,17 @@ library: letsplot
 language: python
 specification_id: ternary-density
 created: '2026-01-11T21:17:48Z'
-updated: '2026-11-27T17:54:06Z'
+updated: '2027-01-02T09:09:18Z'
 generated_by: claude-sonnet
-workflow_run: 46044425038
+workflow_run: 53275407626
 issue: 3696
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-density/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-density/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - Smooth KDE surface (scipy gaussian_kde, Scott bandwidth) drawn with geom_raster
@@ -23,25 +23,28 @@ review:
     ticks
   - Translucent white ternary grid stays visible over the peaks and harmonizes with
     the white contours
-  - 'Clean triangle edges: a page-colored frame polygon masks raster cells beyond
-    the outline, and no panel frame clutters the page'
+  - Contours computed on the whole surface and masked by the page-colored frame end
+    cleanly at a straight triangle outline in both themes
+  - Grid percentages in soft-ink text outside the outline, read per edge (sand up
+    the left, silt along the base, clay down the right), so compositions can be read
+    off the static PNG
   - layer_tooltips on near-invisible sample points gives per-sample Sand/Silt/Clay
     percentages in the interactive HTML
   weaknesses:
-  - 'Suggestion: percentage tick labels along the triangle edges (20/40/60/80 %) would
-    let readers read compositions off the static PNG.'
   - 'Suggestion: drop the legend box''s INK_SOFT border; the elevated fill alone separates
     the colorbar.'
+  - 'Suggestion: a short axis hint at each edge (for example ''Sand %'') would tell
+    at a glance which component each set of percentages belongs to.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas, no panel frame.
-      Chrome: bold dark title 'Sediment Composition · ternary-density · python · letsplot · anyplot.ai' (~85 % width); bold dark vertex labels Clay (top), Sand (bottom-left), Silt (bottom-right); thick dark triangle outline; horizontal colorbar 'Relative density (peak = 1)' with ticks 0.2-1 on an elevated panel below. All readable.
-      Data: smooth density surface on the imprint_seq light field stops, pale mint in the low-density interior through #009E73 and deep blue #024582 to dark violet #351E45 at the three peaks near the Sand, Silt and Clay corners; white contours at 0.25/0.5/0.75 closed around the peaks or ending at the edges; translucent white ternary grid every 20 % visible over the peaks. No density color outside the outline.
+      Chrome: bold dark title 'Sediment Composition · ternary-density · python · letsplot · anyplot.ai' (~85 % width); bold dark vertex names Clay (top), Sand (bottom-left), Silt (bottom-right); thick dark triangle outline with straight edges; soft-grey 20/40/60/80 % labels outside each edge (sand up the left edge 80 % near Sand, silt along the base, clay down the right edge 80 % near Clay); horizontal colorbar 'Relative density (peak = 1)' with ticks 0.2-1 on an elevated panel below. All readable.
+      Data: smooth density surface on the imprint_seq light field stops, pale mint in the low-density interior through #009E73 and deep blue to dark violet at the three peaks near the Sand, Silt and Clay corners; thinner white contours at 0.25/0.5/0.75 closed around the peaks or ending cleanly at the outline; translucent white ternary grid every 20 % visible over the peaks. No density color outside the outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the whole canvas, no panel frame.
-      Chrome: title, vertex labels and triangle outline in light ink #F0EFE8; legend on elevated #242420 with light title and soft-grey ticks. No dark-on-dark text.
+      Chrome: title, vertex names and triangle outline in light ink #F0EFE8; percentage labels in soft grey #B8B7B0; legend on elevated #242420 with light title and soft-grey ticks. Slanted edges straight, no serration. No dark-on-dark text.
       Data: density uses the dark field stops (dark olive #404C02 low -> #009E73 -> pale blue #CDD9FF at the peaks), as a continuous ramp should; contours and grid white as in light; same three peaks and contour shapes.
       Legibility verdict: PASS
   criteria_checklist:
@@ -54,78 +57,81 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 13 pt bold, vertex labels bold geom_text size 9, colorbar title
-          12 pt and ticks 11 pt; all readable in both themes, no dark-on-dark or light-on-light
+        comment: Title 13 px bold, vertex labels bold geom_text size 9 (~18 px), grid
+          percentages geom_text size 5 (~10 px, the tick reference), colorbar title
+          12 and ticks 11; all readable in both themes, no dark-on-dark or light-on-light
           text.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collisions: vertex labels sit clear of the triangle corners,
-          colorbar centred below the triangle.'
+        comment: 'No collisions: percentage labels sit outside the outline clear of
+          the vertex names, colorbar centred below the triangle.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Density surface, white contours (size 1.2) and translucent white
-          grid clearly visible in both themes.
+        comment: Density surface, white contours and translucent white grid clearly
+          visible in both themes; colorbar swatches visible on the elevated legend
+          panel.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp ordered in lightness, CVD-safe; white contours contrast with
-          every density level.
+        comment: Ramp monotonic in lightness in both themes and CVD-safe; white contours
+          contrast with every density level.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canonical 2400x2400 square; the triangle and labels fill the canvas,
-          colorbar centred beneath.
+        comment: Canonical 2400x2400 square; triangle, vertex labels and percentages
+          fill the canvas, colorbar centred beneath; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Vertex labels Sand/Silt/Clay act as the axes; colorbar titled 'Relative
-          density (peak = 1)'.
+        comment: Vertex names Sand/Silt/Clay plus 20-80 % edge labels act as the axes;
+          colorbar titled 'Relative density (peak = 1)'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops of the current style guide per theme (light
-          #66E2B2 -> #009E73 -> #024582 -> #351E45; dark #404C02 -> #009E73 -> #CDD9FF);
-          backgrounds #FAF8F1 / #1A1A17.'
+        comment: 'imprint_seq field stops per theme (light #66E2B2 -> #009E73 -> #024582
+          -> #351E45; dark #404C02 -> #009E73 -> #CDD9FF) sampled with ramp_color
+          into scale_fill_gradientn; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Above baseline: white contours and translucent white grid read as
-          one family over the ramp, bold vertex labels with a thick ink outline give
-          a clear hierarchy, colorbar on an elevated legend panel.'
+          one family over the ramp, bold ink vertex names over soft-ink percentages
+          give a clear text hierarchy, colorbar on an elevated panel.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: 'Beyond baseline: no panel frame at all, a page-colored mask polygon
-          gives clean triangle edges, grid density of 20 % chosen for the composition.'
+        passed: false
+        comment: 'Beyond baseline: no panel frame, a page-colored mask polygon gives
+          straight clean triangle edges where the contours end, percentage labels
+          placed outside the outline per edge, 20 % grid density chosen for compositions.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Peak-normalized density with contours at 25/50/75 % of the peak that
-          line up with colorbar ticks, so the three modes read as ranked peaks.
+          line up with the colorbar ticks, so the three modes read as ranked peaks.
     spec_compliance:
       score: 15
       max: 15
@@ -142,10 +148,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: labeled vertices, continuous smooth density
-          confined to the triangle, perceptually ordered Imprint ramp with colorbar,
-          grid visible over the peaks and parallel to the sides, contours closed around
-          peaks or ending at edges.'
+        comment: 'All Notes and C1-C5 met: labeled vertices, smooth density confined
+          to the triangle, sequential Imprint ramp with colorbar, grid visible over
+          the peaks, parallel to the sides and labeled with percentages along them,
+          contours closed around peaks or ending cleanly at the edges.'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -169,8 +175,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three separate modes plus a low-density interior and density reaching
-          the edges show the plot type's full range.
+        comment: Three separate modes, a low-density interior and density reaching
+          the edges show the plot type's range.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -194,7 +200,7 @@ review:
         max: 3
         passed: true
         comment: Flat script; the only function is the ramp_color helper the library
-          prompt mandates.
+          prompt gives.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -229,10 +235,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: geom_raster for the surface, geom_contour computing levels through
-          lets-plot's stat on the same surface, guide_colorbar sizing, one-panel gggrid
-          to paint the canvas.
+          lets-plot's stat, guide_colorbar sizing, coord_fixed, one-panel gggrid to
+          paint the canvas.
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -242,13 +248,14 @@ review:
           percentages in the interactive HTML.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-aca0a6acca
-  rendered_at: '2026-11-27T17:50:49Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T09:05:08Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - colorbar
+  - annotations
   - layer-composition
   - hover-tooltips
   - html-export
@@ -259,6 +266,6 @@ impl_tags:
   - kde
   - normalization
   styling:
+  - minimal-chrome
   - custom-colormap
   - alpha-blending
-  - minimal-chrome
