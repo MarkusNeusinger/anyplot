@@ -1,7 +1,7 @@
 // anyplot.ai
 // chessboard-basic: Chess Board Grid Visualization
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -32,8 +32,9 @@ const squares = data.map((d) => {
 // Semantic exception (default-style-guide.md): a chess board is a real-world
 // object with a strong cream/wood color expectation, so dark squares use the
 // Imprint ochre hue (earth/wood) instead of the canonical position-2 lavender,
-// and light squares use the elevated-surface token rather than a custom hex.
-const LIGHT_SQUARE = t.elevatedBg;
+// and light squares use one cream tone in both themes: a real board does not
+// change its colors with the page, so h1 and a8 stay light on the dark page too.
+const LIGHT_SQUARE = "#EFD9B4";
 const DARK_SQUARE = t.palette[3]; // #BD8233 ochre — wood association
 
 // --- Square-aspect layout plugin --------------------------------------------
@@ -108,6 +109,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "nearest", intersect: false },
     layout: { padding: { top: 8, right: 24, bottom: 8, left: 8 } },
     plugins: {
       title: {
