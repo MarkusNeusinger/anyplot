@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 streamline-basic: Basic Streamline Plot
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-02
@@ -131,7 +131,7 @@ heads = []
 for line_id, (seed, is_loop, n_arrows) in enumerate(seeds):
 
     def closes_loop(t, point, seed=seed):
-        return np.hypot(point[0] - seed[0], point[1] - seed[1]) - 0.005 * span
+        return np.hypot(point[0] - seed[0], point[1] - seed[1]) - 0.01 * span
 
     closes_loop.terminal = True
     closes_loop.direction = -1
@@ -144,7 +144,7 @@ for line_id, (seed, is_loop, n_arrows) in enumerate(seeds):
             seed,
             method="RK45",
             dense_output=True,
-            max_step=t_max / 200,
+            max_step=t_max / 1500,  # fine enough that no step jumps over the closing tolerance circle
             events=[leaves_domain, closes_loop] if is_loop else [leaves_domain],
         )
         if not sol.success or sol.t[-1] == 0:
