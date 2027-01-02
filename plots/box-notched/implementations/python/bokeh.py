@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-notched: Notched Box Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -189,16 +189,10 @@ for pos, s in enumerate(stats):
         legend_label="Median",
     )
 
-    # Mean marker — hollow diamond, offset just past the notch
+    # Mean marker — unfilled diamond on the box's middle axis, so the median
+    # line stays visible through it
     p.scatter(
-        x=[i + notch_indent + 0.06],
-        y=[s["mean"]],
-        marker="diamond",
-        size=20,
-        fill_color=PAGE_BG,
-        line_color=INK,
-        line_width=2.5,
-        legend_label="Mean",
+        x=[i], y=[s["mean"]], marker="diamond", size=40, fill_alpha=0, line_color=INK, line_width=4, legend_label="Mean"
     )
 
     # Whiskers (vertical lines)
@@ -270,12 +264,12 @@ p.legend.orientation = "horizontal"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
-p.legend.label_text_font_size = "28pt"
+p.legend.label_text_font_size = "34pt"
 p.legend.glyph_width = 40
 p.legend.glyph_height = 40
-p.legend.spacing = 30
-p.legend.padding = 16
-p.legend.margin = 20
+p.legend.spacing = 16
+p.legend.padding = 8
+p.legend.margin = 0
 
 # Save HTML
 output_file(f"plot-{THEME}.html")
