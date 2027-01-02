@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-02
+Quality: 80/100 | Updated: 2027-01-02
 """
 
 import os
@@ -265,7 +265,7 @@ net_span = np.abs(net_changes).max()
 for i, cat in enumerate(cat_order):
     val = int(net_changes[categories.index(cat)])
     sign = "+" if val > 0 else ""
-    offset = 0.02 * net_span if val >= 0 else -0.02 * net_span
+    offset = 0.05 * net_span if val >= 0 else -0.05 * net_span
     ha = "left" if val >= 0 else "right"
     ax_net.text(
         val + offset, i, f"{sign}{val}", ha=ha, va="center", fontsize=8, fontweight="bold", color=label_colors[cat]
