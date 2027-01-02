@@ -1,7 +1,7 @@
 """ anyplot.ai
 streamgraph-basic: Basic Stream Graph
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import sys
@@ -74,7 +74,6 @@ for i, genre in enumerate(table.columns):
 
     x_fill = month_labels + month_labels[::-1]
     y_fill = list(y_upper) + list(y_lower)[::-1]
-    customdata = np.stack([np.concatenate([values, values[::-1]]), np.concatenate([share, share[::-1]])], axis=-1)
 
     fig.add_trace(
         go.Scatter(
@@ -86,9 +85,20 @@ for i, genre in enumerate(table.columns):
             line={"color": IMPRINT_PALETTE[i], "width": 0.5, "shape": "spline", "smoothing": 1.0},
             name=genre,
             mode="none",
-            customdata=customdata,
-            hovertemplate=f"<b>{genre}</b> — %{{x}}<br>%{{customdata[0]:.0f}} hrs (%{{customdata[1]:.0f}}% share)<extra></extra>",
-            hoveron="fills",
+            hoverinfo="skip",
+        )
+    )
+    # Invisible points at each month, centered in the layer: they feed one unified hover box
+    fig.add_trace(
+        go.Scatter(
+            x=month_labels,
+            y=(y_lower + y_upper) / 2,
+            mode="markers",
+            marker={"size": 1, "opacity": 0},
+            showlegend=False,
+            name=genre,
+            customdata=np.stack([values, share], axis=-1),
+            hovertemplate=f"{genre}: %{{customdata[0]:.0f}} hrs (%{{customdata[1]:.0f}}% share)<extra></extra>",
         )
     )
 
@@ -107,6 +117,8 @@ fig.update_layout(
     xaxis={
         "title": {"text": MONTH, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
+        "range": [month_labels[0], month_labels[-1]],  # hover markers must not pad the range
+        "hoverformat": "%b %Y",
         "showgrid": False,
         "showline": True,
         "linecolor": INK_SOFT,
