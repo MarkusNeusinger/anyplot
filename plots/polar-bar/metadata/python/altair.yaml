@@ -2,54 +2,54 @@ library: altair
 language: python
 specification_id: polar-bar
 created: '2025-12-30T16:29:55Z'
-updated: '2026-11-21T07:55:05Z'
+updated: '2027-01-02T09:24:19Z'
 generated_by: claude-sonnet
-workflow_run: 44881933115
+workflow_run: 53277231734
 issue: 2693
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - All polar geometry uses Altair's theta/theta2/radius/radius2 encodings on one
-    shared scale, so bars, rings and labels stay aligned
-  - Concentric rings with value labels and a subtitle naming the unit make bar lengths
-    readable
-  - 'Theme tokens threaded through title, subtitle, legend and labels: both renders
-    fully legible'
-  - 'Legend in compass order with the canonical Imprint palette, N in #009E73'
-  - Native tooltips and interactive() in the HTML output
+  - The whole polar layout is built from Altair's theta/theta2/radius/radius2 encodings
+    with one shared theta and radius Scale object across four layers, so bars, rings,
+    ring labels and rim labels stay aligned
+  - Radial scale starts at zero and tops out on a round ring value derived from the
+    data (rings every 5 up to 25 for a maximum of 22), with the ring step stated in
+    the subtitle
+  - Ring value labels sit in the empty angular gap between the E and SE bars, clear
+    of every bar, and the rim labels name every direction directly, so no legend is
+    needed
+  - The rose is centred and fills the square canvas (outer ring about 1,720 px of
+    2,400) with title, rings and all eight rim labels inside the picture
+  - 'Theme tokens threaded through title, subtitle, rim labels, ring labels, rings
+    and bar separators: both renders fully legible'
+  - Native tooltips (direction, days) and interactive() in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the ''10'' ring value label at the 22.5° spoke touches the top
-    edge of the NE bar (value 9 sits just below the 10 ring) → keep the label clear
-    of every bar by at least a few px. Likely cause: SPOKE_SHARE places the ring labels
-    at a fixed angle without checking which bars reach the ring.'
-  - 'VQ-05 (both): the rose with its rim labels occupies only about 65 % of the canvas
-    height, leaving roughly 200 px empty above the title and 300 px below the S label
-    → a larger view so the rose fills more of the square (about +15 % SIDE, within
-    the canvas). Likely cause: SIDE=430 with the radius range at 0.38 of SIDE.'
   - 'Suggestion: color by direction repeats what angle and rim labels already show;
-    a single color, or stacked speed bands as the Notes allow, would give color a
-    job.'
+    stacked speed classes in steps of one ramp, as the Notes allow, would give color
+    a job of its own.'
+  - 'Suggestion: a single accent on the prevailing westerly sector (W, SW, NW) with
+    the other directions in a quieter tone would give the rose a focal point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 2400x2400 canvas
-      Chrome: bold title 'polar-bar · python · altair · anyplot.ai' with soft-ink subtitle 'Bar length: Frequency (days), rings every 10'; bold dark rim labels N…NW outside the 30 ring; ring value labels 10/20/30 in soft ink at the 22.5° spoke; legend 'Wind direction' on an elevated panel at the right; all text dark on light and readable
-      Data: eight wedges at the compass bearings in canonical Imprint order (N #009E73, NE purple, E blue, SE ochre, S red, SW cyan, W plum, NW olive); W longest (~24), SW and NW next; three faint concentric rings
+      Chrome: bold dark title 'polar-bar · python · altair · anyplot.ai' centred at the top with the soft-ink subtitle 'Bar length: Frequency (days), rings every 5'; bold dark rim labels N, NE, E, SE, S, SW, W, NW just outside the outer 25 ring; ring value labels 5/10/15/20/25 in bold soft ink along the 112.5° spoke in the free gap between the E and SE bars; five faint concentric rings; no legend; all text dark on light and readable
+      Data: eight wedges at the compass bearings in canonical Imprint order (N #009E73, NE #C475FD, E #4467A3, SE #BD8233, S #AE3030, SW #2ABCCD, W #954477, NW #99B314), separated by page-colored strokes; W longest (~22), SW and NW next, SE shortest (~7); the rose is centred and the outer ring spans about 1,720 px of the canvas
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, rim labels and legend title in light ink, subtitle, ring labels and legend labels in light soft ink; legend panel on #242420; no dark-on-dark text
-      Data: wedge colors identical to the light render; rings faint but visible
+      Chrome: title and rim labels in light ink #F0EFE8, subtitle and ring value labels in light soft ink; rings a faint light grey, still visible; no dark-on-dark text anywhere
+      Data: wedge colors identical to the light render; page-colored separators now near-black; brand green N bar clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,22 +57,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 18, rim labels 15, legend 12/13, ring labels
-          11 at scale 4); readable in both themes
+        comment: All sizes explicit (title 18, subtitle 12, rim labels 16 bold, ring
+          labels 13 bold at scale 4); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The '10' ring label sits against the top edge of the NE bar (defect
-          line)
+        comment: Ring value labels stand in the free E-SE gap, clear of every bar;
+          rim labels clear of the outer ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Eight bars clearly visible with page-colored separators; legend dots
-          match the bars in both themes
+        comment: Eight large wedges with page-colored separators; rings faint but
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,18 +82,18 @@ review:
           so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Rose plus rim labels fill only the middle of the 2400x2400 canvas,
-          wide empty bands above the title and below S (defect line)
+        comment: Rose centred, outer ring about 1,720 px of 2,400, title and all rim
+          labels inside with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Subtitle names the radial quantity with unit: ''Bar length: Frequency
-          (days), rings every 10'''
+        comment: 'Subtitle names the radial quantity with unit and the ring step:
+          ''Bar length: Frequency (days), rings every 5'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -102,7 +102,7 @@ review:
         comment: 'Canonical Imprint order, N = #009E73; backgrounds #FAF8F1 / #1A1A17;
           chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -110,21 +110,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Subtitle that states the ring step, bold rim labels over regular
-          legend text, styled legend panel on the elevated surface
+        comment: 'Clear typographic hierarchy decided for this chart: bold ink rim
+          labels, smaller bold soft-ink ring numbers, a subtitle that states unit
+          and ring step'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Ring value labels placed in the empty gap between the N and NE bars;
-          page-colored bar strokes separate the wedges
+        comment: Ring labels placed deliberately in the widest free gap (E-SE), ring
+          step chosen so the rim sits just above the longest bar, page-colored wedge
+          separators, redundant legend dropped in favour of direct rim labels
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: bars shown, no focal point chosen beyond the data'
+        comment: 'Default: bars shown, every direction in its own hue; no focal point
+          chosen beyond the data'
     spec_compliance:
       score: 15
       max: 15
@@ -141,21 +144,22 @@ review:
         max: 4
         passed: true
         comment: C1 zero-based radius, C2 equal widths in compass order with rim labels,
-          C3 concentric rings with value labels all present
+          C3 rings with value labels lighter than the bars; C4 not applicable (no
+          group column), C5 not applicable (color adds no variable)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Theta = bearing, radius = frequency on a zero-based linear scale
-          shared by all layers
+          shared by all layers; rim 25 fitted to maximum 22
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'polar-bar · python · altair · anyplot.ai'; legend in compass
-          order
+        comment: Title 'polar-bar · python · altair · anyplot.ai'; each colored bar
+          is directly labelled by its rim label
     data_quality:
       score: 15
       max: 15
@@ -165,7 +169,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Eight directions with a clear prevailing westerly pattern
+        comment: Eight compass directions with a clear prevailing westerly pattern
+          and very different bar lengths
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +182,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values 6-24 days per direction are sensible; no Check values in the
-          spec
+        comment: Values about 6-22 days per direction are sensible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -200,19 +205,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; ring step derived from the data
+        comment: Appropriate complexity; ring step derived from the data since Altair
+          draws no radial axis
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (padded to 2400x2400) and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png (2400x2400 via fit autosize) and plot-{THEME}.html;
+          current Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -222,32 +229,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Polar layout built entirely from theta/theta2/radius/radius2 encodings
-          with one shared Scale object across layers
+        comment: Polar layout entirely from theta/theta2/radius/radius2 encodings
+          with shared Scale objects across layered charts
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: mark_arc with radius2 for gridline rings and mark_text positioned
-          by theta/radius encodings, native tooltips
+        comment: mark_arc with radius2/theta2 for both wedges and gridline rings,
+          mark_text positioned by polar encodings, native tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-21T07:51:34Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T09:20:34Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - polar-projection
   - layer-composition
+  - polar-projection
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - minimal-chrome
-  - edge-highlighting
-  - grid-styling
+  - publication-ready

@@ -1,7 +1,6 @@
 """The triage skill's scripts: plan validation, the dry-run diff, the snapshot, and the one-transaction write.
 
-No test here opens the production database: a developer's shell or `.env` can set its
-`DATABASE_URL` for the whole run, so every database test runs on the in-memory SQLite
+No test here opens a real database: every database test runs on the in-memory SQLite
 session of `tests/conftest.py`, and the `main` tests stop before any connection. The rows
 are invented.
 """
@@ -260,7 +259,7 @@ async def test_apply_without_a_change_takes_no_snapshot(at, test_session, tmp_pa
 
 @pytest.fixture(autouse=True)
 def no_database(modules, monkeypatch) -> None:
-    """`main` never reaches a connection here: `core.database` read CI's production URL at import."""
+    """`main` never reaches a connection here: it takes the URL from the checkout's `.env` when the shell has none."""
     apply_triage, list_cases, _ = modules
 
     def refuse(*args, **kwargs):
