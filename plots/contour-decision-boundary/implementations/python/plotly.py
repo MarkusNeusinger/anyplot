@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-decision-boundary: Decision Boundary Classifier Visualization
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -51,26 +51,30 @@ gy = np.linspace(df[X2].min() - 0.5, df[X2].max() + 0.5, MESH_SIZE)
 xx, yy = np.meshgrid(gx, gy)
 proba = clf.predict_proba(np.c_[xx.ravel(), yy.ravel()])[:, -1].reshape(xx.shape)
 
+# Predicted-class regions, one Imprint colour per class, translucent so the points stay the strongest marks
+n_classes = len(classes)
+region = np.searchsorted(classes, clf.predict(np.c_[xx.ravel(), yy.ravel()])).reshape(xx.shape)
+region_scale = [
+    stop
+    for k in range(n_classes)
+    for stop in (
+        [k / n_classes, IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)]],
+        [(k + 1) / n_classes, IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)]],
+    )
+]
 fig = go.Figure()
-
-# Filled probability regions, translucent so the points stay the strongest marks
 fig.add_trace(
-    go.Contour(
+    go.Heatmap(
         x=gx,
         y=gy,
-        z=proba,
-        colorscale=[[0, IMPRINT_PALETTE[0]], [1, IMPRINT_PALETTE[1]]],
+        z=region,
+        zmin=-0.5,
+        zmax=n_classes - 0.5,
+        colorscale=region_scale,
         opacity=0.4,
-        showscale=True,
-        colorbar=dict(
-            title=dict(text=f"P({CLASS} = {classes[-1]})", font=dict(size=12, color=INK)),
-            tickfont=dict(size=10, color=INK_SOFT),
-            len=0.7,
-            thickness=14,
-            outlinewidth=0,
-        ),
-        contours=dict(showlines=False),
-        hovertemplate=f"{X1}: %{{x:.2f}}<br>{X2}: %{{y:.2f}}<br>Probability: %{{z:.2f}}<extra></extra>",
+        showscale=False,
+        text=np.array([f"{CLASS} {c}" for c in classes])[region],
+        hovertemplate=f"{X1}: %{{x:.2f}}<br>{X2}: %{{y:.2f}}<br>Predicted: %{{text}}<extra></extra>",
         showlegend=False,
     )
 )
