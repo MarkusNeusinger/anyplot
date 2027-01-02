@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -21,9 +21,6 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette (categorical anchor; the field below uses the sequential ramp)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
 # Imprint sequential ramp for fields (filled contours), low -> high
 if THEME == "light":
     SEQ_FIELDS = [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
@@ -43,8 +40,9 @@ CELL_SEGMENTS = {
     7: [("l", "t")], 8: [("l", "t")],
     10: [("l", "b"), ("r", "t")],
 }  # fmt: skip
-CANVAS_W, CANVAS_H = 3200, 1800
-MARGIN_L, MARGIN_R, MARGIN_T, MARGIN_B = 260, 420, 160, 180
+CANVAS_W, CANVAS_H = 2400, 2400
+MARGIN_L, BOX_W, BOX_H = 230, 1750, 1750  # left margin and the box the field fits into
+BOX_TOP = 290
 FONT = "DejaVu Sans, Helvetica, Arial, sans-serif"
 
 
@@ -88,6 +86,25 @@ field = df.dropna(subset=[EAST, NORTH]).pivot(index=NORTH, columns=EAST, values=
 xs, ys, z = field.columns.to_numpy(), field.index.to_numpy(), field.to_numpy()
 z_min, z_max = float(np.nanmin(z)), float(np.nanmax(z))
 n_rows, n_cols = z.shape
+
+
+def nice_ticks(lo, hi, target=6):
+    """Round tick values (1, 2 or 5 times a power of ten) over [lo, hi]."""
+    raw = (hi - lo) / (target - 1)
+    base = 10 ** np.floor(np.log10(raw))
+    tick_step = base * next(m for m in (1, 2, 5, 10) if raw <= base * m)
+    return np.arange(np.ceil(lo / tick_step - 1e-9) * tick_step, hi + tick_step * 1e-9, tick_step) + 0.0
+
+
+# Equal scale when both axis names end in the same unit; otherwise the field fills its box
+x_unit, y_unit = (re.search(r"\(([^)]*)\)\s*$", name) for name in (EAST, NORTH))
+x_span, y_span = float(xs.max() - xs.min()), float(ys.max() - ys.min())
+same_unit = bool(x_unit and y_unit and x_unit.group(1) == y_unit.group(1))
+scale = min(BOX_W / x_span, BOX_H / y_span) if same_unit else None
+fit_w, fit_h = (x_span * scale, y_span * scale) if same_unit else (BOX_W, BOX_H)
+MARGIN_T = int(round(BOX_TOP + (BOX_H - fit_h) / 2))
+MARGIN_R = int(round(CANVAS_W - MARGIN_L - fit_w))
+MARGIN_B = int(round(CANVAS_H - MARGIN_T - fit_h))
 
 span = z_max - z_min
 step = 10 ** np.floor(np.log10(span / TARGET_LEVELS))
@@ -168,6 +185,7 @@ style = Style(
     legend_font_size=32,
     opacity="1",
     opacity_hover="1",
+    dot_opacity="0",
 )
 chart = pygal.XY(
     width=CANVAS_W,
@@ -189,7 +207,16 @@ chart = pygal.XY(
 )
 for lvl, chain in series:
     width = 4 if lvl in major_levels else 2
-    chart.add(f"{lvl:.0f} {ELEVATION.split('(')[-1].rstrip(')')}", chain, stroke_style={"width": width})
+    unit = ELEVATION.split("(")[-1].rstrip(")")
+    # invisible dots on every third point carry the hover text; the picture stays the same
+    dots = [{"value": p, "node": {"r": 9}} if k % 3 == 0 else p for k, p in enumerate(chain)]
+    chart.add(
+        f"{lvl:.0f} {unit}",
+        dots,
+        stroke_style={"width": width},
+        show_dots=True,
+        formatter=lambda p, lvl=lvl, unit=unit: f"{lvl:.0f} {unit} isoline at {p[0]:.1f} km E, {p[1]:.1f} km N",
+    )
 base_svg = chart.render(is_unicode=True)
 
 # Read pygal's own data -> pixel mapping back from the first drawn path
@@ -232,22 +259,29 @@ peak_px = to_px(xs[top_j], ys[top_i])
 placed = [(peak_px[0] + 150 * np.cos(a), peak_px[1] + 150 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 9)]
 for lvl in [v for v in levels if v in major_levels]:
     best, best_score = None, -1.0
-    for chain in polylines[lvl]:
-        for k in range(len(chain) - 1):
-            mx, my = to_px((chain[k][0] + chain[k + 1][0]) / 2, (chain[k][1] + chain[k + 1][1]) / 2)
-            if not (left_px + 70 < mx < right_px - 70 and top_px + 40 < my < bottom_px - 40):
-                continue
-            score = min((mx - px) ** 2 + (my - py) ** 2 for px, py in placed)
-            if score > best_score:
-                best, best_score = (mx, my), score
+    for max_slope in (0.2, 0.5, 100.0):  # prefer where the line runs level, relax only if none does
+        for chain in polylines[lvl]:
+            for k in range(2, len(chain) - 3):
+                # direction over a few neighbours, so a label sits where the line itself is level
+                (ax, ay), (bx, by) = to_px(*chain[k - 2]), to_px(*chain[k + 3])
+                if abs(by - ay) > max_slope * abs(bx - ax):
+                    continue
+                mx, my = to_px((chain[k][0] + chain[k + 1][0]) / 2, (chain[k][1] + chain[k + 1][1]) / 2)
+                if not (left_px + 90 < mx < right_px - 90 and top_px + 40 < my < bottom_px - 40):
+                    continue
+                score = min((mx - px) ** 2 + (my - py) ** 2 for px, py in placed)
+                if score > best_score:
+                    best, best_score = (mx, my), score
+        if best is not None:
+            break
     if best is None:
         continue
     placed.append(best)
     label = f"{lvl:.0f} m"
     above.append(
-        f'<rect x="{best[0] - 11 * len(label) - 10:.2f}" y="{best[1] - 28:.2f}" width="{22 * len(label) + 20}" '
+        f'<rect x="{best[0] - 11 * len(label) - 10:.2f}" y="{best[1] - 25:.2f}" width="{22 * len(label) + 20}" '
         f'height="50" rx="10" fill="{PAGE_BG}" fill-opacity="0.88"/>'
-        f'<text x="{best[0]:.2f}" y="{best[1] + 11:.2f}" text-anchor="middle" fill="{INK}" '
+        f'<text x="{best[0]:.2f}" y="{best[1] + 13:.2f}" text-anchor="middle" fill="{INK}" '
         f'style="font-size:38px;font-family:{FONT};font-weight:600">{label}</text>'
     )
 
@@ -258,18 +292,21 @@ above.append(
 )
 
 # Axis ticks and titles
-for frac in np.linspace(0, 1, 6):
-    tx, ty = left_px + frac * plot_w, bottom_px - frac * plot_h
-    x_val, y_val = xs.min() + frac * (xs.max() - xs.min()), ys.min() + frac * (ys.max() - ys.min())
+for x_val in nice_ticks(xs.min(), xs.max()):
+    tx = left_px + (x_val - xs.min()) / x_span * plot_w
     above.append(
         f'<line x1="{tx:.2f}" y1="{bottom_px:.2f}" x2="{tx:.2f}" y2="{bottom_px + 10:.2f}" '
         f'stroke="{INK_SOFT}" stroke-width="1.5"/>'
         f'<text x="{tx:.2f}" y="{bottom_px + 44:.2f}" text-anchor="middle" fill="{INK_SOFT}" '
-        f'style="font-size:38px;font-family:{FONT}">{x_val:.0f}</text>'
+        f'style="font-size:38px;font-family:{FONT}">{x_val:g}</text>'
+    )
+for y_val in nice_ticks(ys.min(), ys.max()):
+    ty = bottom_px - (y_val - ys.min()) / y_span * plot_h
+    above.append(
         f'<line x1="{left_px - 10:.2f}" y1="{ty:.2f}" x2="{left_px:.2f}" y2="{ty:.2f}" '
         f'stroke="{INK_SOFT}" stroke-width="1.5"/>'
         f'<text x="{left_px - 18:.2f}" y="{ty + 13:.2f}" text-anchor="end" fill="{INK_SOFT}" '
-        f'style="font-size:38px;font-family:{FONT}">{y_val:.0f}</text>'
+        f'style="font-size:38px;font-family:{FONT}">{y_val:g}</text>'
     )
 y_title_x, y_title_y = left_px - 130, top_px + plot_h / 2
 above.append(
