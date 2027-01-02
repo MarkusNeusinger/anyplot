@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-01
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -37,6 +37,8 @@ SEQ_MARKS = (
 
 def ramp_color(stops, t):
     """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not np.isfinite(t):
+        return "none"  # a missing value draws nothing, never the low end
     t = min(max(t, 0.0), 1.0)
     (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
     share = (t - p0) / (p1 - p0)
@@ -46,29 +48,30 @@ def ramp_color(stops, t):
 
 
 # Constants
-N_BINS = 6  # pygal has no color bar: the ramp is cut into bins, one legend entry each
+BAR_LO, BAR_HI = 50, 150  # color bar range (cm)
+BAR_STEPS = 50  # thick short lines that draw the color bar, one per ramp step
+X_MAX = 114  # the plot extends past the data so the color bar sits inside it, right of the points
+BAR_PX = 29  # stroke width: a little more than a step's height (plot height / steps), so neighbours touch
+BAR_X0, BAR_X1 = 103, 109  # horizontal extent of the color bar
 
 # Columns: set these to your table's column names
-GRID_X = "Grid X position (m)"  # role: x
-GRID_Y = "Grid Y position (m)"  # role: y
-TEMPERATURE = "Temperature (°C)"  # role: color
+GRID_X = "Distance east (m)"  # role: x
+GRID_Y = "Distance north (m)"  # role: y
+DEPTH = "Snow depth (cm)"  # role: color
 
-# Data: replace this block with your own table, for example df = pd.read_csv("sensors.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("snow_survey.csv")
 np.random.seed(42)
 n_points = 100
 grid_x = np.random.uniform(0, 100, n_points)
 grid_y = np.random.uniform(0, 100, n_points)
-# Temperature rises toward the center of the grid, with noise
+# Snow collects in a hollow: about 145 cm in the middle, about 60 cm at the edges, with noise
 center_dist = np.sqrt((grid_x - 50) ** 2 + (grid_y - 50) ** 2)
-df = pd.DataFrame(
-    {GRID_X: grid_x, GRID_Y: grid_y, TEMPERATURE: 35 - 0.3 * center_dist + np.random.normal(0, 3, n_points)}
-)
+depth = 60 + 85 * np.exp(-((center_dist / 30) ** 2)) + np.random.normal(0, 5, n_points)
+df = pd.DataFrame({GRID_X: grid_x, GRID_Y: grid_y, DEPTH: np.clip(depth, BAR_LO, BAR_HI)})
 
 # Plot: reads only df and the constants above
-temp_min, temp_max = df[TEMPERATURE].min(), df[TEMPERATURE].max()
-bin_edges = np.linspace(temp_min, temp_max, N_BINS + 1)
-bin_indices = np.clip(np.digitize(df[TEMPERATURE], bin_edges[:-1]) - 1, 0, N_BINS - 1)
-bin_colors = [ramp_color(SEQ_MARKS, (i + 0.5) / N_BINS) for i in range(N_BINS)]
+step_values = np.linspace(BAR_LO, BAR_HI, BAR_STEPS, endpoint=False) + (BAR_HI - BAR_LO) / BAR_STEPS / 2
+step_colors = [ramp_color(SEQ_MARKS, (v - BAR_LO) / (BAR_HI - BAR_LO)) for v in step_values]
 
 title = "scatter-color-mapped · python · pygal · anyplot.ai"
 custom_style = Style(
@@ -79,12 +82,12 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=tuple(bin_colors),
+    colors=(IMPRINT_PALETTE[0], IMPRINT_PALETTE[0], *step_colors),
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
-    value_font_size=36,
+    value_font_size=44,
     stroke_width=2.5,
     opacity=1,
     opacity_hover=1,
@@ -100,27 +103,58 @@ chart = pygal.XY(
     show_dots=True,
     dots_size=16,
     stroke=False,
+    show_legend=False,
+    print_labels=True,
     show_x_guides=True,
     show_y_guides=True,
-    legend_at_bottom=True,
-    legend_at_bottom_columns=3,
-    legend_box_size=36,
-    truncate_legend=-1,
-    # a thin page-colored ring keeps the dots at both ends of the ramp visible on either page
-    css=["file://style.css", "file://graph.css", f"inline:.dot {{ stroke: {PAGE_BG}; stroke-width: 2px; }}"],
+    range=(0, 100),
+    xrange=(0, X_MAX),
+    secondary_range=(BAR_LO, BAR_HI),
+    x_labels=list(range(0, 101, 10)),
+    y_labels=list(range(0, 101, 10)),
+    y_labels_major_every=1,
+    show_minor_y_labels=True,
+    spacing=40,
+    margin_top=110,
+    # the page-colored ring keeps the dots at both ends of the ramp visible on either page; the
+    # !important is needed because each dot carries its own inline fill and stroke
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        f"inline:.dot {{ stroke: {PAGE_BG} !important; stroke-width: 2px !important; }}",
+        "inline:.axis.x text { transform: translate(0, 26px); }",
+        "inline:.axis.y text { transform: translate(-14px, 0); }",
+        "inline:.axis.y2 text { transform: translate(14px, 0); }",
+        f"inline:.line.reactive {{ stroke-width: {BAR_PX}px !important; stroke-opacity: 1 !important; }}",
+        f"inline:text.label {{ font-size: 44px !important; text-anchor: middle !important; fill: {INK} !important; transform: translate(0px, -70px) !important; }}",
+    ],
 )
 
-# One series per bin, so each ramp step gets a legend entry that names the variable
-unit_name = TEMPERATURE.split(" (")[0]
-for i in range(N_BINS):
-    mask = bin_indices == i
-    if mask.any():
-        points = list(zip(df[GRID_X][mask].tolist(), df[GRID_Y][mask].tolist(), strict=True))
-        chart.add(
-            f"{unit_name} {bin_edges[i]:.0f}–{bin_edges[i + 1]:.0f} °C",
-            points,
-            formatter=lambda v: f"x {v[0]:.1f} m, y {v[1]:.1f} m",
-        )
+# The points: one series, each dot colored by its own value on the ramp
+chart.add(
+    DEPTH,
+    [
+        {
+            "value": (x, y),
+            "color": ramp_color(SEQ_MARKS, (v - BAR_LO) / (BAR_HI - BAR_LO)),
+            "formatter": lambda _, v=v: f"{DEPTH}: {v:.0f}",
+        }
+        for x, y, v in zip(df[GRID_X], df[GRID_Y], df[DEPTH], strict=True)
+    ],
+)
+
+# The color bar title: one invisible point on the secondary axis at the bar's top, its label printed above
+bar_mid = (BAR_X0 + BAR_X1) / 2
+chart.add(
+    "",
+    [{"value": (bar_mid, BAR_HI), "label": DEPTH, "node": {"r": 0}, "formatter": lambda _: DEPTH}],
+    secondary=True,
+    show_dots=True,
+)
+
+# The color bar: one thick short line per ramp step on the secondary axis, as tall as the y axis
+for v in step_values:
+    chart.add("", [(BAR_X0, v), (BAR_X1, v)], secondary=True, show_dots=False, stroke=True)
 
 chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:

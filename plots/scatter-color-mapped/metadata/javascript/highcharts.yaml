@@ -2,46 +2,47 @@ library: highcharts
 language: javascript
 specification_id: scatter-color-mapped
 created: '2026-09-05T14:05:11Z'
-updated: '2026-12-15T02:18:42Z'
+updated: '2027-01-02T08:08:19Z'
 generated_by: claude-sonnet
-workflow_run: 49444812539
+workflow_run: 53269571762
 issue: 2004
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'Point colors follow imprint_seq with the theme''s marks stops (t.seqMarks): high-yield
-    points read deep violet on the light page and bright lavender on the dark page'
+    points read deep violet on the light page and pale lavender on the dark page'
   - Core Highcharts scatter series carries the data with per-point colors and custom
     yield values; the tooltip pointFormat shows all three variables in the HTML
-  - Colorbar framed and aligned exactly to the plot height, labelled 'Reaction Yield
-    (%)', ticks at round values 50-90
+  - Color bar framed and aligned exactly to the plot height, labelled 'Reaction Yield
+    (%)', range covering every value, ticks at round values 50-90
   - Page-colored 1px marker outlines and mild 0.88 opacity keep touching points distinct
-    while colors still match the colorbar
+    while colors still match the color bar
   weaknesses:
-  - 'Suggestion: move the ''Peak yield 98%'' label clear of the neighbouring point
-    near (205.5, 63) that its first letter touches.'
   - 'Suggestion: the empty 0-10 min band at the bottom of the y axis could be trimmed
     so the cloud fills the plot.'
+  - 'Suggestion: a tick at the color bar''s top end would label the 98 % peak color
+    directly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title 'scatter-color-mapped · javascript · highcharts · anyplot.ai', axis titles 'Reaction Temperature (°C)' and 'Reaction Duration (min)', ticks and rotated colorbar title 'Reaction Yield (%)' in dark ink, all readable; subtle horizontal grid.
-      Data: 150 points on the imprint_seq light marks stops, green at low yield through blue to deep violet at the peak; framed colorbar on the right with ticks at 50, 60, 70, 80, 90; dashed ring and 'Peak yield 98%' label at about (204, 62).
+      Chrome: bold dark title 'scatter-color-mapped · javascript · highcharts · anyplot.ai', axis titles 'Reaction Temperature (°C)' and 'Reaction Duration (min)', ticks and rotated color-bar title 'Reaction Yield (%)' in dark ink, all readable; subtle horizontal grid.
+      Data: 150 points on the imprint_seq light marks stops, green at low yield (~43 %) through teal and blue to deep violet at the peak; framed color bar on the right with ticks 50-90; dashed ring on the single peak at (204, 50) with the bold 'Peak yield 98%' label on empty page at its upper right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles, ticks and colorbar labels in light ink, all readable; no dark-on-dark text; grid subtle.
-      Data: same points with the dark marks stops (olive at low yield, green, teal, bright lavender at high yield), as a continuous ramp should flip; colorbar matches with the same round ticks; peak ring and label in light ink.
+      Chrome: title, axis titles, ticks and color-bar labels in light ink, all readable; no dark-on-dark text; grid subtle.
+      Data: same points with the dark marks stops (olive at low yield, green, teal, pale lavender at the peak), as a continuous ramp should flip; color bar matches; ring and label in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -49,15 +50,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22px, axis titles 16px, ticks and colorbar
+        comment: Explicit sizes (title 22px, axis titles 16px, ticks and color-bar
           ticks 14px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; the peak label sits beside a neighbouring
-          point (suggestion)
+        comment: No text collides with text or data; the peak label sits at the upper
+          right of its ring on empty page
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -76,48 +77,48 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot plus colorbar use the 3200x1800 canvas; nothing cut off
+        comment: Plot plus color bar use the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Reaction Temperature (°C), Reaction Duration (min), Reaction Yield
-          (%) - descriptive with units
+        comment: 'Reaction Temperature (°C), Reaction Duration (min), Reaction Yield
+          (%): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'imprint_seq with the theme''s marks stops (t.seqMarks); backgrounds
-          #FAF8F1 / #1A1A17'
-      score: 30
+          #FAF8F1 / #1A1A17; both renders theme-correct'
     design_excellence:
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: Style-guide baseline (tokens, explicit sizes, bold title); nothing
           beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Colorbar framed and aligned exactly to the plot height with outward
-          ticks; page-colored marker outlines separate touching points
+        passed: true
+        comment: Color bar framed and aligned exactly to the plot height with outward
+          ticks and a rotated title
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: 'Implementation-chosen focal point: dashed ring and label on the
-          peak-yield reaction'
-      score: 10
+        passed: true
+        comment: 'Implementation-chosen focal point: dashed ring and bold label on
+          the highest-yield reaction'
     spec_compliance:
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,24 +132,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Continuous perceptually uniform ramp, colorbar labelled with units,
-          moderate markers, mild 0.88 opacity; C1-C4 shown
+        comment: One continuous sequential ramp, color bar labelled with units, moderate
+          markers, page-colored outline; C1-C4 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=temperature, y=duration, color=yield; marks at their values; colorbar
-          ticks at round values 50-90
+        comment: x=temperature, y=duration, color=yield; marks at their values; color
+          bar covers every value with round ticks 50-90
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; single series, legend omitted, colorbar is
+        comment: Mandated title format; single series, legend omitted, color bar is
           the key
-      score: 15
     data_quality:
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -156,24 +157,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: x, y and a continuous third variable with a clear optimum, spread
-          across the ramp
+        comment: x, y and a continuous third variable spread across the whole ramp
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Reaction yield vs. temperature and duration - plausible and neutral
+        comment: 'Reaction yield vs. temperature and duration: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: No Check values in the spec; temperatures 150-250 °C, durations 10-90
-          min, yields 41-98 % read off the axes and colorbar, consistent with the
-          formula (clamped 5-98)
-      score: 15
+          min, yields 43-98 % read off the axes and color bar, a single peak of 98.0
+          % at (204.1 °C, 50.2 min) computed by the formula without clipping
     code_quality:
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -182,7 +182,7 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; short helpers (rand, hexToRgb, rampColor) above first
-          use; renderer drawing in the load event as Highcharts requires
+          use; renderer drawing in the load event
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,26 +200,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Proportionate; interpolation and colorbar needed because the coloraxis
-          module is not loaded
+        comment: Proportionate; ramp interpolation and renderer color bar are what
+          the library prompt prescribes without the coloraxis module
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off, palette.colorScheme pinned (Highcharts
-          13 API)
-      score: 10
+        comment: Mount-node contract, animation off, palette.colorScheme pinned
     library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Core scatter series carries the data with per-point colors and custom
-          fields; renderer only for the colorbar the missing module would draw
+        comment: Core scatter series carries the data with per-point colors and point.custom
+          fields; renderer in the load event with axis toPixels for the color bar
+          and ring
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -227,11 +227,10 @@ review:
         passed: false
         comment: Tooltip pointFormat reads point.custom with format specifiers in
           the HTML
-      score: 5
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T02:15:35Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-664d4020b6
+  rendered_at: '2027-01-02T08:05:06Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -241,8 +240,7 @@ impl_tags:
   - hover-tooltips
   patterns:
   - data-generation
-  - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
+  - alpha-blending
