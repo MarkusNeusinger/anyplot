@@ -266,6 +266,12 @@ def test_the_head_alone_passes() -> None:
         'el.setAttributeNS(x.id, "xml:base", name);',
         'el.setAttributeNS(x.id, "base", name);',
         'el.setAttributeNS(x.id, "a:href", name);',
+        # a list spread into a setter's arguments
+        "el.setAttribute(...x);",
+        'el.setAttribute("d", ...x);',
+        "el.setAttributeNS(...[null], x.id, name);",
+        "d3.select(el).attr(...x);",
+        "d3.select(el).property(...x);",
         # a reference inside the picture begins with a `#` that stands in the text, and is an attribute
         'd3.select(el).append("a").attr("href", "#" + name);',
         'd3.select(el).append("a").attr("href", `${name}#a`);',
@@ -499,6 +505,8 @@ def test_a_banned_import_carries_a_closed_label() -> None:
         # the Copilot review of #12473: what the narrowed rules keep
         ("chartjs", 'el.setAttribute(name ? "x" : "y", 1);'),
         ("chartjs", 'el["setAttribute"]("d", "M0 0");'),
+        ("chartjs", "const top3 = Math.max(...x);\nconst attr = (...v) => v.length;\nattr(...x);"),
+        ("highcharts", 'const c = Highcharts.chart(el, {});\nc.renderer.text("a", 0, 0).attr({ zIndex: 5, ...x });'),
         ("highcharts", "const o = { tooltip: { formatter() { return this.point.y + this.series.name; } } };"),
         ("highcharts", "const o = { events: { load: function () { const c = this.chart; } } };"),
         ("chartjs", "function total() { return arguments.length; }\ntotal(1, 2);"),

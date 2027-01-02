@@ -137,7 +137,8 @@ SECURITY rules (rule ids in parentheses):
   attribute `xml:base` are never written, nor is a member of a `location` (a data field of
   that name is only read). A setter's attribute name is checked for every text it can be
   (`flag ? "x" : "href"`) and without its namespace prefix (`_plain_attribute`), a
-  name that is not decided in every case is refused (no catalogue file has one), and an
+  name that is not decided in every case is refused (no catalogue file has one), as is a
+  list spread into a setter's arguments, which hides the name (none has one either), and an
   inline handler attribute (`setAttribute("onerror", ...)`, any case) is refused, because
   the attribute compiles its text. The same names are checked on an object that writes
   them onto an element (`check_written_source`): every `Object.assign` source whose target
@@ -1358,7 +1359,10 @@ class _Scan:
         if method in WRITE_METHODS and name != method:
             self.add("banned-call", f".{method}() writes markup that runs; build the elements instead", node)
         if method in ATTRIBUTE_SETTERS and arguments and name != method:  # a member's setter, not a function `attr`
-            if len(arguments) == 1:  # Highcharts' `el.attr({ href: url })` sets every key as an attribute
+            if any(argument.type == "spread_element" for argument in arguments):
+                message = f"{method} takes the name and the value one by one; a list spread into it hides what it sets"
+                self.add("banned-call", message, node)
+            elif len(arguments) == 1:  # Highcharts' `el.attr({ href: url })` sets every key as an attribute
                 self.check_written_source(arguments[0], node, attribute=True)
             else:
                 self.check_attribute_write(node, method, arguments)
