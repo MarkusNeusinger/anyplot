@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: scatter-hr-diagram
 created: '2026-03-07T06:46:02Z'
-updated: '2027-01-02T03:37:20Z'
+updated: '2027-01-02T03:45:54Z'
 generated_by: claude-sonnet
-workflow_run: 53242221952
+workflow_run: 53243182425
 issue: 4558
 language_version: 3.14.11
 library_version: 3.11.2
@@ -12,50 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-h
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - Main sequence follows a piecewise log-log line through the Data section's reference
-    points, so O stars sit near 1e5 L☉ and white dwarfs form a narrow sloping band
-    from 0.02 to 0.0015 L☉
-  - Region labels are placed from each region's own stars (quantile of temperature,
-    median luminosity nearby, offset in decades), so each name sits in free space
-    beside its population
-  - Thin theme-adaptive INK outlines with 0.75 face alpha keep the pale A and F stars
-    visible on both pages while letting the dense main sequence show its overlap
+    points (np.interp), and white dwarfs form a narrow sloping band from 0.02 to 0.0015
+    L☉, as the spec gives
+  - Spectral colors mapped onto Imprint tones in the conventional blue-to-red order
+    the Notes allow (blue O, cyan B, pale A, light amber F, amber G, ochre K, red
+    M), identical in both themes
+  - Region labels placed from each region's own stars (temperature quantile, median
+    luminosity nearby, offset in decades), so each name sits in free space beside
+    its population
   - Spectral classes on a twiny() secondary axis, each letter at its temperature range,
-    read O to M over the reversed log temperature axis
-  - The Sun is a large gold star with an INK outline and a patch shadow that stands
-    out from the dense G band in both themes
-  - All chrome threaded through theme tokens (INK, INK_SOFT, ELEVATED_BG, PAGE_BG);
-    every column name kept in its own constant
+    over the reversed log temperature axis with one FuncFormatter for major and minor
+    ticks
+  - Sun as a large hollow star with an INK outline and patheffects.withSimplePatchShadow,
+    distinct from the amber G stars in both themes
   weaknesses:
-  - 'VQ-07 (both): the spectral colors are seven custom hexes (#2244aa, #4488cc, #c8ddf0,
-    #e8e8b0, #ffcc00, #ee7711, #cc2200) although the Notes and the style guide map
-    them onto Imprint tones → blue #4467A3 for O, a lighter blue such as cyan #2ABCCD
-    for B, a pale tone for A, amber #DDCC77 for F/G (a lighter shade for F), ochre
-    #BD8233 for K and matte red #AE3030 for M. Likely cause: the spectral_colors dict.'
-  - 'Suggestion: the unlabeled log minor ticks of the twiny axis (at 40,000, 9,000
-    … 4,000 K) sit between the spectral letters and can be read as class boundaries;
-    hiding them (ax2.tick_params(which=''minor'', length=0)) or ticking the real boundaries
-    would be clearer.'
+  - 'Suggestion: hide the unlabeled log minor ticks of the twiny axis (ax2.tick_params(which=''minor'',
+    length=0)); they sit between the spectral letters and can read as class boundaries.'
+  - 'Suggestion: set tick labels and legend entries in the same serif family as the
+    titles so the typography reads as one system.'
   - 'Suggestion: the title-size branch for titles over 67 characters never runs for
-    the fixed 53-character title and could be dropped.'
+    the fixed 54-character title.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: serif title "scatter-hr-diagram · python · matplotlib · anyplot.ai" in dark ink; "Spectral Class" secondary axis with O B A F G K M across the top; x axis "Surface Temperature (K)" reversed log with 30,000 / 20,000 / 10,000 / 5,000 / 3,000; y axis "Luminosity (L/L☉)" log 10^-2 … 10^6; legend "Spectral Type" lower left on an elevated frame. All text readable.
-      Data: ~365 stars with thin dark outlines: O deep blue, B blue, A pale blue-white, F pale yellow-white, G yellow, K orange, M red. Main sequence a steep diagonal from ~1e5 L☉ at the hot end to ~1e-3 at 2,400 K; supergiants across the top (1e5-8e5); red giants upper right at 3,000-5,200 K; white dwarfs a narrow sloping band from 0.02 to 0.0015 L☉ between 20,000 and 10,000 K. Sun as a gold star at 5,778 K, L=1, labelled "Sun" lower left of it. Italic region labels in soft boxes sit in free space beside their groups. A and F stars read clearly thanks to the outlines.
+      Chrome: serif title "scatter-hr-diagram · python · matplotlib · anyplot.ai" in dark ink; "Spectral Class" secondary axis with O B A F G K M across the top; x axis "Surface Temperature (K)" reversed log labelled 30,000 / 20,000 / 10,000 / 5,000 / 3,000; y axis "Luminosity (L/L☉)" log 10^-2 … 10^6; legend "Spectral Type" lower left on an elevated frame. All text readable.
+      Data: ~390 stars with thin dark outlines in Imprint tones: O blue #4467A3, B cyan #2ABCCD, A pale grey-white, F light amber, G amber #DDCC77, K ochre #BD8233, M red #AE3030. Main sequence a diagonal from ~1e5 L☉ at the hot end to ~1e-3 at 2,400 K; supergiants across the top (1e5-8e5); red giants upper right at 3,000-5,200 K; white dwarfs a narrow sloping band from 0.02 to 0.0015 L☉ between 20,000 and 10,000 K. Sun as a large hollow star (off-white fill, dark outline, soft shadow) at 5,778 K, L=1, labelled "Sun" in bold. Italic region labels in soft boxes beside their groups. No categorical series is #009E73, correctly: the spectral colors follow the Notes' semantic mapping.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles, tick labels, spectral letters and legend all in light ink; no dark-on-dark text; legend and label boxes on #242420.
-      Data: same spectral hexes as the light render (the 0.75 face alpha lets the page darken them slightly); stars carry light outlines; Sun star with light outline stands out.
+      Chrome: title, axis titles, tick labels, spectral letters and legend in light ink; no dark-on-dark text; legend and region-label boxes on #242420.
+      Data: same spectral hexes as the light render (the 0.75 face alpha darkens them slightly on the page); stars carry light outlines; the Sun star has a dark fill and a light outline and stands out from the amber G band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,37 +58,41 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text at or above the style-guide sizes (ticks, legend 8 pt, axis
-          titles 10 pt, title 12 pt); readable in both themes
+        comment: All sizes set explicitly at the style-guide references (title 12
+          pt, axis titles 10 pt, ticks, legend, region labels and spectral letters
+          8 pt); every text readable in both themes, region labels carried by a page-colored
+          halo and an elevated box
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Region labels, 'Sun' and the legend all sit in free space; no text
-          on text or on stars
+        comment: Region labels, 'Sun' and the legend sit in free space; no text on
+          text or on stars. Dense main-sequence overlap is permitted (spec) and stars
+          stay distinguishable by their outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ~365 stars with thin INK outlines and 0.75 face alpha; pale A and
-          F stars read on both pages; dense main-sequence overlap is permitted (C6);
-          legend glyphs match the marks
+        comment: ~390 stars at s=80, 0.75 face alpha with thin INK outlines; pale
+          A and F stars read on both pages; legend glyphs match the marks in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-red order doubled by position on the temperature axis; no
-          red-green sole signal
+        comment: Blue-to-red order is doubled by position on the temperature axis;
+          neighbouring types (A pale grey vs F pale amber, F vs G, G vs K) read as
+          different colors in both renders; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; drawing fills the 3200x1800 canvas with balanced
-          margins
+        comment: Canvas gate passed; the drawing fills the 3200x1800 canvas with balanced
+          margins holding title, secondary axis, ticks and the legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,11 +101,13 @@ review:
         comment: Surface Temperature (K), Luminosity (L/L☉), Spectral Class
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Backgrounds and chrome correct in both themes, but the spectral colors
-          are custom hexes instead of Imprint tones (defect line)
+        comment: 'Spectral colors mapped onto Imprint tones as the Notes allow (blue
+          #4467A3 O, cyan #2ABCCD B, pale tone A, lighter amber F, amber #DDCC77 G,
+          ochre #BD8233 K, red #AE3030 M), identical in both renders; backgrounds
+          #FAF8F1 / #1A1A17 and chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -116,22 +117,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Consistent serif typography with a clear title / axis / secondary-axis
-          / italic region-label hierarchy, beyond the baseline
+        comment: Serif chrome with italic, muted, boxed region labels and a haloed
+          title is a typographic decision beyond the baseline; held back by tick labels
+          and legend entries staying in the sans default beside the serif titles
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Y-only log grid chosen for luminosity, region labels on soft elevated
-          boxes with page-colored stroke, secondary axis with hidden spines
+        comment: Y-only log grid, region labels placed from each population's own
+          stars, secondary axis with hidden spines; stray unlabeled minor ticks on
+          the top axis and the 10,000 label sitting lower than its minor-tick neighbours
+          are details left inherited
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Sun as a large gold star with a patch shadow is a clear focal anchor
-          on the main sequence
+        comment: 'A chosen hierarchy: muted italic region labels recede behind the
+          stars, while the Sun is the one bold, haloed text and the largest shadowed
+          mark'
     spec_compliance:
       score: 15
       max: 15
@@ -147,21 +152,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Reversed x, log y, spectral colors, four region labels at their populations,
-          Sun marked, optional spectral-class axis (C1-C5 met)
+        comment: Reversed temperature axis, log luminosity, spectral colors in conventional
+          order, four region labels at their populations, Sun marked, optional spectral-class
+          axis O..M at its ranges (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Temperature on reversed log x with readable ticks 30,000-3,000, luminosity
-          on log y, axes fitted to the data; marks at their values
+          on log y, axes fitted with a little room; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend 'Spectral Type' O-M
+        comment: Title 'scatter-hr-diagram · python · matplotlib · anyplot.ai'; legend
+          'Spectral Type' O-M; Sun and regions labelled directly
     data_quality:
       score: 15
       max: 15
@@ -177,15 +184,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral astrophysics scenario
+        comment: Neutral astrophysics scenario, synthetic stars with no real names
+          besides the Sun at its real values
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against the Data section: main sequence ~1e5 at 35,000 K,
-          ~40 at 10,000 K, 1 at the Sun, ~0.003 at 3,000 K; white dwarfs 0.02 at 20,000
-          K to 0.0015 at 10,000 K; supergiants 1e5-8e5'
+        comment: 'Checked in code (lines 61-62, 98) and on the axes: main sequence
+          log L 5.0 at 35,000 K, 1.6 (~40) at 10,000 K, 0 at the Sun 5,778 K, -2.52
+          (~0.003) at 3,000 K; white dwarfs 0.02 at 20,000 K to 0.0015 at 10,000 K;
+          supergiants 1e5-8e5, red giants 10-1,000 L☉ at 3,000-5,200 K'
     code_quality:
       score: 10
       max: 10
@@ -195,7 +204,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports -> Data -> Plot -> Save; no functions
+        comment: Linear Imports -> Data -> Plot -> Save; no functions (only a formatter
+          lambda)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,7 +223,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; np.interp for the piecewise sequences; no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,18 +241,19 @@ review:
         max: 5
         passed: true
         comment: Axes API, per-type scatter with to_rgba face alpha and opaque edges,
-          twiny() secondary axis, one FuncFormatter for major and minor log ticks
+          twiny() secondary axis, one FuncFormatter shared by major and minor log
+          ticks
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
         comment: patheffects.withSimplePatchShadow on the Sun and withStroke halos
-          on text; twiny spectral axis
+          on title and labels, matplotlib-specific
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-9e27273498
-  rendered_at: '2027-01-02T03:33:24Z'
+  rendered_at: '2027-01-02T03:41:28Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,8 +263,10 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - publication-ready
   - alpha-blending
   - edge-highlighting
+  - grid-styling
+  - publication-ready
