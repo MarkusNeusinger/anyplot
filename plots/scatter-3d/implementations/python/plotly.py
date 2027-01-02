@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-3d: 3D Scatter Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-20
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import os
