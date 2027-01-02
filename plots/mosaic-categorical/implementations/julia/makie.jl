@@ -1,7 +1,7 @@
 # anyplot.ai
 # mosaic-categorical: Mosaic Plot for Categorical Association Analysis
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: pending | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 85/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
