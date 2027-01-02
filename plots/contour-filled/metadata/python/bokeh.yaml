@@ -2,48 +2,42 @@ library: bokeh
 language: python
 specification_id: contour-filled
 created: '2025-12-30T00:03:42Z'
-updated: '2026-11-21T02:33:21Z'
+updated: '2027-01-02T08:20:17Z'
 generated_by: claude-sonnet
-workflow_run: 44855725419
+workflow_run: 53270393377
 issue: 2500
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-filled/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-filled/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-filled/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-filled/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - Ten evenly stepped bands on round 200 m levels, and the color bar's FixedTicker
-    ticks sit exactly on the band boundaries
-  - imprint_seq applied as discrete per-band steps through LinearColorMapper, identical
-    in both themes with fully theme-adaptive chrome
-  - 'Adaptable data zone: column constants feed axis titles and the color-bar title,
-    data read through a tidy df'
+  - Bands and contour lines both drawn by bokeh's native figure.contour renderer,
+    with per-level fill_color and line_color lists
+  - imprint_seq with the SEQ_FIELDS stops of each theme, ten round 200 m levels, and
+    a color bar whose FixedTicker labels every level from 0 to 2000 m
+  - Edge lines pick INK or the page color by contrast with the band below, so every
+    boundary stays visible in both themes
+  - Catmull-Rom refinement keeps band edges smooth curves, and the outer fill levels
+    reach past the field so the 0-200 m basin has no hole
+  - HoverTool reports the elevation under the pointer in the HTML view
   weaknesses:
-  - 'CQ-04 (code): the filled bands are built by upsampling the grid with scipy.ndimage.zoom
-    and painting it with p.image through a stepped color mapper (lines ''fine = zoom(...)''
-    and ''p.image(...)'') → draw them with bokeh''s native figure.contour(xs, ys,
-    z, levels, fill_color=band_colors), which computes the band polygons and drops
-    the scipy import. Likely cause: image-based stand-in for the contour renderer.'
-  - 'Suggestion: thin INK_SOFT contour lines along the band boundaries (the Notes
-    suggest them) would make the low-contrast mid-range steps between 600 and 1200
-    m easier to tell apart.'
-  - 'Suggestion: a HoverTool reporting elevation would add value to the HTML view.'
-  - 'Suggestion: a square canvas would keep the km-by-km map at a true aspect instead
-    of stretching it horizontally.'
+  - 'Suggestion: a square canvas would keep the 6 km by 6 km map at a true aspect
+    instead of stretching it horizontally.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 around the plot; the plot area is fully covered by the filled field.
-      Chrome: bold title 'contour-filled · python · bokeh · anyplot.ai' top-left; italic axis titles 'Distance East (km)' and 'Distance North (km)'; ticks -3..3 in INK_SOFT; right color bar 0-2000 with ticks every 200 and title 'Terrain Elevation (m)'. All readable.
-      Data: ten flat color bands stepping from brand green #009E73 (low) to blue #4467A3 (high); two peaks (around (-1.5,-0.5) and (1,1)), a smaller one near (0.4,-1.5) and a basin near (-0.7,1.7); smooth curved band boundaries, no holes, no contour lines.
+      Chrome: bold title 'contour-filled · python · bokeh · anyplot.ai' top-left in dark ink; italic axis titles 'Distance East (km)' and 'Distance North (km)'; ticks -3..3 in INK_SOFT; color bar on the right, 0-2000 with a label every 200 m, titled 'Terrain Elevation (m)'. All readable.
+      Data: ten bands from pale mint (0-200 m, only the basin near (-0.7, 1.7)) through brand green and teal to deep blue and dark violet at the main peak (-1.5, -0.5); second peak at (1, 1), small bump near (0.4, -1.5). Thin contour lines on every band edge, near-black over the pale bands and off-white over the darker ones; smooth curves, no holes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 around the plot.
       Chrome: title and axis titles in light ink, ticks and color-bar labels light gray; no dark-on-dark text.
-      Data: band colors identical to the light render; only the chrome flipped.
+      Data: the dark SEQ_FIELDS stops, running from dark olive at 0 m through brand green to pale blue at the peak, so the high ground stands out from the dark page. Edge lines off-white over dark bands and near-black over the pale top bands; every edge visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,25 +56,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; color bar sits clear of the plot area
+        comment: No text collisions; color bar clear of the plot area; contour lines
+          never cross text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ten flat bands fill the grid; level steps visible in both themes
+        comment: Ten filled bands cover the grid; 3 px edge lines visible in both
+          themes and thin enough that the fills stay the main signal
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp differs in hue and lightness; no red-green signal
+        comment: Fields ramp spans a wide lightness range and every band edge carries
+          a line, so each pair of neighbouring bands reads as two colors in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, gate passed; balanced margins, nothing cut off
+        comment: 3200x1800, gate passed; plot reaches the canvas sides, margins hold
+          title, ticks and color bar only
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,10 +91,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 to #4467A3) in ten discrete steps; #FAF8F1
-          / #1A1A17 surfaces; chrome theme-correct'
+        comment: 'imprint_seq with the SEQ_FIELDS stops of each theme (mint to dark
+          violet on light, olive to pale blue on dark); #FAF8F1 / #1A1A17 surfaces;
+          chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -107,11 +106,12 @@ review:
         comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data-flush ranges and thin INK_SOFT frame; grid hidden under the
-          image; nothing beyond the baseline
+        comment: Each edge line picks INK or the page color by luminance contrast
+          with the band below, so every boundary reads on both pale and dark bands
+          in both themes
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,16 +133,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Color bar present; 10 evenly stepped levels; smooth boundaries (C2);
-          full coverage (C1); sequential ramp with color bar on the same levels (C4);
-          contour lines optional and not drawn
+        comment: C1 full coverage, no hole in the 0-200 m basin; C2 smooth curved
+          edges; C3 ten round 200 m levels, neighbours distinguishable; C4 sequential
+          ramp, color bar on the same levels naming the quantity; C5 contour lines
+          on the band boundaries
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y on grid coordinates, ranges cover the full -3..3 extent; bands
-          sit at their values
+        comment: x/y on the grid coordinates, ranges cover -3..3; bands at their values;
+          color bar ticks at every level
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,7 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Peaks, a basin, a saddle-like pass, steep and flat areas all shown
+        comment: Two peaks, a minor peak, a basin, a saddle-like pass, steep and flat
+          areas all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,7 +176,7 @@ review:
         comment: Elevation 0-2000 m read off the color bar, levels on round 200 m
           steps; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -182,8 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; one small color-blend helper mandated by the library
-          prompt
+        comment: Flat script; ramp_color (library prompt), a short luminance helper
+          and a pure math refine helper above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,50 +200,55 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Filled bands hand-built from a cubic-upsampled image instead of bokeh's
-          native figure.contour (defect line)
+        passed: true
+        comment: Catmull-Rom refinement has no available call that reproduces its
+          output exactly (scipy zoom is a B-spline); no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Saves plot-{THEME}.html and plot-{THEME}.png via the Selenium pattern
+          with the page-color paint
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: figure, LinearColorMapper, ColorBar with FixedTicker; default, no
-          raise
+        comment: Native figure.contour renderer for both filled bands and lines, with
+          per-level fill_color and line_color lists; ColorBar with FixedTicker
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: HoverTool on a transparent image layer reads the elevation under
+          the pointer in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T02:29:12Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
+  rendered_at: '2027-01-02T08:16:22Z'
 impl_tags:
   dependencies:
-  - scipy
   - selenium
   techniques:
   - colorbar
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - long-to-wide
   - matrix-construction
   dataprep:
   - interpolation
+  - normalization
   styling:
   - custom-colormap
+  - edge-highlighting
