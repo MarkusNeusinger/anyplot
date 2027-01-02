@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-02
@@ -37,9 +37,9 @@ SUN_CLASS = "Sun ☉"
 # Region label anchor (a quantile of the region's luminosity: 1.0 = max, 0.5 = median, 0.0 = min)
 # and gap as a share of the luminosity span
 REGION_LABEL = {
-    "Supergiants": (1.0, 0.06),
+    "Supergiants": (1.0, 0.11),
     "Red Giants": (1.0, 0.06),
-    "Main Sequence": (0.5, -0.17),
+    "Main Sequence": (0.5, -0.21),
     "White Dwarfs": (0.0, -0.06),
 }
 SUN_LABEL_SHIFT = 0.0  # log10 units the Sun's label is moved along the temperature axis
@@ -56,7 +56,7 @@ REGION = "Region"  # role: region
 rng = np.random.default_rng(42)
 
 # Main sequence: diagonal band from hot and bright to cool and dim
-main_temp = rng.uniform(3000, 35000, 200)
+main_temp = 3000 * (35000 / 3000) ** rng.beta(1, 2.2, 200)  # log-spaced, weighted toward the common cool stars
 main_lum = np.interp(main_temp, [3000, 5000, 8000, 15000, 35000], [-2, -0.5, 1.5, 3.5, 5.5])
 main_lum += rng.normal(0, 0.3, 200)
 # Red giants: cool but luminous
