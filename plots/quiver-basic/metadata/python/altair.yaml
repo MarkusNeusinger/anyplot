@@ -2,71 +2,52 @@ library: altair
 language: python
 specification_id: quiver-basic
 created: '2025-12-23T18:12:08Z'
-updated: '2026-12-02T12:56:30Z'
+updated: '2027-01-02T08:26:06Z'
 generated_by: claude-sonnet
-workflow_run: 46884865124
+workflow_run: 53271311814
 issue: 1014
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/python/altair/plot-dark.html
-quality_score: 75
+quality_score: 83
 review:
   strengths:
+  - Arrow length is strictly proportional to magnitude on one shared scale (longest
+    arrow 0.77 grid step), so stronger and weaker vectors read correctly and the corner
+    arrows stay clear of their neighbours
+  - The zero vector at the origin is left out instead of being drawn with an invented
+    direction
   - Magnitude coloring uses imprint_seq with each theme's marks stops in a piecewise
-    Vega-Lite scale with interpolate='rgb', so the dark render runs olive to pale
-    blue and the light render green to deep purple
-  - Fit autosize (600x600, contains='padding') fills the 2400x2400 canvas exactly,
-    with no padding step afterwards
-  - Axis domains are computed with equal units on x and y, so the rotation field renders
-    as a true circle
-  - All 225 arrows, shafts and heads, come from one tidy segment table drawn by a
-    single mark_rule with x2/y2 channels
-  - Tooltips in the HTML give position and magnitude for each segment
+    scale with interpolate='rgb'
+  - Axis domains are computed from the arrow extents with equal units on x and y,
+    so the rotation reads as a circle and the view ends just beyond the field
+  - All shafts and heads come from one tidy segment table drawn by a single mark_rule
+    with x2/y2 channels; tooltips in the HTML give position and magnitude
   weaknesses:
-  - 'SC-02 (both): arrow length is an affine rescale, length = (0.28 + 0.49 * m /
-    m_max) * step, so a magnitude of 0.29 draws at 0.33 step and the maximum 2.83
-    at 0.77 step: a 10:1 magnitude ratio shows as about 2.3:1, against C2 (length
-    proportional to magnitude on one shared scale) → length = m / m_max * 0.77 * step
-    (offset 0). Likely cause: LENGTH_RANGE[0] = 0.28 added to every arrow on line
-    65.'
-  - 'SC-03 (both): the zero vector at the origin is drawn as an arrow pointing +x
-    at 0.28 step, a direction and a magnitude the data does not have → draw nothing
-    or a dot there (the spec permits stubs or dots at the center). Likely cause: unit_u
-    defaults to 1.0 for magnitude 0 on line 60, plus the length offset.'
-  - 'SC-01 (both): stroke width encodes magnitude (1.4 to 3.2 px) as a second channel
-    the -basic spec neither asks for nor offers; the Notes allow only color by magnitude
-    → one fixed stroke width for every arrow. Likely cause: the strokeWidth=alt.StrokeWidth(MAGNITUDE…)
-    encoding on lines 105–107.'
-  - 'VQ-05 (both): the y-axis runs from -3.0 to 3.0 around a field that spans -2.2
-    to 2.1, leaving an empty band of about 15 % of the plot height above and below
-    the arrows → a plot area close to square around the field, for example by placing
-    the color bar below or above the plot so the view is not narrowed. Likely cause:
-    VIEW_ASPECT = 1.17 stretches the y domain to keep equal units in a view the right-hand
-    legend narrows.'
-  - 'VQ-06 (both): the axis titles ''X position'' and ''Y position'' carry no unit
-    → name the coordinate with its unit, for example ''x (m)'', ''y (m)''. Likely
-    cause: the X and Y column constants.'
+  - 'Suggestion: centre the horizontal color bar under the plot (legend orient ''bottom''
+    with legendX or a wider gradient) so the bottom band is balanced instead of leaving
+    its right half empty.'
   - 'Suggestion: the library prompt''s fit-to-canvas block after the PNG save is missing;
     it is a no-op on this single fitted chart, but the prompt asks for it in every
     file.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: centered bold title 'quiver-basic · python · altair · anyplot.ai' near the top edge; axis titles 'X position' / 'Y position' in dark ink; tick labels -2.5..2.5 (x) and -3.0..3.0 (y) in soft dark ink; subtle grey grid; left and bottom axis lines only; framed 'Magnitude' color bar (0, 1, 2) at the right. All readable.
-      Data: 15x15 grid of arrows (shaft plus two head strokes) tracing a counterclockwise rotation; color runs from #009E73 near the center through deep blue #024582 to dark purple #351E45 at the corners; stroke width grows with magnitude; the origin carries a tiny +x stub. Empty bands above y = 2.1 and below y = -2.2.
+      Chrome: centered bold title 'quiver-basic · python · altair · anyplot.ai'; axis titles 'X position (km)' / 'Y position (km)' in dark ink; tick labels -2.5..2.5 (x) and -2.0..2.0 (y) in soft dark ink; subtle grey grid; left and bottom axis lines; a framed horizontal 'Magnitude' color bar (0.0 to 2.5) below the plot at the left. All readable.
+      Data: 15x15 grid of tail-anchored arrows (shaft plus two head strokes, one 2.2 px stroke) tracing a counterclockwise rotation; length grows linearly from dot-like stubs near the centre to 0.77 grid step at the corners; no arrow at the origin; color from #009E73 near the centre through deep blue #024582 to dark purple #351E45 at the corners. The view ends shortly beyond the arrows on all sides.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, tick labels in soft light grey; grid faint but visible; color bar in an elevated dark box with light labels. No dark-on-dark text.
-      Data: the same arrows on the dark marks stops of imprint_seq: olive #6F7E20 at the center through #009E73 to pale blue #CDD9FF at the corners (a continuous ramp, so the flip is expected). Brand green visible mid-ramp.
+      Chrome: title and axis titles in light ink, tick labels soft light grey, faint visible grid; the color bar sits in an elevated dark box with light labels. No dark-on-dark text.
+      Data: identical geometry; the continuous ramp uses the dark marks stops, olive #6F7E20 at the centre through #009E73 to pale blue #CDD9FF at the corners (expected flip for a ramp). Brand green visible mid-ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -81,46 +62,46 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or arrows; the corner arrows stay clear
-          of their neighbours
+        comment: No text collides with text or arrows; the longest corner arrows (0.77
+          grid step) stay clear of their neighbours
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 225 arrows with heads, clearly visible; the color bar matches the
-          arrow colors in both themes
+        comment: 224 arrows at one 2.2 px stroke with heads; the centre stubs are
+          permitted by the spec; the color bar matches the arrows in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: The sequential ramp changes luminance as well as hue, so it does
-          not rely on hue alone
+        comment: The sequential ramp changes luminance as well as hue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Fills the 2400x2400 canvas with balanced margins, but empty bands
-          sit above (y 2.1 to 3.0) and below (y -2.2 to -3.0) the field (defect line)
+        passed: true
+        comment: Fit autosize fills 2400x2400; the view ends about 0.1 to 0.4 units
+          beyond the arrows on all four sides; horizontal color bar below keeps the
+          view near square
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: '''X position'' / ''Y position'' are descriptive but carry no unit
-          (defect line)'
+        passed: true
+        comment: '''X position (km)'' / ''Y position (km)'' with units; color bar
+          titled ''Magnitude'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Magnitude uses imprint_seq with the marks stops of each theme (light
-          #009E73 to #024582 to #351E45, dark #6F7E20 to #009E73 to #CDD9FF), interpolate=''rgb'';
-          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'imprint_seq marks stops per theme (light #009E73 to #024582 to #351E45,
+          dark #6F7E20 to #009E73 to #CDD9FF), interpolate=''rgb''; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -128,55 +109,55 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline (Imprint ramp, theme tokens, explicit sizes)
-          and nothing decided beyond it
+        comment: Style-guide baseline (Imprint ramp, theme tokens, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: No top or right frame and a subtle grid, which is the baseline and
-          nothing beyond it
+        comment: 'Beyond the spine/grid baseline: the axis domains are computed from
+          the arrow extents so the view ends a fixed 0.4 grid step beyond the field,
+          and the color bar is moved below as a horizontal 300 px gradient so the
+          equal-unit view stays near square'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed; the only extra emphasis, the stroke-width channel,
-          is variant creep and earns no credit
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct quiver plot, but stroke width encodes magnitude as a second,
-          unasked channel on a -basic spec (defect line)
+        passed: true
+        comment: 'Basic quiver: one arrow per grid point, color by magnitude as the
+          Notes allow, no other channel'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Uniform grid, heads on every arrow, color by magnitude with a named
-          color bar; C2 broken: arrow length is an affine rescale, not proportional
-          to magnitude (defect line)'
+        passed: true
+        comment: Uniform 15x15 grid, tail-anchored arrows with heads (C1), length
+          strictly proportional to magnitude on one scale (C2), equal units (C3),
+          sequential color with named color bar (C4), no extra layers (C6)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Equal units on both axes and arrows tail-anchored on their grid points;
-          the zero vector at the origin is drawn as a +x arrow (defect line)
+        passed: true
+        comment: Arrows sit on their grid points; equal units on both axes (about
+          324-329 px per unit); the zero vector is left out rather than given a direction
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'quiver-basic · python · altair · anyplot.ai' correct; color
-          bar titled 'Magnitude'
+        comment: Title 'quiver-basic · python · altair · anyplot.ai'; color bar 'Magnitude'
     data_quality:
       score: 15
       max: 15
@@ -186,23 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: The rotation field shows every direction and the full magnitude range
-          from the zero center to the corners
+        comment: The rotation shows every direction and the full magnitude range from
+          the stub centre to the corners
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: The spec's own suggested field (u = -y, v = x), a neutral, comprehensible
-          example
+        comment: The spec's own suggested field u = -y, v = x, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: arrow at (2, 0) points +y, at (0, 2) points -x, at (-2,
-          0) points -y, so the rotation is counterclockwise as u = -y, v = x gives;
-          color bar top about 2.83 = sqrt(8) at the corners'
+          0) points -y, at (0, -2) points +x (counterclockwise); color bar top about
+          2.83 = sqrt(8); an arrow at magnitude 1.41 is half the length of the corner
+          ones'
     code_quality:
       score: 10
       max: 10
@@ -212,33 +193,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, data, plot and save at the top level, top to bottom
+        comment: Imports, tokens, constants, data, plot, save at the top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic grid, no randomness
+        comment: Deterministic grid
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy and pandas are all used
+        comment: os, altair, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: A vectorized segment table for shafts and heads; nothing an available
-          call replaces
+        comment: Vectorized segment table for shafts and heads; Altair has no quiver
+          mark, so the geometry is the necessary minimum
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html with the
-          current API
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html, current
+          API
     library_mastery:
       score: 4
       max: 10
@@ -248,19 +229,19 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Declarative mark_rule with x2/y2 channels and quantitative scales,
-          the correct usage; nothing beyond the default
+        comment: Declarative mark_rule with x/y/x2/y2 channels and a quantitative
+          piecewise color scale; correct, nothing beyond the default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: true
-        comment: Generic usage; the tooltips are the default library interactivity,
-          and the strokeWidth channel is excluded by the variant
+        comment: Tooltips are default interactivity; horizontal gradient legend is
+          configuration, nothing distinctive beyond the prompt
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T12:51:58Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T08:22:38Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -269,7 +250,7 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - normalization
+  - matrix-construction
+  dataprep: []
   styling:
   - custom-colormap
