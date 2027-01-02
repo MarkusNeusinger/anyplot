@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-stacked-confidence: Stacked Area Chart with Confidence Bands
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 import { LineChart } from "@mui/x-charts/LineChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -12,7 +12,8 @@ const t = window.ANYPLOT_TOKENS;
 const TITLE = "area-stacked-confidence · javascript · muix · anyplot.ai";
 const TITLE_H = 84;
 const LEGEND_H = 44;
-const BAND_OPACITY = 0.32;
+const LAYER_OPACITY = 0.55; // layers translucent enough that the half of each band below its edge shows against them
+const BAND_OPACITY = 0.4;
 const SYMMETRY_TOL = 0.05; // bounds whose offsets differ by less than this share of the band width count as symmetric
 
 // Columns: set these to your data's column names
@@ -155,7 +156,7 @@ export default function Chart() {
         series={series}
         margin={{ top: 12, right: 40, bottom: 8, left: 24 }}
         sx={{
-          '& .MuiLineChart-area[data-series^="line-"]': { fillOpacity: 0.85, filter: "none" },
+          '& .MuiLineChart-area[data-series^="line-"]': { fillOpacity: LAYER_OPACITY, filter: "none" },
           '& .MuiLineChart-line[data-series^="line-"]': { strokeWidth: 2.5 },
           '& .MuiLineChart-area[data-series^="band-width-"]': { fillOpacity: BAND_OPACITY, filter: "none" },
           '& .MuiLineChart-line[data-series^="band-"]': { display: "none" },
@@ -177,7 +178,7 @@ export default function Chart() {
       >
         {REVENUE.map((line, g) => (
           <Box key={line} sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <Box sx={{ width: 16, height: 16, bgcolor: t.palette[g], borderRadius: "3px" }} />
+            <Box sx={{ width: 16, height: 16, bgcolor: t.palette[g], borderRadius: "3px", opacity: LAYER_OPACITY }} />
             <Typography sx={{ fontSize: 15, color: t.ink }}>{line}</Typography>
           </Box>
         ))}
@@ -188,7 +189,7 @@ export default function Chart() {
               height: 16,
               borderRadius: "3px",
               background: `linear-gradient(90deg, ${REVENUE.map((_, g) => t.palette[g]).join(", ")})`,
-              opacity: BAND_OPACITY + 0.2,
+              opacity: BAND_OPACITY,
             }}
           />
           <Typography sx={{ fontSize: 15, color: t.ink }}>{BAND_LEGEND}</Typography>
