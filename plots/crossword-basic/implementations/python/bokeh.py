@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 crossword-basic: Crossword Puzzle Grid
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-22
@@ -39,21 +39,18 @@ black_positions = [
     (0, 10),
     (1, 4),
     (1, 10),
-    (2, 7),
     (3, 0),
     (3, 6),
     (3, 11),
-    (3, 12),
     (4, 5),
     (4, 9),
     (5, 3),
     (5, 8),
-    (5, 13),
-    (6, 2),
     (6, 7),
-    (6, 12),
+    (6, 8),
     (7, 0),
     (7, 6),
+    (7, 7),
     (7, 8),
     (7, 14),
 ]
@@ -106,6 +103,7 @@ p = figure(
     x_range=(-0.6, grid_size - 0.4),
     y_range=(-0.6, grid_size - 0.4),
     toolbar_location=None,
+    match_aspect=True,
     min_border_bottom=100,
     min_border_left=80,
     min_border_top=110,
@@ -151,12 +149,19 @@ p.rect(
 )
 
 # Outer perimeter border — thicker frame gives the puzzle a polished, bounded appearance
-p.rect(x=7, y=7, width=15.0, height=15.0, fill_alpha=0, line_color=INK, line_width=5)
+frame_center = (grid_size - 1) / 2
+p.rect(x=frame_center, y=frame_center, width=grid_size, height=grid_size, fill_alpha=0, line_color=INK, line_width=5)
 
 # Clue numbers via LabelSet — idiomatic Bokeh, batched from ColumnDataSource
 label_source = ColumnDataSource(data={"lx": label_x, "ly": label_y, "lt": label_text})
 labels = LabelSet(
-    x="lx", y="ly", text="lt", source=label_source, text_font_size="20pt", text_font_style="bold", text_color=INK_SOFT
+    x="lx",
+    y="ly",
+    text="lt",
+    source=label_source,
+    text_font_size="28pt",
+    text_font_style="bold",
+    text_color="#1A1A17",  # entry cells stay light in both themes, so the numbers stay near-black
 )
 p.add_layout(labels)
 
@@ -182,6 +187,9 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # Pin the viewport exactly: headless --window-size reserves a phantom title bar
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
