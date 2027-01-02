@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' curve-dose-response: Pharmacological Dose-Response Curve
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 89/100 | Updated: 2026-12-07
+#' Quality: 89/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
@@ -41,7 +41,7 @@ df <- tibble::tibble(
         pmax(0, pmin(100, resp_b_true + rnorm(10, 0, 4)))
     ),
     !!SEM      := c(runif(10, 1.5, 3.5), runif(10, 1.5, 3.5)),
-    !!COMPOUND := rep(c("TX-114", "TX-208"), each = 10)
+    !!COMPOUND := rep(c("Compound 114", "Compound 208"), each = 10)
 )
 
 # Plot: reads only df and the constants above
@@ -166,9 +166,9 @@ p <- ggplot() +
     ) +
     annotate(
         "text",
-        x = ec$ec50[2] * 1.5, y = ec$bottom[1] + 0.2 * span_1,
-        label = sprintf("Potency ratio (%s/%s): %.0f×", compounds[2], compounds[1], ec$ec50[2] / ec$ec50[1]),
-        color = INK_MUTED, size = 2.8, hjust = 0, fontface = "italic"
+        x = ec$ec50[2] * 1.3, y = ec$bottom[1] + 0.2 * span_1,
+        label = sprintf("EC50 ratio (%s/%s): %.0f×", compounds[2], compounds[1], ec$ec50[2] / ec$ec50[1]),
+        color = INK_MUTED, size = 2.5, hjust = 0, fontface = "italic"
     ) +
     scale_x_log10(
         breaks = 10^(-1:5),

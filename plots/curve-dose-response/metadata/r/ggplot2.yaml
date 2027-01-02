@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: curve-dose-response
 created: '2026-06-24T15:34:19Z'
-updated: '2026-12-07T00:13:53Z'
+updated: '2027-01-02T05:36:30Z'
 generated_by: claude-sonnet
-workflow_run: 47719195463
+workflow_run: 53253555601
 issue: 4556
 language_version: 4.6.1
 library_version: 4.0.3
@@ -15,41 +15,41 @@ preview_html_dark: null
 quality_score: 89
 review:
   strengths:
-  - 'Every Notes requirement is drawn in both renders: log10 concentration axis, per-compound
-    4PL fits by nls(), dashed EC50 crosshairs meeting each curve at its half-maximal
-    response, SEM error bars under open circles, dashed asymptotes, two compounds
+  - 'Every Notes requirement but one is drawn in both renders: log10 concentration
+    axis, per-compound 4PL fits by nls(), dashed EC50 crosshairs meeting each curve
+    at its half-maximal response, SEM error bars under open circles, two compounds
     told apart by a legend, and a keyed 95% CI ribbon'
   - The 95% CI is a real confidence band of the fitted curve, propagated from the
     nls() variance-covariance matrix by the delta method
   - EC50 crosshairs and value labels are data-driven geom_segment and geom_label layers
     built from one per-compound table, so colors, positions and texts follow the fits
   - The CI ribbon maps fill to a label and gets its own ordered legend key (scale_fill_manual
-    + guides(order = ...)), so the shading is explained without an annotation
+    + guides(order = ...)), so the band is named in the picture
   - 'Theme tokens drive text, legend and label boxes, the open-circle fill and the
     grid, so both renders are legible; Imprint #009E73 and #C475FD are identical across
     themes'
   weaknesses:
-  - 'SC-02 (both): the gray dashed Top/Bottom asymptote lines sit only at TX-114''s
-    plateaus (about 96% and 5.5%) and are labelled without a compound, so they read
-    as the asymptotes of both curves while TX-208 flattens near 89% with no line of
-    its own → draw each compound''s top and bottom asymptote (or attribute the drawn
-    pair to TX-114 and add TX-208''s). Likely cause: geom_hline(yintercept = c(ec$top[1],
-    ec$bottom[1])) uses only the first compound''s coefficients.'
+  - 'SC-02 (both): the gray dashed Top/Bottom asymptote lines sit only at Compound
+    114''s plateaus (about 96% and 5.5%) and are labelled without a compound, so they
+    read as the asymptotes of both curves while Compound 208 flattens near 89% with
+    no line of its own → draw each compound''s top and bottom asymptote in its compound
+    color (or label the drawn pair with Compound 114 and add Compound 208''s). Likely
+    cause: geom_hline(yintercept = c(ec$top[1], ec$bottom[1])) uses only the first
+    compound''s coefficients.'
+  - 'Suggestion: the EC50 ratio note at size 2.5 mm (about 7 pt) is the smallest text
+    on the plot; 2.8 mm would match the tick labels.'
   - 'Suggestion: the compound key and the CI key sit in two separate boxes; a shared
     legend box (legend.box.background) would read as one key.'
-  - 'Suggestion: the TX-114 point at 100k is almost hidden under the TX-208 point
-    at the same concentration; a slightly smaller purple ring or a touch of alpha
-    would keep both visible.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1; 3200x1800 landscape.
-      Chrome: centered title 'curve-dose-response · r · ggplot2 · anyplot.ai' in dark ink; axis titles 'Concentration (nM)' and 'Response (%)'; log x ticks 0.1, 1, 10, 100, 1k, 10k, 100k and y ticks 0-100 in INK_SOFT; subtle INK-15% grid; left and bottom axis lines only. Two ELEVATED_BG legend boxes with thin INK_MUTED frames top left: 'TX-114' / 'TX-208' with point-and-line glyphs, and a green swatch '95% CI (TX-114)'. Gray dashed Top/Bottom asymptotes at about 96% and 5.5% with italic muted labels at the right; italic note 'Potency ratio (TX-208/TX-114): 57x'. All text readable.
-      Data: TX-114 sigmoid in #009E73 inside a translucent green CI ribbon, TX-208 in #C475FD; open circles filled with the page color, with SEM error bars. Dashed crosshairs in compound colors meet each curve at half-max (about 20 nM / 51% and 1.1 uM / 48%), with boxed italic 'EC50 = 20 nM' and 'EC50 = 1137 nM' labels below-right of each crossing. TX-208 flattens near 89% without its own asymptote line.
+      Chrome: centered title 'curve-dose-response · r · ggplot2 · anyplot.ai' in dark ink; axis titles 'Concentration (nM)' and 'Response (%)'; log x ticks 0.1 ... 100k and y ticks 0-100 in INK_SOFT; subtle grid; left and bottom axis lines only. Two ELEVATED_BG legend boxes top left: 'Compound 114' / 'Compound 208' with point-and-line glyphs, and a green swatch '95% CI (Compound 114)'. Gray dashed Top/Bottom lines at about 96% and 5.5% with italic muted labels at the right; small italic note 'EC50 ratio (Compound 208/Compound 114): 57x' right of the purple crosshair. All text readable.
+      Data: Compound 114 sigmoid in #009E73 inside a translucent green CI ribbon, Compound 208 in #C475FD; open circles filled with the page color with SEM bars. Dashed crosshairs in compound colors meet each curve at half-max (about 20 nM / 51% and 1.1 uM / 48%) with boxed italic 'EC50 = 20 nM' and 'EC50 = 1137 nM' labels. Compound 208 flattens near 89% without its own asymptote line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title, axis titles and ticks in light ink; subtle light grid; legend boxes on #242420 with thin light frames, light text; Top/Bottom labels and the potency note in light muted gray. No dark-on-dark text.
+      Chrome: title, axis titles and ticks in light ink; subtle light grid; legend boxes on #242420 with light frames and text; Top/Bottom labels and the ratio note in light muted gray. No dark-on-dark text.
       Data: #009E73 and #C475FD identical to the light render; circles filled with the dark page color; the CI ribbon is a dark translucent green through which curve, points and crosshairs stay visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -63,15 +63,15 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly (title 12 pt, axis titles 10 pt, ticks and legend
-          8 pt, annotations 2.6-3.0 mm); every text readable in both themes
+          8 pt, annotations 2.5-3.0 mm); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: EC50 labels and the potency note sit clear of curves, crosshairs
-          and points; the two near-coinciding 100k points stay distinguishable by
-          the green sliver above the purple ring
+        comment: EC50 labels and the ratio note sit clear of curves, crosshairs and
+          points; the near-coinciding 100k points stay distinguishable by the green
+          sliver above the purple ring
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -91,8 +91,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the panel fills the canvas with balanced margins; keys
-          sit in the empty upper-left corner; nothing cut off
+        comment: 3200x1800; panel fills the canvas with balanced margins; keys in
+          the empty upper-left corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -114,15 +114,15 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: Open circles filled with the page color, boxed compound-colored italic
           EC50 labels on ELEVATED_BG, and a muted italic tertiary tier for Top/Bottom
-          go beyond the baseline
+          and the ratio note go beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: EC50 labels placed below-right of each crossing clear of the curves;
           vertical crosshairs dropped to the panel edge via -Inf; minor grid removed
           on the log axis; keys in the empty corner
@@ -130,9 +130,9 @@ review:
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
-        comment: Compound-colored EC50 value boxes make the potency shift between
-          the two compounds the focal point
+        passed: true
+        comment: Compound-colored EC50 value boxes plus the EC50 ratio note make the
+          potency shift between the two compounds the focal point
     spec_compliance:
       score: 14
       max: 15
@@ -149,9 +149,9 @@ review:
         max: 4
         passed: false
         comment: 'Log x, 4PL fits, EC50 crosshairs meeting each curve at half-max,
-          SEM bars, two compounds with legend and a 95% CI ribbon present; C4 only
-          partly met: the unattributed Top/Bottom asymptote lines mark TX-114''s plateaus
-          only, while TX-208 flattens near 89% (defect line)'
+          SEM bars, two compounds with legend and a named 95% CI ribbon present; C4
+          only partly met: the unattributed Top/Bottom lines mark only the first compound''s
+          plateaus while the second flattens near 89% (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -175,22 +175,23 @@ review:
         max: 6
         passed: true
         comment: Both plateaus reached, curves differing in EC50, Hill slope and top,
-          scatter around the fits, CI band
+          scatter around the fits, CI band from the fit's vcov
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible assay with compound codes TX-114 / TX-208 over 0.1 nM-100
-          uM
+        comment: Plausible assay with med-chem style compound codes 'Compound 114'
+          / 'Compound 208' over 0.1 nM-100 uM
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: TX-114 crosshair at about 20 nM / 51%, halfway between
-          plateaus of about 5.5 and 96; TX-208 at about 1.1 uM / 48%; both from nls()
-          coefficients, not placed. No Check values in the Notes'
+        comment: 'Checked: Compound 114 crosshair at about 20 nM / 51%, halfway between
+          plateaus of about 5.5 and 96; Compound 208 at about 1.1 uM / 48%; both from
+          nls() coefficients; the note ''EC50 ratio (Compound 208/Compound 114): 57x''
+          matches 1137/20. No Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -235,32 +236,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Data-driven geom_segment/geom_label layers from a per-compound table,
           .data pronoun throughout, manual scales
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: Ribbon fill mapped to a label for a second ordered guide (guides(order=)),
           -Inf segment ends reaching the panel edge, geom_label boxes
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-07T00:10:01Z'
-  last_kept:
-    pr: 19242
-    code: no_visible_improvement
-    note: '#19242 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
+  rendered_at: '2027-01-02T05:32:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  - custom-legend
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
@@ -269,5 +264,5 @@ impl_tags:
   styling:
   - publication-ready
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
   - grid-styling
