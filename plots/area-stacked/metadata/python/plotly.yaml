@@ -2,40 +2,43 @@ library: plotly
 language: python
 specification_id: area-stacked
 created: '2025-12-25T17:39:51Z'
-updated: '2026-12-03T02:45:20Z'
+updated: '2027-01-02T07:25:55Z'
 generated_by: claude-sonnet
-workflow_run: 47021249541
+workflow_run: 53265302889
 issue: 2022
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Native plotly stacking via stackgroup="one" in one go.Scatter loop over the product
     constants: the library computes the cumulative layers, so each layer''s thickness
     is its value and the stack top is the total in both renders'
-  - 'Layers ordered by size with Software (largest) at the bottom on #009E73, followed
-    by Imprint positions 2-4, identical in both themes, with a titled legend whose
-    entries read in stack order'
+  - Months dated to the first day and quarterly date ticks anchored at the first month
+    (tick0 + dtick="M3", tickformat "%b %Y"), so every value sits exactly at its month
+    label from Jan 2023 to Oct 2024
+  - 'Layers ordered by size with Software (largest) on #009E73 at the bottom, followed
+    by Imprint positions 2-4, identical in both themes; the legend uses traceorder="reversed"
+    so its entries read in the same top-to-bottom order as the stack'
   - Y-axis range derived from the data (0 to 1.08 x the highest monthly total), so
-    the zero baseline holds and the axis reaches past the highest total of about 241k
-  - Canvas on the 3200x1800 contract with the library prompt's font sizes (title 16,
-    axis titles 12, ticks 10) and theme tokens threaded through every chrome element
+    the zero baseline holds and the axis reaches past the ~241k peak
+  - Theme tokens threaded through every chrome element, with the library prompt's
+    font sizes and ticklabelstandoff keeping both axes' tick labels clear of the corner
   - Unified x hover with a per-series currency hovertemplate in the HTML output
   weaknesses:
   - 'Suggestion: thin page-coloured boundary lines between layers would separate the
     neighbouring fills a little more crisply'
-  - 'Suggestion: the fill/stackgroup pair could drop the explicit fill= argument,
-    which stackgroup already sets'
+  - 'Suggestion: the explicit fill="tozeroy"/"tonexty" arguments could be dropped,
+    since stackgroup already sets the fill'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on page and plot area, 3200x1800.
-      Chrome: centered title "area-stacked · python · plotly · anyplot.ai" in dark ink; axis titles "Month" and "Monthly Revenue (USD)" in dark ink; tick labels (0-250k, Apr 2023-Oct 2024) in INK_SOFT; subtle grid visible above the stack; framed legend "Product Category" at the right on the elevated surface. All text readable.
-      Data: four opaque stacked areas from a zero baseline - Software #009E73 (bottom, ~80-100k), Services #C475FD, Enterprise #4467A3, Consulting #BD8233 (top, thinnest). Stack total rises from ~200k to ~241k; axis reaches 260k. Legend lists Consulting, Enterprise, Services, Software top to bottom, matching the stack.
+      Chrome: centered title "area-stacked · python · plotly · anyplot.ai" in dark ink; axis titles "Month" and "Monthly Revenue (USD)" in dark ink; y ticks 0-250k and x ticks Jan 2023, Apr 2023 ... Oct 2024 (quarterly, starting at the left edge) in INK_SOFT with a clear gap below the axis, "Jan 2023" clear of the "0"; subtle grid; framed legend "Product Category" at the right on the elevated surface. All text readable.
+      Data: four opaque stacked areas from a zero baseline - Software #009E73 (bottom, ~78-103k), Services #C475FD, Enterprise #4467A3, Consulting #BD8233 (top, thinnest). Stack total rises from ~200k to ~241k; axis reaches ~260k. Legend lists Consulting, Enterprise, Services, Software top to bottom, matching the stack.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -60,7 +63,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend outside the plot area
+        comment: No text collisions; legend outside the plot area; tick labels clear
+          of the corner
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -92,23 +96,25 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 with #009E73 first; #FAF8F1/#1A1A17 backgrounds'
+        comment: 'Imprint positions 1-4 with #009E73 first; #FAF8F1/#1A1A17 backgrounds;
+          theme-correct chrome'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Grid and spine rules met, nothing beyond
+        comment: 'Legend traceorder reversed so entries read in stack order: a placement
+          decision beyond the baseline'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,7 +143,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Months on x, revenue on y; axis 0 to 1.08 x max total
+        comment: Months on x, revenue on y; each value sits at its month label (first-of-month
+          dates); axis 0 to 1.08 x max total
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,13 +168,13 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Monthly revenue by product line, neutral
+        comment: Monthly revenue by product line, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Product revenues 17k-100k/month, totals 200-241k; no Check values
+        comment: Product revenues ~17k-103k/month, totals 200-241k; no Check values
           in Notes
     code_quality:
       score: 10
@@ -211,18 +218,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: stackgroup does the stacking natively; go.Scatter loop over constants
+        passed: false
+        comment: stackgroup does the stacking natively; go.Scatter loop over constants;
+          hovertemplate
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: hovermode 'x unified' with formatted hovertemplate
+        comment: hovermode 'x unified' with formatted hovertemplate and dtick='M3'
+          date-axis ticks
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-03T02:42:12Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-02T07:22:51Z'
 impl_tags:
   dependencies: []
   techniques:
