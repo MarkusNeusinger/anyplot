@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-filled: Filled Contour Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-21
@@ -6,14 +6,14 @@ Quality: 81/100 | Updated: 2026-11-21
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import BasicTicker, ColorBar, FixedTicker, LinearColorMapper
+from bokeh.models import ColorBar, FixedTicker, HoverTool, LinearColorMapper
 from bokeh.plotting import figure
-from scipy.ndimage import zoom
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -24,19 +24,45 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for fields (colored cells that fill the plot), as (position, hex) stops
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
 TARGET_BANDS = 10  # aim for this many evenly stepped color bands
-UPSAMPLE = 12  # grid refinement factor that smooths band boundaries
+REFINE = 4  # grid refinement factor that smooths band boundaries
+LINE_WIDTH = 3  # thin contour lines along the band edges
 
 
-def lerp_hex(c0, c1, t):
-    """Linear blend of two #RRGGBB colors."""
-    a = [int(c0[i : i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c1[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(u + (v - u) * t):02X}" for u, v in zip(a, b, strict=True))
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+def luminance(color):
+    """Relative luminance of a #RRGGBB color."""
+    r, g, b = (int(color[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def refine(values, factor, axis):
+    """Cubic (Catmull-Rom) interpolation of values to factor times as many samples along axis."""
+    v = np.moveaxis(values, axis, 0)
+    n = len(v)
+    t = np.linspace(0, n - 1, (n - 1) * factor + 1)
+    i = np.minimum(t.astype(int), n - 2)
+    u = (t - i).reshape(-1, *[1] * (v.ndim - 1))
+    p0, p1, p2, p3 = v[np.maximum(i - 1, 0)], v[i], v[i + 1], v[np.minimum(i + 2, n - 1)]
+    out = 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u**2 + (3 * p1 - p0 - 3 * p2 + p3) * u**3)
+    return np.moveaxis(out, 0, axis)
 
 
 # Columns: set these to your table's column names
@@ -71,8 +97,19 @@ step = magnitude * next(m for m in (1, 2, 2.5, 5, 10) if m >= raw_step / magnitu
 levels = np.arange(np.floor(z_min / step) * step, z_max + step, step)
 n_bands = len(levels) - 1
 
-# Sequential Imprint ramp (green to blue), one color per band
-band_colors = [lerp_hex("#009E73", "#4467A3", i / max(n_bands - 1, 1)) for i in range(n_bands)]
+# One color per band from the sequential field ramp of the theme
+band_colors = [ramp_color(SEQ_FIELDS, i / max(n_bands - 1, 1)) for i in range(n_bands)]
+
+# Edge lines in whichever of INK and the page color contrasts more with the band below the edge
+edge_levels = levels[1:-1]
+edge_colors = [
+    max((INK, PAGE_BG), key=lambda c: abs(luminance(c) - luminance(band_colors[i]))) for i in range(len(edge_levels))
+]
+
+# Grid refined by cubic interpolation so that the band edges stay smooth curves
+fine = refine(refine(z, REFINE, 0), REFINE, 1)
+fine_x = np.interp(np.linspace(0, len(xs) - 1, fine.shape[1]), np.arange(len(xs)), xs)
+fine_y = np.interp(np.linspace(0, len(ys) - 1, fine.shape[0]), np.arange(len(ys)), ys)
 
 p = figure(
     width=3200,
@@ -92,17 +129,32 @@ p = figure(
     outline_line_color=INK_SOFT,
 )
 
-# Color mapper: evenly stepped levels give one flat color per band
+# Filled bands: the outer fill levels reach past the field so that its minimum and maximum stay inside a band
+fill_levels = levels.copy()
+fill_levels[0] = min(levels[0], fine.min()) - step * 1e-3
+fill_levels[-1] = max(levels[-1], fine.max()) + step * 1e-3
+p.contour(fine_x, fine_y, fine, fill_levels, fill_color=band_colors, line_color=None)
+
+# Thin contour lines along every band edge
+p.contour(fine_x, fine_y, fine, edge_levels, line_color=edge_colors, line_width=LINE_WIDTH)
+
+# Invisible image layer that answers the hover with the elevation under the pointer
+hover_layer = p.image(
+    image=[fine],
+    x=fine_x.min(),
+    y=fine_y.min(),
+    dw=fine_x.max() - fine_x.min(),
+    dh=fine_y.max() - fine_y.min(),
+    palette=band_colors,
+    global_alpha=0,
+)
+p.add_tools(HoverTool(renderers=[hover_layer], tooltips=[(ELEVATION, "@image{0} m")]))
+
+# Color bar: the same ten steps, a label at every level
 color_mapper = LinearColorMapper(palette=band_colors, low=levels[0], high=levels[-1])
-
-# Filled bands: cubic upsampling keeps band boundaries smooth curves instead of grid stairs
-fine = zoom(z, UPSAMPLE, order=3)
-p.image(image=[fine], x=xs.min(), y=ys.min(), dw=xs.max() - xs.min(), dh=ys.max() - ys.min(), color_mapper=color_mapper)
-
-# Color bar shows the same levels
 color_bar = ColorBar(
     color_mapper=color_mapper,
-    ticker=FixedTicker(ticks=list(levels)) if n_bands <= 14 else BasicTicker(desired_num_ticks=10),
+    ticker=FixedTicker(ticks=list(levels)),
     title=ELEVATION,
     title_text_font_size="34pt",
     title_text_color=INK,
@@ -158,6 +210,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
