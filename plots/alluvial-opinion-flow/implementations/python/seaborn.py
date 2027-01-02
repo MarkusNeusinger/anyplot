@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-30
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -11,7 +11,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import to_rgb
 from matplotlib.path import Path
 
 
@@ -44,17 +43,19 @@ sns.set_theme(
 )
 
 # Constants
-# Imprint semantic mapping: positive -> green/cyan, neutral -> muted, negative -> ochre/red
+# Ordered opinion scale: green pole -> darker muted green -> gray -> dark muted red -> red pole
+NEUTRAL_GRAY = "#6B6A63" if THEME == "light" else "#686762"
 SEMANTIC = {
     "Strongly Support": IMPRINT_PALETTE[0],
-    "Support": IMPRINT_PALETTE[5],
-    "Neutral": INK_MUTED,
-    "Oppose": IMPRINT_PALETTE[3],
+    "Support": "#2E6B57",
+    "Neutral": NEUTRAL_GRAY,
+    "Oppose": "#7D3434",
     "Strongly Oppose": IMPRINT_PALETTE[4],
 }
+BLOCK_TEXT = "#FFFFFF"  # counts inside the blocks: light text on the dark fills
 STABLE_ALPHA = 0.58  # flows of respondents who keep their category
 CHANGER_ALPHA = 0.25  # flows of respondents who switch category
-BAR_WIDTH = 0.55  # node width in x units
+BAR_WIDTH = 0.75  # node width in x units
 TOTAL_HEIGHT = 100  # every wave column is scaled to this height
 
 # Columns: set these to your table's column names
@@ -64,9 +65,9 @@ SOURCE = "Opinion in wave"  # role: source_category
 TARGET = "Opinion in next wave"  # role: target_category
 RESPONDENTS = "Respondents"  # role: flow_count
 
-# Data: AI-assisted diagnostics policy survey, 1,000 respondents over 4 quarterly waves.
+# Data: self-service checkout survey, 1,000 customers over 4 quarterly waves.
 # Replace this block with your own table, for example df = pd.read_csv("flows.csv")
-# Gradual drift from net-skeptical to net-supportive as clinical evidence grows.
+# Gradual drift from net-skeptical to net-supportive as customers get used to the checkout.
 wave_names = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
 opinion_names = ["Strongly Support", "Support", "Neutral", "Oppose", "Strongly Oppose"]
 # One matrix per wave pair: row = opinion in the wave, column = opinion in the next wave
@@ -100,17 +101,10 @@ category_colors = {
 # Desaturated variants for changing flows (seaborn-native desaturation)
 changer_colors = {cat: sns.desaturate(col, 0.35) for cat, col in category_colors.items()}
 
-# Label colors: lighten the red on the dark page so the text keeps its contrast
+# Label colors: lighten the dark steps on the dark page so the text keeps its contrast
 label_colors = dict(category_colors)
 if THEME == "dark":
-    label_colors["Strongly Oppose"] = "#E06060"
-
-
-# Black or white text, whichever contrasts more with the block it sits on
-def on_block(color):
-    luminance = np.dot(to_rgb(color), [0.2126, 0.7152, 0.0722])
-    return "#1A1A17" if luminance > 0.3 else "#FFFFFF"
-
+    label_colors.update({"Support": "#4DB08F", "Neutral": "#A8A79F", "Oppose": "#D67777", "Strongly Oppose": "#E06060"})
 
 # Figure: main alluvial panel + net change sidebar
 fig = plt.figure(figsize=(8, 4.5), dpi=400)
@@ -175,12 +169,12 @@ for wave_idx, wave in enumerate(waves):
             ax.text(
                 x,
                 (y_bottom + y_top) / 2,
-                f"n={count_val}",
+                f"{count_val}",
                 ha="center",
                 va="center",
                 fontsize=7,
                 fontweight="bold",
-                color=on_block(category_colors[category]),
+                color=BLOCK_TEXT,
             )
         y_bottom = y_top
 
@@ -297,7 +291,7 @@ fig.suptitle(title, fontsize=title_fontsize, fontweight="bold", color=INK, y=0.9
 fig.text(
     0.42,
     0.01,
-    f"AI-Assisted Diagnostics Survey · {int(counts[:, 0].sum()):,} respondents · Stable flows at higher opacity",
+    f"Self-Service Checkout Survey · {int(counts[:, 0].sum()):,} respondents · Stable flows at higher opacity",
     ha="center",
     va="bottom",
     fontsize=7,
