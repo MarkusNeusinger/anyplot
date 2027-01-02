@@ -2,11 +2,11 @@ library: plotnine
 language: python
 specification_id: indicator-rsi
 created: '2026-01-07T20:19:41Z'
-updated: '2026-11-22T01:52:36Z'
+updated: '2027-01-02T00:36:26Z'
 generated_by: claude-sonnet
-workflow_run: 44972976620
+workflow_run: 53223237095
 issue: 3229
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/python/plotnine/plot-dark.png
@@ -15,37 +15,31 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - Wilder's RSI computed with pandas ewm(alpha=1/PERIOD, adjust=False, min_periods=PERIOD)
-    rather than a hand loop
-  - 'Overbought and oversold bands each share the Imprint hue of their dashed threshold
-    line, with the RSI line in #009E73 standing out in both themes'
+  - Wilder's seed written as the mean of the first 14 gains and losses, then pandas
+    ewm(alpha=1/14, adjust=False) does the (13 x previous + current) / 14 recursion
+  - 'Each band shares the Imprint hue of its dashed threshold line, with the RSI line
+    in #009E73 standing out in both themes'
   - expand=(0,0) on both scales keeps the y-axis exactly 0-100 and lets the bands
     meet the axes
-  - Lookback noted in the y-axis title 'RSI (14-day)' via the column name, which plotnine
-    uses as the axis title
+  - Lookback noted in the y-axis title 'RSI (14-day)' through the mapped column name
   - Theme tokens applied to every chrome element; both renders read cleanly
+  - Direct labels 'Overbought (above 70)' and 'Oversold (below 30)' placed inside
+    the empty part of each band via annotate('text'), in INK so they read in both
+    themes
   weaknesses:
-  - 'DQ-02 (both): the named real pair ETH/USD is shown with synthetic RSI on real
-    calendar dates (Sep 2024-Feb 2025), so the chart presents an invented history
-    for a real asset (e.g. near-oversold in Nov 2024) → keep the crypto domain but
-    stop it reading as real history, e.g. a simulated label in the title prefix or
-    an undated window. Likely cause: pd.date_range(''2024-09-02'', ...) together with
-    the ''ETH/USD'' title prefix.'
-  - 'Suggestion: the two geom_rect layers with their two one-row frames could be one
-    frame with a zone column and scale_fill_manual.'
-  - 'Suggestion: a drift regime deep enough to push the RSI clearly below 30 once
-    would put the oversold band to use.'
+  - 'Suggestion: the two one-row geom_rect frames could be annotate(''rect'', ...)
+    calls or one frame with a zone column.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800
-      Chrome: bold dark title 'ETH/USD · indicator-rsi · python · plotnine · anyplot.ai', axis titles 'Date' and 'RSI (14-day)', month ticks Oct 2024-Feb 2025, y ticks 0-100 every 10; subtle grid; all readable
-      Data: RSI line in #009E73; overbought band 70-100 in light #AE3030, oversold band 0-30 in light #4467A3, each with a dashed threshold line of its own hue; dotted grey centerline at 50; bands meet the axes edge to edge
+      Chrome: bold dark title 'Simulated Crypto Token · indicator-rsi · python · plotnine · anyplot.ai', axis titles 'Date' and 'RSI (14-day)', month ticks Oct 2024-Feb 2025, y ticks 0-100 every 10; subtle grid, left and bottom axis lines; all readable
+      Data: RSI line in #009E73 starting near 45.7 mid-Sep, low near 29.5 early Nov, high near 77.4 mid-Jan; overbought band 70-100 in light #AE3030 and oversold band 0-30 in light #4467A3, each with a dashed threshold line of its hue; dotted grey centerline at 50; dark direct labels 'Overbought (above 70)' at y≈85 and 'Oversold (below 30)' at y≈15 at the left edge of each band
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: light title, axis titles and tick labels; no dark-on-dark text; grid subtle but visible
-      Data: identical #009E73 line and identical red/blue band and threshold hues; bands darker through alpha on the dark page, RSI line still clear inside them
+      Data: identical #009E73 line and identical red/blue band and threshold hues; bands darker through alpha on the dark page, RSI line clear inside them; zone labels in light ink, readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,48 +51,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt bold, axis titles 10 pt, ticks 8 pt, all explicitly set;
+        comment: Title 12 pt bold, axis titles 10 pt, ticks 8 pt, all set explicitly;
           readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; month ticks well spaced
+        comment: No text collisions; month ticks well spaced; zone labels sit in empty
+          space inside the bands, clear of the RSI line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'RSI line size 1.0 in #009E73 clearly above thresholds and bands;
-          150 points suit a line without markers'
+        comment: 'RSI line size 1.0 in #009E73 stands clear of the dashed thresholds
+          and the light bands; 150 points suit a line without markers'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red overbought vs blue oversold zones, plus position above/below;
+        comment: Red overbought vs blue oversold band, also told apart by position;
           no red-green pair
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; panel fills the canvas, balanced margins, nothing cut
-          off
+        comment: 3200x1800, the panel fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date'' and ''RSI (14-day)'' carry the lookback; RSI is unitless'
+        comment: '''Date'' and ''RSI (14-day)''; RSI is unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'RSI #009E73; zones and threshold lines from Imprint #AE3030 / #4467A3;
-          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'RSI #009E73; bands and thresholds Imprint #AE3030 / #4467A3; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -107,24 +101,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Each threshold line shares the hue of its band (Imprint red / blue),
-          a three-step line-weight and dash hierarchy (solid 1.0, dashed 0.7, dotted
-          0.5 at alpha 0.7) decided for this chart
+        passed: false
+        comment: Each threshold line takes the hue of its band, and a three-step line
+          hierarchy (solid 1.0, dashed 0.7, dotted 0.5 at alpha 0.7) decided for this
+          chart
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: expand=(0,0) on both scales so the bands meet the axes edge to edge
-          and the y-axis ends exactly at 0 and 100; 10-unit y breaks
+        passed: false
+        comment: expand=(0,0) on both scales lets the bands meet the axes edge to
+          edge and ends the y-axis exactly at 0 and 100
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Regime-switching data gives two overbought episodes and two tests
-          of the oversold line, so the thresholds read as decision levels
+        passed: false
+        comment: Regime-switching drift chosen so the RSI makes two overbought episodes
+          and tests the oversold line, so the thresholds read as decision levels
     spec_compliance:
       score: 15
       max: 15
@@ -134,29 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: RSI oscillator line chart
+        comment: RSI oscillator line chart, no unasked encodings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Fixed 0-100 y-axis, 30/70 lines, optional 50 centerline, both zones
-          shaded, lookback noted in the y title (C1-C4; C5 not drawn, allowed)
+          shaded, lookback in the y title (C1-C4; C5 not drawn, allowed)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, RSI on y, all data shown
+        comment: Date on x, RSI on y, all data shown, y fixed 0-100 as the Notes require
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''ETH/USD · indicator-rsi · python · plotnine · anyplot.ai''; legend
-          N/A for a single series'
+        comment: Title format correct with descriptive prefix; direct labels 'Overbought
+          (above 70)' and 'Oversold (below 30)' name the bands and their threshold
+          lines; single series needs no legend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -164,22 +159,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overbought runs, threshold tests near 30, chop around 50
+        comment: Two overbought episodes, one dip to about 29.5 below 30, chop around
+          50
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Named pair ETH/USD, but synthetic prices on real calendar dates (Sep
-          2024-Feb 2025) (defect line)
+        comment: Invented, unnamed crypto token with 24/7 daily closes and 2.6 % daily
+          volatility, as the spec asks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Wilder RSI via ewm(alpha=1/14, adjust=False, min_periods=14),
-          values bounded 0-100, first value after the 14-day lookback; 2.6 % daily
-          vol plausible for ETH'
+        comment: 'Checked: seed = mean of the first 14 gains/losses, then ewm(alpha=1/14,
+          adjust=False) = (13*prev+cur)/14, RSI = 100-100/(1+RS); render starts near
+          45.7 mid-Sep, low near 29.5 early Nov, high near 77.4 mid-Jan'
     code_quality:
       score: 10
       max: 10
@@ -213,40 +209,39 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at dpi=400, 8x4.5 in
+        comment: plot-{THEME}.png, dpi=400, 8x4.5 in
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Layered grammar with per-layer data for geom_rect and inherit_aes=False,
-          scale_x_datetime date_breaks/date_labels, axis titles taken from column
-          names
+        passed: false
+        comment: Layered grammar, per-layer data frames with inherit_aes=False, annotate('text')
+          for the zone labels, scale_x_datetime date_breaks/date_labels
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Per-layer data frames with inherit_aes=False is a grammar-of-graphics
-          idiom; otherwise generic
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
-  rendered_at: '2026-11-22T01:48:42Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-8828887121
+  rendered_at: '2027-01-02T00:33:18Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - layer-composition
   patterns:
   - data-generation
   dataprep:
-  - time-series
-  - cumulative-sum
   - rolling-window
+  - time-series
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
