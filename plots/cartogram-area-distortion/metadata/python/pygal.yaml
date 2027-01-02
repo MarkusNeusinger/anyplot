@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: cartogram-area-distortion
 created: '2026-03-13T21:20:30Z'
-updated: '2027-01-02T06:16:04Z'
+updated: '2027-01-02T06:23:22Z'
 generated_by: claude-sonnet
-workflow_run: 53257029327
+workflow_run: 53259089340
 issue: 4671
 language_version: 3.14.11
 library_version: 3.1.3
@@ -17,29 +17,28 @@ review:
   strengths:
   - Dorling circles with radius ∝ √population sit near each country's true position
     and never overlap, the accepted non-contiguous cartogram form
-  - Land-area inset uses the same anchors with circles sized by true land area, so
+  - The land-area inset uses the same anchors with circles sized by land area, so
     the distortion reads by direct comparison
   - Density ramp is imprint_seq with the marks stops of each theme, opaque, with a
     labelled log-scale color key and a size key drawn at the map's scale
   - Country codes choose dark or light ink per fill by WCAG contrast, so every code
     reads in both themes
-  - 'Per-point pygal formatters give hover text like ''India: 1,441 million people,
+  - 'Per-point pygal formatters give hover text such as ''India: 1,441 million people,
     438 people per km²'' in the HTML'
   weaknesses:
-  - 'VQ-05 (both): in the ''Land area'' inset the outer circles (US at the left, Australia
-    at the bottom right) sit on the frame line → keep at least ~10 px between circles
-    and frame (+10 px). Likely cause: inset_box spans exactly inset_x0..inset_x0+INSET_W
-    and down to the frame bottom, so dorling clips circles flush to the frame.'
-  - 'DQ-03 (code): Japan''s 2024 population is given as 138 million; the 2024 estimate
-    is about 124 million → 124 (−14 M, about −10 %), which also lowers its density
-    from ~365 to ~328 per km². Likely cause: the Japan row in the countries list.'
-  - 'Suggestion: the inset circles carry no codes; labelling the largest few (RU,
-    CN, US, BR, AU) would make the land-area comparison faster.'
+  - 'DQ-03 (code): the column labelled ''Land area (thousand km²)'' holds total areas
+    including inland water for several countries (United States 9,834 vs about 9,147
+    land, China 9,597 vs about 9,388, India 3,287 vs about 2,973), while the inset
+    is titled ''Land area'' → land-only figures (US −687, CN −209, IN −314 thousand
+    km²) or a column and inset title that say ''Total area''. Likely cause: the AREA
+    values in the countries list.'
+  - 'Suggestion: codes on the largest inset circles (RU, CN, US, BR, AU) would make
+    the land-area comparison faster.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: two-line header in dark ink: 'World Population Cartogram · cartogram-area-distortion · python · pygal · anyplot.ai' and 'Circle area = population (2024 est.) · color = population density, people per km²'; bottom band holds a framed 'Land area' inset (left), a dot-gradient color key 'People per km² (log scale)' with ticks 10–1,000 (center) and a size key of three grey rings 50M/150M/500M titled 'People (millions)' (right). All readable.
-      Data: 25 non-overlapping circles at roughly geographic positions: US, MX, CO, BR on the left; GB, DE, FR, IT, EG, NG, ET, CD, KE, ZA in the middle; RU, CN, JP, KR, PK, IN, BD, VN, PH, ID, AU on the right. IN and CN dominate. Fills run from brand green #009E73 (AU) through teal and navy to dark plum (BD). Codes in light ink on dark fills, dark ink on RU and AU.
+      Chrome: two-line header in dark ink ('World Population Cartogram · cartogram-area-distortion · python · pygal · anyplot.ai' / 'Circle area = population (2024 est.) · color = population density, people per km²'); bottom band with a framed 'Land area' inset (left), a dot-gradient color key 'People per km² (log scale)' ticked 10–1,000 (center) and a size key of three grey rings 50M/150M/500M titled 'People (millions)' (right). All readable.
+      Data: 25 non-overlapping circles at roughly geographic positions, the Americas left, Europe and Africa center, Asia and Australia right; IN and CN dominate. Fills run from brand green #009E73 (AU) through teal and navy to dark plum (BD). Codes in light ink on dark fills, dark ink on RU and AU. Inset circles keep a clear gap to the frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -49,7 +48,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,16 +56,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, key labels and country codes (40 px) read easily
-          in both themes; codes switch between dark and light ink per fill (contrast_ink),
-          so every code reads on its circle
+        comment: Title, subtitle, key labels and the 40 px country codes read easily
+          in both themes; codes switch between dark and light ink per fill, so every
+          code reads on its circle
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides; circles never overlap (16 px gap); key labels clear
-          of their circles and of each other
+          of their marks and of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -79,22 +78,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ramp changes in lightness as well as hue in both themes; no red-green
+        comment: The ramp changes in lightness as well as hue in both themes; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Map and key band use the canvas well, but the inset's outer circles
-          sit on its frame (defect line)
+        passed: true
+        comment: The map and the key band use the canvas well; the inset circles keep
+          about 20 px from the frame; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes (N/A); subtitle names what area and color mean, with units
-          and year; keys titled with units
+        comment: No axes (N/A); the subtitle names what area and color mean, with
+          units and year; keys titled with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -112,23 +111,23 @@ review:
         max: 8
         passed: false
         comment: 'Beyond the baseline: a deliberate two-tier layout, map above and
-          a bottom band holding inset, color key and size key with consistent 40 px
-          type; per-fill label ink'
+          a bottom band with inset, color key and size key in consistent 40 px type;
+          per-fill label ink'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Page-colored outlines separate touching circles, size-key circles
-          stand on a common baseline, key titles aligned to their keys, guides and
-          axes removed for a clean map
+        comment: Page-colored outlines separate touching circles, size-key rings stand
+          on a common baseline, key titles aligned to their keys, axes and guides
+          removed
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Density color and inset are what the Notes ask for; no emphasis chosen
-          beyond them
+        comment: Density color and land-area inset are what the Notes ask for; no
+          emphasis chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -146,21 +145,21 @@ review:
         max: 4
         passed: true
         comment: C1 area ∝ population ✓, C2 non-overlapping circles near true positions
-          ✓, C3 land-area inset ✓, C4 color key + area legend ✓, C5 abbreviations
-          legible in both themes ✓
+          ✓, C3 land-area inset ✓, C4 color key and size key ✓, C5 codes legible in
+          both themes ✓
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Radius ∝ √population, size key on the same scale; the Dorling shift
-          from the anchors is the type (C6); color key ticks on the same log scale
+          from the anchors is the type (C6); color-key ticks on the same log scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; color key, size key
+        comment: Title format correct with a descriptive prefix; color key, size key
           and inset title explain every encoding
     data_quality:
       score: 14
@@ -171,22 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Strong distortion range: Russia, Australia shrink; Bangladesh, Japan,
-          Europe swell relative to land area'
+        comment: 'Strong distortion range: Russia and Australia shrink, Bangladesh,
+          Japan and Europe swell relative to land area'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral 2024 population estimates and areas, year named in
-          the subtitle
+        comment: Real, neutral 2024 population estimates with the year named in the
+          subtitle
       - id: DQ-03
         name: Appropriate Scale
         score: 3
         max: 4
         passed: false
-        comment: 'Checked India 1441M, China 1425M, US 340M, Bangladesh 173M, Russia
-          144M: plausible; Japan 138M is wrong (defect line)'
+        comment: 'Checked India 1,441 M, China 1,425 M, US 340 M, Japan 124 M, Bangladesh
+          173 M, Russia 144 M: plausible 2024 estimates; the ''land area'' column
+          holds total areas for US, China, India (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; ramp_color, contrast_ink, key_t are short helpers
-          and dorling is a pure layout helper
+        comment: Top to bottom; ramp_color, contrast_ink and key_t are short helpers,
+          dorling is a pure layout helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,8 +215,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Complexity fits a Dorling layout, inset and two keys; no fake UI;
-          no available call computes the layout
+        comment: Complexity fits a Dorling layout, inset and two keys; pygal has no
+          call that computes the layout; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,7 +224,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html with the pygal 3 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,27 +237,27 @@ review:
           of SVG edits
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
         comment: Per-point node radius and inline style on XY values plus per-point
-          formatter tooltips in the HTML, pygal-specific value dicts
+          formatter tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
-  rendered_at: '2027-01-02T06:02:44Z'
+  rendered_at: '2027-01-02T06:20:02Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - custom-legend
-  - colorbar
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
   - custom-colormap
-  - edge-highlighting
+  - minimal-chrome

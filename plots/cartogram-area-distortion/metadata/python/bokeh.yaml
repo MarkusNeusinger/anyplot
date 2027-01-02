@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: cartogram-area-distortion
 created: '2026-03-13T21:19:32Z'
-updated: '2027-01-02T06:11:37Z'
+updated: '2027-01-02T06:19:57Z'
 generated_by: claude-sonnet
-workflow_run: 53257279085
+workflow_run: 53258622528
 issue: 4671
 language_version: 3.14.11
 library_version: 3.10.2
@@ -12,98 +12,88 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/cartogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'Dorling cartogram on an Albers equal-area projection: radius in km ∝ √population,
     so each circle''s area is proportional to its state''s population, and the relaxation
     keeps circles near their states without overlap'
   - Pale Census state outlines behind the circles show the true land areas, with Alaska
-    and Hawaii in a framed inset marked as moved
-  - Size key on the same km scale as the map plus an outline swatch, both in an elevated
-    panel outside the map area
+    and Hawaii in a framed inset captioned as moved
+  - Size key on the same km scale as the map plus a 'True land area' swatch, both
+    in an elevated panel outside the map
   - Imprint sequential ramp with the theme's marks stops, sampled into a LinearColorMapper
-    and applied with bokeh.transform; color reinforces size in both themes
-  - State abbreviations centered in the circles with ink chosen by the fill's luminance,
+    and applied with bokeh.transform; colour reinforces size in both themes
+  - State abbreviations centred in the circles with ink chosen by the fill's luminance,
     readable in both themes
   - multi_polygons renders the multi-ring state outlines natively; HoverTool bound
     only to the circle renderer shows state and population in the HTML
   weaknesses:
-  - 'VQ-01 (both): the size-key labels (''30 million'', ''15 million'', ''5 million'')
-    at 24pt and the ''Outline = true land area'' and inset captions at 22pt sit below
-    the 34pt legend reference and read small beside the 30pt color-bar ticks → about
-    32pt (+8 to +10pt). Likely cause: text_font_size=''24pt'' / ''22pt'' on the key
-    and caption p.text calls.'
-  - 'VQ-05 (both): Alaska''s outline spills past the inset frame, the mainland about
-    25 px above its top edge and the western Aleutians about 40 px past its left edge
-    → keep the whole outline inside the frame with a margin. Likely cause: ak_shift
-    centres Alaska on the vertex mean at x0+420, y0+330 with ALASKA_OUTLINE_SCALE=0.3,
-    which does not fit the outline''s bounding box into the frame.'
-  - 'DQ-02 (code): the populations are described only as ''rounded US Census Bureau
-    figures'', with no year, though the spec''s Data asks that the picture or the
-    code name the year of the published values → name the year of the estimates (e.g.
-    ''Census Bureau estimates, July 2023'') in the data comment or the subtitle. Likely
-    cause: the data comment.'
+  - 'VQ-05 (both): the westernmost Aleutian islets of the reduced Alaska outline still
+    sit about 30 px left of the inset frame''s left edge, outside the frame → keep
+    every ring inside the frame with a margin (shift Alaska right by about 60 km,
+    or drop the rings west of 180°). Likely cause: ak_shift centres Alaska''s bounding
+    box at x0+480, but the rings crossing the antimeridian (lon < −180) widen that
+    box beyond the frame.'
   - 'Suggestion: a contiguous cartogram, which the Notes prefer, would keep shared
     borders; the Dorling form is accepted.'
-  - 'Suggestion: the subtitle picks Vermont as the smallest state because both Vermont
-    and Wyoming round to 0.6M; one more decimal would name Wyoming, the least populous
-    state.'
+  - 'Suggestion: the subtitle names Vermont as the smallest state because Vermont
+    and Wyoming both round to 0.6M; one more decimal would name Wyoming.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas and map; key panel and color-bar panel on the elevated #FFFDF6.
-      Chrome: bold dark title 'cartogram-area-distortion · python · bokeh · anyplot.ai' (~55% width), italic muted subtitle 'Circle area ∝ population — California (39M) dwarfs Vermont (0.6M) by 65×', key 'Circle area = population' with 30/15/5 million circles and an 'Outline = true land area' swatch, color bar 'Population (millions)' 5–35. All readable; key labels smallish.
-      Data: pale grey translucent state outlines (Albers) of the lower 48; Dorling circles near each state, area ∝ population, imprint_seq marks ramp from #009E73 (small) through teal-blue to #351E45 (CA); heavy dark strokes on CA, TX, FL, NY, PA; bold abbreviations in 24 circles, white on dark fills, dark on light fills; framed inset lower left with reduced Alaska and Hawaii outlines and their circles, captioned 'Moved: Alaska (reduced), Hawaii'; Alaska's outline pokes out above and left of the frame.
+      Background: warm off-white #FAF8F1 across canvas and map; key panel, inset and colour-bar panel on the elevated #FFFDF6.
+      Chrome: bold dark title 'cartogram-area-distortion · python · bokeh · anyplot.ai' (~55% width), italic muted subtitle 'Circle area ∝ population — California (39M) dwarfs Vermont (0.6M) by 65×', key 'Circle area = population' with 30/15/5 million circles at 32pt labels and a 'True land area' swatch, colour bar 'Population (millions)' 5–35. All readable.
+      Data: pale grey translucent Albers state outlines of the lower 48; Dorling circles near each state, area ∝ population, imprint_seq marks ramp from #009E73 (small) through teal-blue to #351E45 (CA); heavy dark strokes on CA, TX, FL, NY, PA; bold abbreviations in 24 circles, light on dark fills, dark on light fills; framed inset lower left with reduced Alaska and Hawaii outlines and their circles, captioned 'Moved: Alaska, Hawaii'; Alaska's mainland now inside the frame, only a few tiny western Aleutian islets left of its left edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; panels on #242420.
-      Chrome: title, subtitle, key text, color-bar ticks and title in light ink; no dark-on-dark text.
-      Data: same layout and geometry; the continuous ramp uses the dark marks stops (olive #6F7E20 for small states, #009E73, up to lavender #CDD9FF for CA); outlines light-grey on the dark page; focal strokes flip to light ink; abbreviations dark on the mid-to-light fills, all readable.
+      Chrome: title, subtitle, key text, colour-bar ticks and title in light ink; no dark-on-dark text.
+      Data: same layout and geometry; the continuous ramp uses the dark marks stops (olive #6F7E20 for small states, #009E73, up to lavender #CDD9FF for CA); outlines light grey on the dark page; focal strokes flip to light ink; abbreviations dark on the mid-to-light fills, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes set explicitly (50pt title, 30pt subtitle and color-bar ticks,
-          28pt state labels); every label follows its fill's luminance and reads in
-          both themes; the size-key labels (24pt) and the swatch and inset captions
-          (22pt) sit below the 34pt legend reference and read small (defect line)
+        passed: true
+        comment: Sizes set explicitly (50pt title, 30pt subtitle and colour-bar ticks,
+          32pt size-key labels, 26–30pt captions, 28pt state labels); every label
+          follows its fill's luminance and reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or marks; Dorling circles kept apart by
-          a gap, labels centered in their circles
+          a gap, abbreviations centered in their circles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Smallest circles (WY, VT, 0.6M) clearly visible; state outlines pale
-          but visible in both themes; size-key circles and outline swatch match the
-          map marks
+        comment: Smallest circles (VT, WY at 0.6M) clearly visible; pale state outlines
+          visible in both themes; size-key circles and the land-area swatch match
+          the map marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness; size carries the same variable,
-          so color is never the sole signal
+        comment: Sequential ramp varies in lightness; circle size carries the same
+          variable, so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: Map, key and color bar fill the canvas, but Alaska's outline spills
-          past the inset frame at its top and left edges (defect line)
+        comment: Map, key and colour bar fill the canvas and Alaska's mainland sits
+          inside the inset, but the westernmost Aleutian islets still fall outside
+          the inset frame's left edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -118,7 +108,7 @@ review:
         passed: true
         comment: 'imprint_seq with the theme''s marks stops on the circles (light
           #009E73→#024582→#351E45, dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1
-          / #1A1A17'
+          / #1A1A17; both renders theme-correct'
     design_excellence:
       score: 12
       max: 20
@@ -127,24 +117,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: layered contrast of muted translucent outlines
-          under saturated circles, a composed elevated key panel combining size circles
-          with the outline swatch, and label ink switched by fill luminance'
+        passed: true
+        comment: 'Beyond baseline: muted translucent outlines layered under saturated
+          circles, a composed elevated key panel pairing the size circles with the
+          land-area swatch, label ink switched by fill luminance'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Axes and grid dropped for the map, frame set in kilometers so the
-          projection keeps its true aspect, key panel aligned to the map's top; the
-          Alaska spill keeps it from more
+        passed: true
+        comment: Axes and grid dropped for the map, frame set in kilometres so the
+          projection keeps its true aspect, key panel aligned with the map top and
+          clear of the circles
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
-        comment: 'Own focal choice: subtitle computed from the data quantifies the
+        passed: true
+        comment: 'Own focal choice: a subtitle computed from the data quantifies the
           65× spread, and heavy strokes single out the five most populous states'
     spec_compliance:
       score: 15
@@ -156,15 +146,15 @@ review:
         max: 5
         passed: true
         comment: 'Dorling cartogram, the non-contiguous form the Notes accept: circles
-          near their states, not overlapping, neighbors kept close'
+          near their states, not overlapping, neighbours kept close (C2)'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'All present: true-area state outlines (C3), AK/HI in a framed inset
-          marked as moved, color scale plus color bar, size key on the map''s scale,
-          abbreviations on the 24 states above 6M (C5)'
+          marked as moved, color scale plus color bar (C4), size key on the map''s
+          scale, abbreviations on the 24 states above 6M legible in both themes (C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -181,7 +171,7 @@ review:
         comment: Title in the mandated format; key says what area represents, color
           bar what color means
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -192,19 +182,19 @@ review:
         comment: 'All 50 states from 0.6M to 39M: the full range of swelling and shrinking'
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Real, neutral state populations, but the code names no year for the
-          values as the spec's Data asks (defect line)
+        passed: true
+        comment: Real, neutral state populations; the data comment names the July
+          2023 Census estimates
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked CA 39.0, TX 30.5, FL 22.6, NY 19.7, WY 0.6, VT 0.6 against
-          the Census estimates of the early 2020s; checked area ∝ value in the radius
-          formula (line for radius)
+        comment: Checked CA 39.0, TX 30.5, FL 22.6, NY 19.7, VT 0.6, WY 0.6 against
+          the Census July 2023 estimates (rounded); checked area ∝ value in the radius
+          formula (line 279) and the 65× ratio in the subtitle (39.0/0.6)
     code_quality:
       score: 10
       max: 10
@@ -234,8 +224,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No available call projects Albers, computes the ring centroid or
-          lays out Dorling circles (pyproj, geopandas, shapely not installed), so
+        comment: No available call projects Albers, computes ring centroids or lays
+          out Dorling circles here (pyproj, geopandas, shapely not available), so
           the written-out math is appropriate
       - id: CQ-05
         name: Output & API
@@ -251,39 +241,38 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: ColumnDataSource throughout, multi_polygons with bokeh's nested list
-          geometry, circle with data-unit radius, per-row line color and width fields,
+          geometry, circle with data-unit radius, per-row line colour and width fields,
           transform() with LinearColorMapper, ColorBar as a layout panel
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: Bokeh's multi_polygons glyph for the multi-ring state outlines and
-          a HoverTool bound to the circle renderer only, giving state and population
+          a HoverTool bound only to the circle renderer, giving state and population
           in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
-  rendered_at: '2027-01-02T06:05:43Z'
+  rendered_at: '2027-01-02T06:16:33Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - colorbar
-  - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
+  - inset-axes
+  - annotations
   - custom-legend
-  - patches
   patterns:
   - columndatasource
+  - explicit-figure
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
-  - custom-colormap
   - alpha-blending
+  - minimal-chrome
   - edge-highlighting

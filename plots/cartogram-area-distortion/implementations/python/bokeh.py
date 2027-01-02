@@ -1,7 +1,7 @@
 """ anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-02
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -126,7 +126,7 @@ STATE = "State"  # role: category
 ABBREVIATION = "Abbreviation"  # role: label
 POPULATION = "Population (millions)"  # role: value
 
-# Data: US states, resident population in millions (rounded US Census Bureau figures)
+# Data: US states, resident population in millions (rounded US Census Bureau estimates, July 2023)
 df = pd.DataFrame(
     {
         STATE: [
@@ -296,13 +296,13 @@ circle_xy = dict(zip(movable, pos, strict=True))
 all_pts = np.hstack([r for a in movable for r in rings[a]])
 x_min, x_max = all_pts[0].min(), all_pts[0].max()
 y_min, y_max = all_pts[1].min(), all_pts[1].max()
-inset = {"x0": x_min - 40, "x1": x_min + 1300, "y0": y_min - 150, "y1": y_min + 520}
+inset = {"x0": x_min - 40, "x1": x_min + 1300, "y0": y_min - 230, "y1": y_min + 520}
 ak_pts = np.hstack(rings["AK"])
-ak_centre = np.array([ak_pts[0].mean(), ak_pts[1].mean()])
-ak_shift = np.array([inset["x0"] + 420, inset["y0"] + 330]) - ak_centre * ALASKA_OUTLINE_SCALE
+ak_centre = np.array([(ak_pts[0].min() + ak_pts[0].max()) / 2, (ak_pts[1].min() + ak_pts[1].max()) / 2])
+ak_shift = np.array([inset["x0"] + 480, inset["y0"] + 440]) - ak_centre * ALASKA_OUTLINE_SCALE
 rings["AK"] = [r * ALASKA_OUTLINE_SCALE + ak_shift[:, None] for r in rings["AK"]]
 hi_pts = np.hstack(rings["HI"])
-hi_shift = np.array([inset["x0"] + 1000, inset["y0"] + 300]) - np.array([hi_pts[0].mean(), hi_pts[1].mean()])
+hi_shift = np.array([inset["x0"] + 1000, inset["y0"] + 400]) - np.array([hi_pts[0].mean(), hi_pts[1].mean()])
 rings["HI"] = [r + hi_shift[:, None] for r in rings["HI"]]
 for abbr in ("AK", "HI"):
     largest = max(rings[abbr], key=lambda r: abs(ring_area_centroid(*r)[0]))
@@ -415,8 +415,8 @@ p.quad(
 p.text(
     x=[inset["x0"] + 40],
     y=[inset["y0"] + 30],
-    text=["Moved: Alaska (reduced), Hawaii"],
-    text_font_size="22pt",
+    text=["Moved: Alaska, Hawaii"],
+    text_font_size="26pt",
     text_color=INK_MUTED,
     text_font_style="italic",
     text_baseline="bottom",
@@ -496,7 +496,7 @@ p.text(
     x=[key_cx + max(key_r) + 50] * len(key_r),
     y=key_cy,
     text=[f"{m:.0f} million" for m in SIZE_KEY_MILLIONS],
-    text_font_size="24pt",
+    text_font_size="32pt",
     text_color=INK_SOFT,
     text_baseline="middle",
 )
@@ -514,8 +514,8 @@ p.quad(
 p.text(
     x=[key_x0 + 40 + 2 * max(key_r) * 0.7 + 30],
     y=[swatch_y],
-    text=["Outline = true land area"],
-    text_font_size="22pt",
+    text=["True land area"],
+    text_font_size="30pt",
     text_color=INK_SOFT,
     text_baseline="middle",
 )
