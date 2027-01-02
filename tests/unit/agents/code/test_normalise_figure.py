@@ -96,6 +96,104 @@ def test_plotly_express_keeps_a_render_mode_it_names() -> None:
     assert 'b = ln(x=[1], render_mode="svg")' in result and "c = px.bar(x=[1])\n" in result
 
 
+GO = "import plotly.graph_objects as go"
+
+
+@pytest.mark.parametrize(
+    ("code", "drawn"),
+    [
+        (f'{GO}\n\nfig = go.Figure(go.Scattergl(x=[1], mode="lines"))', "go.Scatter(x=[1]"),
+        (f"{GO}\n\nTrace = go.Scattergl\nfig = go.Figure(Trace(x=[1]))", "Trace = go.Scatter\n"),
+        (f"{GO}\n\nfig = go.Figure()\nfig.add_scattergl(x=[1])", "fig.add_scatter(x=[1])"),
+        ("from plotly import graph_objects\n\nfig = graph_objects.Scattergl(x=[1])", "= graph_objects.Scatter(x=[1])"),
+        ("import plotly.graph_objects\n\nfig = plotly.graph_objects.Scattergl(x=[1])", "graph_objects.Scatter(x=[1])"),
+        ("from plotly.graph_objects import Figure, Scattergl\n\nfig = Figure(Scattergl(x=[1]))", "Figure(Scatter(x"),
+        (
+            "from plotly.graph_objects import Scattergl as Fast\n\nfig = Fast(x=[1])",
+            "import Scatter as Fast\n\nfig = F",
+        ),
+    ],
+)
+def test_plotlys_webgl_scatter_becomes_its_svg_twin(code: str, drawn: str) -> None:
+    report = normalise_report(f"{code}\n", library="plotly")
+
+    assert report.code == f"{code}\n".replace("Scattergl", "Scatter").replace("add_scattergl", "add_scatter")
+    assert drawn in report.code
+    assert any("catter" in change for change in report.changes)
+    assert normalise(report.code, library="plotly") == report.code
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'rows = [{"type": "scattergl", "n": 5}, {"type": "scatter", "n": 9}]',
+        'df = df.assign(type="scattergl")',
+        "total = df.Scattergl.sum()",
+        'total = df["Scattergl"].sum()',
+        "value = helpers.Scattergl(3)",
+        "add = fig.add_scattergl",
+        "fig = go.Figure(go.Scatter3d(x=[1]))",
+        "fig = go.Figure(go.Scatterpolargl(r=[1]))",
+        "fig = go.Figure(go.Scatter(x=[1]))",
+        "def draw(Scattergl):\n    return Scattergl(x=[1])",
+    ],
+)
+def test_data_and_plotlys_other_traces_stay(body: str) -> None:
+    code = f"{GO}\n\n{body}\n"
+
+    assert normalise(code, library="plotly") == code
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        'fast = [t for t in fig.data if t.type == "scattergl"]',
+        'fast = [t for t in fig.data if t.type in ("scattergl", "scatter3d")]',
+        'fig.update_traces(marker_size=3, selector=dict(type="scattergl"))',
+        'fig.add_trace({"type": "scattergl", "x": [1]})',
+        "fig.update_layout(template=dict(data=dict(scattergl=[dict(marker=dict(size=3))])))",
+        'rows = [{"type": "scattergl", "n": 5}]',
+    ],
+)
+def test_a_file_that_writes_the_webgl_type_keeps_its_traces(use: str) -> None:
+    code = f"{GO}\n\nfig = go.Figure(go.Scattergl(x=[1]))\n{use}\n"
+
+    assert normalise(code, library="plotly") == code
+    result = scan(code, spec_id="s", library="plotly", enabled_libraries=["plotly"])
+    assert any(reason.startswith("webgl: Scattergl") for reason in result.reasons)
+
+
+@pytest.mark.parametrize("name", ["Scattergl", "Scatter"])
+@pytest.mark.parametrize(
+    "binding",
+    [
+        "NAME = dict",
+        "NAME: type = dict",
+        "if (NAME := dict):\n    pass",
+        "for NAME in (dict, list):\n    pass",
+        "def draw(NAME, x):\n    return NAME(x=x)",
+        "draw = lambda NAME: NAME(x=[1])",
+        "def draw():\n    NAME = dict\n    return NAME(x=[1])",
+        "def NAME(x):\n    return x",
+        "class NAME:\n    pass",
+        "def draw[NAME](x: NAME) -> NAME:\n    return x",
+        "import helpers as NAME",
+        "from helpers import NAME",
+        "from plotly.graph_objects import Bar as NAME",
+        "try:\n    pass\nexcept ValueError as NAME:\n    pass",
+        "match [1]:\n    case [NAME]:\n        pass",
+        "del NAME",
+    ],
+)
+def test_a_file_that_binds_the_name_of_a_plotly_scatter_keeps_its_traces(binding: str, name: str) -> None:
+    """The name then stands for something else in a part of the file, which a change by its spelling would mix up."""
+    use = "a = Scattergl(x=[1])\nb = Scatter(x=[1])\nc = go.Scattergl(x=[1])"
+    code = f"{GO}\nfrom plotly.graph_objects import Scatter, Scattergl\n\n{use}\n"
+
+    assert "gl(" not in normalise(code, library="plotly")
+    assert normalise(own := f"{code}{binding.replace('NAME', name)}\n", library="plotly") == own
+
+
 BOKEH_SELENIUM = source("""
     import io
     import os

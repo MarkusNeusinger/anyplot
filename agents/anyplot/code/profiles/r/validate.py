@@ -38,11 +38,16 @@ SECURITY rules (rule ids in parentheses):
     verbs, base R's `subset` and `transform`; not the general evaluators `with`, `within`
     and `local`) and in the operands of `~` (formulas, a tribble's `~source` header,
     lambdas), and in the pure name positions: an argument's name and the field after `$`
-    or `@`;
-  - a string equal to a denied name is refused only where a string becomes a function: as
-    a callee, as a function-valued argument, and inside a code string (below). Everywhere
-    else a string is data, so a user's column called `source`, `file`, `load`, `options`
-    or `body` passes.
+    or `@`. `::` and `:::` are no column names, so they are refused there as well;
+  - a string equal to a denied name is refused where a string becomes a function, as a
+    callee, as a function-valued argument, and inside a code string (below), and where it
+    names what an assignment binds (`"x" <- 1` is `x <- 1`). Everywhere else a string is
+    data, so a user's column called `source`, `file`, `load`, `options` or `body` passes;
+  - an operator of R's own syntax (`SYNTAX_OPERATORS`, `SYNTAX_WORDS`) may be read as a value
+    (`` Reduce(`+`, x) ``) but is never bound, by an assignment in any direction, as a
+    parameter or as a loop's name (`redefines_syntax`), because the rules below read the
+    code with R's meaning of it. A file's own `%op%` is free (no catalogue file binds one of
+    R's).
   What still passes, honestly (review of 2026-10-29): inside a data mask a denied function
   can still be held as a value, as in `mutate(d, g = list(system))`, because a bare name
   there is read as a column. Every call shape the walk can see that would then run it is
@@ -63,12 +68,13 @@ SECURITY rules (rule ids in parentheses):
   `pkg::name` takes a package of that list or `utils`, `tools` and `systemfonts`, with
   per-package rules (`NAMESPACE_FUNCTIONS`: `utils::head`, `tools::toTitleCase`,
   `gridExtra::arrangeGrob` only, owner decision of 2026-10-29; `ragg::agg_png` only as the
-  protected save's device; `systemfonts::match_fonts`, `glyph_info` and `glyph_outline`
-  only, the font lookup and glyph outlines a plot that draws letters as shapes needs, and
-  none of the package's font downloads or registrations: each only where it is called,
-  and the two glyph readers, which open the file their `path` names, only on the font a
-  `match_fonts()` call found, `GLYPH_FONT_FIELDS`), and its name passes the denied-name
-  rule; `:::` is refused.
+  protected save's device; `systemfonts::match_fonts`, `glyph_info` and `glyph_outline`,
+  the font lookup and glyph outlines a plot that draws letters as shapes needs, and
+  `string_width`, which measures a label, only, and none of the package's font downloads
+  or registrations: each only where it is called, the two glyph readers, which open the
+  file their `path` names, only on the font a `match_fonts()` call found,
+  `GLYPH_FONT_FIELDS`, and `string_width`, which has such a `path` too, only without one,
+  `WIDTH_ARGUMENTS`), and its name passes the denied-name rule; `:::` is refused.
 * **Callees and functions** (`banned-call`): a call names its function. Refused callees
   (review of 2026-10-29, after measuring the catalogue): a string (`"system"("id")`, which
   R's parser turns into a call of `system`), a parenthesised value, a function literal
@@ -156,6 +162,7 @@ from ...treesitter import (
     r_arguments,
     r_assignment,
     r_bindings,
+    r_bound_node,
     r_callee,
     r_identifier,
     r_is_lookup,
@@ -216,12 +223,25 @@ NAMESPACE_FUNCTIONS: dict[str, frozenset[str]] = {
     "tools": frozenset({"toTitleCase"}),
     "gridExtra": frozenset({"arrangeGrob"}),
     "ragg": frozenset({"agg_png"}),
-    "systemfonts": frozenset({"match_fonts", "glyph_info", "glyph_outline"}),
+    "systemfonts": frozenset({"match_fonts", "glyph_info", "glyph_outline", "string_width"}),
 }
 """`pkg::name` of these packages takes only these names; every other package of `NAMESPACES` takes any name that
 the denied-name rule passes. `ragg::agg_png` only as the protected save's device. `systemfonts` (installed with ragg)
-only for the font lookup and the glyph outlines of a plot that draws letters as shapes; `library(systemfonts)` stays
-refused, so `pkg::name` reaches no other function of the package (font downloads, registrations)."""
+only for the font lookup, the glyph outlines of a plot that draws letters as shapes and the width of a text;
+`library(systemfonts)` stays refused, so `pkg::name` reaches no other function of the package (font downloads,
+registrations)."""
+NAMESPACE_OPERATORS = frozenset({"::", ":::"})
+"""The functions that R calls for `pkg::name` and `pkg:::name`, which a file may neither hold nor give a new meaning."""
+PART_OPERATORS = frozenset({"$", "@", "[", "[["})
+"""The functions that R calls where the code reads a part of a value; with `<-` after it, each is the one that writes
+the part."""
+SYNTAX_OPERATORS = PART_OPERATORS | frozenset(
+    {"(", "{", "<-", "<<-", "=", ":=", "+", "-", "*", "/", "^", ":", "~", "?"}
+    | {"!", "&", "&&", "|", "||", "==", "!=", "<", ">", "<=", ">="}
+)
+SYNTAX_WORDS = frozenset({"if", "for", "while", "repeat", "break", "next", "function"})
+"""The other functions that R calls for what the code writes as syntax. A file may hold them (`` Reduce(`+`, x) ``,
+`` sapply(x, `[[`, 1) ``), but not bind them (`redefines_syntax`): every rule here reads the syntax with R's meaning."""
 FONT_FINDER = "systemfonts::match_fonts"
 """The call whose result alone may name the font file a glyph reader opens."""
 GLYPH_FONT_FIELDS = ("path", "index")
@@ -231,6 +251,13 @@ names and the plot code may name no file of its own."""
 GLYPH_ARGUMENTS = frozenset({*GLYPH_FONT_FIELDS, "size"})
 """The named arguments a glyph reader takes, besides its one positional glyph: an exact list, because R matches a
 partial argument name (`pa = `) to `path`."""
+TEXT_MEASURE = "string_width"
+"""The systemfonts function that measures a text in a font found by its family's name."""
+WIDTH_ARGUMENTS = frozenset({"family", "italic", "weight", "width", "size", "res"})
+"""The named arguments `TEXT_MEASURE` takes, besides its one positional text. It opens a font file of its own too, from
+`path`, so no argument may reach that one: not by its name or a part of it, not by position (`include_bearing` stands
+before `path` and is not in this list, so a second text, which a pipe adds, ends there), and not out of `...` or
+`!!!`."""
 NAMESPACES = LIBRARY_ALLOWLIST | frozenset(NAMESPACE_FUNCTIONS)
 LOGGED_PACKAGES = NAMESPACES | frozenset(
     {
@@ -374,6 +401,8 @@ DENIED_NAMES = frozenset(
         "remove.packages",
         "update.packages",
         # bindings, function internals, debugging, options
+        "registerS3method",
+        ".S3method",
         "makeActiveBinding",
         "lockBinding",
         "unlockBinding",
@@ -765,6 +794,14 @@ def denied(name: str) -> bool:
     return DENIED_PATTERN.match(name) is not None
 
 
+def redefines_syntax(name: str) -> bool:
+    """Whether binding `name` gives an operator of R's own syntax a new meaning: the operator itself, the form that
+    writes a part (`[<-`), or either one's method for a class (`[.myclass`). `%op%` is the form R keeps for a file's own
+    operators, and a word followed by a dot (`for.plot`) is an ordinary name."""
+    operator = name.partition(".")[0]
+    return name in SYNTAX_WORDS or operator in SYNTAX_OPERATORS or operator.removesuffix("<-") in PART_OPERATORS
+
+
 def validate_security(code: str) -> list[Finding]:
     """The SECURITY profile (module docstring); never raises."""
     source, findings = _parse(code)
@@ -968,6 +1005,7 @@ class _Scan:
                 self.check_binary(node)
             elif node.type == "unary_operator":
                 self.check_injection(visit)
+        self.check_syntax_bindings()
         if self.depth == 0:
             self.check_save()
             self.check_bindings()
@@ -996,9 +1034,17 @@ class _Scan:
             return
         if name == "pdf" and self.is_null_device(visit):
             return
-        if not callee and self.in_mask(node):
-            return  # a column of the data: `aes(y = source)`, `group_by(source)`, `~source` (function slots: below)
-        self.add("banned-name", f"'{name}' is not allowed: {self.reason(name)}", node)
+        if callee:
+            self.add("banned-name", f"'{name}' is not allowed: {self.reason(name)}", node)
+        else:
+            self.check_value(name, node)
+
+    def check_value(self, name: str, node: Node) -> None:
+        """A denied name that is no callee: as a value, or as what an assignment binds, by its name or as a text. In a
+        data mask it is a column (`aes(y = source)`, `group_by(source)`, `~source`; function slots have their own
+        rule), which the operators of `pkg::name` never are: every such call goes through them."""
+        if denied(name) and (name in NAMESPACE_OPERATORS or not self.in_mask(node)):
+            self.add("banned-name", f"'{name}' is not allowed: {self.reason(name)}", node)
 
     def is_null_device(self, callee: Visit) -> bool:
         """Whether `callee` (`pdf` or `grDevices::pdf`) is called as `pdf(NULL)` or `pdf(file = NULL)`: the null
@@ -1093,8 +1139,9 @@ class _Scan:
             self.add("banned-name", f"'{package}::{name}' is not allowed: {self.reason(name)}", node)
 
     def check_font_call(self, visit: Visit, name: str) -> None:
-        """`systemfonts::<name>` only where it is called, and a glyph reader only on the font `FONT_FINDER` found: one
-        positional glyph, then `GLYPH_ARGUMENTS` by their full names, `path` and `index` from that font."""
+        """`systemfonts::<name>` only where it is called, `TEXT_MEASURE` only with `WIDTH_ARGUMENTS`, and a glyph reader
+        only on the font `FONT_FINDER` found: one positional glyph, then `GLYPH_ARGUMENTS` by their full names, `path`
+        and `index` from that font."""
         call = visit.parent if visit.parent is not None and visit.parent.type == "call" else None
         if call is None or visit.field != "function":
             self.add("banned-call", f"'systemfonts::{name}' is only ever called where it is named", visit.node)
@@ -1104,6 +1151,12 @@ class _Scan:
         arguments = r_arguments(self.source, call)
         positional = [argument for argument in arguments if argument.name is None]
         named = {argument.name: argument for argument in arguments if argument.name is not None}
+        if name == TEXT_MEASURE:
+            if len(positional) > 1 or not set(named) <= WIDTH_ARGUMENTS or any(map(self.is_spliced, arguments)):
+                takes = ", ".join(sorted(WIDTH_ARGUMENTS))
+                message = f"'systemfonts::{name}' takes one text, then only {takes} by name; it opens no font file"
+                self.add("banned-call", message, call)
+            return
         from_font = all(field in named and self.is_font_field(named[field].value, field) for field in GLYPH_FONT_FIELDS)
         one_glyph = len(positional) == 1 and positional[0].value is not None
         if not one_glyph or not set(named) <= GLYPH_ARGUMENTS or not from_font:
@@ -1113,6 +1166,17 @@ class _Scan:
                 "path = <font>$path, index = <font>$index and size",
                 call,
             )
+
+    def is_spliced(self, argument: Argument) -> bool:
+        """Whether an argument stands for several, whose names the call doesn't show: `...`, or `!!!x`, which a data mask
+        takes in any call inside it."""
+        value = r_unwrap(argument.value) if argument.value is not None else None
+        for _ in range(3):
+            if value is None or value.type != "unary_operator" or r_operator(self.source, value) != "!":
+                return value is not None and value.type == "dots"
+            inner = value.child_by_field_name("rhs")
+            value = r_unwrap(inner) if inner is not None else None
+        return True
 
     def is_font_field(self, value: Node | None, field: str) -> bool:
         """Whether `value` is `<font>$<field>` of a top-level name bound exactly once (no replacement form either) to
@@ -1377,6 +1441,10 @@ class _Scan:
             lhs = node.child_by_field_name("lhs")
             if lhs is not None and not self.injection_target_ok(lhs):
                 self.add("banned-call", "the left side of := is a name, a string or !! of a column constant", node)
+        assignment = r_assignment(self.source, node)
+        bound = r_bound_node(self.source, assignment.target) if assignment is not None else None
+        if bound is not None and bound.type == "string" and assignment is not None and assignment.name is not None:
+            self.check_value(assignment.name, bound)  # `"x" <- 1` names the variable as `x <- 1` does
 
     def injection_target_ok(self, lhs: Node) -> bool:
         node = r_unwrap(lhs)
@@ -1437,6 +1505,15 @@ class _Scan:
             self.add("savefig-target", 'the final ggsave writes filename = sprintf("plot-%s.png", THEME)', line_node)
         if save.device != SAVE_DEVICE:
             self.add("savefig-target", f"the final ggsave renders through device = {SAVE_DEVICE}", line_node)
+
+    def check_syntax_bindings(self) -> None:
+        """No binding of an operator of R's own syntax (`redefines_syntax`), in any scope, a data mask and a code
+        string included: it is an assignment there too, and no column."""
+        for name, bindings in self.bindings.items():
+            if redefines_syntax(name):
+                for binding in bindings:
+                    message = f"'{name}' is R's own operator and keeps its meaning; name your own one %like_this%"
+                    self.add("banned-name", message, binding.node)
 
     def check_bindings(self) -> None:
         """THEME and each token bound by their own statement alone, the save's names never; by node, not by line.

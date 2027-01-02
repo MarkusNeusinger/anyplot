@@ -10,6 +10,7 @@ from agents.anyplot.code.profiles.r.normalise import normalise
 from agents.anyplot.code.profiles.r.validate import (
     LIBRARY_ALLOWLIST,
     NAMESPACE_FUNCTIONS,
+    WIDTH_ARGUMENTS,
     denied,
     validate_adaptation,
     validate_security,
@@ -36,10 +37,17 @@ def rules(findings: list[Finding]) -> set[str]:
     return {finding.rule for finding in findings}
 
 
-def test_systemfonts_admits_the_font_lookup_and_the_glyph_outlines_alone() -> None:
+def test_systemfonts_admits_the_font_lookup_the_glyph_outlines_and_the_width_of_a_text_alone() -> None:
     """A new systemfonts name is a security decision, never a stray: the package also downloads and registers fonts."""
-    assert NAMESPACE_FUNCTIONS["systemfonts"] == {"match_fonts", "glyph_info", "glyph_outline"}
+    assert NAMESPACE_FUNCTIONS["systemfonts"] == {"match_fonts", "glyph_info", "glyph_outline", "string_width"}
     assert "systemfonts" not in LIBRARY_ALLOWLIST
+
+
+def test_no_position_of_a_measured_text_reaches_the_font_file() -> None:
+    """A call has one text and a pipe adds one more. With every admitted argument given by name, both still end before
+    `path`, which follows these arguments in systemfonts 1.3."""
+    before_path = ["strings", "family", "italic", "weight", "width", "size", "res", "include_bearing"]
+    assert [name for name in before_path if name not in WIDTH_ARGUMENTS] == ["strings", "include_bearing"]
 
 
 def test_the_normalised_catalogue_file_in_miniature_passes() -> None:
@@ -146,6 +154,18 @@ def test_a_minimal_program_passes() -> None:
             'font <- list(path = "x.ttf", index = 0)\no <- systemfonts::glyph_outline(1L, path = font$path, index = font$index)',
             "banned-call",
         ),
+        # the width of a text, in no font file the call names
+        ('w <- systemfonts::string_width("A", path = "x.ttf")', "banned-call"),
+        ('w <- systemfonts::string_width("A", pa = "x.ttf")', "banned-call"),
+        ('w <- systemfonts::string_width("A", index = 1)', "banned-call"),
+        ('w <- systemfonts::string_width("A", "Sans")', "banned-call"),
+        ('w <- systemfonts::string_width("A", strings = "B")', "banned-call"),
+        ("f <- function(...) systemfonts::string_width(...)", "banned-call"),
+        ('COLS <- c("a", "b")\nd <- dplyr::mutate(d, w = systemfonts::string_width(!!!COLS))', "banned-call"),
+        ('COLS <- c("a", "b")\nd <- dplyr::mutate(d, w = systemfonts::string_width((!!!COLS)))', "banned-call"),
+        ('w <- systemfonts:::string_width("A")', "banned-import"),
+        ("f <- systemfonts::string_width", "banned-call"),
+        ('w <- lapply("A", systemfonts::string_width, path = "x.ttf")', "banned-call"),
         ("require(curl)", "banned-import"),
         # the save and its names
         ('ggsave("other.png", p)', "savefig-target"),
@@ -198,6 +218,10 @@ def test_refused(body: str, rule: str) -> None:
         FONT + 'i <- systemfonts::glyph_info("A", path = font$path, index = font$index, size = 100)$index',
         FONT + "o <- systemfonts::glyph_outline(1L, path = font$path, index = font$index, size = 100)",
         FONT + "f <- function(l) systemfonts::glyph_outline(l, path = font$path, index = font$index)",
+        'w <- systemfonts::string_width(c(parts, " "), size = 8, res = 72)',
+        'd <- dplyr::mutate(d, w = systemfonts::string_width(label, weight = dplyr::if_else(top, "bold", "normal")))',
+        'w <- labels |> systemfonts::string_width(family = "Sans", italic = TRUE, size = 8)',
+        'COL <- "a"\nd <- dplyr::mutate(d, w = systemfonts::string_width(!!COL, size = 8))',
         "x <- Sys.time()",
         'x <- format(Sys.Date(), "%Y")',
         "x <- !TRUE",
@@ -377,6 +401,115 @@ def test_builders_and_named_calls_stay_allowed(body: str) -> None:
 )
 def test_connections_and_other_do_call_targets_are_refused(body: str) -> None:
     assert validate_security(program(body)) != []
+
+
+@pytest.mark.parametrize("name", ["::", "get", "system", "url", "ordinary name", "x", "%+%"])
+@pytest.mark.parametrize(
+    "form",
+    [
+        "{} <- function(a, b) 1",
+        "{} = function(a, b) 1",
+        "{} <<- function(a, b) 1",
+        "function(a, b) 1 -> {}",
+        "function(a, b) 1 ->> {}",
+        "({}) <- 1",
+        "names({}) <- 'a'",
+        "f <- function() {{ {} <- 1; 2 }}",
+        "d <- with(df, {{ {} <- 1; 2 }})",
+        "d <- mutate(df, a = {{ {} <- 1; 2 }})",
+    ],
+)
+def test_a_text_that_an_assignment_binds_is_judged_as_the_name(form: str, name: str) -> None:
+    as_text, as_name = (validate_security(program(form.format(f"{mark}{name}{mark}"))) for mark in ('"', "`"))
+
+    assert as_text == as_name
+    assert as_name or name not in ("::", "get", "system", "url") or "mutate" in form
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "p <- p + facet_wrap(~x, nrow = {{ {} <- 1; 2 }})",
+        "d <- mutate(df, a = {{ {} <- 1; 2 }})",
+        "d <- mutate(df, a = list({}))",
+    ],
+)
+def test_the_package_operators_are_no_columns_in_a_data_mask(body: str) -> None:
+    for name in ("`::`", "`:::`"):
+        assert rules(validate_security(program(body.format(name)))) == {"banned-name"}, name
+    assert validate_security(program(body.format("source"))) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'x <- c("url" = 1, "::" = 2)',
+        'x["url"] <- 1',
+        'names(x) <- "system"',
+        'lab <- "::"',
+        '"my name" <- 3',
+        'd <- mutate(df, "url" := 1)',
+        '"%||%" <- function(a, b) a',
+    ],
+)
+def test_a_text_that_is_data_or_an_ordinary_name_stays_allowed(body: str) -> None:
+    assert validate_security(program(body)) == []
+
+
+BINDINGS = (
+    "{} <- function(a, b) 1",
+    "{} = function(a, b) 1",
+    "function(a, b) 1 -> {}",
+    "{} <- min",
+    "({}) <- 1",
+    "names({}) <- 'a'",
+    "f <- function() {{ {} <- 1; 2 }}",
+    "d <- with(df, {{ {} <- 1; 2 }})",
+    "d <- mutate(df, a = {{ {} <- 1; 2 }})",
+    "p <- p + facet_wrap(~x, nrow = {{ {} <- 1; 2 }})",
+)
+"""The assignments that bind a name, which each may write as a name or as a text."""
+NAME_BINDINGS = ("f <- function({}) 1", "f <- \\({} = min) 1", "for ({} in list(1)) 2")
+"""The other forms that bind a name, which R takes only as a name."""
+
+
+@pytest.mark.parametrize("form", [*BINDINGS, *NAME_BINDINGS])
+def test_an_operator_of_rs_own_syntax_keeps_its_meaning(form: str) -> None:
+    own = ("$", "@", "[", "[[", "$<-", "@<-", "[<-", "[[<-", "(", "{", "<-", "=", "+", "-", "==", "&&", "!", ":", "~")
+    for name in (*own, "if", "for", "function", "$.data.frame", "[<-.myclass", "+.myclass"):
+        built = "".join(f"\\x{ord(letter):02x}" for letter in name)
+        marks = ["`{}`", '"{}"', "'{}'"] if form in BINDINGS else ["`{}`"]
+        for written in [mark.format(text) for mark in marks for text in (name, built)]:
+            assert "banned-name" in rules(validate_security(program(form.format(written)))), written
+
+
+@pytest.mark.parametrize("form", [*BINDINGS, *NAME_BINDINGS])
+def test_a_files_own_operator_and_an_ordinary_name_are_free(form: str) -> None:
+    for name in ("%op%", "%+%", "%||%", "second<-", "for.plot", "if_else_own", "return", "my name", "print.myclass"):
+        assert validate_security(program(form.format(f"`{name}`"))) == [], name
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'x <- sapply(list(list(a = 1)), `[[`, "a")',
+        'x <- sapply(list(list(a = 1)), "[[", "a")',
+        "x <- Reduce(`+`, 1:3)",
+        'x <- c("+" = "red", "-" = "blue", "$" = "green")',
+        "d <- mutate(df, `+` = 1)",
+        'd <- mutate(df, "$" := 1)',
+        'names(x) <- c("+", "$")',
+        "x$a <- 1\nx[1] <- 2\nx[['a']] <- 3",
+    ],
+)
+def test_an_operator_of_rs_own_syntax_is_read_as_a_value_and_as_data(body: str) -> None:
+    assert validate_security(program(body)) == []
+
+
+def test_no_method_is_registered_by_a_text() -> None:
+    for name in ("registerS3method", ".S3method"):
+        body = f'{name}("print", "myclass", function(x, ...) x)'
+        assert rules(validate_security(program(body))) == {"banned-name"}, name
 
 
 def test_dataset_packages_are_adaptation_findings_not_security() -> None:

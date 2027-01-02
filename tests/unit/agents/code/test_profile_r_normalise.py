@@ -244,6 +244,7 @@ KNOWN_CHANGES = frozenset(
     {
         "removed the catalogue header",
         "emptied the catalogue title",
+        "kept the length of the emptied title",
         "set the save's dpi",
         "inlined output_file as the save target",
     }

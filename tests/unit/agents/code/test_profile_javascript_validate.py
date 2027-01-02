@@ -255,6 +255,33 @@ def test_the_head_alone_passes() -> None:
         'el.setAttributeNS(null, "href", name);',
         'd3.select(el).append("a").attr("href", name);',
         'd3.select(el).append("image").attr("xlink:href", name);',
+        # attributes that only name an address, and names under a namespace prefix of any spelling
+        'el.setAttribute("ping", name);',
+        'd3.select(el).append("a").attr("Ping", name);',
+        'd3.select(el).append("a").property("ping", name);',
+        "el.ping = name;",
+        "Object.assign(el, { ping: name });",
+        'el["pi" + "ng"] = name;',
+        'd3.select(el).attr("xml:base", name);',
+        'el.setAttributeNS(x.id, "xml:base", name);',
+        'el.setAttributeNS(x.id, "base", name);',
+        'el.setAttributeNS(x.id, "a:href", name);',
+        # a list spread into a setter's arguments
+        "el.setAttribute(...x);",
+        'el.setAttribute("d", ...x);',
+        'el.setAttributeNS(...[null], "d", name);',
+        "d3.select(el).attr(...x);",
+        "d3.select(el).property(...x);",
+        # a reference inside the picture begins with a `#` that stands in the text, and is an attribute
+        'd3.select(el).append("a").attr("href", "#" + name);',
+        'd3.select(el).append("a").attr("href", `${name}#a`);',
+        'd3.select(el).append("a").attr("href", " #a");',
+        'd3.select(el).append("a").attr("href", name ? "#a" : name);',
+        'd3.select(el).append("a").attr("href", tag`#a`);',
+        'd3.select(el).append("image").attr("src", "#a");',
+        'd3.select(el).append("a").property("href", "#a");',
+        'el.href = "#a";',
+        'Object.assign(el, { href: "#a" });',
         # tags handed on by a name or written as a string
         'const tag2 = "iframe";\nd3.select("body").append(tag2);',
         'const tag2 = "link";\nd3.select("body").append(tag2);',
@@ -311,16 +338,22 @@ def test_the_head_alone_passes() -> None:
         'const p = { ["dangerously" + "SetInnerHTML"]: { __html: name } };',
         'const p = { [`dangerously${"Set"}InnerHTML`]: { __html: name } };',
         'const p = { [["dangerously", "SetInnerHTML"].join("")]: { __html: name } };',
-        'const p = { ["on" + "error"]: name };',
-        'const p = { ["inner" + "HTML"]: name };',
-        'const p = { ["sr" + "c"]: name };',
+        'const p = { ["on" + "error"]: name };\nObject.assign(el, p);',
+        'const p = { ["inner" + "HTML"]: name };\nObject.assign(el, p);',
+        'const p = { ["sr" + "c"]: name };\nObject.assign(el, p);',
+        # a key that literals don't decide in every case, in any object
+        'const p = { [name ? "src" : x.k]: name };',
+        'const p = { ["sr" + x.k]: name };',
+        'const p = { ["on" + name]: name };',
+        'let k2 = "src";\nconst p = { [k2]: name };',
+        'const p = (k2 = "src") => ({ [k2]: name });',
         'el["inner" + "HTML"] = name;',
         'el["on" + name] = name;',
         'const k = "href";\nel[k] = name;',
     ],
 )
 def test_refused(body: str) -> None:
-    findings = security(body)
+    findings = security(body, "d3" if "d3" in body else "chartjs")  # any other page refuses D3's global itself
 
     assert findings, body
     unbound = {finding.message.split("'")[1] for finding in findings if "neither bound by the code" in finding.message}
@@ -459,6 +492,15 @@ def test_a_banned_import_carries_a_closed_label() -> None:
         ("d3", 'd3.select(el).append("image").attr("href", document.createElement("canvas").toDataURL());'),
         ("chartjs", 'const img = document.createElement("img");\nimg.src = el.toDataURL();'),
         ("chartjs", 'el.setAttribute("d", "M0 0L1 1");'),
+        # a reference inside the picture (edge-bundling-hierarchical's names along their arcs in D3)
+        ("d3", 'd3.select(el).append("textPath").attr("href", `#arc-${name}`);'),
+        ("d3", 'd3.select(el).append("use").attr("href", "#mark");'),
+        ("chartjs", 'el.setAttribute("href", "#mark");'),
+        ("chartjs", 'el.setAttributeNS(null, "href", "#mark");'),
+        ("d3", 'd3.select(el).append("text").attr("xml:space", "preserve");'),
+        ("d3", 'd3.select(el).attr("base", 1).attr("data-ping", name);'),
+        ("chartjs", "const row = { ping: 12, base: 3 };\nconst v = row.ping + row.base;"),
+        ("chartjs", "const row = {};\nrow[`${name}base`] = 1;"),
         # words that are tags only where a tag is made
         ("d3", 'const s = "link";\nconst b2 = "base";\nconst o = "object";\nd3.selectAll(".link");'),
         ("chartjs", "const loc = { location: 'Berlin' };\nconst where = loc.location;"),
@@ -469,6 +511,8 @@ def test_a_banned_import_carries_a_closed_label() -> None:
         # the Copilot review of #12473: what the narrowed rules keep
         ("chartjs", 'el.setAttribute(name ? "x" : "y", 1);'),
         ("chartjs", 'el["setAttribute"]("d", "M0 0");'),
+        ("chartjs", "const top3 = Math.max(...x);\nconst attr = (...v) => v.length;\nattr(...x);"),
+        ("highcharts", 'const c = Highcharts.chart(el, {});\nc.renderer.text("a", 0, 0).attr({ zIndex: 5, ...x });'),
         ("highcharts", "const o = { tooltip: { formatter() { return this.point.y + this.series.name; } } };"),
         ("highcharts", "const o = { events: { load: function () { const c = this.chart; } } };"),
         ("chartjs", "function total() { return arguments.length; }\ntotal(1, 2);"),
@@ -520,6 +564,12 @@ def test_still_passes_contained_by_the_sandbox(library: str, body: str) -> None:
     assert security(body, library) == [], security(body, library)
 
 
+def test_the_message_for_a_refused_name_is_a_sentence() -> None:
+    for body, name in (("const v = location;", "location"), ("const o = { m() { this.location; } };", "this.location")):
+        messages = [finding.message for finding in security(body)]
+        assert messages == [f"'{name}' is not allowed: the plot reaches no network"]
+
+
 def test_the_library_global_is_the_files_own() -> None:
     assert security("const chart = echarts.init(el);", "chartjs")[0].message == (
         "'echarts' is echarts's global, which this page does not load"
@@ -540,6 +590,119 @@ def test_a_name_used_as_a_key_is_judged_by_each_of_its_values_at_each_use() -> N
         ("banned-statement", first + 4),
     ]
     assert security(body.replace('"hr" + "ef"', '"b"')) == []
+
+
+COLUMNS = ("location", "action", "href", "ping", "src", "onset", "one", "only", "once", "online")
+"""Names that a table's column may have and that are also an element's: an address, or the start of a handler's name."""
+
+
+def spelled(name: str) -> list[tuple[str, str]]:
+    """The ways to write a key that literals decide: the line before the object, and the key."""
+    return [
+        (f'const K = "{name}";', "[K]"),
+        (f'const K = "{name[:2]}" + "{name[2:]}";', "[K]"),
+        ("", f'["{name}"]'),
+        ("", f'[`{name[:1]}${{"{name[1:]}"}}`]'),
+        ("", f'[["{name[:2]}", "{name[2:]}"].join("")]'),
+    ]
+
+
+@pytest.mark.parametrize("name", COLUMNS)
+def test_a_column_of_any_name_is_a_key_of_an_object(name: str) -> None:
+    """A row keeps its columns, whatever they are called, and only a write by such a key is refused."""
+    for line, key in [("", name), *spelled(name)]:
+        for row in (f"({{ {key}: Number(d.v) }})", f"({{ ...d, {key}: Number(d.v) }})"):
+            assert security(f"{line}\nconst rows = [x].map((d) => {row});") == [], (key, row)
+    assert security(f'const K = "{name}";\nconst rows = [x].map((d) => ({{ [K]: Number(d[K]) }}));') == []
+    assert rules(security(f'const K = "{name}";\nx[K] = 1;')) == {"banned-statement"}
+
+
+@pytest.mark.parametrize("name", [*COLUMNS, "formAction", "innerHTML", "onerror"])
+@pytest.mark.parametrize(
+    ("library", "write"),
+    [
+        ("chartjs", "Object.assign(el, { KEY: name });"),
+        ("chartjs", "const p = { KEY: name };\nObject.assign(el, p);"),
+        ("chartjs", "Object.assign(el, { ...{ KEY: name } });"),
+        ("chartjs", "const p = { KEY: name };\nObject.assign(el, { ...p });"),
+        ("chartjs", "const p = {};\nObject.assign(p, { KEY: name });\nObject.assign(el, p);"),
+        ("chartjs", "Object.assign(el.style, { KEY: name });"),
+        ("d3", "d3.select(el).each(function () { Object.assign(this, { KEY: name }); });"),
+        ("d3", "d3.select(el).attr({ KEY: name });"),
+        ("highcharts", "const c = Highcharts.chart(el, {});\nc.title.attr({ KEY: name });"),
+        ("highcharts", "const c = Highcharts.chart(el, {});\nconst p = { KEY: name };\nc.title.attr(p);"),
+        ("chartjs", "Object.assign(el, { get KEY() { return name; } });"),
+        ("chartjs", "Object.assign(el, { set KEY(v) {} });"),
+        ("chartjs", "Object.assign(el, { KEY() { return 1; } });"),
+        ("chartjs", "Object.assign(el, { async *KEY() { yield 1; } });"),
+        ("chartjs", "const p = { get KEY() { return name; } };\nObject.assign(el, { ...p });"),
+        ("highcharts", "const c = Highcharts.chart(el, {});\nc.title.attr({ get KEY() { return name; } });"),
+    ],
+)
+def test_a_decided_key_is_refused_like_the_plain_one_where_an_element_takes_it(
+    library: str, write: str, name: str
+) -> None:
+    """The same findings, so that the two ways to write a key can't drift apart."""
+    plain = security("\n" + write.replace("KEY", name), library)
+
+    assert plain
+    for line, key in spelled(name):
+        assert security(f"{line}\n{write.replace('KEY', key)}", library) == plain, key
+
+
+METHODS = ("get KEY() { return 1; }", "set KEY(v) {}", "KEY() { return 1; }", "async KEY() { return 1; }")
+"""The ways to write a getter, a setter and a method of an object."""
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_literals_decide_the_name_of_a_method_that_an_element_takes(method: str) -> None:
+    for key in ("[key]", "[`a${key}`]", "[x.a]"):
+        assert "banned-call" in rules(security(f"Object.assign(el, {{ {method.replace('KEY', key)} }});")), key
+    for key in ("total", '"total"', '["total"]', '["to" + "tal"]', "0"):
+        assert security(f"Object.assign(el, {{ {method.replace('KEY', key)} }});") == [], key
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_a_method_of_an_object_that_no_element_takes_has_any_name(method: str) -> None:
+    for key in (*COLUMNS, "total", "[key]", "[x.a]", "[Symbol.iterator]", '["location"]', '["to" + "tal"]'):
+        assert security(f"const own = {{ {method.replace('KEY', key)} }};") == [], key
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("library", ["chartjs", "muix"])
+def test_a_method_named_like_reacts_markup_is_refused_like_a_pair(library: str, method: str) -> None:
+    name = "dangerouslySetInnerHTML"
+    for line, key in [("", name), ("", f'"{name}"'), *spelled(name)]:
+        pair, own = (
+            security(f"{line}\nconst own = {{ {part.replace('KEY', key)} }};", library) for part in ("KEY: 1", method)
+        )
+        assert own == pair != [], key
+
+
+@pytest.mark.parametrize("name", ["srcset", "imagesrcset", "poster", "background"])
+def test_an_attribute_that_names_a_picture_takes_only_what_the_code_drew(name: str) -> None:
+    """From a setter of attributes; a style's property, a member of an own object and an option may have the name."""
+    setters = [
+        ("chartjs", "el.setAttribute(NAME, VALUE);"),
+        ("chartjs", "el.setAttributeNS(null, NAME, VALUE);"),
+        ("d3", "d3.select(el).attr(NAME, VALUE);"),
+        ("highcharts", "const c = Highcharts.chart(el, {});\nc.title.attr({ [NAME]: VALUE });"),
+    ]
+    half = len(name) // 2
+    for library, write in setters:
+        for written in (f'"{name}"', f'"{name.upper()}"', f'"{name[:half]}" + "{name[half:]}"'):
+            if "[NAME]" in write and written.isupper():
+                continue
+            body = write.replace("NAME", written)
+            assert rules(security(body.replace("VALUE", "x.a"), library)) == {"banned-call"}, body
+            assert security(body.replace("VALUE", 'document.createElement("canvas").toDataURL()'), library) == [], body
+    for library, body in [
+        ("d3", f'd3.select(el).style("{name}", x.a);'),
+        ("chartjs", f'Object.assign(el.style, {{ {name}: "#fff" }});'),
+        ("chartjs", f'el.style.{name} = "#fff";'),
+        ("echarts", f'const option = {{ {name}: "#fff", ["{name}"]: x.a }};'),
+    ]:
+        assert security(body, library) == [], body
 
 
 @pytest.mark.parametrize(
@@ -611,6 +774,93 @@ def test_the_order_of_the_uses_decides_nothing(names: str) -> None:
     assert "x[k2];" in judged[0]
     assert "x[name];" not in judged[0]
     assert judged == judged[:1] * len(judged)
+
+
+@pytest.mark.parametrize(
+    "grow",
+    [
+        'let k2 = "{}";\nk2 += "{}";\nk2 += "{}";',
+        'let k2 = "{}";\nk2 = k2 + "{}";\nk2 = k2 + "{}";',
+        'let k2 = "{}";\nk2 = `${{k2}}{}`;\nk2 = `${{k2}}{}`;',
+        'let k2 = "{}";\nlet k1 = k2 + "{}"; k2 = k1;\nk1 = k2 + "{}"; k2 = k1;',
+    ],
+)
+@pytest.mark.parametrize(
+    ("library", "denied", "allowed", "use"),
+    [
+        ("chartjs", ("co", "ok", "ie"), ("sa", "les", "Pct"), "x[k2];"),
+        ("chartjs", ("lo", "cat", "ion"), ("sa", "les", "Pct"), 'x[k2].replace("a", "b");'),
+        ("d3", ("o", "bje", "ct"), ("t", "sp", "an"), "x.append(k2);"),
+        ("d3", ("svg:O", "Bje", "Ct"), ("svg:t", "sp", "an"), "x.append(k2);"),
+        ("muix", ("o", "bje", "ct"), ("t", "sp", "an"), "const Tag = k2; const e = <Tag />;"),
+    ],
+)
+def test_a_text_that_a_name_adds_to_itself_is_judged_by_its_pieces(
+    grow: str, library: str, denied: tuple[str, ...], allowed: tuple[str, ...], use: str
+) -> None:
+    head = "const x = BarChart;\n" if library == "muix" else ""
+
+    assert security(f"{head}{grow.format(*denied)}\n{use}", library)
+    assert security(f"{head}{grow.format(*allowed)}\n{use}", library) == []
+
+
+def test_a_piece_that_only_the_run_knows_stays_an_open_text() -> None:
+    """A name that is made from itself is the only unknown piece that the file may fill in."""
+    for values in ('const k2 = x.id + "kie";', 'let k2 = x.id;\nk2 = k2 + "Pct";', 'let k2 = "coo";\nk2 += x.id;'):
+        assert security(f"{values}\nconst v = x[k2];") == [], values
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "x.toString.call(x.size, 36)",
+        "x.toString.apply(x.size, [36])",
+        "x.toString.call(...x.sizes)",
+        'x["toString"].call(x.size, 36)',
+        'x.trim.call("href ")',
+        'x.slice.call("a.href", 2)',
+        "x.toString.bind(x.size, 36)()",
+        "x.toString.bind(x.size)(36)",
+        "x.toString.bind(...x.sizes)()",
+        'x.trim["bind"]("href ")()',
+        'x.concat.bind("hr")("ef")',
+        'x.concat.bind("hr", "ef").call()',
+        'x.concat.bind("hr").bind(null, "ef")()',
+        'x.concat?.bind("hr", "ef")?.()',
+        "x.trim`a`",
+    ],
+)
+def test_a_method_that_a_wrapper_runs_is_read_like_the_method(key: str) -> None:
+    (finding,) = security(f"const v = x[{key}];")
+    assert "a key from a string builder" in finding.message
+
+
+@pytest.mark.parametrize("built", ["String({})", "String({}, 1)", "String.call(null, {})", "String.bind(null)({})"])
+@pytest.mark.parametrize("text", ['"con" + "structor"', '["con", "structor"].join``', '["con", "ructor"].join`st`'])
+def test_a_text_that_literals_decide_is_read_through_every_form_of_a_call(built: str, text: str) -> None:
+    (finding,) = security(f"const v = x[{built.format(text)}];")
+    assert "could name a member that leads to code" in finding.message
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "x.toString.call(x.size)",
+        "Math.max.apply(null, x)",
+        'x.indexOf.call("abc", name)',
+        'x.rank.call(x, "abc")',
+        'rank.call("abc", 1)',
+        "x.toString.bind(x.size)()",
+        "Math.max.bind(null, 1)(x.size)",
+        'x.indexOf.bind("abc")(name)',
+        'x.rank.bind(x, "abc")()',
+        'rank.bind("abc", 1)()',
+        "String.call(null, x.id)",
+        '["sales", "Pct"].join``',
+    ],
+)
+def test_a_function_that_a_wrapper_runs_may_give_a_key(key: str) -> None:
+    assert security(f"const rank = (v) => v;\nconst v = x[{key}];") == []
 
 
 def test_a_file_whose_names_are_made_from_each_other_too_often_is_refused() -> None:

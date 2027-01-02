@@ -87,17 +87,25 @@ SECURITY rules (rule ids in parentheses):
   gives it. None of the texts of a key may be a member of `DENIED_MEMBERS`, nor be able to
   spell one of `DENIED_MEMBER_STRINGS` once the run fills in its unknown parts
   (`[]["con" + "structor"]`; the catalogue's `` w[`z_${v}`] `` and `r[m + "Norm"]` cannot).
+  A name that is made from itself (`k += "a"`) has no last text, so what it adds may not be
+  a piece of a denied name either, of a member or of a tag (`Spelling.may_be`). A function
+  that `.call`, `.apply` or `.bind` runs in place is read like the function (`_Scan.called`).
   A key that the reader can't read is refused: from a string builder whose text literals
   don't decide (`String.fromCharCode(n)`, `atob(...)`, `n.toString(36)`), from a value that
   is none of `VALUE_TYPES` (`[k]`), or with more than `MAX_SPELLINGS` texts. So is a file
-  whose names are made from each other more than `MAX_LOOPS` times. A written key, and an
-  object literal's computed key, which `Object.assign` or a spread can write onto an
-  element, also must not be able to spell `dangerouslySetInnerHTML`, a name of
-  `WRITE_CHECKED` (`href`, `src`, `srcdoc`, `action`, `location`, `cookie`, `innerHTML`,
-  ...) or, by its written `on` start, an inline handler (`el["hr" + "ef"] = url`,
-  `{ ["dangerously" + "SetInnerHTML"]: x }`). A key that only the run knows is called on an
-  array or an object that the file makes, and on nothing else (`_Scan.may_call`). Names,
-  literals, numbers and lookups (`d[QUARTER]`, `arr[Math.floor(i)]`) stay.
+  whose names are made from each other more than `MAX_LOOPS` times. No key may be able to
+  spell `dangerouslySetInnerHTML` (`{ ["dangerously" + "SetInnerHTML"]: x }`), and a
+  written key neither a name of `WRITE_CHECKED` (`href`, `src`, `srcdoc`, `action`,
+  `location`, `cookie`, `innerHTML`, ...) nor, by its written `on` start, an inline handler
+  (`el["hr" + "ef"] = url`). An object literal's computed key is often a column of the
+  data (`{ [PLACE]: d[PLACE] }` with `const PLACE = "location"`). Where literals decide all
+  its texts, it is judged like the same key written plainly (`check_written_source`), and
+  in any other case, such as a name declared with `let`, like a written key. The name of a
+  getter, setter or method is such a key (`KEYED`), and literals decide it where the object
+  writes onto an element (no catalogue file computes one). A key that
+  only the run knows is called on an array or an object that the file makes, and on nothing
+  else (`_Scan.may_call`). Names, literals, numbers and lookups (`d[QUARTER]`,
+  `arr[Math.floor(i)]`) stay.
 * **`this`** (`banned-name`): outside a function that binds its own (`this` at the top
   level, or in an arrow function there) it is the window and is refused, and so is
   `this.<name>` for a name of `DENIED_NAMES`. Inside a plain function a classic script
@@ -130,17 +138,23 @@ SECURITY rules (rule ids in parentheses):
 * **Writes that load or navigate** (`banned-statement`, `banned-call`): a member `src` or
   `href` is written, by assignment or by a setter (`ATTRIBUTE_SETTERS`: the DOM's, D3's),
   only with a data URL the code drew (`canvas.toDataURL()` or a `const` declared with one:
-  the catalogue's raster heatmaps), and `location`, `action`, `cookie`, `srcdoc` and
-  `formAction` are never written, nor is a member of a `location` (a data field of that name
-  is only read). A setter's attribute name is checked for every text it
-  can be (`flag ? "x" : "href"`), a name that is not decided in every case is refused (no
-  catalogue file has one), and an inline handler attribute (`setAttribute("onerror", ...)`, any case)
-  is refused, because the attribute compiles its text. The same names are checked on an
-  object that writes them onto an element (`check_written_source`): every `Object.assign`
-  source whose target is no fresh `{}`, a `const` holding one, the objects spread into it,
-  and Highcharts' `attr({...})`, where `innerHTML`, `outerHTML` and a handler property
-  without a function written in place are refused too (Copilot review of #12473). In the
-  exported page a content security policy stops a request but not a top-level navigation.
+  the catalogue's raster heatmaps), and the attribute `href` also with a text written in
+  place that begins with `#`, a reference inside the same picture (`own_reference`: a text
+  along a path). The other attributes that name a picture (`PICTURE_ATTRIBUTES`) take only
+  such a data URL from a setter too, while the style and the option `background` stay free.
+  `location`, `action`, `cookie`, `srcdoc`, `formAction`, `ping` and the
+  attribute `xml:base` are never written, nor is a member of a `location` (a data field of
+  that name is only read). A setter's attribute name is checked for every text it can be
+  (`flag ? "x" : "href"`) and without its namespace prefix (`_plain_attribute`), a
+  name that is not decided in every case is refused (no catalogue file has one), as is a
+  list spread into a setter's arguments, which hides the name (none has one either), and an
+  inline handler attribute (`setAttribute("onerror", ...)`, any case) is refused, because
+  the attribute compiles its text. The same names are checked on an object that writes
+  them onto an element (`check_written_source`): every `Object.assign` source whose target
+  is no fresh `{}`, a `const` holding one, the objects spread into it, and Highcharts'
+  `attr({...})`, where `innerHTML`, `outerHTML` and a handler property without a function
+  written in place are refused too. In the exported page a content security policy stops a
+  request but not a top-level navigation.
 * **Imports** (`banned-import`): a Chart.js, D3, ECharts or Highcharts snippet is a
   classic script inside the harness's `try` block, so it imports and exports nothing (the
   library is the page's global). A MUI X module imports, and re-exports, only bare
@@ -359,7 +373,7 @@ DENIED_NAMES: dict[str, str] = {
             "FormData",
             "sendBeacon",
         ),
-        "the network",
+        "network",
     ),
     **dict.fromkeys(
         ("localStorage", "sessionStorage", "indexedDB", "caches", "cookieStore", "Blob", "File", "FileReader", "URL"),
@@ -591,17 +605,25 @@ THIS_BINDING_METHODS = frozenset(
 D3's `call` run a plain function with `this` undefined, which a classic script reads as the window."""
 URL_MEMBERS = frozenset({"src", "href"})
 """Members a write may set only to a data URL the code drew (`canvas.toDataURL()`): an image's source, a link's target."""
-NAVIGATION_MEMBERS = frozenset({"location", "action", "cookie", "srcdoc", "formAction"})
-"""Members never written: a navigation, a form's target, a cookie, a frame's document."""
+NAVIGATION_MEMBERS = frozenset({"location", "action", "cookie", "srcdoc", "formAction", "ping"})
+"""Members never written: a navigation, a form's target, a cookie, a frame's document, the addresses a link reports to."""
 URL_ATTRIBUTES = frozenset({"src", "href", "xlink:href"})
-NAVIGATION_ATTRIBUTES = frozenset({"action", "formaction", "srcdoc"})
+PICTURE_ATTRIBUTES = frozenset({"srcset", "imagesrcset", "poster", "background"})
+"""The other attributes that name a picture to load, with the rule of `URL_ATTRIBUTES` where a setter writes an attribute
+and nowhere else: `background` is also a style's property and an option of the libraries."""
+XML_BASE = "xml:base"
+NAVIGATION_ATTRIBUTES = frozenset({"action", "formaction", "srcdoc", "ping", XML_BASE})
+"""Attributes never set: those of `NAVIGATION_MEMBERS`, and the address that the links below an element start from."""
 MARKUP_MEMBERS = frozenset({"innerHTML", "outerHTML"})
 """Members a direct write may set (line-parametric's Chart.js legend) but a key that hides its name may not
 (`Object.assign(el, { innerHTML })`, `el["inner" + "HTML"] = s`), since the hiding is the evasion."""
 REACT_MARKUP = "dangerouslySetInnerHTML"
-WRITE_CHECKED = URL_MEMBERS | NAVIGATION_MEMBERS | URL_ATTRIBUTES | NAVIGATION_ATTRIBUTES | MARKUP_MEMBERS
+WRITE_CHECKED = (
+    URL_MEMBERS | NAVIGATION_MEMBERS | URL_ATTRIBUTES | (NAVIGATION_ATTRIBUTES - {XML_BASE}) | MARKUP_MEMBERS
+)
 """The names a write must not reach through a key that hides them: an object handed to `Object.assign` or to an
-attribute setter, a key built from strings (Copilot review of #12473, second round)."""
+attribute setter, a key built from strings (Copilot review of #12473, second round). `xml:base` is no member, and has a
+meaning only where a setter gives its namespace, so a table's column may end in `base`."""
 HANDLER = re.compile(r"on[a-z]+", re.I)
 """An inline event handler's name (`onerror`), whose attribute compiles its string as code; a property of that name
 takes only a function. The catalogue's chart options carry such keys (`onZero` 34, `onClick` 16 times), so they are
@@ -767,6 +789,8 @@ _TARGET_FIELDS = {
     "pair_pattern": "value",
 }
 """The nodes that write to one of their children → the field that holds it."""
+KEYED = {"pair": "key", "method_definition": "name"}
+"""The parts of an object that hold a value under a key (`k: v`, `get k() {}`, `k() {}`) → the field that holds the key."""
 _WILDCARD = "(?s:.*)"
 """What the run puts into a key, any text of any length (`key_pattern`)."""
 
@@ -780,15 +804,24 @@ class Spelling(NamedTuple):
     """Whether a string builder, or more code than the scan follows, makes a piece that only the run knows."""
     function: bool = False
     """Whether it is a function or a class, which makes an element itself where a tag is asked for."""
+    unfinished: bool = False
+    """Whether a piece stands for a name that is made from itself, so what it holds may be in the file."""
 
     @property
     def text(self) -> str | None:
         """The whole text, when literals decide it."""
         return None if None in self.parts else "".join(part for part in self.parts if part is not None)
 
+    def may_be(self, names: frozenset[str]) -> bool:
+        """Whether the text is one of `names`, for a rule that asks for a whole text. An unfinished one is compared by
+        its written pieces; one with any other unknown piece is no whole text."""
+        return (self.unfinished or self.text is not None) and could_spell(self.parts, names)
+
 
 OPAQUE = Spelling((None,))
 """Any text: what a parameter, a data field or a calculation gives."""
+UNFINISHED = Spelling((None,), unfinished=True)
+"""What a name gives while it is read: another reading would find a longer text each time (`k = k + "a"`)."""
 UNREADABLE = Spelling((None,), built=True)
 
 
@@ -936,9 +969,20 @@ def _has_letter(spelling: Spelling) -> bool:
     return any(part is not None and _LETTER.search(part) for part in spelling.parts)
 
 
+def _plain_attribute(name: str, *, namespaced: bool) -> str:
+    """An attribute's name as `_Scan.check_written_name` knows it: the namespace says what the name means and its prefix
+    is free, so `a:href` is `href`, and `base` with a namespace is `xml:base`."""
+    prefix, _, local = name.strip().rpartition(":")
+    if local.lower() == "base" and (prefix or namespaced):
+        return XML_BASE
+    return name if prefix.lower() == "xlink" else local
+
+
 def _is_denied_tag(tag: Spelling) -> bool:
     """Whether a text is a tag of `DENIED_TAGS`, in any case and with any namespace prefix."""
-    return tag.text is not None and tag.text.rsplit(":", 1)[-1].strip().lower() in DENIED_TAGS
+    name = "".join("\0" if part is None else part for part in tag.parts).rsplit(":", 1)[-1].strip().lower()
+    parts = tuple(None if part == "\0" else part for part in re.split("(\0)", name))
+    return tag._replace(parts=parts).may_be(DENIED_TAGS)
 
 
 def _is_unread_tag(tag: Spelling) -> bool:
@@ -975,7 +1019,7 @@ def _followed(start: Spelling, end: Spelling) -> Spelling:
             tail = tail[1:]
         elif last is not None and first is not None:
             head, tail = head[:-1], (last + first, *tail[1:])
-    return Spelling((*head, *tail), start.built or end.built)
+    return Spelling((*head, *tail), built=start.built or end.built, unfinished=start.unfinished or end.unfinished)
 
 
 def key_pattern(parts: Sequence[str | None]) -> str:
@@ -1123,8 +1167,8 @@ class _Scan:
                 self.check_jsx_attribute(node)
             elif kind in ("pair_pattern", "shorthand_property_identifier_pattern"):
                 self.check_destructured_key(node)
-            elif kind == "pair":
-                self.check_pair(node)
+            elif kind in KEYED:
+                self.check_object_key(node)
             if kind.endswith("identifier") or kind == "shorthand_property_identifier_pattern":
                 if "\\" in self.source.text(node):
                     self.add("banned-name", "a name written with a \\u escape is not allowed; write its letters", node)
@@ -1185,7 +1229,7 @@ class _Scan:
             if name in NAVIGATION_MEMBERS or value is None or not self.drawn_url(value):
                 message = f"'.{name}' is written only with a data URL the code drew (canvas.toDataURL())"
                 if name in NAVIGATION_MEMBERS:
-                    message = f"'.{name}' is never written: it navigates, submits or sets a cookie"
+                    message = f"'.{name}' is never written: it navigates, sends a request or sets a cookie"
                 self.add("banned-statement", message, node)
         if owner == WINDOW:
             if name == DATA_GLOBAL:
@@ -1304,7 +1348,7 @@ class _Scan:
         index = node.child_by_field_name("index") if node is not None and node.type == "subscript_expression" else None
         if node is None or index is None:
             return node is not None and js_property(self.source, node) == LOCATION
-        return any(spelling.text == LOCATION for spelling in self.spellings(index))
+        return any(spelling.may_be(frozenset({LOCATION})) for spelling in self.spellings(index))
 
     def check_call(self, node: Node) -> None:
         name = self.callee_name(node)
@@ -1329,7 +1373,10 @@ class _Scan:
         if method in WRITE_METHODS and name != method:
             self.add("banned-call", f".{method}() writes markup that runs; build the elements instead", node)
         if method in ATTRIBUTE_SETTERS and arguments and name != method:  # a member's setter, not a function `attr`
-            if len(arguments) == 1:  # Highcharts' `el.attr({ href: url })` sets every key as an attribute
+            if any(argument.type == "spread_element" for argument in arguments):
+                message = f"{method} takes the name and the value one by one; a list spread into it hides what it sets"
+                self.add("banned-call", message, node)
+            elif len(arguments) == 1:  # Highcharts' `el.attr({ href: url })` sets every key as an attribute
                 self.check_written_source(arguments[0], node, attribute=True)
             else:
                 self.check_attribute_write(node, method, arguments)
@@ -1468,10 +1515,10 @@ class _Scan:
         if place in self.followed:
             if place == self.followed[-1]:
                 self.returns += 1
-                return self.rounds.get(place, [OPAQUE])
+                return self.rounds.get(place, [UNFINISHED])
             if self.loops < MAX_LOOPS:
                 self.loops += 1
-                return self.rounds.setdefault(place, [OPAQUE])
+                return self.rounds.setdefault(place, [UNFINISHED])
             message = "names are made from each other too often to follow them; make each text from names of its own"
             self.add("banned-name", message, None)
             return [UNREADABLE]
@@ -1521,7 +1568,7 @@ class _Scan:
                 right = writer.child_by_field_name(field) if writer.type != "for_in_statement" else None
                 operator = writer.child_by_field_name("operator")
                 if right is not None and operator is not None and self.source.text(operator) == "+=":
-                    found += joined([[OPAQUE], self.spellings(right), [OPAQUE]])
+                    found += joined([[UNFINISHED], self.spellings(right), [UNFINISHED]])
                 elif right is not None:
                     found += self.spellings(right)
         # the digits of a counter are in no name that a rule knows
@@ -1572,31 +1619,56 @@ class _Scan:
             return self.spellings(filled[0]) if len(filled) == 1 else [OPAQUE]
         return [OPAQUE] if child.type == "escape_sequence" else [_written("")]
 
+    def called(self, call: Node) -> tuple[str | None, Node | None, list[Node]]:
+        """The function a call runs by its name, the value it is a method of, and what it is given: a tagged template
+        as the one argument. A function that `.call`, `.apply` or `.bind` runs in place is read like the function:
+        `x.trim.call(value)` and `x.trim.bind(value)()` are `value.trim()`."""
+        listed = call.child_by_field_name("arguments")
+        given = [listed] if listed is not None and listed.type == "template_string" else js_arguments(call)
+        value: Node | None = None
+        function = call.child_by_field_name("function")
+        while function is not None:
+            function = js_unwrap(function)
+            bound = function if function.type == "call_expression" else None
+            named = bound.child_by_field_name("function") if bound is not None else function
+            wrapper = js_unwrap(named) if named is not None else None
+            name = self.member_name(wrapper) if wrapper is not None else None
+            if wrapper is None or name not in (("bind",) if bound is not None else ("call", "apply")):
+                break
+            handed = js_arguments(bound) if bound is not None else given
+            value = js_unwrap(handed[0]) if handed else None
+            # a spread may hold both the value and what follows it
+            rest = handed if value is not None and value.type == "spread_element" else handed[1:]
+            given = [*rest, *given] if bound is not None else rest
+            function = js_object(wrapper)
+        if function is None or function.type == "identifier":
+            return (self.source.text(function) if function is not None else None), None, given
+        receiver = js_object(function)
+        if receiver is None:
+            return None, None, given
+        return self.member_name(function), value if value is not None else js_unwrap(receiver), given
+
     def call_spellings(self, node: Node) -> list[Spelling]:
         """What a call can return: the text of `String(...)`, `[...].join(...)` and `String.fromCharCode(...)` where
         literals decide it. Another string builder's, and what a method makes of a written text, is refused as a key."""
-        method, arguments = self.method_of(node), js_arguments(node)
-        function = node.child_by_field_name("function")
-        receiver = js_object(js_unwrap(function)) if function is not None else None
-        inner = js_unwrap(receiver) if receiver is not None else None
-        if method == "String" and inner is None and len(arguments) == 1:
-            return self.spellings(arguments[0])
-        if method == "join" and inner is not None and inner.type == "array" and len(arguments) <= 1:
+        method, inner, given = self.called(node)
+        if method == "String" and inner is None and given:
+            return self.spellings(given[0])
+        if method == "join" and inner is not None and inner.type == "array" and len(given) <= 1:
             items = js_named(inner)
-            separator = self.spellings(arguments[0]) if arguments else [_written(",")]
+            separator = self.spellings(given[0]) if given else [_written(",")]
             pieces = [piece for item in items for piece in (separator, self.spellings(item))]
             if sum(child.type == "," for child in inner.children) == len(items) - 1:  # a hole has a separator too
-                return [Spelling(text.parts, built=text.text is None) for text in joined(pieces[1:])]
+                return [text._replace(built=text.text is None) for text in joined(pieces[1:])]
         if method in ("fromCharCode", "fromCodePoint") and inner is not None and self.source.text(inner) == "String":
-            codes = [js_number(self.source, item) for item in arguments]
+            codes = [js_number(self.source, item) for item in given]
             # `fromCharCode` takes the low 16 bits of a number
             points = [int(code) & (0xFFFF if method == "fromCharCode" else -1) for code in codes if code is not None]
             whole = all(0 <= point <= 0x10FFFF and not 0xD800 <= point <= 0xDFFF for point in points)
             if whole and len(points) == len(codes):
                 return [_written("".join(map(chr, points)))]
         written = inner is not None and any(_has_letter(spelling) for spelling in self.spellings(inner))
-        given = node.child_by_field_name("arguments")  # `js_arguments` leaves out a tagged template's
-        builds = method in STRING_BUILDERS or (method == "toString" and given is not None and js_named(given))
+        builds = method in STRING_BUILDERS or (method == "toString" and given)
         return [UNREADABLE] if builds or (written and method not in TEXT_NUMBERS) else [OPAQUE]
 
     def text_of(self, node: Node) -> str | None:
@@ -1616,6 +1688,12 @@ class _Scan:
             inner = self.binding_value(value)
             return self.is_const(value) and inner is not None and self.drawn_url(inner)
         return value.type == "call_expression" and self.method_of(value) == DRAWN_URL
+
+    def own_reference(self, value: Node) -> bool:
+        """Whether a value is a text written in place that begins with `#`. Such a URL names a part of the page it stands
+        in, whatever follows, so a template may fill in the rest (`` `#arc-${i}` ``)."""
+        value = js_unwrap(value)
+        return value.type in ("string", "template_string") and self.source.text(value)[1:2] == "#"
 
     def is_local_function(self, node: Node) -> bool:
         """Whether a name is a function the file declares (`function draw() {}`, `const draw = () => ...`) and never
@@ -1662,14 +1740,16 @@ class _Scan:
             # A name code computes could be any of them; no catalogue file computes one (Copilot review of #12473).
             self.add("banned-call", f"{method} takes the name it writes as a literal", node)
             return
-        for name in sorted(set(names)):  # every name a ternary may pick, not only the first
+        plain = {_plain_attribute(name, namespaced=method == "setAttributeNS") for name in names}
+        for name in sorted(plain):  # every name a ternary may pick, not only the first
             self.check_written_name(name, arguments[position + 1], node, attribute=method != PROPERTY_SETTER)
 
     def check_written_name(self, name: str, value: Node | None, node: Node, *, attribute: bool) -> None:
         """One name a write sets on an element, as an attribute (`setAttribute`, D3's and Highcharts' `attr`, any case)
         or as a property (`Object.assign(el, {...})`): a navigation, a form's target, a cookie or a frame's document
-        never; a URL only as a data URL the code drew; markup by a hidden name never; an inline handler never as an
-        attribute, which compiles its string, and as a property only with a function written in place."""
+        never; a URL only as a data URL the code drew, and the attribute `href` also as a reference inside the picture
+        (`own_reference`); markup by a hidden name never; an inline handler never as an attribute, which compiles its
+        string, and as a property only with a function written in place."""
         key = name.strip()
         folded = key.lower()
         if (
@@ -1677,12 +1757,14 @@ class _Scan:
             or key in NAVIGATION_MEMBERS
             or (attribute and folded in {"location", "cookie"})
         ):
-            self.add(
-                "banned-call", f"'{key}' is never set: it navigates, submits, sets a cookie or holds a document", node
-            )
-        elif folded in URL_ATTRIBUTES or key in URL_MEMBERS:
-            if value is None or not self.drawn_url(value):
+            message = f"'{key}' is never set: it navigates, sends a request, sets a cookie or holds a document"
+            self.add("banned-call", message, node)
+        elif folded in URL_ATTRIBUTES or key in URL_MEMBERS or (attribute and folded in PICTURE_ATTRIBUTES):
+            reference = attribute and folded == "href"
+            if value is None or not (self.drawn_url(value) or (reference and self.own_reference(value))):
                 message = f"'{key}' takes only a data URL the code drew (canvas.toDataURL())"
+                if reference:
+                    message += " or a text written in place that begins with '#', a part of the same picture"
                 self.add("banned-call", message, node)
         elif key in MARKUP_MEMBERS or key == REACT_MARKUP:
             self.add("banned-call", f"'{key}' set by its name writes markup that runs; write the elements", node)
@@ -1714,36 +1796,39 @@ class _Scan:
                     stack += js_named(part)[:1]
                 elif part.type == "shorthand_property_identifier":
                     self.check_written_name(self.source.text(part), part, node, attribute=attribute)
-                elif part.type == "method_definition":
-                    method_name = part.child_by_field_name("name")
-                    if method_name is not None and method_name.type == "property_identifier":
-                        self.check_written_name(self.source.text(method_name), part, node, attribute=attribute)
-                elif part.type == "pair":
-                    key, value = part.child_by_field_name("key"), part.child_by_field_name("value")
-                    if key is None:
-                        continue
-                    if key.type == "computed_property_name":
-                        inner = js_named(key)
-                        names = self.texts_of(inner[0]) if inner else []
-                    elif key.type == "property_identifier":
-                        names = [self.source.text(key)]
-                    else:
-                        names = [text] if (text := js_string(self.source, key)) is not None else []
+                elif part.type in KEYED and (key := part.child_by_field_name(KEYED[part.type])) is not None:
+                    method = part.type == "method_definition"
+                    names = self.key_names(key)
                     for name in names:
+                        value = part if method else part.child_by_field_name("value")
                         self.check_written_name(name, value, node, attribute=attribute)
+                    if method and not names and key.type == "computed_property_name":
+                        message = "a getter, setter or method that is written onto an element has a literal name"
+                        self.add("banned-call", message, node)
+
+    def key_names(self, key: Node) -> list[str]:
+        """Every name that an object's key can be (`name`, `"name"`, `[name]`), when literals decide each; [] when the
+        run decides one, and for a number."""
+        if key.type == "computed_property_name":
+            inner = js_named(key)
+            return self.texts_of(inner[0]) if inner else []
+        text = self.source.text(key) if key.type == "property_identifier" else js_string(self.source, key)
+        return [] if text is None else [text]
 
     def check_computed_key(self, index: Node, node: Node) -> None:
         """No spelling of a key that code computes is a member of `DENIED_MEMBERS` or could be one of
         `DENIED_MEMBER_STRINGS` or React's `dangerouslySetInnerHTML`, and one that the scan can't read is refused. A
-        written key (`el[k] = v`) and an object literal's computed key (`{ [k]: v }`, which `Object.assign` or a spread
-        can write onto an element) must not be able to spell a name of `WRITE_CHECKED` or an inline handler either. A
-        key that is called has a rule of its own (`may_call`)."""
+        written key (`el[k] = v`) must not be able to spell a name of `WRITE_CHECKED` or an inline handler either, and
+        so must an object literal's (`{ [k]: v }`, `{ get [k]() {} }`) unless literals decide all its texts: then it is
+        the name of a field, such as a column's, and `check_written_source` judges it like a key written plainly. A key
+        that is called has a rule of its own (`may_call`)."""
         spellings = self.spellings(index)
         kinds = [self.key_kind(spelling) for spelling in spellings]
+        writes = not self.texts_of(index) if node.type in KEYED else self.writer(node) is not None
         if any(kind.member for kind in kinds):
             message = "a key built from strings could name a member that leads to code; name the key"
             self.add("banned-name", message, node)
-        elif any(kind.write for kind in kinds) and (node.type == "pair" or self.writer(node) is not None):
+        elif writes and any(kind.write for kind in kinds):
             message = "a write by a key built from strings could set a URL, markup or a handler; name the member"
             self.add("banned-statement", message, node)
         elif self.is_callee(node) and not self.may_call(node):
@@ -1761,7 +1846,7 @@ class _Scan:
         a table's numbered column) fits many names, so such a key is compared with the fewest names it can be."""
         if spelling not in self.kinds:
             self.kinds[spelling] = KeyKind(
-                member=spelling.text in DENIED_MEMBERS
+                member=spelling.may_be(DENIED_MEMBERS)
                 or could_spell(spelling.parts, DENIED_MEMBER_STRINGS | {REACT_MARKUP}),
                 write=could_spell(spelling.parts, WRITE_CHECKED) or could_be_handler(spelling.parts),
             )
@@ -1922,17 +2007,16 @@ class _Scan:
             return False
         return True
 
-    def check_pair(self, node: Node) -> None:
-        key = node.child_by_field_name("key")
-        text = None
-        if key is not None and key.type == "computed_property_name":
+    def check_object_key(self, node: Node) -> None:
+        """The key of a pair, or the name of a getter, setter or method, which an object holds under that key too."""
+        key = node.child_by_field_name(KEYED[node.type])
+        if key is None:
+            return
+        if key.type == "computed_property_name":
             inner = js_named(key)
             if inner:  # `{ ["dangerously" + "SetInnerHTML"]: ... }` (Copilot review of #12473)
                 self.check_computed_key(inner[0], node)
-            return
-        if key is not None:
-            text = self.source.text(key) if key.type == "property_identifier" else js_string(self.source, key)
-        if text == REACT_MARKUP:
+        elif REACT_MARKUP in self.key_names(key):
             self.add("banned-call", "dangerouslySetInnerHTML runs markup from a string; write the elements", node)
 
     def check_jsx_element(self, node: Node) -> None:

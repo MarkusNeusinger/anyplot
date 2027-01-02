@@ -640,12 +640,18 @@ def r_assignment(source: Source, node: Node) -> Assignment | None:
 
 def r_bound_name(source: Source, target: Node) -> str | None:
     """The variable an assignment target rebinds: `x`, `"x"`, and the root of `f(x, ...)`, `x[i]`, `x$a`, `x@a`."""
+    node = r_bound_node(source, target)
+    if node is None:
+        return None
+    return r_identifier(source, node) if node.type == "identifier" else r_string_value(source, node)
+
+
+def r_bound_node(source: Source, target: Node) -> Node | None:
+    """The `identifier` or `string` node that names the variable an assignment target rebinds (`r_bound_name`)."""
     node = r_unwrap(target)
     for _ in range(1000):  # a chain of replacement forms; the bound only guards a pathological file
-        if node.type == "identifier":
-            return r_identifier(source, node)
-        if node.type == "string":
-            return r_string_value(source, node)
+        if node.type in ("identifier", "string"):
+            return node
         if node.type in ("subset", "subset2"):
             inner = node.child_by_field_name("function")
         elif node.type == "extract_operator":

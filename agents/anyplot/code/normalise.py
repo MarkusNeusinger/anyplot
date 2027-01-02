@@ -12,9 +12,10 @@ bokeh) and makes these rewrites, in the order `_steps` runs them, each only when
    anyplot.ai` (also with the legacy `pyplots.ai`, or with the descriptive part ended by
    a newline), becomes `""` after the guards: it names the catalogue's spec and demo
    data, and the catalogue title rule does not apply to user plots. The call that shows
-   it stays, so code that positions the title keeps working. A title the adapter wrote
-   in its own words does not have that form and stays, and so does a title built by an
-   f-string.
+   it stays, so code that positions the title keeps working, and where the file reads its
+   length, that counts as at least the length of the catalogue text, so the title keeps its
+   size (`title_length.py`). A title the adapter wrote in its own words does not have that
+   form and stays, and so does a title built by an f-string.
 2. **lets-plot's imports** (letsplot only). `from lets_plot.export import ggsave as
    export_ggsave` (17 catalogue files) becomes `... import ggsave` and every
    `export_ggsave` becomes `ggsave`, so the save rule sees the save; when the file binds
@@ -99,13 +100,16 @@ bokeh) and makes these rewrites, in the order `_steps` runs them, each only when
    files; the other 7 save a single-theme `"plot.png"`). Every plotly express
    `scatter`, `line`, `scatter_polar`, `line_polar` and `ecdf` without `render_mode` gets
    `render_mode="svg"`: above 1,000 points they switch to WebGL, which the figure mode's
-   browser lacks. bokeh: the first module-level `save(p)`, `export_png(p, ...)` or `show(p)`
-   (also as `bokeh.io.save`, an alias bound to it, or through `bokeh.plotting`) becomes `with
-   open(f"plot-{THEME}.json", "w", encoding="utf-8") as figure_file: json.dump(json_item(p),
-   figure_file)`, and every module-level statement after it goes: the PNG is the plot as that
-   save saw it, and what follows is the catalogue's screenshot block (the HTML save,
-   Selenium's browser, the PIL crop and padding; 306 files). `output_file(...)` before it
-   goes, an alias of a saving name that nothing reads goes, unread imports of the block's
+   browser lacks. The class `Scattergl` of `plotly.graph_objects` (also as `add_scattergl`),
+   which draws with WebGL always, becomes `Scatter`, the same marks as SVG (2 catalogue files;
+   the larger one draws 200,000 points in 5 seconds); a file that also writes the type
+   `scattergl` stays. bokeh: the first module-level `save(p)`, `export_png(p,
+   ...)` or `show(p)` (also as `bokeh.io.save`, an alias bound to it, or through
+   `bokeh.plotting`) becomes `with open(f"plot-{THEME}.json", "w", encoding="utf-8") as
+   figure_file: json.dump(json_item(p), figure_file)`, and every module-level statement after
+   it goes: the PNG is the plot as that save saw it, and what follows is the catalogue's
+   screenshot block (the HTML save, Selenium's browser, the PIL crop and padding; 306
+   files). `output_file(...)` before it goes, an alias of a saving name that nothing reads goes, unread imports of the block's
    modules (`selenium`, `PIL`, `io`, `time`, `base64`, `pathlib`, `bokeh.io`, ...) go, unread
    names leave a `from bokeh.io` or `bokeh.plotting` import, and `import json` and `from
    bokeh.embed import json_item` are added in sorted order (321 of 325 files). For both, the
@@ -212,6 +216,7 @@ from .regions import (
     save_rule,
     save_target,
 )
+from .title_length import python_title_lengths
 
 
 SUPPORTED_LIBRARIES = frozenset(SAVE_RULES)
@@ -284,6 +289,9 @@ PLOTLY_EXPORT_MODULES = frozenset({"kaleido", "plotly.io", "plotly.offline"})
 PX_RENDER_MODE = frozenset({"scatter", "line", "scatter_polar", "line_polar", "ecdf"})
 """The plotly express functions with `render_mode`, which is WebGL above 1,000 points unless it says `"svg"` (plotly
 7.1.0); the figure mode's browser has no WebGL (PB-1)."""
+SVG_TWINS = {"Scattergl": "Scatter", "add_scattergl": "add_scatter"}
+"""plotly's WebGL scatter and the trace that draws the same marks as SVG, from the same arguments; no other WebGL trace
+of the catalogue has such a twin."""
 BOKEH_SAVES = frozenset(
     {
         f"bokeh.{module}.{name}"
@@ -421,6 +429,7 @@ def _steps(library: str) -> list[tuple[str, Step]]:
     ]
     if library == "plotly":
         steps += [("figure save", _plotly_figure_save), ("render mode", _plotly_render_mode)]
+        steps.append(("svg scatter", _plotly_svg_scatter))
     if library == "bokeh":
         steps.append(("figure save", _bokeh_figure_save))
     if library in FIGURE_LIBRARIES:
@@ -1477,21 +1486,20 @@ def _strip_title(code: str) -> StepResult:
     tree = ast.parse(code)
     in_fstrings = {id(part) for node in ast.walk(tree) if isinstance(node, ast.JoinedStr) for part in node.values}
     index = SourceIndex(code)
-    spans = sorted(
-        (
-            index.node_span(node)
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Constant)
-            and isinstance(node.value, str)
-            and id(node) not in in_fstrings
-            and is_catalogue_title(node.value)
-        ),
-        key=lambda span: span.start,
-    )
-    if not spans:
+    titles = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and id(node) not in in_fstrings
+        and is_catalogue_title(node.value)
+    ]
+    if not titles:
         return code, [], []
+    spans = sorted((index.node_span(node) for node in titles), key=lambda span: span.start)
     changes = [f"emptied the catalogue title at {span.lines()}" for span in spans]
-    return _apply(code, [(span.start, span.end, '""') for span in spans]), changes, []
+    lengths, kept = python_title_lengths(tree, index, titles)
+    return _apply(code, [(span.start, span.end, '""') for span in spans] + lengths), changes + kept, []
 
 
 # --- lets-plot imports -------------------------------------------------------------------
@@ -1511,6 +1519,8 @@ def _binding_sites(tree: ast.Module) -> list[tuple[str, int, ast.AST]]:
         elif isinstance(node, ast.arg):
             sites.append((node.arg, node.lineno, node))
         elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            sites.append((node.name, node.lineno, node))
+        elif isinstance(node, ast.TypeVar | ast.ParamSpec | ast.TypeVarTuple):
             sites.append((node.name, node.lineno, node))
         elif isinstance(node, ast.alias) and node.name != "*":
             sites.append(((node.asname or node.name).split(".")[0], node.lineno, node))
@@ -2235,6 +2245,45 @@ def _plotly_render_mode(code: str) -> StepResult:
     if not edits:
         return code, [], []
     return _apply(code, edits), changes, []
+
+
+def _plotly_svg_scatter(code: str) -> StepResult:
+    """plotly's WebGL scatter as its SVG twin, which takes the same arguments (`SVG_TWINS`): the class where a
+    module-level import gives the name, and the `add_` method where it is called. A file that writes the trace's type
+    (`scattergl`) stays as it is: what compares, selects or styles the traces by their type would miss the twin. So does
+    a file where anything but an import from plotly binds the name of a class or of its twin, in any scope, since the
+    name then stands for something else in a part of the file."""
+    if re.search(r"\bscattergl\b", code):
+        return code, [], []
+    tree = ast.parse(code)
+    imported = {
+        alias
+        for stmt in tree.body
+        if isinstance(stmt, ast.ImportFrom) and stmt.module == "plotly.graph_objects" and stmt.level == 0
+        for alias in stmt.names
+        if alias.asname in (None, alias.name)
+    }
+    classes = {"Scattergl", SVG_TWINS["Scattergl"]}
+    if any(name in classes and site not in imported for name, _, site in _binding_sites(tree)):
+        return code, [], []
+    index = SourceIndex(code)
+    imports = _import_targets(tree.body)
+    ends = {  # where an import writes the class
+        index.offset(alias.lineno, alias.col_offset) + len(alias.name): alias.name
+        for stmt in tree.body
+        if isinstance(stmt, ast.ImportFrom) and stmt.module == "plotly.graph_objects" and stmt.level == 0
+        for alias in stmt.names
+        if alias.name == "Scattergl"
+    }
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name | ast.Attribute):
+            name = node.id if isinstance(node, ast.Name) else node.attr
+            if name == "Scattergl" and _resolved(node, imports) == "plotly.graph_objects.Scattergl":
+                ends[index.node_span(node).end] = name
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "add_scattergl":
+            ends[index.node_span(node.func).end] = node.func.attr
+    edits: list[TextEdit] = [(end - len(name), end, SVG_TWINS[name]) for end, name in ends.items()]
+    return _apply(code, edits), [f"{name} -> {SVG_TWINS[name]}" for name in sorted(set(ends.values()))], []
 
 
 def _bokeh_plot(call: ast.Call) -> ast.expr | None:
