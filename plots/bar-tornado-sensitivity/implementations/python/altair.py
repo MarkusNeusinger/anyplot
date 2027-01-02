@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-30
@@ -48,8 +48,10 @@ df = pd.DataFrame(
             "Working Capital",
             "Inflation Rate",
         ],
-        LOW: [195.0, 200.0, 210.0, 215.0, 218.0, 225.0, 232.0, 238.0],
-        HIGH: [320.0, 310.0, 305.0, 295.0, 288.0, 280.0, 272.0, 265.0],
+        # Discount rate, costs, CapEx, tax, working capital and inflation lower NPV when they rise,
+        # so their low-scenario result lies above the base case
+        LOW: [320.0, 200.0, 305.0, 215.0, 288.0, 280.0, 272.0, 265.0],
+        HIGH: [195.0, 310.0, 210.0, 295.0, 218.0, 225.0, 232.0, 238.0],
         BASE: [250.0] * 8,
     }
 )
@@ -99,18 +101,27 @@ bars = (
     )
 )
 
-# Value labels outside the bar ends: low scenario left, high scenario right
-low_labels = (
-    alt.Chart(long_df)
-    .transform_filter(alt.datum[SCENARIO] == SCENARIO_NAMES[LOW])
-    .mark_text(fontSize=12, fontWeight="bold", dx=-6, align="right", color=LOW_COLOR)
-    .encode(x=alt.X(o, type="quantitative"), y=y_enc, text=alt.Text(o, type="quantitative", format="$,.0f"))
+# Value labels outside the bar ends, on the side of the base line each bar reaches
+label_color = alt.Color(
+    s, type="nominal", legend=None, scale=alt.Scale(domain=list(SCENARIO_NAMES.values()), range=[LOW_COLOR, HIGH_COLOR])
 )
-high_labels = (
+label_enc = {
+    "x": alt.X(o, type="quantitative"),
+    "y": y_enc,
+    "color": label_color,
+    "text": alt.Text(o, type="quantitative", format="$,.0f"),
+}
+left_labels = (
     alt.Chart(long_df)
-    .transform_filter(alt.datum[SCENARIO] == SCENARIO_NAMES[HIGH])
-    .mark_text(fontSize=12, fontWeight="bold", dx=6, align="left", color=HIGH_COLOR)
-    .encode(x=alt.X(o, type="quantitative"), y=y_enc, text=alt.Text(o, type="quantitative", format="$,.0f"))
+    .transform_filter(alt.datum[OUTPUT.translate(ESCAPE)] < base_value)
+    .mark_text(fontSize=12, fontWeight="bold", dx=-6, align="right")
+    .encode(**label_enc)
+)
+right_labels = (
+    alt.Chart(long_df)
+    .transform_filter(alt.datum[OUTPUT.translate(ESCAPE)] >= base_value)
+    .mark_text(fontSize=12, fontWeight="bold", dx=6, align="left")
+    .encode(**label_enc)
 )
 
 # Base case reference line and its label above the top bar
@@ -135,7 +146,7 @@ bars = bars.add_params(highlight, click).encode(
 )
 
 chart = (
-    (bars + low_labels + high_labels + rule + base_label)
+    (bars + left_labels + right_labels + rule + base_label)
     .properties(
         width=800,
         height=450,
