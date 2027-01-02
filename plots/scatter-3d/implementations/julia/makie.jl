@@ -1,7 +1,7 @@
 # anyplot.ai
 # scatter-3d: 3D Scatter Plot
 # Library: makie 0.24.16 | Julia 1.13.6
-# Quality: 86/100 | Updated: 2027-01-02
+# Quality: pending | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
