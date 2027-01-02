@@ -1,7 +1,7 @@
 """ anyplot.ai
 drawdown-basic: Drawdown Chart
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-26
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -56,13 +56,11 @@ episode_depth = df[DRAWDOWN].groupby((df[DRAWDOWN] == 0).cumsum()).transform("mi
 recovery_mask = (df[DRAWDOWN] == 0) & (episode_depth.shift(1) < -5)
 recovery_dates = df.loc[recovery_mask, DATE]
 
-# Recovery time of the maximum drawdown: rows from its trough to the next new high
-later_highs = df.loc[(df.index > max_dd_idx) & (df[DRAWDOWN] == 0)]
-recovery_text = f"{later_highs.index[0] - max_dd_idx} days" if len(later_highs) else "not yet reached"
-
-# Longest run of consecutive days below the previous peak
-under_water = df[DRAWDOWN] < 0
-max_dd_duration = int(under_water.groupby((~under_water).cumsum()).sum().max())
+# Calendar days from the last high before the trough down to the low, and from the low to the next new high
+last_high_date = df.loc[(df.index < max_dd_idx) & (df[DRAWDOWN] == 0), DATE].iloc[-1]
+decline_days = (max_dd_date - last_high_date).days
+later_highs = df.loc[(df.index > max_dd_idx) & (df[DRAWDOWN] == 0), DATE]
+recovery_text = f"{(later_highs.iloc[0] - max_dd_date).days} days" if len(later_highs) else "not yet reached"
 
 fig = go.Figure()
 
@@ -112,8 +110,8 @@ if len(recovery_dates) > 0:
 stats_text = (
     f"<b>Drawdown Statistics</b><br>"
     f"Max Drawdown: {max_dd_value:.2f}%<br>"
-    f"Max Duration: {max_dd_duration} days<br>"
-    f"Recovery Time: {recovery_text}<br>"
+    f"Decline, High to Low: {decline_days} days<br>"
+    f"Recovery, Low to New High: {recovery_text}<br>"
     f"Recovery Points: {len(recovery_dates)}"
 )
 
