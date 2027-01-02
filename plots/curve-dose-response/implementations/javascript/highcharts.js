@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-dose-response: Pharmacological Dose-Response Curve
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: pending | Updated: 2027-01-02
+// Quality: 88/100 | Updated: 2027-01-02
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
