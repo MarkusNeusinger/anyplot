@@ -1,7 +1,7 @@
 """anyplot.ai
 precision-recall: Precision-Recall Curve
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 79/100 | Updated: 2027-01-02
+Quality: pending | Updated: 2027-01-02
 """
 
 import os
