@@ -41,12 +41,21 @@ for (const value of values) {
 // Normalize so total bar area equals 1 (density, not raw count).
 const density = counts.map((c) => c / (n * binWidth));
 const binCenters = counts.map((_, i) => dataMin + (i + 0.5) * binWidth);
-const labels = binCenters.map((c) => c.toFixed(1));
+const leftEdge = dataMin;
+const rightEdge = dataMin + binCount * binWidth;
 
-// Theoretical normal PDF (fitted mean and std) at each bin center.
-const pdfValues = binCenters.map(
-  (x) => Math.exp(-0.5 * ((x - mean) / std) ** 2) / (std * Math.sqrt(2 * Math.PI)),
-);
+// Theoretical normal PDF (fitted mean and std), evaluated on a fine grid edge to edge.
+const pdf = (x) => Math.exp(-0.5 * ((x - mean) / std) ** 2) / (std * Math.sqrt(2 * Math.PI));
+const gridSteps = 400;
+const pdfPoints = Array.from({ length: gridSteps + 1 }, (_, i) => {
+  const x = leftEdge + ((rightEdge - leftEdge) * i) / gridSteps;
+  return { x, y: pdf(x) };
+});
+const barPoints = binCenters.map((x, i) => ({ x, y: density[i] }));
+
+// Round ticks every 5 bpm inside the bin edges
+const tickValues = [];
+for (let v = Math.ceil(leftEdge / 5) * 5; v <= rightEdge; v += 5) tickValues.push(v);
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -54,12 +63,11 @@ document.getElementById("container").appendChild(canvas);
 new Chart(canvas, {
   type: "bar",
   data: {
-    labels,
     datasets: [
       {
         type: "bar",
         label: "Empirical density",
-        data: density,
+        data: barPoints,
         backgroundColor: t.palette[0],
         borderWidth: 0,
         borderRadius: 2,
@@ -70,12 +78,12 @@ new Chart(canvas, {
       {
         type: "line",
         label: "Normal PDF (theoretical)",
-        data: pdfValues,
+        data: pdfPoints,
         borderColor: t.palette[1],
         backgroundColor: "transparent",
         borderWidth: 3,
         pointRadius: 0,
-        tension: 0.35,
+        tension: 0,
         fill: false,
         order: 1,
       },
@@ -128,12 +136,17 @@ new Chart(canvas, {
     },
     scales: {
       x: {
+        type: "linear",
+        offset: false,
+        min: leftEdge,
+        max: rightEdge,
+        afterBuildTicks: (scale) => {
+          scale.ticks = tickValues.map((value) => ({ value }));
+        },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
           maxRotation: 0,
-          autoSkip: true,
-          maxTicksLimit: 12,
         },
         grid: { display: false },
         title: {
