@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked-confidence: Stacked Area Chart with Confidence Bands
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-09
@@ -35,7 +35,7 @@ UPPER = ["Upper bound (TWh)"]  # role: y_upper
 # Data: replace this block with your own table, for example df = pd.read_csv("energy.csv")
 # Rows in stack order: the first source sits on the zero baseline
 np.random.seed(42)
-quarters = pd.date_range("2020-01-01", periods=20, freq="QE")
+quarters = pd.date_range("2020-01-01", periods=20, freq="QS")
 solar = np.linspace(50, 150, 20) + np.random.randn(20) * 5
 solar_half = np.linspace(10, 30, 20)
 wind = np.linspace(80, 130, 20) + np.random.randn(20) * 8
