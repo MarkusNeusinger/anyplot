@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 75/100 | Updated: 2026-11-21
+Quality: pending | Updated: 2026-11-21
 """
 
 import os
