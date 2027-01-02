@@ -28,11 +28,15 @@ function randn() {
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 function transitModel(phase) {
-    const depth = 0.012, center = 0.5, halfDur = 0.05, halfFlat = 0.035;
+    // Limb-darkened transit: smooth ingress/egress (a tenth of the duration each)
+    // and a rounded bottom that is deepest at mid-transit.
+    const depth = 0.012, center = 0.5, halfDur = 0.05, halfFlat = 0.04, limb = 0.15;
     const d = Math.abs(phase - center);
     if (d >= halfDur) return 1.0;
-    if (d <= halfFlat) return 1.0 - depth;
-    return 1.0 - depth * (halfDur - d) / (halfDur - halfFlat);
+    const edgeDepth = depth * (1 - limb);
+    if (d <= halfFlat) return 1.0 - depth * (1 - limb * (d / halfFlat) ** 2);
+    const s = (halfDur - d) / (halfDur - halfFlat);
+    return 1.0 - edgeDepth * s * s * (3 - 2 * s);
 }
 const data = Array.from({ length: 400 }, (_, i) => {
     const phase = i / 400;
@@ -75,6 +79,15 @@ chart.setOption({
         top: 20,
         textStyle: { color: t.ink, fontSize: 22 }
     },
+    tooltip: {
+        trigger: "item",
+        backgroundColor: t.elevatedBg,
+        borderColor: t.grid,
+        textStyle: { color: t.ink, fontSize: 16 },
+        formatter: (p) =>
+            p.seriesName + "<br/>" + PHASE + ": " + p.value[0].toFixed(3) +
+            "<br/>" + FLUX + ": " + p.value[1].toFixed(4)
+    },
     legend: {
         right: 40,
         top: 80,
@@ -88,7 +101,7 @@ chart.setOption({
         itemWidth: 28,
         itemHeight: 14,
         data: [
-            { name: "Photometry" },
+            { name: "Photometry", icon: "circle" },
             { name: MODEL_FLUX, icon: "path://M0,0 L28,0 L28,2 L0,2 Z" }
         ]
     },
@@ -124,9 +137,13 @@ chart.setOption({
     },
     series: [
         {
+            // Shares the name "Photometry" with the scatter, so one legend click
+            // hides or shows the points and their error bars together.
             type: "custom",
+            name: "Photometry",
             silent: true,
             z: 2,
+            itemStyle: { color: t.palette[0] },
             data: rows.map((d) => [d[PHASE], d[FLUX], d[FLUX_ERR]]),
             renderItem(params, api) {
                 const cx = api.coord([api.value(0), api.value(1)]);
@@ -175,6 +192,7 @@ chart.setOption({
                     color: t.inkSoft,
                     fontSize: 14
                 },
+                precision: 5,
                 data: [{ yAxis: bottom }]
             } : undefined
         },
@@ -184,6 +202,7 @@ chart.setOption({
             data: rows.map((d) => [d[PHASE], d[MODEL_FLUX]]),
             symbol: "none",
             lineStyle: { color: t.palette[1], width: 2.5 },
+            itemStyle: { color: t.palette[1] },
             z: 4
         }
     ]
