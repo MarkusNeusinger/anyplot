@@ -1,7 +1,7 @@
 // anyplot.ai
 // timeseries-decomposition: Time Series Decomposition Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -160,6 +160,8 @@ Highcharts.chart("container", {
   legend: { enabled: false },
   tooltip: {
     shared: true,
+    valueDecimals: 1,
+    valueSuffix: " index pts",
     xDateFormat: "%b %Y",
     backgroundColor: t.elevatedBg,
     style: { color: t.ink },
@@ -182,7 +184,7 @@ Highcharts.chart("container", {
       type: "line",
       yAxis: 1,
       data: trendSeries,
-      color: t.palette[2],
+      color: t.palette[1],
       lineWidth: 3,
     },
     {
@@ -190,7 +192,7 @@ Highcharts.chart("container", {
       type: "line",
       yAxis: 2,
       data: seasonalSeries,
-      color: t.palette[1],
+      color: t.palette[2],
       lineWidth: 2.5,
     },
     {
