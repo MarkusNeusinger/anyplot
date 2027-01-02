@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frequency-polygon-basic: Frequency Polygon for Distribution Comparison
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-22
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, Range1d
+from bokeh.models import ColumnDataSource, HoverTool, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -41,7 +41,7 @@ df = pd.DataFrame(
         SCORE: np.concatenate(
             [
                 rng.normal(loc=65, scale=8, size=300),
-                rng.normal(loc=75, scale=12, size=300),
+                rng.normal(loc=72, scale=9, size=300),
                 rng.normal(loc=50, scale=6, size=150),
                 rng.normal(loc=60, scale=6, size=150),
             ]
@@ -77,13 +77,25 @@ p = figure(
     y_range=Range1d(0, top * 1.1),
 )
 
+sources = {s: ColumnDataSource(data={"x": x_extended, "y": np.concatenate([[0], counts[s], [0]])}) for s in sessions}
+
+# All fills first, so no line is dimmed by another group's area
 for i, session in enumerate(sessions):
-    y_extended = np.concatenate([[0], counts[session], [0]])
-    source = ColumnDataSource(data={"x": x_extended, "y": y_extended})
+    p.patch(x="x", y="y", source=sources[session], fill_alpha=0.25, fill_color=IMPRINT_PALETTE[i], line_width=0)
+
+markers = []
+for i, session in enumerate(sessions):
+    source = sources[session]
     color = IMPRINT_PALETTE[i]
-    p.patch(x="x", y="y", source=source, fill_alpha=0.25, fill_color=color, line_width=0)
     p.line(x="x", y="y", source=source, line_color=color, line_width=4, legend_label=str(session))
-    p.scatter(x=bin_centers, y=counts[session], size=12, color=color, alpha=0.9)
+    marker_source = ColumnDataSource(
+        data={"x": bin_centers, "y": counts[session], "group": [session] * len(bin_centers)}
+    )
+    markers.append(p.scatter(x="x", y="y", source=marker_source, size=12, color=color, alpha=0.9))
+
+p.add_tools(
+    HoverTool(renderers=markers, tooltips=[(SESSION, "@group"), (SCORE, "@x{0.0}"), ("Frequency (count)", "@y")])
+)
 
 # Theme-adaptive styling
 p.background_fill_color = PAGE_BG
@@ -149,6 +161,10 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the browser page in the page colour so no light edge line shows in the PNG
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
