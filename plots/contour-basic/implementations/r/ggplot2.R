@@ -40,9 +40,9 @@ p <- ggplot(df, aes(x = .data[[LONGITUDE]], y = .data[[LATITUDE]])) +
   geom_raster(aes(fill = .data[[ANOMALY]]), interpolate = TRUE) +
   geom_contour(aes(z = .data[[ANOMALY]]), color = INK, linewidth = 0.4, alpha = 0.7, bins = 12) +
   scale_fill_gradient2(
-    low      = "#AE3030",
+    low      = "#4467A3",
     mid      = DIV_MID,
-    high     = "#4467A3",
+    high     = "#AE3030",
     midpoint = 0
   ) +
   coord_fixed() +
