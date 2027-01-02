@@ -96,7 +96,7 @@ for (let tempC = -80; tempC <= 40; tempC += 10) {
     color: t.inkSoft,
     opacity: 0.3,
     lineWidth: 1,
-    showInLegend: tempC === -80,
+    ...(tempC === -80 ? {} : { linkedTo: ":previous" }),
     marker: { enabled: false },
     enableMouseTracking: false,
   });
@@ -112,7 +112,7 @@ for (let potentialTempC = -20; potentialTempC <= 100; potentialTempC += 20) {
     dashStyle: "ShortDash",
     lineWidth: 1.25,
     opacity: 0.6,
-    showInLegend: potentialTempC === -20,
+    ...(potentialTempC === -20 ? {} : { linkedTo: ":previous" }),
     marker: { enabled: false },
     enableMouseTracking: false,
   });
@@ -128,7 +128,7 @@ for (let startTempC = -8; startTempC <= 32; startTempC += 8) {
     dashStyle: "ShortDot",
     lineWidth: 1.25,
     opacity: 0.6,
-    showInLegend: startTempC === -8,
+    ...(startTempC === -8 ? {} : { linkedTo: ":previous" }),
     marker: { enabled: false },
     enableMouseTracking: false,
   });
@@ -144,7 +144,7 @@ for (const mixingRatioGkg of [1, 2, 4, 7, 10, 16]) {
     dashStyle: "Dot",
     lineWidth: 1,
     opacity: 0.55,
-    showInLegend: mixingRatioGkg === 1,
+    ...(mixingRatioGkg === 1 ? {} : { linkedTo: ":previous" }),
     marker: { enabled: false },
     enableMouseTracking: false,
   });
@@ -188,7 +188,9 @@ Highcharts.chart("container", {
   },
   tooltip: {
     formatter() {
-      return `${this.series.name}<br>Pressure: ${this.y} hPa`;
+      // The profiles are plotted on the skewed axis; undo the skew to read the real temperature.
+      const tempC = this.x - SKEW * Math.log10(1000 / this.y);
+      return `${this.series.name}<br>Temperature: ${tempC.toFixed(1)} °C<br>Pressure: ${this.y} hPa`;
     },
   },
   plotOptions: { series: { animation: false } },
@@ -214,6 +216,7 @@ Highcharts.chart("container", {
       color: t.palette[1],
       dashStyle: "Dash",
       lineWidth: 3,
+      findNearestPointBy: "xy",
       // Zones color-segment the 650-750 hPa band amber: dewpoint depression
       // narrows to ~0.5 degC there, i.e. a near-saturated (likely cloudy) layer.
       zoneAxis: "y",
@@ -229,6 +232,7 @@ Highcharts.chart("container", {
       data: temperaturePoints,
       color: t.palette[0],
       lineWidth: 3,
+      findNearestPointBy: "xy",
       marker: { enabled: true, symbol: "circle", radius: 4, fillColor: t.palette[0] },
     },
   ],
