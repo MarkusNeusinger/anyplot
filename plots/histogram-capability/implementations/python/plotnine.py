@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -76,6 +76,17 @@ cpk = min((usl - mean_val) / (3 * sigma), (mean_val - lsl) / (3 * sigma))
 # Fitted normal PDF peak
 peak_density = stats.norm.pdf(mean_val, mean_val, sigma)
 
+# Tallest mark (bar or curve) sets the y range, leaving headroom for one row of line labels
+bar_density, _ = np.histogram(df[MEASUREMENT].dropna(), bins=25, density=True)
+y_top = max(peak_density, bar_density.max()) * 1.3
+row_y = y_top * 0.93
+label_size = 9
+
+# Stats box sits on the side of the target away from the process mean, clear of bars and curve
+box_left = mean_val >= target
+box_x = lsl + 0.04 * span if box_left else usl - 0.04 * span
+box_ha = "left" if box_left else "right"
+
 # Capability statistics box label
 stats_label = f"Cp  = {cp:.2f}\nCpk = {cpk:.2f}\nμ    = {mean_val:.4f}\nσ    = {sigma:.4f}"
 
@@ -99,30 +110,24 @@ plot = (
     # Target line
     + geom_vline(xintercept=target, linetype="dashdot", color=BLUE, size=1.0)
     # Limit labels
-    + annotate("text", x=lsl - 0.03 * span, y=peak_density * 0.95, label=LSL, size=5.0, color=RED, fontweight="bold")
-    + annotate("text", x=usl + 0.03 * span, y=peak_density * 0.95, label=USL, size=5.0, color=RED, fontweight="bold")
     + annotate(
-        "label",
-        x=target - 0.02 * span,
-        y=peak_density * 1.07,
-        label=TARGET,
-        size=5.0,
-        color=BLUE,
-        fontweight="bold",
-        fill=ELEVATED_BG,
-        alpha=0.85,
-        label_size=0.3,
-        label_padding=0.4,
+        "text", x=lsl - 0.012 * span, y=row_y, label=LSL, size=label_size, color=INK, ha="right", fontweight="bold"
+    )
+    + annotate(
+        "text", x=usl + 0.012 * span, y=row_y, label=USL, size=label_size, color=INK, ha="left", fontweight="bold"
+    )
+    + annotate(
+        "text", x=target + 0.012 * span, y=row_y, label=TARGET, size=label_size, color=INK, ha="left", fontweight="bold"
     )
     # Capability statistics box (theme-adaptive fill and text color)
     + annotate(
         "label",
-        x=lsl + 0.05 * span,
-        y=peak_density * 0.85,
+        x=box_x,
+        y=y_top * 0.62,
         label=stats_label,
-        size=5.0,
+        size=label_size,
         color=INK,
-        ha="left",
+        ha=box_ha,
         fill=ELEVATED_BG,
         alpha=0.95,
         label_padding=0.7,
@@ -131,15 +136,16 @@ plot = (
     + labs(x=MEASUREMENT, y="Density", title=title)
     + scale_x_continuous(breaks=np.linspace(lsl - span / 10, usl + span / 10, 13).tolist())
     + scale_y_continuous(expand=(0, 0, 0, 0))
-    # Clip y-axis to data range; spec zone extends to ymax*3 so it fills the panel
-    # without a visible upper boundary edge
-    + coord_cartesian(ylim=(0, peak_density * 1.15))
+    # Clip to the data range; spec zone extends to ymax*3 so it fills the panel
+    # without a visible upper boundary edge. The x range leaves the first tick label clear of the y axis.
+    + coord_cartesian(xlim=(lsl - 0.14 * span, usl + 0.14 * span), ylim=(0, y_top), expand=False)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
         text=element_text(size=7, color=INK),
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
+        axis_text_x=element_text(size=8, color=INK_SOFT, margin={"t": 8}),
         axis_title_x=element_text(margin={"t": 10}),
         axis_title_y=element_text(margin={"r": 10}),
         plot_title=element_text(size=title_size, color=INK),
