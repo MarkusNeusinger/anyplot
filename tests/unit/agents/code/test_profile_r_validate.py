@@ -403,6 +403,59 @@ def test_connections_and_other_do_call_targets_are_refused(body: str) -> None:
     assert validate_security(program(body)) != []
 
 
+@pytest.mark.parametrize("name", ["::", "get", "system", "url", "ordinary name", "x", "%+%"])
+@pytest.mark.parametrize(
+    "form",
+    [
+        "{} <- function(a, b) 1",
+        "{} = function(a, b) 1",
+        "{} <<- function(a, b) 1",
+        "function(a, b) 1 -> {}",
+        "function(a, b) 1 ->> {}",
+        "({}) <- 1",
+        "names({}) <- 'a'",
+        "f <- function() {{ {} <- 1; 2 }}",
+        "d <- with(df, {{ {} <- 1; 2 }})",
+        "d <- mutate(df, a = {{ {} <- 1; 2 }})",
+    ],
+)
+def test_a_text_that_an_assignment_binds_is_judged_as_the_name(form: str, name: str) -> None:
+    as_text, as_name = (validate_security(program(form.format(f"{mark}{name}{mark}"))) for mark in ('"', "`"))
+
+    assert as_text == as_name
+    assert as_name or name not in ("::", "get", "system", "url") or "mutate" in form
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "p <- p + facet_wrap(~x, nrow = {{ {} <- 1; 2 }})",
+        "d <- mutate(df, a = {{ {} <- 1; 2 }})",
+        "d <- mutate(df, a = list({}))",
+    ],
+)
+def test_the_package_operators_are_no_columns_in_a_data_mask(body: str) -> None:
+    for name in ("`::`", "`:::`"):
+        assert rules(validate_security(program(body.format(name)))) == {"banned-name"}, name
+    assert validate_security(program(body.format("source"))) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'x <- c("url" = 1, "::" = 2)',
+        'x["url"] <- 1',
+        'names(x) <- "system"',
+        'lab <- "::"',
+        '"my name" <- 3',
+        'd <- mutate(df, "url" := 1)',
+        '"%||%" <- function(a, b) a',
+    ],
+)
+def test_a_text_that_is_data_or_an_ordinary_name_stays_allowed(body: str) -> None:
+    assert validate_security(program(body)) == []
+
+
 def test_dataset_packages_are_adaptation_findings_not_security() -> None:
     """gapminder and palmerpenguins are in the toolchain image: their sample data is for the adapter to replace
     (owner decision of 2026-10-29), so SECURITY passes them and ADAPTATION names them (`dataset-package`)."""

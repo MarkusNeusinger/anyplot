@@ -38,11 +38,11 @@ SECURITY rules (rule ids in parentheses):
     verbs, base R's `subset` and `transform`; not the general evaluators `with`, `within`
     and `local`) and in the operands of `~` (formulas, a tribble's `~source` header,
     lambdas), and in the pure name positions: an argument's name and the field after `$`
-    or `@`;
-  - a string equal to a denied name is refused only where a string becomes a function: as
-    a callee, as a function-valued argument, and inside a code string (below). Everywhere
-    else a string is data, so a user's column called `source`, `file`, `load`, `options`
-    or `body` passes.
+    or `@`. `::` and `:::` are no column names, so they are refused there as well;
+  - a string equal to a denied name is refused where a string becomes a function, as a
+    callee, as a function-valued argument, and inside a code string (below), and where it
+    names what an assignment binds (`"x" <- 1` is `x <- 1`). Everywhere else a string is
+    data, so a user's column called `source`, `file`, `load`, `options` or `body` passes.
   What still passes, honestly (review of 2026-10-29): inside a data mask a denied function
   can still be held as a value, as in `mutate(d, g = list(system))`, because a bare name
   there is read as a column. Every call shape the walk can see that would then run it is
@@ -157,6 +157,7 @@ from ...treesitter import (
     r_arguments,
     r_assignment,
     r_bindings,
+    r_bound_node,
     r_callee,
     r_identifier,
     r_is_lookup,
@@ -224,6 +225,8 @@ the denied-name rule passes. `ragg::agg_png` only as the protected save's device
 only for the font lookup, the glyph outlines of a plot that draws letters as shapes and the width of a text;
 `library(systemfonts)` stays refused, so `pkg::name` reaches no other function of the package (font downloads,
 registrations)."""
+NAMESPACE_OPERATORS = frozenset({"::", ":::"})
+"""The functions that R calls for `pkg::name` and `pkg:::name`, which a file may neither hold nor give a new meaning."""
 FONT_FINDER = "systemfonts::match_fonts"
 """The call whose result alone may name the font file a glyph reader opens."""
 GLYPH_FONT_FIELDS = ("path", "index")
@@ -1005,9 +1008,17 @@ class _Scan:
             return
         if name == "pdf" and self.is_null_device(visit):
             return
-        if not callee and self.in_mask(node):
-            return  # a column of the data: `aes(y = source)`, `group_by(source)`, `~source` (function slots: below)
-        self.add("banned-name", f"'{name}' is not allowed: {self.reason(name)}", node)
+        if callee:
+            self.add("banned-name", f"'{name}' is not allowed: {self.reason(name)}", node)
+        else:
+            self.check_value(name, node)
+
+    def check_value(self, name: str, node: Node) -> None:
+        """A denied name that is no callee: as a value, or as what an assignment binds, by its name or as a text. In a
+        data mask it is a column (`aes(y = source)`, `group_by(source)`, `~source`; function slots have their own
+        rule), which the operators of `pkg::name` never are: every such call goes through them."""
+        if denied(name) and (name in NAMESPACE_OPERATORS or not self.in_mask(node)):
+            self.add("banned-name", f"'{name}' is not allowed: {self.reason(name)}", node)
 
     def is_null_device(self, callee: Visit) -> bool:
         """Whether `callee` (`pdf` or `grDevices::pdf`) is called as `pdf(NULL)` or `pdf(file = NULL)`: the null
@@ -1404,6 +1415,10 @@ class _Scan:
             lhs = node.child_by_field_name("lhs")
             if lhs is not None and not self.injection_target_ok(lhs):
                 self.add("banned-call", "the left side of := is a name, a string or !! of a column constant", node)
+        assignment = r_assignment(self.source, node)
+        bound = r_bound_node(self.source, assignment.target) if assignment is not None else None
+        if bound is not None and bound.type == "string" and assignment is not None and assignment.name is not None:
+            self.check_value(assignment.name, bound)  # `"x" <- 1` names the variable as `x <- 1` does
 
     def injection_target_ok(self, lhs: Node) -> bool:
         node = r_unwrap(lhs)
