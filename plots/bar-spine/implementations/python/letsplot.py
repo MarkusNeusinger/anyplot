@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-05
+Quality: pending | Updated: 2026-12-05
 """
 
 import os
