@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -139,7 +139,7 @@ for group, angle in axis_angles.items():
 
 # Edges as cubic Bezier curves that leave each axis at 60 degrees
 EDGE_ANGLE = np.radians(60)  # angle between an edge and the axis where it starts
-EDGE_REACH = 0.3  # length of each end's handle, as a share of the edge's chord
+EDGE_REACH = 0.1  # length of each end's handle, as a share of the edge's chord
 node_pos = nodes.set_index(NODE)[["x", "y"]]
 t = np.linspace(0, 1, 80)
 curves = []
