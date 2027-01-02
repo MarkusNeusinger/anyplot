@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-02
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -95,11 +95,17 @@ for i, evt in enumerate(event_types):
     if evt == "Pass":
         dx = np.random.uniform(5, 20) * np.random.choice([-1, 1], p=[0.15, 0.85])
         dy = np.random.uniform(-12, 12)
-        x_end[i] = np.clip(x_positions[i] + dx, 0, 105)
-        y_end[i] = np.clip(y_positions[i] + dy, 0, 68)
+        x_end[i] = np.clip(x_positions[i] + dx, 0, PITCH_LENGTH)
+        y_end[i] = np.clip(y_positions[i] + dy, 0, PITCH_WIDTH)
     elif evt == "Shot":
         x_end[i] = np.random.uniform(98, 105)
         y_end[i] = np.random.uniform(27, 41)
+
+# Successful shots end on the goal line, spread evenly between the posts; unsuccessful ones stop in front of it
+scored = np.array([(e == "Shot") and (o == "Successful") for e, o in zip(event_types, outcomes, strict=True)])
+goal_lo, goal_hi = (PITCH_WIDTH - GOAL_WIDTH) / 2, (PITCH_WIDTH + GOAL_WIDTH) / 2
+x_end[scored] = PITCH_LENGTH
+y_end[scored] = np.linspace(goal_lo, goal_hi, scored.sum())
 
 df = pd.DataFrame(
     {X: x_positions, Y: y_positions, EVENT_TYPE: event_types, OUTCOME: outcomes, X_END: x_end, Y_END: y_end}
@@ -128,7 +134,9 @@ center_circle = pd.DataFrame(
     {"cx": half_length + CIRCLE_RADIUS * np.cos(theta), "cy": half_width + CIRCLE_RADIUS * np.sin(theta), "grp": 1}
 )
 
-theta_left = np.linspace(-0.65, 0.65, 50)
+# The arc is the part of the 9.15 m circle around the spot that lies outside the penalty area line
+arc_half_angle = np.arccos((PENALTY_DEPTH - PENALTY_SPOT) / CIRCLE_RADIUS)
+theta_left = np.linspace(-arc_half_angle, arc_half_angle, 50)
 left_arc = pd.DataFrame(
     {
         "cx": PENALTY_SPOT + CIRCLE_RADIUS * np.cos(theta_left),
@@ -137,7 +145,7 @@ left_arc = pd.DataFrame(
     }
 )
 
-theta_right = np.linspace(np.pi - 0.65, np.pi + 0.65, 50)
+theta_right = np.linspace(np.pi - arc_half_angle, np.pi + arc_half_angle, 50)
 right_arc = pd.DataFrame(
     {
         "cx": spot_right + CIRCLE_RADIUS * np.cos(theta_right),
@@ -168,7 +176,7 @@ lw = 0.7
 pen_lo, pen_hi = half_width - PENALTY_WIDTH / 2, half_width + PENALTY_WIDTH / 2
 ga_lo, ga_hi = half_width - GOAL_AREA_WIDTH / 2, half_width + GOAL_AREA_WIDTH / 2
 post_lo, post_hi = half_width - GOAL_WIDTH / 2, half_width + GOAL_WIDTH / 2
-pad_x, pad_y = 3.5, 3  # empty canvas around the pitch
+pad_x, pad_y = 2.5, 2  # empty canvas around the pitch
 
 # Title — fontsize shrinks for long titles
 title = "scatter-pitch-events · python · plotnine · anyplot.ai"
@@ -269,7 +277,7 @@ plot = (
     + theme(
         figure_size=(8, 4.5),
         plot_title=element_text(size=title_fontsize, weight="bold", color=INK, margin={"b": 4}),
-        plot_subtitle=element_text(size=9, color=INK_SOFT, style="italic", margin={"b": 8}),
+        plot_subtitle=element_text(size=9, color=INK_SOFT, style="italic", margin={"b": 2}),
         panel_background=element_rect(fill=PAGE_BG, color="none"),
         plot_background=element_rect(fill=PAGE_BG, color="none"),
         panel_border=element_blank(),
@@ -281,10 +289,12 @@ plot = (
         legend_title=element_text(size=9, weight="bold", color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="right",
+        legend_box_margin=0,
+        legend_box_spacing=0.05,
         legend_margin=6,
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
-        plot_margin=0.04,
+        plot_margin=0.01,
     )
 )
 
