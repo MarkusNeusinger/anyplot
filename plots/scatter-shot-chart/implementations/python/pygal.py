@@ -1,12 +1,14 @@
 """ anyplot.ai
 scatter-shot-chart: Basketball Shot Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 86/100 | Updated: 2027-01-02
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import math
 import os
+import re
 
+import cairosvg
 import numpy as np
 import pandas as pd
 import pygal
@@ -204,7 +206,6 @@ chart = pygal.XY(
     tooltip_fancy_mode=True,
     truncate_legend=-1,
     value_formatter=lambda val: f"{val:.1f} ft",
-    js=[],
     # pygal's base CSS pins `.reactive` paths to a 1px stroke, so court-line widths need a rule that outranks it
     css=[
         "file://style.css",
@@ -271,6 +272,21 @@ for mask, group, pct_label, radius, dots in groups:
             name = f"Missed {group} ({len(missed_rows)})"
         chart.add(name, shot_points(subset, made_flag, radius), stroke=False, dots_size=dots, formatter=point_formatter)
 
+# Legend keys: pygal draws equal squares, so each key becomes a circle the size of its series' dots
+svg = chart.render().decode()
+for serie, (_, _, _, radius, _) in enumerate(groups):
+    for offset in (13 + 2 * serie, 14 + 2 * serie):
+        pattern = re.compile(
+            r'<rect x="([\d.]+)" y="([\d.]+)" width="36" height="36" class="color-%d reactive" />' % offset
+        )
+        svg = pattern.sub(
+            lambda m, r=radius, c=offset: (
+                f'<circle cx="{float(m[1]) + 18}" cy="{float(m[2]) + 18}" r="{r}" class="color-{c} reactive" />'
+            ),
+            svg,
+        )
+
 # Save — theme-suffixed for pipeline (light + dark runs)
-chart.render_to_png(f"plot-{THEME}.png")
-chart.render_to_file(f"plot-{THEME}.html")
+cairosvg.svg2png(bytestring=svg.encode(), write_to=f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(svg)
