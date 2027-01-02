@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' polar-bar: Polar Bar Chart (Wind Rose)
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: pending | Updated: 2027-01-02
+#' Quality: 87/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
