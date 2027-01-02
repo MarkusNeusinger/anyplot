@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -136,7 +136,7 @@ new Chart(canvas, {
         pointHoverRadius: 6,
       },
       {
-        label: `y = x  (no autocorrelation)`,
+        label: "y = x (reference)",
         type: "line",
         data: diagData,
         borderColor: t.inkSoft,
