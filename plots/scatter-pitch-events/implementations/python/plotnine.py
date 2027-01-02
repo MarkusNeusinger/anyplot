@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 88/100 | Updated: 2027-01-02
@@ -176,7 +176,7 @@ lw = 0.7
 pen_lo, pen_hi = half_width - PENALTY_WIDTH / 2, half_width + PENALTY_WIDTH / 2
 ga_lo, ga_hi = half_width - GOAL_AREA_WIDTH / 2, half_width + GOAL_AREA_WIDTH / 2
 post_lo, post_hi = half_width - GOAL_WIDTH / 2, half_width + GOAL_WIDTH / 2
-pad_x, pad_y = 3.5, 3  # empty canvas around the pitch
+pad_x, pad_y = 2.5, 2  # empty canvas around the pitch
 
 # Title — fontsize shrinks for long titles
 title = "scatter-pitch-events · python · plotnine · anyplot.ai"
@@ -277,7 +277,7 @@ plot = (
     + theme(
         figure_size=(8, 4.5),
         plot_title=element_text(size=title_fontsize, weight="bold", color=INK, margin={"b": 4}),
-        plot_subtitle=element_text(size=9, color=INK_SOFT, style="italic", margin={"b": 8}),
+        plot_subtitle=element_text(size=9, color=INK_SOFT, style="italic", margin={"b": 2}),
         panel_background=element_rect(fill=PAGE_BG, color="none"),
         plot_background=element_rect(fill=PAGE_BG, color="none"),
         panel_border=element_blank(),
@@ -289,10 +289,12 @@ plot = (
         legend_title=element_text(size=9, weight="bold", color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="right",
+        legend_box_margin=0,
+        legend_box_spacing=0.05,
         legend_margin=6,
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
-        plot_margin=0.04,
+        plot_margin=0.01,
     )
 )
 
