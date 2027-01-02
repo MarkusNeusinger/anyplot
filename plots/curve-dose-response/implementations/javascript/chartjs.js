@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-dose-response: Pharmacological Dose-Response Curve
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2027-01-02
+// Quality: pending | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS; // Imprint palette: t.palette[i] per compound
 
