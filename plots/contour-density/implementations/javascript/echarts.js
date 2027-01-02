@@ -1,12 +1,12 @@
 // anyplot.ai
 // contour-density: Density Contour Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const LEVEL_FRACTIONS = [0.12, 0.28, 0.44, 0.6, 0.76, 0.92]; // contour levels as shares of peak density
+const LEVEL_FRACTIONS = [0.05, 0.12, 0.2, 0.4, 0.6, 0.8]; // contour levels as shares of peak density
 
 // Columns: set these to your data's column names
 const ARRIVAL = "Arrival Time (hour of day)"; // role: x
@@ -54,9 +54,14 @@ const gx1 = xMax + padX;
 const gy0 = yMin - padY;
 const gy1 = yMax + padY;
 
-const GRID = 60;
-const bwX = (gx1 - gx0) * 0.09;
-const bwY = (gy1 - gy0) * 0.09;
+const GRID = 120;
+// Per-axis bandwidth: 0.6 x Scott's rule (sd * n^(-1/6)) so the rings follow the cloud
+const sdOf = (v) => {
+  const m = v.reduce((a, b) => a + b, 0) / v.length;
+  return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1));
+};
+const bwX = 0.6 * sdOf(xs) * Math.pow(points.length, -1 / 6);
+const bwY = 0.6 * sdOf(ys) * Math.pow(points.length, -1 / 6);
 const gridX = Array.from({ length: GRID }, (_, i) => gx0 + (i * (gx1 - gx0)) / (GRID - 1));
 const gridY = Array.from({ length: GRID }, (_, j) => gy0 + (j * (gy1 - gy0)) / (GRID - 1));
 
@@ -158,6 +163,14 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   },
+  tooltip: {
+    trigger: "item",
+    confine: true,
+    formatter: (p) =>
+      p.seriesType === "lines"
+        ? `Density contour<br/>${Math.round(p.data.value * 100)}% of peak density`
+        : `Visit<br/>${ARRIVAL}: ${p.value[0].toFixed(1)}<br/>${DWELL}: ${p.value[1].toFixed(0)}`,
+  },
   visualMap: {
     type: "continuous",
     seriesIndex: 1,
@@ -194,6 +207,7 @@ chart.setOption({
       yAxisIndex: 0,
       polyline: false,
       data: contourData,
+      lineStyle: { opacity: 1 },
       z: 2,
     },
   ],
