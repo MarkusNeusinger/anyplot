@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 area-stacked: Stacked Area Chart
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-03
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
