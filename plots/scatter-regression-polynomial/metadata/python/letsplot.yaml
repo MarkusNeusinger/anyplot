@@ -2,72 +2,82 @@ library: letsplot
 language: python
 specification_id: scatter-regression-polynomial
 created: '2025-12-25T17:13:02Z'
-updated: '2026-12-03T02:42:18Z'
+updated: '2027-01-02T05:32:55Z'
 generated_by: claude-sonnet
-workflow_run: 47020940780
+workflow_run: 53253909575
 issue: 2028
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - Borderless confidence ribbon (size=0) at alpha 0.15 recedes behind the points
-    and the purple curve, keeping every point inside it visible in both themes
+  - The wide 1.96 × residual σ band is now named '95% prediction band' directly in
+    the picture, below its lower edge at the right end, clear of points and curve,
+    so it is not read as a confidence band
+  - Borderless ribbon (size=0) at alpha 0.15 recedes behind the points and the purple
+    curve, keeping every point inside it visible in both themes
   - R² and the polynomial equation sit top-left on page-colored label boxes with a
-    clear two-level hierarchy (R² in INK and larger, equation in INK_SOFT), clear
-    of points and curve
+    two-level hierarchy (R² in INK and larger, equation in INK_SOFT), clear of the
+    cloud
   - Theme tokens thread through page, panel, grid, axis lines and all text, so both
     renders are fully legible with identical Imprint data colors
-  - Per-layer layer_tooltips() gives the HTML export hover detail for points, fitted
-    value and band range
-  - Column constants and a replaceable Data block feed the fit, the curve and the
-    axis titles, with np.polyfit computing the quadratic
+  - Per-layer layer_tooltips() gives the HTML export named hover lines for points,
+    fitted value and band range
   weaknesses:
-  - 'Suggestion: lets-plot''s geom_smooth(method=''lm'', deg=2, level=0.95) could
-    draw the fitted curve and its confidence band natively, leaving numpy only for
-    R² and the equation text.'
+  - 'VQ-01 (both): the equation and the ''95% prediction band'' label are drawn at
+    geom_label size 4, about 8 px, smaller than the 10 px tick labels and below the
+    library prompt''s 10-12 px annotation reference → size 5 (about 10 px, +1). Likely
+    cause: geom_label(size=4) on the equation and band-name layers.'
+  - 'CQ-04 (code): the ribbon''s comment ''# Confidence band, no border line'' misnames
+    the band, which is 1.96 × the residual σ, a prediction band as the label and tooltip
+    say → ''# 95% prediction band, no border line''. Likely cause: comment left from
+    an earlier version.'
+  - 'Suggestion: print the quadratic coefficient with three significant digits (-0.0457
+    rather than -0.046) so the equation tracks the drawn curve more closely at the
+    right end.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel.
-      Chrome: bold dark-ink title "scatter-regression-polynomial · python · letsplot · anyplot.ai" top-left; dark axis titles "Advertising Spend (thousands $)" / "Sales Revenue (thousands $)"; soft-ink tick labels; subtle grid; L-shaped axis lines. All text readable.
-      Data: 80 #009E73 points at alpha 0.65 rising from about (5, 41) to a plateau near 100-107 at 35-50k; a smooth purple #C475FD quadratic curve peaking near x=41; a borderless light-green 95% band around it. "R² = 0.936" and "y = -0.046x² + 3.789x + 21.445" top-left, clear of the data.
+      Chrome: bold dark-ink title "scatter-regression-polynomial · python · letsplot · anyplot.ai" top-left; dark axis titles "Advertising Spend (thousands $)" / "Sales Revenue (thousands $)"; soft-ink tick labels 5-50 and 30-110; subtle grid; L-shaped axis lines. All text readable.
+      Data: 80 #009E73 points at alpha 0.65 rising from about (5, 41) to a plateau near 95-107 at 35-50k; a smooth purple #C475FD quadratic curve peaking near x=41 (about 99.5); a borderless light-green 95% band around it, points inside visible. "R² = 0.936" and "y = -0.046x² + 3.789x + 21.445" top-left; "95% prediction band" label at the right below the band's lower edge (about y=76), clear of points and curve.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, tick labels soft light grey, light axis lines, subtle grid. No dark-on-dark text; R² and equation readable in light ink.
+      Chrome: title and axis titles in light ink, soft light-grey ticks, light axis lines, subtle grid. No dark-on-dark text; R², equation and band label readable in light ink.
       Data: identical #009E73 points and #C475FD curve as the light render; band a dark translucent green with no edge stroke, points inside visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Title 16 pt, axis titles 12 pt, ticks 10 pt, R² label 5 mm and equation
-          4 mm, all set explicitly and readable in both themes
+        passed: false
+        comment: Title 16, axis titles 12, ticks 10 set explicitly and readable in
+          both themes; the equation (and the band name) at geom_label size 4, about
+          8 px, reads small below the 10-12 px annotation reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: R² and equation sit top-left on page-colored label boxes, clear of
-          points, curve and band
+        comment: R² and equation top-left on page-colored boxes, clear of points,
+          curve and band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 80 points at size 2.5, alpha 0.65 suit the density; curve 1.5 wide;
-          band alpha 0.15 keeps the points inside it visible
+          band alpha 0.15 keeps the points inside it visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -79,22 +89,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape; the cloud fills the panel, balanced axis titles,
+        comment: 3200x1800 landscape; the cloud fills the panel; balanced axis titles;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Advertising Spend (thousands $) / Sales Revenue (thousands $), with
-          units
+        comment: Advertising Spend (thousands $) / Sales Revenue (thousands $), descriptive
+          with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Points #009E73, curve #C475FD (Imprint 2), band in the first-series
-          green; borderless ribbon; #FAF8F1 / #1A1A17 pages with themed chrome'
+          green; #FAF8F1 / #1A1A17 pages with themed chrome in both renders'
     design_excellence:
       score: 11
       max: 20
@@ -103,24 +113,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'A two-level annotation hierarchy beyond the baseline: R² in INK
-          at the larger size, the equation in INK_SOFT a size smaller, both on page-colored
-          boxes'
+        passed: false
+        comment: 'Beyond the baseline: a two-level annotation hierarchy, R² in INK
+          at the larger size and the equation in INK_SOFT a size smaller, both on
+          page-colored boxes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond the spine and grid rules: the ribbon is drawn without a border
-          (size=0) at alpha 0.15, so the band recedes behind points and curve'
+        passed: false
+        comment: 'Beyond the spine and grid rules: the ribbon is drawn borderless
+          (size=0) at alpha 0.15 so the band recedes behind points and curve'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Layering puts the accent curve on top of a recessive band, and the
-          data is chosen so the diminishing-returns turnover near 41k is visible
+          data makes the diminishing-returns turnover near 41k the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -136,16 +146,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: R² prominent, solid contrasting curve, degree 2, optional semi-transparent
-          band, point alpha 0.65, equation, axis labels; C1-C4 all shown. The mandated
-          title has no descriptive prefix, which the title format makes optional
+        comment: R² prominent, solid contrasting curve, degree 2, semi-transparent
+          band named '95% prediction band' in the picture as the Notes require for
+          a wider band, point alpha 0.65, equation, axis labels; C1-C4 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their exact values; smooth 200-point polynomial curve,
-          no overshoot; axes fitted to the data
+        comment: Points at their exact values; smooth 200-point curve with no overshoot;
+          axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,25 +171,26 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Points on both sides of the curve, a clear curvature with a peak,
-          band, R², equation
+        comment: Points on both sides of the curve, clear curvature with a peak, band,
+          R² and equation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Advertising spend vs sales revenue with diminishing returns, plausible
-          and neutral
+        comment: 'Advertising spend vs sales revenue with diminishing returns: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'No Check values in the spec; checked: spend 5-50k, revenue about
-          40-107k, fit -0.046x² + 3.789x + 21.445 against the generating -0.05x² +
-          4x + 20, R² 0.936 from polyfit residuals'
+          40-107k; printed curve -0.046x² + 3.789x + 21.445 gives about 39.2 at x=5
+          and 95.9 at x=50, matching the drawn curve read off the axis (about 39 and
+          96); R² 0.936 from polyfit residuals'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -203,10 +214,12 @@ review:
         comment: os, numpy, pandas, lets_plot, all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: np.polyfit / np.poly1d compute the fit; no fake UI
+        passed: false
+        comment: np.polyfit / np.poly1d compute the fit; but the ribbon's comment
+          '# Confidence band' misnames a band built from 1.96 × residual σ, a prediction
+          band (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,27 +227,27 @@ review:
         passed: true
         comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html, current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Layered grammar with per-layer data= and column constants mapped
-          in aes; the default, nothing beyond
+        passed: false
+        comment: Layered grammar with per-layer data= and column constants in aes;
+          the default, nothing beyond
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Per-layer layer_tooltips() with named lines for points, curve and
           band in the HTML export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-03T02:39:02Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T05:29:12Z'
 impl_tags:
   dependencies: []
   techniques:
