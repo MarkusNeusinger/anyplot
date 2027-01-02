@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -80,11 +80,19 @@ eye_top = np.percentile(upper, 0.5)
 eye_bottom = np.percentile(lower, 99.5)
 eye_height = eye_top - eye_bottom
 
+# Time bins: a whole number of sample steps wide, starting half a step before the first sample,
+# so every column counts the same number of samples per trace
+sample_step = np.diff(np.sort(df[TIME].unique())).mean()
+bin_width = 2 * sample_step
+n_time_bins = int(np.ceil((t_max - t_min + sample_step) / bin_width))
+time_start = t_min - sample_step / 2
+
 fig = go.Figure(
     data=go.Histogram2d(
         x=time,
         y=voltage,
-        nbinsx=df[TIME].nunique() // 2,
+        xbins={"start": time_start, "end": time_start + n_time_bins * bin_width, "size": bin_width},
+        autobinx=False,
         nbinsy=300,
         zsmooth="best",
         colorscale=SEQ_FIELDS,
