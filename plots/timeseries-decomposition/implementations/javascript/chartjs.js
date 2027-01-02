@@ -142,7 +142,22 @@ PANELS.forEach((panel, idx) => {
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
+      interaction: { mode: "index", intersect: false },
       plugins: {
+        tooltip: {
+          filter: (item) => item.dataset.label !== "Zero reference" && item.raw !== null,
+          callbacks: {
+            title: (items) =>
+              items.length
+                ? new Date(labels[items[0].dataIndex]).toLocaleDateString("en-US", {
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })
+                : "",
+            label: (item) => `${item.dataset.label}: ${item.parsed.y.toFixed(1)} $k`,
+          },
+        },
         title: {
           display: panel.showMainTitle,
           text: "timeseries-decomposition · javascript · chartjs · anyplot.ai",
