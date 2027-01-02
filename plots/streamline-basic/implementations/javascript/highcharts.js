@@ -1,7 +1,7 @@
 // anyplot.ai
 // streamline-basic: Basic Streamline Plot
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 83/100 | Updated: 2027-01-02
+// Quality: 85/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -129,7 +129,7 @@ const upstreamSeeds = Array.from({ length: SEED_COUNT }, (_, i) => [
   X_MIN + 8 * DX,
   Y_MIN + seedMargin + (i * (Y_MAX - Y_MIN - 2 * seedMargin)) / (SEED_COUNT - 1),
 ]);
-const RING_OFFSETS = [0.15, 0.32, 0.5];
+const RING_OFFSETS = [0.12, 0.25, 0.38];
 // Vortex cores are where the vorticity dv/dx - du/dy peaks, one of each sign
 const vorticity = data.map((d) => {
   const col = Math.round((d[EAST] - X_MIN) / DX);
@@ -199,46 +199,14 @@ const streamlineSeries = streamlines.map((line, index) => {
 
 // The core bundle has no colorAxis, so the color bar is drawn with the renderer
 const BAR_TITLE = "Mean speed of the line (m/s)";
-function drawColorBar(chart) {
-  const { renderer, plotLeft, plotTop, plotWidth, plotHeight } = chart;
-  const barX = plotLeft + plotWidth + 36;
-  const barW = 22;
-  const barH = plotHeight * 0.8;
-  const barY = plotTop + (plotHeight - barH) / 2;
-  if (chart.colorBar) chart.colorBar.destroy();
-  const group = renderer.g("color-bar").attr({ zIndex: 5 }).add();
-  chart.colorBar = group;
-  renderer
-    .rect(barX, barY, barW, barH)
-    .attr({
-      fill: { linearGradient: { x1: 0, y1: 1, x2: 0, y2: 0 }, stops: t.seqMarks },
-      stroke: t.inkSoft,
-      "stroke-width": 1,
-    })
-    .add(group);
-  for (const tick of barTicks) {
-    const ty = barY + barH * (1 - (tick - speedLo) / (speedHi - speedLo));
-    renderer.path(["M", barX + barW, ty, "L", barX + barW + 5, ty]).attr({ stroke: t.inkSoft, "stroke-width": 1 }).add(group);
-    renderer
-      .text(tick.toFixed(1), barX + barW + 9, ty + 5)
-      .css({ color: t.inkSoft, fontSize: "14px" })
-      .add(group);
-  }
-  renderer
-    .text(BAR_TITLE, barX + barW / 2, barY - 16)
-    .attr({ align: "center" })
-    .css({ color: t.inkSoft, fontSize: "14px" })
-    .add(group);
-}
 
-Highcharts.chart("container", {
+const chart = Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
     marginRight: 150,
-    events: { render() { drawColorBar(this); } },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -284,3 +252,36 @@ Highcharts.chart("container", {
   },
   series: streamlineSeries,
 });
+
+// Color bar, placed in the right margin from the finished plot area's geometry
+const { renderer, plotLeft, plotTop, plotWidth, plotHeight } = chart;
+const barX = plotLeft + plotWidth + 36;
+const barW = 22;
+const barH = plotHeight * 0.8;
+const barY = plotTop + (plotHeight - barH) / 2;
+renderer
+  .rect(barX, barY, barW, barH)
+  .attr({
+    fill: { linearGradient: { x1: 0, y1: 1, x2: 0, y2: 0 }, stops: t.seqMarks },
+    stroke: t.inkSoft,
+    "stroke-width": 1,
+    zIndex: 5,
+  })
+  .add();
+for (const tick of barTicks) {
+  const ty = barY + barH * (1 - (tick - speedLo) / (speedHi - speedLo));
+  renderer
+    .path(["M", barX + barW, ty, "L", barX + barW + 5, ty])
+    .attr({ stroke: t.inkSoft, "stroke-width": 1, zIndex: 5 })
+    .add();
+  renderer
+    .text(tick.toFixed(1), barX + barW + 9, ty + 5)
+    .attr({ zIndex: 5 })
+    .css({ color: t.inkSoft, fontSize: "14px" })
+    .add();
+}
+renderer
+  .text(BAR_TITLE, barX + barW / 2, barY - 16)
+  .attr({ align: "center", zIndex: 5 })
+  .css({ color: t.inkSoft, fontSize: "14px" })
+  .add();
