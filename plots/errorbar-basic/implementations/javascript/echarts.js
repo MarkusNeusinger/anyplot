@@ -25,22 +25,28 @@ const categories = [...new Set(data.map((d) => d[DOSE]))];
 const crops = [...new Set(data.map((d) => d[CROP]))];
 
 // renderItem draws the stem and both caps of one error bar, one cap width and line weight throughout
-function makeRenderItem(color) {
+// dx shifts the whole bar sideways (px) so the crops sit side by side at each dose
+function makeRenderItem(color, dx) {
   return function (params, api) {
     const x = api.value(0);
     const hi = api.coord([x, api.value(1)]);
     const lo = api.coord([x, api.value(2)]);
+    const cx = hi[0] + dx;
     const cw = 18, lw = 3;
     return {
       type: "group",
       children: [
-        { type: "line", shape: { x1: hi[0], y1: hi[1], x2: lo[0], y2: lo[1] }, style: { stroke: color, lineWidth: lw } },
-        { type: "line", shape: { x1: hi[0] - cw, y1: hi[1], x2: hi[0] + cw, y2: hi[1] }, style: { stroke: color, lineWidth: lw } },
-        { type: "line", shape: { x1: lo[0] - cw, y1: lo[1], x2: lo[0] + cw, y2: lo[1] }, style: { stroke: color, lineWidth: lw } }
+        { type: "line", shape: { x1: cx, y1: hi[1], x2: cx, y2: lo[1] }, style: { stroke: color, lineWidth: lw } },
+        { type: "line", shape: { x1: cx - cw, y1: hi[1], x2: cx + cw, y2: hi[1] }, style: { stroke: color, lineWidth: lw } },
+        { type: "line", shape: { x1: cx - cw, y1: lo[1], x2: cx + cw, y2: lo[1] }, style: { stroke: color, lineWidth: lw } }
       ]
     };
   };
 }
+
+// Side-by-side layout: each crop sits SLOT_PX from the middle of the dose, derived from the crop count
+const SLOT_PX = 24;
+const shiftOf = (k) => (k - (crops.length - 1) / 2) * 2 * SLOT_PX;
 
 const rowsOf = (crop) => categories.map((c, i) => {
   const d = data.find((r) => r[DOSE] === c && r[CROP] === crop);
@@ -50,23 +56,31 @@ const rowsOf = (crop) => categories.map((c, i) => {
 const series = crops.flatMap((crop, k) => {
   const color = t.palette[k % t.palette.length];
   const rows = rowsOf(crop);
+  const dx = shiftOf(k);
   return [
     {
       name: crop,
       type: "custom",
+      silent: true,
       itemStyle: { color },
       dimensions: ["xIdx", "yHigh", "yLow"],
       encode: { x: 0, y: [1, 2] },
-      renderItem: makeRenderItem(color),
+      renderItem: makeRenderItem(color, dx),
       data: rows.map(([i, m, e]) => [i, m + e, m - e]),
       z: 3
     },
     {
       name: crop,
       type: "scatter",
-      data: rows.map(([i, m]) => [i, m]),
-      symbolSize: 14,
-      itemStyle: { color, borderColor: t.pageBg, borderWidth: 2 },
+      data: rows.map(([i, m, e]) => ({ value: [i, m], err: e })),
+      tooltip: {
+        trigger: "item",
+        formatter: (p) =>
+          `${crop}, ${categories[p.value[0]]} kg N/ha<br/>${p.value[1].toFixed(1)} ± ${p.data.err.toFixed(1)} t/ha`
+      },
+      symbolSize: 18,
+      symbolOffset: [dx, 0],
+      itemStyle: { color, opacity: 1, borderColor: t.pageBg, borderWidth: 2 },
       z: 4
     }
   ];
@@ -76,6 +90,7 @@ const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
   animation: false,
+  tooltip: { trigger: "item" },
   color: t.palette,
   backgroundColor: "transparent",
   title: {
