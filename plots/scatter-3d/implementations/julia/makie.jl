@@ -1,7 +1,7 @@
 # anyplot.ai
 # scatter-3d: 3D Scatter Plot
 # Library: makie 0.24.16 | Julia 1.13.6
-# Quality: 86/100 | Updated: 2027-01-02
+# Quality: 89/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -60,7 +60,6 @@ fig = Figure(
 )
 
 azimuth, elevation = 1.275 * pi, 0.15 * pi
-box_aspect = (1.4, 1.2, 1)
 rows = dropmissing(df, [POS_X, POS_Y, POS_Z, PART])
 lim = ceil(maximum(maximum(abs, rows[!, c]) for c in (POS_X, POS_Y, POS_Z)) / 10) * 10
 
@@ -99,7 +98,7 @@ ax = Axis3(
     backgroundcolor   = PAGE_BG,
     azimuth           = azimuth,
     elevation         = elevation,
-    aspect            = box_aspect,
+    aspect            = :data,
     limits            = ((-lim, lim), (-lim, lim), (-lim, lim)),
     # the -30 of z would print over the 30 of y at the left corner of the box
     zticks            = -20:10:30,
@@ -110,16 +109,13 @@ x, y, z = rows[!, POS_X], rows[!, POS_Y], rows[!, POS_Z]
 # Shadow of every star on the floor, one even faint gray
 scatter!(ax, x, y, fill(-lim, length(z)); color = (INK_SOFT, 0.22), markersize = 9)
 
-# Opaque stars, drawn far to near so that the nearer one lies on top
-eye = [cos(azimuth) * cos(elevation), sin(azimuth) * cos(elevation), sin(elevation)]
-depth = (hcat(x, y, z) ./ (2lim) .* collect(box_aspect)') * eye
-order = sortperm(depth)
+# Opaque stars; depth sorting puts the nearer one on top
 parts = unique(rows[!, PART])
 part_index = [findfirst(==(p), parts) for p in rows[!, PART]]
 scatter!(
-    ax, x[order], y[order], z[order];
-    color = IMPRINT_PALETTE[part_index[order]], markersize = 14,
-    strokewidth = 0.5, strokecolor = PAGE_BG,
+    ax, x, y, z;
+    color = IMPRINT_PALETTE[part_index], markersize = 14,
+    strokewidth = 0.5, strokecolor = PAGE_BG, depthsorting = true,
 )
 
 Legend(
