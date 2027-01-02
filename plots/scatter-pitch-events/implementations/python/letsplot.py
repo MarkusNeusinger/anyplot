@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-11-26
@@ -61,6 +61,7 @@ MARKER_SHAPES = [21, 23, 24, 22, 25, 21, 23, 24]  # circle, diamond, triangle, s
 SUCCESS = "Successful"  # outcome value drawn as a filled, opaque marker
 ARROW_EVENTS = ["Pass", "Shot"]  # events drawn with a direction arrow
 EMPHASIS_EVENT = "Shot"  # drawn larger for tactical emphasis
+GOAL_HALF = 3.66  # half the distance between the posts, meters
 
 # Columns: set these to your table's column names
 X = "x"  # role: x
@@ -102,6 +103,20 @@ for et in event_types:
 
 df = pd.DataFrame({X: x_pos, Y: y_pos, END_X: x_end, END_Y: y_end, EVENT_TYPE: event_types, OUTCOME: outcomes})
 
+# Shot ends follow their outcome. A successful shot ends on the goal line between the posts. An unsuccessful one ends
+# on the goal line wide of the posts, or (every second one) stops 2 m in front of the line, on the same y as drawn.
+shot = (df[EVENT_TYPE] == EMPHASIS_EVENT).to_numpy() & df[END_X].notna().to_numpy()
+shot_ok = shot & (df[OUTCOME] == SUCCESS).to_numpy()
+shot_bad = shot & ~shot_ok
+offset = df[END_Y].to_numpy() - PITCH_WIDTH / 2  # signed distance of the drawn end from the goal centre
+wide_side = np.where(offset >= 0, 1.0, -1.0)
+blocked = shot_bad & (np.cumsum(shot_bad) % 2 == 0)
+end_y = df[END_Y].to_numpy()
+end_y = np.where(shot_ok, PITCH_WIDTH / 2 + offset * (GOAL_HALF - 0.4) / np.nanmax(np.abs(offset[shot])), end_y)
+end_y = np.where(shot_bad & ~blocked, PITCH_WIDTH / 2 + wide_side * (GOAL_HALF + 1.0 + 0.6 * np.abs(offset)), end_y)
+df[END_Y] = end_y
+df[END_X] = np.where(blocked, PITCH_LENGTH - 2.0, df[END_X].to_numpy())
+
 # Plot: reads only df and the constants above
 # Names of the pitch-drawing columns, which are not data columns
 PX, PY, PXE, PYE = "px", "py", "pxend", "pyend"
@@ -119,6 +134,8 @@ successful = (events[OUTCOME] == SUCCESS).fillna(False).to_numpy(dtype=bool)
 # Outcome encoding: successful = opaque colored fill, unsuccessful = white fill at 0.42 alpha
 events["alpha"] = np.where(successful, 1.0, 0.42)
 events["fill"] = np.where(successful, events["color"], "#FFFFFF")
+events["x_m"] = events[X].round(1)  # hover text shows positions to 0.1 m
+events["y_m"] = events[Y].round(1)
 events["marker_size"] = np.where(events[EVENT_TYPE] == EMPHASIS_EVENT, 4.5, 3.0)
 arrows = events[events[EVENT_TYPE].isin(ARROW_EVENTS) & events[END_X].notna() & events[END_Y].notna()]
 
@@ -129,20 +146,16 @@ CIRCLE_R = 9.15
 SPOT = 11.0
 PENALTY_DEPTH, PENALTY_HALF = 16.5, 20.16
 GOAL_AREA_DEPTH, GOAL_AREA_HALF = 5.5, 9.16
-GOAL_HALF = 3.66
 
 theta = np.linspace(0, 2 * np.pi, 80)
 df_center_circle = pd.DataFrame({PX: L / 2 + CIRCLE_R * np.cos(theta), PY: MID_Y + CIRCLE_R * np.sin(theta)})
 
-theta_l = np.linspace(-np.pi / 2, np.pi / 2, 40)
-arc_lx = SPOT + CIRCLE_R * np.cos(theta_l)
-arc_ly = MID_Y + CIRCLE_R * np.sin(theta_l)
-df_left_arc = pd.DataFrame({PX: arc_lx[arc_lx >= PENALTY_DEPTH], PY: arc_ly[arc_lx >= PENALTY_DEPTH]})
-
-theta_r = np.linspace(np.pi / 2, 3 * np.pi / 2, 40)
-arc_rx = (L - SPOT) + CIRCLE_R * np.cos(theta_r)
-arc_ry = MID_Y + CIRCLE_R * np.sin(theta_r)
-df_right_arc = pd.DataFrame({PX: arc_rx[arc_rx <= L - PENALTY_DEPTH], PY: arc_ry[arc_rx <= L - PENALTY_DEPTH]})
+# Penalty arcs: the part of the 9.15 m circle around each spot outside the penalty area, ending exactly on its line
+arc_half = np.arccos((PENALTY_DEPTH - SPOT) / CIRCLE_R)
+theta_l = np.linspace(-arc_half, arc_half, 40)
+df_left_arc = pd.DataFrame({PX: SPOT + CIRCLE_R * np.cos(theta_l), PY: MID_Y + CIRCLE_R * np.sin(theta_l)})
+theta_r = np.linspace(np.pi - arc_half, np.pi + arc_half, 40)
+df_right_arc = pd.DataFrame({PX: (L - SPOT) + CIRCLE_R * np.cos(theta_r), PY: MID_Y + CIRCLE_R * np.sin(theta_r)})
 
 corner_parts = []
 for i, (cx, cy, t0, t1) in enumerate(
@@ -185,19 +198,30 @@ df_legend_markers = pd.DataFrame(
     }
 )
 df_legend_labels = pd.DataFrame({PX: LEGEND_X + 3.0, PY: legend_y, "label": present})
-df_outcome_text = pd.DataFrame(
+outcome_y = [MID_Y - 16.0, MID_Y - 21.0]
+df_outcome_markers = pd.DataFrame(
     {
-        PX: LEGEND_X - 1.5,
-        PY: [MID_Y - 16.0, MID_Y - 21.0],
-        "label": ["● Colored fill = Successful", "○ White fill = Unsuccessful"],
+        PX: LEGEND_X,
+        PY: outcome_y,
+        "color": [IMPRINT_PALETTE[0]] * 2,
+        "fill": [IMPRINT_PALETTE[0], "#FFFFFF"],
+        "shape": [MARKER_SHAPES[0]] * 2,
+        "alpha": [1.0, 0.42],
     }
+)
+df_outcome_text = pd.DataFrame(
+    {PX: LEGEND_X + 3.0, PY: outcome_y, "label": ["Successful: colored fill", "Unsuccessful: white fill"]}
 )
 
 plot = (
     ggplot()
     # Pitch surface
     + geom_rect(
-        aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax"), data=df_surface, fill=PITCH_GREEN, color=PITCH_GREEN
+        aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax"),
+        data=df_surface,
+        fill=PITCH_GREEN,
+        color=PITCH_GREEN,
+        tooltips="none",
     )
     # Zone highlights
     + geom_rect(
@@ -206,6 +230,7 @@ plot = (
         fill="#FFFFFF",
         color="rgba(0,0,0,0)",
         alpha=0.15,
+        tooltips="none",
     )
     + geom_rect(
         aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax"),
@@ -213,6 +238,7 @@ plot = (
         fill="#000000",
         color="rgba(0,0,0,0)",
         alpha=0.12,
+        tooltips="none",
     )
     # Pitch markings
     + geom_rect(
@@ -221,30 +247,31 @@ plot = (
         fill="rgba(0,0,0,0)",
         color=PITCH_LINE,
         size=0.8,
+        tooltips="none",
     )
-    + geom_segment(aes(x=PX, y=PY, xend=PXE, yend=PYE), data=df_halfway, color=PITCH_LINE, size=0.8)
-    + geom_segment(aes(x=PX, y=PY, xend=PXE, yend=PYE), data=df_goals, color="#DDDDDD", size=2.0)
-    + geom_path(data=df_center_circle, mapping=aes(x=PX, y=PY), color=PITCH_LINE, size=0.8)
-    + geom_path(data=df_left_arc, mapping=aes(x=PX, y=PY), color=PITCH_LINE, size=0.8)
-    + geom_path(data=df_right_arc, mapping=aes(x=PX, y=PY), color=PITCH_LINE, size=0.8)
-    + geom_path(data=df_corner_arcs, mapping=aes(x=PX, y=PY, group="corner"), color=PITCH_LINE, size=0.8)
-    + geom_point(aes(x=PX, y=PY), data=df_spots, color=PITCH_LINE, size=1.5)
+    + geom_segment(aes(x=PX, y=PY, xend=PXE, yend=PYE), data=df_halfway, color=PITCH_LINE, size=0.8, tooltips="none")
+    + geom_segment(aes(x=PX, y=PY, xend=PXE, yend=PYE), data=df_goals, color="#DDDDDD", size=2.0, tooltips="none")
+    + geom_path(data=df_center_circle, mapping=aes(x=PX, y=PY), color=PITCH_LINE, size=0.8, tooltips="none")
+    + geom_path(data=df_left_arc, mapping=aes(x=PX, y=PY), color=PITCH_LINE, size=0.8, tooltips="none")
+    + geom_path(data=df_right_arc, mapping=aes(x=PX, y=PY), color=PITCH_LINE, size=0.8, tooltips="none")
+    + geom_path(
+        data=df_corner_arcs, mapping=aes(x=PX, y=PY, group="corner"), color=PITCH_LINE, size=0.8, tooltips="none"
+    )
+    + geom_point(aes(x=PX, y=PY), data=df_spots, color=PITCH_LINE, size=1.5, tooltips="none")
     # Directional arrows for passes and shots
     + geom_segment(
         data=arrows,
         mapping=aes(x=X, y=Y, xend=END_X, yend=END_Y, color="color", alpha="alpha"),
         size=0.6,
         arrow=arrow(length=6, type="open"),
+        tooltips="none",
     )
-    # Event markers (shots enlarged for tactical emphasis)
+    # Event markers (shots enlarged for tactical emphasis); the only layer whose hover box describes an event
     + geom_point(
         data=events,
         mapping=aes(x=X, y=Y, color="color", fill="fill", shape="shape", alpha="alpha", size="marker_size"),
         stroke=1.2,
-        tooltips=layer_tooltips()
-        .line(f"@{{{EVENT_TYPE}}}")
-        .line(f"Outcome: @{{{OUTCOME}}}")
-        .line(f"{X}=@{{{X}}}, {Y}=@{{{Y}}}"),
+        tooltips=layer_tooltips().line(f"@{{{EVENT_TYPE}}}").line(f"@{{{OUTCOME}}}").line("x @x_m m, y @y_m m"),
     )
     # Zone annotation labels
     + geom_text(
@@ -253,15 +280,36 @@ plot = (
         size=5,
         color="#FFFFFF",
         fontface="italic",
+        tooltips="none",
     )
     # Custom legend markers and labels
     + geom_point(
-        data=df_legend_markers, mapping=aes(x=PX, y=PY, color="color", fill="fill", shape="shape"), size=3.5, stroke=1.0
+        data=df_legend_markers,
+        mapping=aes(x=PX, y=PY, color="color", fill="fill", shape="shape"),
+        size=3.5,
+        stroke=1.0,
+        tooltips="none",
     )
     + geom_text(
-        data=df_legend_labels, mapping=aes(x=PX, y=PY, label="label"), size=5, color=INK_SOFT, fontface="bold", hjust=0
+        data=df_legend_labels,
+        mapping=aes(x=PX, y=PY, label="label"),
+        size=5,
+        color=INK_SOFT,
+        fontface="bold",
+        hjust=0,
+        tooltips="none",
     )
-    + geom_text(data=df_outcome_text, mapping=aes(x=PX, y=PY, label="label"), size=5, color=INK_MUTED, hjust=0)
+    # Outcome key: a real marker per outcome, drawn as the events are (colored fill / white fill at reduced opacity)
+    + geom_point(
+        data=df_outcome_markers,
+        mapping=aes(x=PX, y=PY, color="color", fill="fill", shape="shape", alpha="alpha"),
+        size=3.0,
+        stroke=1.2,
+        tooltips="none",
+    )
+    + geom_text(
+        data=df_outcome_text, mapping=aes(x=PX, y=PY, label="label"), size=5, color=INK_MUTED, hjust=0, tooltips="none"
+    )
     + scale_color_identity()
     + scale_fill_identity()
     + scale_shape_identity()
