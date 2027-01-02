@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-17
 """
 
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -21,7 +22,7 @@ from lets_plot import (
     ggsize,
     labs,
     layer_tooltips,
-    scale_fill_gradient,
+    scale_fill_gradientn,
     theme,
     theme_minimal,
 )
@@ -36,14 +37,28 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: sequential ramp for the continuous variable (green -> blue)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-IMPRINT_SEQ = (IMPRINT_PALETTE[0], IMPRINT_PALETTE[2])
+# Imprint sequential marks ramp (colored points sit on the page), (position, hex) stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Columns: set these to your table's column names
 X = "X coordinate (m)"  # role: x
 Y = "Y coordinate (m)"  # role: y
-TEMPERATURE = "Temperature (°C)"  # role: color
+MOISTURE = "Soil moisture (%)"  # role: color
 
 # Data: replace this block with your own table, for example df = pd.read_csv("readings.csv")
 rng = np.random.default_rng(42)
@@ -56,17 +71,19 @@ n_c = n_points - n_a - n_b
 x = np.concatenate([rng.normal(20, 8, n_a), rng.normal(50, 10, n_b), rng.normal(75, 6, n_c)])
 y = np.concatenate([rng.normal(30, 10, n_a), rng.normal(60, 12, n_b), rng.normal(40, 8, n_c)])
 
-# Temperature correlated with position, plus sensor noise
-temperature = 15 + 0.2 * x + 0.15 * y + rng.normal(0, 3, n_points)
+# Soil moisture rising across the site (about 10 to 38 %), plus sensor noise
+gradient = 0.2 * x + 0.15 * y
+moisture = 10 + 28 * (gradient - gradient.min()) / (gradient.max() - gradient.min()) + rng.normal(0, 2, n_points)
 
-df = pd.DataFrame({X: x, Y: y, TEMPERATURE: temperature})
+df = pd.DataFrame({X: x, Y: y, MOISTURE: moisture})
 
 # Plot: reads only df and the constants above
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major=element_line(color=INK_SOFT, size=0.3),
     panel_grid_minor=element_blank(),
+    panel_border=element_blank(),
     axis_title=element_text(color=INK, size=12),
     axis_text=element_text(color=INK_SOFT, size=10),
     axis_line=element_line(color=INK_SOFT, size=0.5),
@@ -76,18 +93,17 @@ anyplot_theme = theme(
     legend_title=element_text(color=INK, size=12),
 )
 
-# Filled circles with a thin outline keep both ends of the ramp visible on either page
+# Opaque filled circles take exactly the bar's color; the thin outline keeps overlapping points apart
 plot = (
-    ggplot(df, aes(x=X, y=Y, fill=TEMPERATURE))
+    ggplot(df, aes(x=X, y=Y, fill=MOISTURE))
     + geom_point(
         shape=21,
         size=4,
         stroke=0.6,
         color=INK_SOFT,
-        alpha=0.85,
-        tooltips=layer_tooltips().line(f"{X}|@{{{X}}}").line(f"{Y}|@{{{Y}}}").line(f"{TEMPERATURE}|@{{{TEMPERATURE}}}"),
+        tooltips=layer_tooltips().line(f"{X}|@{{{X}}}").line(f"{Y}|@{{{Y}}}").line(f"{MOISTURE}|@{{{MOISTURE}}}"),
     )
-    + scale_fill_gradient(low=IMPRINT_SEQ[0], high=IMPRINT_SEQ[1], name=TEMPERATURE)
+    + scale_fill_gradientn(colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)], name=MOISTURE)
     + labs(title="scatter-color-mapped · python · letsplot · anyplot.ai")
     + theme_minimal()
     + anyplot_theme
