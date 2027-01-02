@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-projections: World Map with Different Projections
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-11-26
@@ -19,534 +19,337 @@ if _this_dir in sys.path:
 
 import numpy as np
 from bokeh.io import output_file, save
-from bokeh.layouts import column, gridplot
-from bokeh.models import Div, Legend, LegendItem
+from bokeh.layouts import column, row
+from bokeh.models import ColumnDataSource, Div, HoverTool, Range1d, Spacer
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
 
-np.random.seed(42)
-
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"
 
-# --- Natural Earth 110m country outlines ---
-_NE_URL = (
+# Imprint palette: position 1 carries the Tissot indicatrices
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]
+
+# Constants
+W, H = 3200, 1800  # canvas in pixels
+TISSOT_RADIUS = 8  # angular radius of every Tissot circle on the globe, in degrees
+TISSOT_LATS = [-60, -30, 0, 30, 60]
+TISSOT_LONS = [-135, -45, 45, 135]  # leaves the 90°W, 0° and 90°E labels on the equator free
+GRATICULE_STEP = 30
+MERCATOR_CUT = 85  # Mercator stops near the poles, where y runs to infinity
+MAP_H = 680  # height of every map in pixels; the width follows from the projection
+PAD_LEFT, PAD_RIGHT, PAD_V = 125, 25, 20  # room around each map for the latitude labels
+BORDER = 12  # bokeh border around every frame
+PROJECTIONS = [
+    ("equirectangular", "Equirectangular (Plate Carrée)"),
+    ("mercator", "Mercator (conformal)"),
+    ("sinusoidal", "Sinusoidal (equal-area)"),
+    ("mollweide", "Mollweide (equal-area)"),
+]
+CRIMEA_POINT = (34.3, 45.3)  # lon, lat inside the part that Natural Earth files under Russia
+
+
+def project(kind, lon_deg, lat_deg):
+    """Forward map projection of longitude and latitude in degrees; returns x, y on the unit sphere."""
+    lam = np.radians(np.asarray(lon_deg, dtype=float))
+    phi = np.radians(np.asarray(lat_deg, dtype=float))
+    if kind == "equirectangular":
+        return lam, phi
+    if kind == "mercator":
+        phi = np.clip(phi, -np.radians(MERCATOR_CUT), np.radians(MERCATOR_CUT))
+        return lam, np.log(np.tan(np.pi / 4 + phi / 2))
+    if kind == "sinusoidal":
+        return lam * np.cos(phi), phi
+    theta = phi.copy()  # Mollweide: solve 2θ + sin 2θ = π sin φ by Newton's method
+    for _ in range(40):
+        theta = theta - (2 * theta + np.sin(2 * theta) - np.pi * np.sin(phi)) / (2 + 2 * np.cos(2 * theta) + 1e-12)
+    return 2 * np.sqrt(2) / np.pi * lam * np.cos(theta), np.sqrt(2) * np.sin(theta)
+
+
+# Data: Natural Earth 110m countries (public domain), outer ring of every part
+NE_URL = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson"
 )
-_NE_CACHE = Path(__file__).parent / "countries_110m.json"
-if not _NE_CACHE.exists():
-    with urllib.request.urlopen(_NE_URL, timeout=30) as _r:
-        _NE_CACHE.write_bytes(_r.read())
-with _NE_CACHE.open() as _f:
-    _WORLD = json.load(_f)
+with urllib.request.urlopen(NE_URL, timeout=60) as resp:
+    features = json.load(resp)["features"]
 
-# Extract outer rings from every polygon / sub-polygon
-_rings = []
-for _feat in _WORLD["features"]:
-    _g = _feat["geometry"]
-    if _g["type"] == "Polygon":
-        _outer = [_g["coordinates"][0]]
-    else:  # MultiPolygon
-        _outer = [_poly[0] for _poly in _g["coordinates"]]
-    for _ring in _outer:
-        _rings.append((np.array([p[0] for p in _ring], dtype=float), np.array([p[1] for p in _ring], dtype=float)))
+parts = {}  # country name -> list of outer rings, each a list of (lon, lat)
+for feature in features:
+    geometry = feature["geometry"]
+    polygons = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+    parts[feature["properties"]["NAME"]] = [[tuple(pt) for pt in polygon[0]] for polygon in polygons]
 
+# Crimea: Natural Earth files it as a part of Russia. Move it to Ukraine and merge the two rings,
+# leaving out the stretch of vertices they share, so no border runs between them.
+crimea = None
+for ring in parts["Russia"]:
+    inside = False
+    for (x1, y1), (x2, y2) in zip(ring[:-1], ring[1:], strict=True):
+        if (y1 > CRIMEA_POINT[1]) != (y2 > CRIMEA_POINT[1]):
+            if CRIMEA_POINT[0] < x1 + (CRIMEA_POINT[1] - y1) / (y2 - y1) * (x2 - x1):
+                inside = not inside
+    if inside:
+        crimea = ring
+parts["Russia"] = [ring for ring in parts["Russia"] if ring is not crimea]
+ukraine = parts["Ukraine"][0]
+shared = set(ukraine) & set(crimea)
+u_first = min(i for i, pt in enumerate(ukraine) if pt in shared)
+u_last = max(i for i, pt in enumerate(ukraine) if pt in shared)
+c_open = crimea[:-1]
+c_outer = [i for i, pt in enumerate(c_open) if pt not in shared]
+if c_open[c_outer[0] - 1] != ukraine[u_first]:
+    c_outer = c_outer[::-1]
+parts["Ukraine"] = [ukraine[: u_first + 1] + [c_open[i] for i in c_outer] + ukraine[u_last:]]
 
-def _moll_theta(lat_r):
-    """Mollweide auxiliary angle via Newton's method."""
-    th = np.asarray(lat_r, dtype=float).copy()
-    lr = np.asarray(lat_r, dtype=float)
-    for _ in range(12):
-        th += -(2 * th + np.sin(2 * th) - np.pi * np.sin(lr)) / (2 + 2 * np.cos(2 * th) + 1e-12)
-    return th
+country_names = [name for name, rings in parts.items() for _ in rings]
+country_rings = [ring for rings in parts.values() for ring in rings]
 
+# Tissot indicatrices: the true circle of TISSOT_RADIUS degrees around each center, as points on the globe
+bearing = np.linspace(0, 2 * np.pi, 73)
+dist = np.radians(TISSOT_RADIUS)
+tissot_lon, tissot_lat, tissot_label = [], [], []
+for lat_c in TISSOT_LATS:
+    for lon_c in TISSOT_LONS:
+        phi1, lam1 = np.radians(lat_c), np.radians(lon_c)
+        phi2 = np.arcsin(np.sin(phi1) * np.cos(dist) + np.cos(phi1) * np.sin(dist) * np.cos(bearing))
+        lam2 = lam1 + np.arctan2(
+            np.sin(bearing) * np.sin(dist) * np.cos(phi1), np.cos(dist) - np.sin(phi1) * np.sin(phi2)
+        )
+        tissot_lon.append(np.degrees(lam2))
+        tissot_lat.append(np.degrees(phi2))
+        tissot_label.append(
+            f"{abs(lat_c)}°{'N' if lat_c > 0 else 'S' if lat_c < 0 else ''}, {abs(lon_c)}°{'E' if lon_c > 0 else 'W'}"
+        )
 
-def _country_patches_equirect(lat_clip=85.0):
-    xs, ys = [], []
-    for lons_d, lats_d in _rings:
-        xs.append(np.radians(lons_d).tolist())
-        ys.append(np.radians(np.clip(lats_d, -lat_clip, lat_clip)).tolist())
-    return xs, ys
-
-
-def _country_patches_mercator(lat_clip=82.0):
-    xs, ys = [], []
-    for lons_d, lats_d in _rings:
-        lr = np.clip(np.radians(lats_d), np.radians(-lat_clip), np.radians(lat_clip))
-        lr = np.clip(lr, -np.pi / 2 * 0.97, np.pi / 2 * 0.97)
-        xs.append(np.radians(lons_d).tolist())
-        ys.append(np.log(np.tan(np.pi / 4 + lr / 2)).tolist())
-    return xs, ys
-
-
-def _country_patches_sinusoidal(lat_clip=85.0):
-    xs, ys = [], []
-    for lons_d, lats_d in _rings:
-        lr = np.radians(np.clip(lats_d, -lat_clip, lat_clip))
-        xs.append((np.radians(lons_d) * np.cos(lr)).tolist())
-        ys.append(lr.tolist())
-    return xs, ys
-
-
-def _country_patches_mollweide(lat_clip=85.0):
-    xs, ys = [], []
-    for lons_d, lats_d in _rings:
-        lr = np.radians(np.clip(lats_d, -lat_clip, lat_clip))
-        th = _moll_theta(lr)
-        xs.append(((2 * np.sqrt(2) / np.pi) * np.radians(lons_d) * np.cos(th)).tolist())
-        ys.append((np.sqrt(2) * np.sin(th)).tolist())
-    return xs, ys
+meridians = list(range(-180 + GRATICULE_STEP, 180, GRATICULE_STEP))
+parallels = list(range(-90 + GRATICULE_STEP, 90, GRATICULE_STEP))
+LAT_LABELS = [60, 30, 0, -30, -60]
+LON_LABELS = [-90, 0, 90]
 
 
-c1_xs, c1_ys = _country_patches_equirect()
-c2_xs, c2_ys = _country_patches_mercator()
-c3_xs, c3_ys = _country_patches_sinusoidal()
-c4_xs, c4_ys = _country_patches_mollweide()
+def degree_text(value, positive, negative):
+    """A coordinate as text: 90°W, 0°, 30°N."""
+    return f"{abs(value)}°{positive if value > 0 else negative if value < 0 else ''}"
 
-# Graticule intervals and Tissot positions
-lats_deg = np.arange(-90, 91, 30)
-lons_deg = np.arange(-180, 181, 30)
-tissot_lats = [-60, -30, 0, 30, 60]
-tissot_lons = [-150, -90, -30, 30, 90, 150]
-tissot_r = 8  # degrees
 
-PANEL_W = 1595
-PANEL_H = 790
+# Plot
+panels = []
+for kind, panel_title in PROJECTIONS:
+    cut = MERCATOR_CUT if kind == "mercator" else 90
+    x_lo, x_hi = project(kind, [-180, 180], [0, 0])[0]
+    y_lo, y_hi = project(kind, [0, 0], [-cut, cut])[1]
+    scale = MAP_H / (y_hi - y_lo)  # pixels per projected unit, the same along x and y
+    frame_w = round((x_hi - x_lo) * scale) + PAD_LEFT + PAD_RIGHT
+    frame_h = MAP_H + 2 * PAD_V
 
-# =============================================================================
-# PANEL 1: Equirectangular (Plate Carrée)
-# =============================================================================
+    p = figure(
+        frame_width=frame_w,
+        frame_height=frame_h,
+        x_range=Range1d(x_lo - PAD_LEFT / scale, x_hi + PAD_RIGHT / scale),
+        y_range=Range1d(y_lo - PAD_V / scale, y_hi + PAD_V / scale),
+        title=panel_title,
+        toolbar_location=None,
+        min_border_left=BORDER,
+        min_border_right=BORDER,
+        min_border_top=BORDER,
+        min_border_bottom=BORDER,
+    )
+    p.background_fill_color = PAGE_BG
+    p.border_fill_color = PAGE_BG
+    p.outline_line_color = None
+    p.title.text_color = INK
+    p.title.text_font_size = "34pt"
+    p.title.text_font_style = "bold"
+    p.title.align = "center"
+    p.xaxis.visible = False
+    p.yaxis.visible = False
+    p.xgrid.visible = False
+    p.ygrid.visible = False
 
-grat1_x, grat1_y = [], []
-for lon_d in lons_deg:
-    lats = np.linspace(-85, 85, 80)
-    grat1_x.extend(np.radians(np.full_like(lats, lon_d)).tolist() + [np.nan])
-    grat1_y.extend(np.radians(lats).tolist() + [np.nan])
-for lat_d in lats_deg:
-    lons = np.linspace(-180, 180, 160)
-    grat1_x.extend(np.radians(lons).tolist() + [np.nan])
-    grat1_y.extend(np.radians(np.full_like(lons, lat_d)).tolist() + [np.nan])
+    # Land: every country part through the projection
+    land_xy = [project(kind, np.array(ring)[:, 0], np.array(ring)[:, 1]) for ring in country_rings]
+    land = p.patches(
+        xs="xs",
+        ys="ys",
+        source=ColumnDataSource(
+            {"xs": [xy[0] for xy in land_xy], "ys": [xy[1] for xy in land_xy], "name": country_names}
+        ),
+        fill_color=INK_SOFT,
+        fill_alpha=0.2,
+        line_color=INK_SOFT,
+        line_width=1.2,
+        line_alpha=0.7,
+    )
 
-tissot1_x, tissot1_y = [], []
-for lat_d in tissot_lats:
-    for lon_d in tissot_lons:
-        a = np.linspace(0, 2 * np.pi, 50)
-        clons = lon_d + tissot_r * np.cos(a)
-        clats = np.clip(lat_d + tissot_r * np.sin(a), -85, 85)
-        tissot1_x.extend(np.radians(clons).tolist() + [np.nan])
-        tissot1_y.extend(np.radians(clats).tolist() + [np.nan])
+    # Graticule: meridians and parallels through the same projection
+    lat_run = np.linspace(-cut, cut, 200)
+    lon_run = np.linspace(-180, 180, 400)
+    grat_xy = [project(kind, np.full_like(lat_run, lon), lat_run) for lon in meridians]
+    grat_xy += [project(kind, lon_run, np.full_like(lon_run, lat)) for lat in parallels]
+    grat_names = [f"Meridian {degree_text(lon, 'E', 'W')}" for lon in meridians]
+    grat_names += [f"Parallel {degree_text(lat, 'N', 'S')}" for lat in parallels]
+    graticule = p.multi_line(
+        xs="xs",
+        ys="ys",
+        source=ColumnDataSource({"xs": [xy[0] for xy in grat_xy], "ys": [xy[1] for xy in grat_xy], "name": grat_names}),
+        line_color=INK_SOFT,
+        line_width=2,
+        line_alpha=0.5,
+    )
 
-p1 = figure(
-    width=PANEL_W,
-    height=PANEL_H,
-    title="Equirectangular (Plate Carrée)",
+    # Outline of the map: the ±180° meridians and the bounding parallels
+    edge_xy = [project(kind, np.full_like(lat_run, lon), lat_run) for lon in (-180, 180)]
+    edge_xy += [project(kind, lon_run, np.full_like(lon_run, lat)) for lat in (-cut, cut)]
+    p.multi_line(
+        xs=[xy[0] for xy in edge_xy], ys=[xy[1] for xy in edge_xy], line_color=INK_SOFT, line_width=3, line_alpha=0.9
+    )
+
+    # Tissot indicatrices
+    tissot_xy = [project(kind, lon, lat) for lon, lat in zip(tissot_lon, tissot_lat, strict=True)]
+    tissot = p.patches(
+        xs="xs",
+        ys="ys",
+        source=ColumnDataSource(
+            {"xs": [xy[0] for xy in tissot_xy], "ys": [xy[1] for xy in tissot_xy], "name": tissot_label}
+        ),
+        fill_color=BRAND,
+        fill_alpha=0.3,
+        line_color=BRAND,
+        line_width=3,
+    )
+
+    # Latitude labels at the western end of each parallel, longitude labels on the equator at their meridians
+    lat_x, lat_y = project(kind, np.full(len(LAT_LABELS), -180), LAT_LABELS)
+    p.text(
+        x=lat_x,
+        y=lat_y,
+        text=[degree_text(lat, "N", "S") for lat in LAT_LABELS],
+        x_offset=-12,
+        text_color=INK_SOFT,
+        text_font_size="30pt",
+        text_align="right",
+        text_baseline="middle",
+    )
+    lon_x, lon_y = project(kind, LON_LABELS, np.zeros(len(LON_LABELS)))
+    p.text(
+        x=lon_x,
+        y=lon_y,
+        text=[degree_text(lon, "E", "W") for lon in LON_LABELS],
+        text_color=INK,
+        text_font_size="30pt",
+        text_align="center",
+        text_baseline="middle",
+        background_fill_color=PAGE_BG,
+        background_fill_alpha=0.85,
+    )
+
+    p.add_tools(
+        HoverTool(renderers=[land], tooltips=[("Country", "@name")]),
+        HoverTool(renderers=[graticule], tooltips=[("Graticule", "@name")]),
+        HoverTool(renderers=[tissot], tooltips=[("Tissot circle, 8° on the globe, at", "@name")]),
+    )
+    panels.append(p)
+
+# One legend for all four maps, in the free space beside the Mercator map
+panel_widths = [p.frame_width + 2 * BORDER for p in panels]
+row_b_width = panel_widths[2] + panel_widths[3]
+side = (W - row_b_width) // 2
+legend_w = W - 2 * side - panel_widths[0] - panel_widths[1]
+legend_fig = figure(
+    frame_width=legend_w - 2 * BORDER,
+    frame_height=panels[0].frame_height,
+    x_range=Range1d(10, 11),
+    y_range=Range1d(10, 11),
     toolbar_location=None,
-    min_border_left=50,
-    min_border_right=30,
-    min_border_top=90,
-    min_border_bottom=40,
+    min_border=BORDER,
 )
-p1.background_fill_color = PAGE_BG
-p1.border_fill_color = PAGE_BG
-p1.outline_line_color = INK_SOFT
-p1.outline_line_width = 1
-p1.title.text_color = INK
-p1.title.text_font_size = "30pt"
-p1.title.text_font_style = "bold"
-p1.title.align = "center"
-p1.xaxis.visible = False
-p1.yaxis.visible = False
-p1.xgrid.visible = False
-p1.ygrid.visible = False
-
-p1.patches(
-    xs=c1_xs, ys=c1_ys, fill_color=INK_SOFT, fill_alpha=0.15, line_color=INK_SOFT, line_width=0.7, line_alpha=0.6
+legend_fig.background_fill_color = PAGE_BG
+legend_fig.border_fill_color = PAGE_BG
+legend_fig.outline_line_color = None
+legend_fig.xaxis.visible = False
+legend_fig.yaxis.visible = False
+legend_fig.xgrid.visible = False
+legend_fig.ygrid.visible = False
+legend_fig.patch(
+    x=[0, 1, 1],
+    y=[0, 0, 1],
+    fill_color=INK_SOFT,
+    fill_alpha=0.2,
+    line_color=INK_SOFT,
+    line_alpha=0.7,
+    line_width=1.2,
+    legend_label="Land and country borders",
 )
-grat1 = p1.line(x=grat1_x, y=grat1_y, line_color=INK_SOFT, line_width=1.5, line_alpha=0.5)
-tissot1 = p1.line(x=tissot1_x, y=tissot1_y, line_color=BRAND, line_width=2.5, line_alpha=0.9)
-
-# Lat/lon labels
-p1.text(
-    x=[np.radians(-175)] * 5,
-    y=[np.radians(d) for _, d in [("60°N", 60), ("30°N", 30), ("0°", 0), ("30°S", -30), ("60°S", -60)]],
-    text=["60°N", "30°N", "0°", "30°S", "60°S"],
-    text_color=INK_SOFT,
-    text_font_size="22pt",
-    text_align="left",
-    text_baseline="middle",
+legend_fig.line(
+    x=[0, 1],
+    y=[0, 1],
+    line_color=INK_SOFT,
+    line_width=2,
+    line_alpha=0.5,
+    legend_label=f"Graticule, every {GRATICULE_STEP}°",
 )
-p1.text(
-    x=[np.radians(d) for _, d in [("90°W", -90), ("0°", 0), ("90°E", 90)]],
-    y=[np.radians(-84)] * 3,
-    text=["90°W", "0°", "90°E"],
-    text_color=INK_SOFT,
-    text_font_size="22pt",
-    text_align="center",
-    text_baseline="top",
+legend_fig.patch(
+    x=[0, 1, 1],
+    y=[0, 0, 1],
+    fill_color=BRAND,
+    fill_alpha=0.3,
+    line_color=BRAND,
+    line_width=3,
+    legend_label=f"Tissot circle ({TISSOT_RADIUS}° on the globe)",
 )
-
-legend1 = Legend(
-    items=[
-        LegendItem(label="Graticule (30° intervals)", renderers=[grat1]),
-        LegendItem(label="Tissot indicatrix", renderers=[tissot1]),
-    ],
-    location="bottom_right",
-    label_text_font_size="24pt",
-    label_text_color=INK_SOFT,
-    background_fill_color=ELEVATED_BG,
-    border_line_color=INK_SOFT,
-    spacing=6,
-    padding=12,
-)
-p1.add_layout(legend1)
-
-# =============================================================================
-# PANEL 2: Mercator
-# =============================================================================
-
-grat2_x, grat2_y = [], []
-for lon_d in lons_deg:
-    lats = np.linspace(-82, 82, 80)
-    lat_clipped = np.clip(np.radians(lats), -np.pi / 2 * 0.99, np.pi / 2 * 0.99)
-    grat2_x.extend(np.radians(np.full_like(lats, lon_d)).tolist() + [np.nan])
-    grat2_y.extend(np.log(np.tan(np.pi / 4 + lat_clipped / 2)).tolist() + [np.nan])
-for lat_d in np.arange(-60, 61, 30):
-    lons = np.linspace(-180, 180, 160)
-    lat_clipped = np.clip(np.radians(lat_d), -np.pi / 2 * 0.99, np.pi / 2 * 0.99)
-    y_val = np.log(np.tan(np.pi / 4 + lat_clipped / 2))
-    grat2_x.extend(np.radians(lons).tolist() + [np.nan])
-    grat2_y.extend(np.full(160, y_val).tolist() + [np.nan])
-
-tissot2_x, tissot2_y = [], []
-for lat_d in [-60, -30, 0, 30, 60]:
-    for lon_d in tissot_lons:
-        a = np.linspace(0, 2 * np.pi, 50)
-        clons = lon_d + tissot_r * np.cos(a)
-        clats = np.clip(lat_d + tissot_r * np.sin(a), -82, 82)
-        lat_clipped2 = np.clip(np.radians(clats), -np.pi / 2 * 0.99, np.pi / 2 * 0.99)
-        tissot2_x.extend(np.radians(clons).tolist() + [np.nan])
-        tissot2_y.extend(np.log(np.tan(np.pi / 4 + lat_clipped2 / 2)).tolist() + [np.nan])
-
-p2 = figure(
-    width=PANEL_W,
-    height=PANEL_H,
-    title="Mercator",
-    toolbar_location=None,
-    min_border_left=50,
-    min_border_right=30,
-    min_border_top=90,
-    min_border_bottom=40,
-)
-p2.background_fill_color = PAGE_BG
-p2.border_fill_color = PAGE_BG
-p2.outline_line_color = INK_SOFT
-p2.outline_line_width = 1
-p2.title.text_color = INK
-p2.title.text_font_size = "30pt"
-p2.title.text_font_style = "bold"
-p2.title.align = "center"
-p2.xaxis.visible = False
-p2.yaxis.visible = False
-p2.xgrid.visible = False
-p2.ygrid.visible = False
-
-p2.patches(
-    xs=c2_xs, ys=c2_ys, fill_color=INK_SOFT, fill_alpha=0.15, line_color=INK_SOFT, line_width=0.7, line_alpha=0.6
-)
-grat2 = p2.line(x=grat2_x, y=grat2_y, line_color=INK_SOFT, line_width=1.5, line_alpha=0.5)
-tissot2 = p2.line(x=tissot2_x, y=tissot2_y, line_color=BRAND, line_width=2.5, line_alpha=0.9)
-
-merc_y_labels = [
-    np.log(np.tan(np.pi / 4 + np.clip(np.radians(d), -np.pi / 2 * 0.99, np.pi / 2 * 0.99) / 2))
-    for _, d in [("60°N", 60), ("30°N", 30), ("0°", 0), ("30°S", -30), ("60°S", -60)]
-]
-p2.text(
-    x=[np.radians(-175)] * 5,
-    y=merc_y_labels,
-    text=["60°N", "30°N", "0°", "30°S", "60°S"],
-    text_color=INK_SOFT,
-    text_font_size="22pt",
-    text_align="left",
-    text_baseline="middle",
-)
-merc_y_bottom = np.log(np.tan(np.pi / 4 + np.clip(np.radians(-79), -np.pi / 2 * 0.99, np.pi / 2 * 0.99) / 2))
-p2.text(
-    x=[np.radians(d) for _, d in [("90°W", -90), ("0°", 0), ("90°E", 90)]],
-    y=[merc_y_bottom] * 3,
-    text=["90°W", "0°", "90°E"],
-    text_color=INK_SOFT,
-    text_font_size="22pt",
-    text_align="center",
-    text_baseline="top",
-)
-
-legend2 = Legend(
-    items=[
-        LegendItem(label="Graticule (30° intervals)", renderers=[grat2]),
-        LegendItem(label="Tissot indicatrix (grows poleward)", renderers=[tissot2]),
-    ],
-    location="bottom_right",
-    label_text_font_size="24pt",
-    label_text_color=INK_SOFT,
-    background_fill_color=ELEVATED_BG,
-    border_line_color=INK_SOFT,
-    spacing=6,
-    padding=12,
-)
-p2.add_layout(legend2)
-
-# =============================================================================
-# PANEL 3: Sinusoidal
-# =============================================================================
-
-grat3_x, grat3_y = [], []
-for lon_d in lons_deg:
-    lats = np.linspace(-85, 85, 80)
-    lrs = np.radians(lats)
-    grat3_x.extend((np.radians(lon_d) * np.cos(lrs)).tolist() + [np.nan])
-    grat3_y.extend(lrs.tolist() + [np.nan])
-for lat_d in lats_deg:
-    lons = np.linspace(-180, 180, 160)
-    lr = np.radians(lat_d)
-    grat3_x.extend((np.radians(lons) * np.cos(lr)).tolist() + [np.nan])
-    grat3_y.extend(np.full(160, lr).tolist() + [np.nan])
-
-tissot3_x, tissot3_y = [], []
-for lat_d in tissot_lats:
-    for lon_d in tissot_lons:
-        a = np.linspace(0, 2 * np.pi, 50)
-        clons = lon_d + tissot_r * np.cos(a)
-        clats = np.clip(lat_d + tissot_r * np.sin(a), -85, 85)
-        lrs = np.radians(clats)
-        tissot3_x.extend((np.radians(clons) * np.cos(lrs)).tolist() + [np.nan])
-        tissot3_y.extend(lrs.tolist() + [np.nan])
-
-p3 = figure(
-    width=PANEL_W,
-    height=PANEL_H,
-    title="Sinusoidal",
-    toolbar_location=None,
-    min_border_left=50,
-    min_border_right=30,
-    min_border_top=90,
-    min_border_bottom=40,
-)
-p3.background_fill_color = PAGE_BG
-p3.border_fill_color = PAGE_BG
-p3.outline_line_color = INK_SOFT
-p3.outline_line_width = 1
-p3.title.text_color = INK
-p3.title.text_font_size = "30pt"
-p3.title.text_font_style = "bold"
-p3.title.align = "center"
-p3.xaxis.visible = False
-p3.yaxis.visible = False
-p3.xgrid.visible = False
-p3.ygrid.visible = False
-
-p3.patches(
-    xs=c3_xs, ys=c3_ys, fill_color=INK_SOFT, fill_alpha=0.15, line_color=INK_SOFT, line_width=0.7, line_alpha=0.6
-)
-grat3 = p3.line(x=grat3_x, y=grat3_y, line_color=INK_SOFT, line_width=1.5, line_alpha=0.5)
-tissot3 = p3.line(x=tissot3_x, y=tissot3_y, line_color=BRAND, line_width=2.5, line_alpha=0.9)
-
-# Lat labels (left edge of each parallel)
-sin_edge_x = [
-    np.radians(-180) * np.cos(np.radians(d))
-    for _, d in [("60°N", 60), ("30°N", 30), ("0°", 0), ("30°S", -30), ("60°S", -60)]
-]
-sin_edge_y = [np.radians(d) for _, d in [("60°N", 60), ("30°N", 30), ("0°", 0), ("30°S", -30), ("60°S", -60)]]
-p3.text(
-    x=sin_edge_x,
-    y=sin_edge_y,
-    text=["60°N", "30°N", "0°", "30°S", "60°S"],
-    text_color=INK_SOFT,
-    text_font_size="22pt",
-    text_align="right",
-    text_baseline="middle",
-)
-# Lon labels along the equator (widest part of sinusoidal projection)
-p3.text(
-    x=[np.radians(d) for _, d in [("90°W", -90), ("0°", 0), ("90°E", 90)]],
-    y=[np.radians(-84)] * 3,
-    text=["90°W", "0°", "90°E"],
-    text_color=INK_SOFT,
-    text_font_size="22pt",
-    text_align="center",
-    text_baseline="top",
-)
-
-legend3 = Legend(
-    items=[
-        LegendItem(label="Graticule (30° intervals)", renderers=[grat3]),
-        LegendItem(label="Tissot indicatrix (equal-area)", renderers=[tissot3]),
-    ],
-    location="bottom_right",
-    label_text_font_size="24pt",
-    label_text_color=INK_SOFT,
-    background_fill_color=ELEVATED_BG,
-    border_line_color=INK_SOFT,
-    spacing=6,
-    padding=12,
-)
-p3.add_layout(legend3)
-
-# =============================================================================
-# PANEL 4: Mollweide
-# =============================================================================
-
-grat4_x, grat4_y = [], []
-for lon_d in lons_deg:
-    lats = np.linspace(-85, 85, 80)
-    lat_rad = np.radians(lats)
-    theta = lat_rad.copy()
-    for _ in range(12):
-        theta += -(2 * theta + np.sin(2 * theta) - np.pi * np.sin(lat_rad)) / (2 + 2 * np.cos(2 * theta) + 1e-12)
-    grat4_x.extend(((2 * np.sqrt(2) / np.pi) * np.radians(lon_d) * np.cos(theta)).tolist() + [np.nan])
-    grat4_y.extend((np.sqrt(2) * np.sin(theta)).tolist() + [np.nan])
-for lat_d in lats_deg:
-    lons = np.linspace(-180, 180, 160)
-    lat_rad = np.full(160, np.radians(lat_d))
-    theta = lat_rad.copy()
-    for _ in range(12):
-        theta += -(2 * theta + np.sin(2 * theta) - np.pi * np.sin(lat_rad)) / (2 + 2 * np.cos(2 * theta) + 1e-12)
-    grat4_x.extend(((2 * np.sqrt(2) / np.pi) * np.radians(lons) * np.cos(theta)).tolist() + [np.nan])
-    grat4_y.extend((np.sqrt(2) * np.sin(theta)).tolist() + [np.nan])
-
-tissot4_x, tissot4_y = [], []
-for lat_d in tissot_lats:
-    for lon_d in tissot_lons:
-        a = np.linspace(0, 2 * np.pi, 50)
-        clons = lon_d + tissot_r * np.cos(a)
-        clats = np.clip(lat_d + tissot_r * np.sin(a), -85, 85)
-        lat_rad = np.radians(clats)
-        theta = lat_rad.copy()
-        for _ in range(12):
-            theta += -(2 * theta + np.sin(2 * theta) - np.pi * np.sin(lat_rad)) / (2 + 2 * np.cos(2 * theta) + 1e-12)
-        tissot4_x.extend(((2 * np.sqrt(2) / np.pi) * np.radians(clons) * np.cos(theta)).tolist() + [np.nan])
-        tissot4_y.extend((np.sqrt(2) * np.sin(theta)).tolist() + [np.nan])
-
-p4 = figure(
-    width=PANEL_W,
-    height=PANEL_H,
-    title="Mollweide",
-    toolbar_location=None,
-    min_border_left=50,
-    min_border_right=30,
-    min_border_top=90,
-    min_border_bottom=40,
-)
-p4.background_fill_color = PAGE_BG
-p4.border_fill_color = PAGE_BG
-p4.outline_line_color = INK_SOFT
-p4.outline_line_width = 1
-p4.title.text_color = INK
-p4.title.text_font_size = "30pt"
-p4.title.text_font_style = "bold"
-p4.title.align = "center"
-p4.xaxis.visible = False
-p4.yaxis.visible = False
-p4.xgrid.visible = False
-p4.ygrid.visible = False
-
-p4.patches(
-    xs=c4_xs, ys=c4_ys, fill_color=INK_SOFT, fill_alpha=0.15, line_color=INK_SOFT, line_width=0.7, line_alpha=0.6
-)
-grat4 = p4.line(x=grat4_x, y=grat4_y, line_color=INK_SOFT, line_width=1.5, line_alpha=0.5)
-tissot4 = p4.line(x=tissot4_x, y=tissot4_y, line_color=BRAND, line_width=2.5, line_alpha=0.9)
-
-# Lat labels at the left edge of the Mollweide ellipse
-moll_edge_x, moll_edge_y = [], []
-for lat_val in [60, 30, 0, -30, -60]:
-    lr = np.array([np.radians(lat_val)])
-    th = lr.copy()
-    for _ in range(12):
-        th += -(2 * th + np.sin(2 * th) - np.pi * np.sin(lr)) / (2 + 2 * np.cos(2 * th) + 1e-12)
-    moll_edge_x.append(float((2 * np.sqrt(2) / np.pi) * np.radians(-180) * np.cos(th)[0]))
-    moll_edge_y.append(float(np.sqrt(2) * np.sin(th)[0]))
-
-p4.text(
-    x=moll_edge_x,
-    y=moll_edge_y,
-    text=["60°N", "30°N", "0°", "30°S", "60°S"],
-    text_color=INK_SOFT,
-    text_font_size="22pt",
-    text_align="right",
-    text_baseline="middle",
-)
-# Lon labels along the equatorial axis (widest row of the Mollweide ellipse)
-_moll_lon_x = [(2 * np.sqrt(2) / np.pi) * np.radians(d) for d in [-90, 0, 90]]
-p4.text(
-    x=_moll_lon_x,
-    y=[-1.47, -1.47, -1.47],
-    text=["90°W", "0°", "90°E"],
-    text_color=INK_SOFT,
-    text_font_size="22pt",
-    text_align="center",
-    text_baseline="top",
-)
-
-legend4 = Legend(
-    items=[
-        LegendItem(label="Graticule (30° intervals)", renderers=[grat4]),
-        LegendItem(label="Tissot indicatrix (equal-area)", renderers=[tissot4]),
-    ],
-    location="bottom_right",
-    label_text_font_size="24pt",
-    label_text_color=INK_SOFT,
-    background_fill_color=ELEVATED_BG,
-    border_line_color=INK_SOFT,
-    spacing=6,
-    padding=12,
-)
-p4.add_layout(legend4)
-
-# =============================================================================
-# Layout and save
-# =============================================================================
-
-grid = gridplot([[p1, p2], [p3, p4]], merge_tools=False, toolbar_location=None)
+legend_fig.legend.location = "center"
+legend_fig.legend.label_text_font_size = "30pt"
+legend_fig.legend.label_text_color = INK_SOFT
+legend_fig.legend.glyph_width = 70
+legend_fig.legend.glyph_height = 44
+legend_fig.legend.label_standoff = 16
+legend_fig.legend.spacing = 18
+legend_fig.legend.padding = 24
+legend_fig.legend.background_fill_color = ELEVATED_BG
+legend_fig.legend.border_line_color = INK_SOFT
+legend_fig.legend.border_line_width = 2
 
 title_div = Div(
     text=(
         f"<style>body,html{{background:{PAGE_BG};margin:0;padding:0;}}</style>"
-        f"<div style='background:{PAGE_BG};text-align:center;padding:14px 0 6px 0;width:3200px;"
+        f"<div style='background:{PAGE_BG};text-align:center;padding:14px 0 6px 0;width:{W}px;"
         f"font-family:sans-serif;'>"
-        f"<span style='font-size:40pt;font-weight:bold;color:{INK};'>"
+        f"<span style='font-size:50pt;font-weight:bold;color:{INK};'>"
         f"map-projections · python · bokeh · anyplot.ai</span><br>"
-        f"<span style='font-size:26pt;color:{INK_SOFT};'>"
-        f"Green Tissot indicatrices reveal distortion — size shows area error, "
-        f"shape shows angular error. Graticule at 30° intervals.</span></div>"
+        f"<span style='font-size:28pt;color:{INK_SOFT};'>"
+        f"Tissot circles reveal distortion: their size shows area error, their shape shows angular error.</span></div>"
     ),
-    width=3200,
+    width=W,
 )
 
-layout = column(title_div, grid, spacing=0)
+row_a = row(Spacer(width=side), panels[0], panels[1], legend_fig, spacing=0)
+row_b = row(Spacer(width=side), panels[2], panels[3], spacing=0)
+layout = column(title_div, row_a, row_b, spacing=0)
 
+# Save
 output_file(f"plot-{THEME}.html")
 save(layout)
 
-W, H = 3200, 1800
-WIN_H = H + 200
 opts = Options()
 for arg in (
     "--headless=new",
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
-    f"--window-size={W},{WIN_H}",
+    f"--window-size={W},{H + 200}",
     "--hide-scrollbars",
     "--force-device-scale-factor=1",
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-driver.set_window_size(W, WIN_H)
+driver.set_window_size(W, H + 200)
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
@@ -557,14 +360,3 @@ driver.execute_script(
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
-
-# Crop / pad to exactly 3200×1800
-from PIL import Image as _PILImage
-
-
-_img = _PILImage.open(f"plot-{THEME}.png")
-_iw, _ih = _img.size
-if _iw != W or _ih != H:
-    _canvas = _PILImage.new("RGB", (W, H), PAGE_BG)
-    _canvas.paste(_img.crop((0, 0, min(_iw, W), min(_ih, H))), (0, 0))
-    _canvas.save(f"plot-{THEME}.png")
