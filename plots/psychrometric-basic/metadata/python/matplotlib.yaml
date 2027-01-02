@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/psychrome
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 84
 review:
   strengths:
   - 'Every required element present: prominent saturation curve, RH 10-100 %, wet-bulb,
@@ -27,34 +27,41 @@ review:
   - Legend placed in one row below the axes, leaving the whole chart area to the data
     and its labels
   weaknesses:
-  - 'SC-02 (both): the wet-bulb labels 0°, 5°, 10° and 15° sit on the x axis at 30,
-    35, 40 and 45 °C, about 20 °C right of where their lines actually reach w = 0
-    (the 0° line meets the axis near 9 °C), joined to them only by a dashed segment
-    drawn flat along the x axis → each label at the point where its line meets w =
-    0, with no segment along the axis (Δ about −20 °C per label), so every label is
-    attached to the line it names (C3). Likely cause: np.maximum(..., 0) clamps the
-    wet-bulb line to 0 g/kg out to t_wb + 30 and the label is anchored at t_p[-1].'
+  - 'SC-02 (both): the wet-bulb labels 0°, 5°, 10° and 15° sit on the x axis at about
+    30, 35, 40 and 45 °C, some 20 °C right of where their lines reach w = 0 (the 0°
+    line near 9.5 °C), joined to them only by dashed segments drawn flat along the
+    x axis → each label at the end of its own line where it meets w = 0, with no segment
+    along the axis (about −20 °C per label), so every label is attached to the line
+    it names (C3). Likely cause: np.maximum(..., 0) clamps the wet-bulb line to 0
+    g/kg out to t_wb + 30 and the label is anchored at t_p[-1].'
+  - 'SC-02 (both): the enthalpy and specific-volume lines run through the whole area
+    above the saturation curve, against the Notes (''No property line runs through
+    the area above the saturation curve'') → each line ends at the saturation curve,
+    with only the enthalpy values standing above it. Likely cause: the masks test
+    only 0 ≤ w ≤ 30 and not w ≤ ws(t).'
   - 'VQ-02 (both): the wet-bulb labels 0° and 5° touch the specific-volume labels
-    0.86 and 0.88 along the x axis and read as one string ("5°0.88") → at least a
-    few px clear of each other. Likely cause: the wet-bulb labels anchored at the
-    clamped line ends at t_wb + 30, which land on the 0.86/0.88 label anchors.'
-  - 'Suggestion: clip the enthalpy and specific-volume lines at the saturation curve
-    to leave the supersaturated area empty, as printed charts do.'
+    0.86 and 0.88 along the x axis and read as one string (''5°0.88''), and the state
+    label ''2'' sits on the start of the 1→2 arrow shaft → the labels a few px clear
+    of each other and of the arrow. Likely cause: wet-bulb labels anchored at the
+    clamped line ends at t_wb + 30; every state label at the same offset (t + 0.7,
+    w + 0.4).'
+  - 'Suggestion: draw the comfort-zone edges with a few points along the 30 % and
+    60 % curves instead of straight chords, so they trace the RH curves exactly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark title 'psychrometric-basic · python · matplotlib · anyplot.ai', dark axis labels 'Dry-Bulb Temperature (°C)' and 'Humidity Ratio (g/kg dry air)', ink-soft ticks -10..50 and 0..30, subtle grid, top/right spines removed; one-row legend with five entries on an elevated cream frame below the x-axis label. All readable.
-      Data: brand-green #009E73 RH family (thick saturation curve as upper boundary, translucent 10-90 % curves labelled 10%..100%), blue dashed wet-bulb lines (20°/25°/30° labelled at the right edge, 0°-15° labelled on the x axis at 30-45 °C, far from where their lines reach zero), ochre dash-dot enthalpy lines labelled 20..110 at the left, lavender dotted specific-volume lines labelled 0.78..0.94 above the x axis, matte-red process 1→2→3 with arrows (3 at constant humidity ratio inside the comfort zone) and the caption 'Cool + dehumidify → reheat', grey comfort-zone polygon with a bold label. Labels 0°/0.86 and 5°/0.88 touch.
+      Chrome: dark title 'psychrometric-basic · python · matplotlib · anyplot.ai', dark axis labels 'Dry-Bulb Temperature (°C)' and 'Humidity Ratio (g/kg dry air)', ink-soft ticks -10..50 and 0..30, subtle grid, top/right spines removed; one-row legend with five entries on a cream frame below the x-axis label. All readable.
+      Data: brand-green #009E73 RH family (thick saturation curve as upper boundary, translucent 10-90 % curves labelled 10%..100%); blue dashed wet-bulb lines (20°/25°/30° at the right edge, 0°-15° labelled on the x axis at 30-45 °C, joined to their lines only by dashed segments drawn flat along the axis); ochre dash-dot enthalpy lines and lavender dotted specific-volume lines run across the whole chart including the area above the saturation curve, enthalpy labelled 20..110 at the left, volume 0.78..0.94 above the x axis. Matte-red process 1→2→3 with arrows (3 at constant humidity ratio inside the comfort zone), caption 'Cool + dehumidify → reheat', grey comfort-zone polygon with a bold label. Labels 0°/0.86 and 5°/0.88 touch; label '2' sits on the arrow shaft.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: light title, axis labels and ticks; subtle light grid; legend on a dark elevated frame with light text. No dark-on-dark text.
-      Data: identical categorical colors to the light render (green, blue, ochre, lavender, red); translucent RH curves darker but visible; brand green saturation curve reads well; red process path and caption visible; comfort zone a lighter grey polygon. Same label collisions on the x axis.
+      Data: identical categorical colors to the light render; translucent RH curves darker but visible; brand-green saturation curve reads well; red process path and caption visible; comfort zone a lighter grey polygon. Same label collisions on the x axis.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -63,23 +70,22 @@ review:
         max: 8
         passed: true
         comment: Font sizes set explicitly (title 12, axis labels 11, ticks 9, inline
-          labels 7.5, legend 8); all text readable at full size in both themes, halos
-          keep inline labels clear of crossing lines.
+          labels 7.5, legend 8); all text readable at full size in both themes, theme-adaptive
+          halos keep inline labels legible over crossing lines.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: Wet-bulb labels 0°/5° collide with the specific-volume labels 0.86/0.88
-          along the x axis (defect line). Legend now sits below the axes, clear of
-          every inline label.
+        comment: Wet-bulb labels 0°/5° touch the specific-volume labels 0.86/0.88
+          along the x axis; state label '2' sits on the 1→2 arrow shaft (defect line).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Saturation curve lw 2.6 at full alpha stands out; every family visible
-          in both themes; legend glyphs match the line styles; process markers prominent.
+          in both themes; legend glyphs match line styles; process markers prominent.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -106,8 +112,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Five families on Imprint positions 1-5 with #009E73 first; backgrounds
-          #FAF8F1/#1A1A17; only chrome flips.'
+        comment: 'Five families on Imprint positions 1-5 with #009E73 for the primary
+          RH family; backgrounds #FAF8F1/#1A1A17; only chrome flips.'
     design_excellence:
       score: 11
       max: 20
@@ -118,16 +124,16 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: weight/alpha hierarchy (heavy saturation curve,
-          translucent RH family, red process on top), theme-adaptive halos on every
-          inline label, line style per family.'
+          translucent RH family, red process on top) and theme-adaptive halos on every
+          inline label.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Label placement chosen per family (RH at upper ends, enthalpy at
-          upper-left ends, volume above the x axis), legend moved to a single row
-          below the axes so the data area stays free.
+        comment: Label placement chosen per family (RH at upper ends, wet-bulb at
+          line ends, volume above the x axis); legend in one row below the axes keeps
+          the data area free.
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -136,7 +142,7 @@ review:
         comment: Muted grey comfort zone and translucent property web let the red
           numbered process path be the focal point, ending inside the comfort zone.
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -144,30 +150,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct psychrometric chart; the numbered state points and caption
-          belong to the process path the Notes ask for; no extra layers.
+        comment: Correct psychrometric chart; numbered state points and the process
+          caption belong to the process path the Notes ask for; no extra layers.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: Saturation curve, RH 10-100 %, wet-bulb, enthalpy and volume families,
-          process arrows and comfort zone present; the wet-bulb labels 0°-15° are
-          detached from their lines (C3, defect line).
+        comment: Wet-bulb labels 0°-15° detached from their lines, which run flat
+          along the x axis (C3); enthalpy and specific-volume lines run through the
+          area above the saturation curve against the Notes (defect lines).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Dry-bulb on x, humidity ratio on y over -10..50 °C and 0..30 g/kg;
-          process states at their computed coordinates; no displacement.
+          process states at computed coordinates; no displacement.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'psychrometric-basic · python · matplotlib · anyplot.ai'; legend
-          entries readable with units and matching the families.
+          entries with units matching the families.
     data_quality:
       score: 15
       max: 15
@@ -178,7 +184,7 @@ review:
         max: 6
         passed: true
         comment: All property families, a cooling-dehumidify-reheat process and the
-          comfort zone shown over the full range.
+          comfort zone over the full -10..50 °C range.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,9 +196,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: saturation w at 30 °C ≈ 27.3 g/kg, point 1 (35 °C, 50 %)
-          ≈ 17.8 g/kg, reheat 2→3 held at ≈ 8.9 g/kg (proc_w[2] = proc_w[1]); comfort-zone
-          corners at 30/60 % RH.'
+        comment: 'Checked: saturation w at 30 °C ≈ 27.3 g/kg (axis), point 1 (35 °C,
+          50 %) ≈ 17.8 g/kg, reheat 2→3 held at ≈ 8.9 g/kg (proc_w[2] = proc_w[1]);
+          state 2 at 95 % RH; each wet-bulb line starts on the saturation curve at
+          its own temperature. The spec carries no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -227,9 +234,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via savefig; current API.
+        comment: Saves plot-{THEME}.png via savefig without bbox_inches; current API.
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -241,15 +248,23 @@ review:
           patches, Line2D legend proxies, bbox_to_anchor legend placement.'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: matplotlib-specific patheffects.withStroke halos and transform_rotates_text
           with rotation_mode='anchor' for curve-following labels.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-9e27273498
   rendered_at: '2026-12-17T02:37:13Z'
+  last_kept:
+    pr: 26757
+    code: regression
+    note: '#26757 was kept because the review found it worse than the live version
+      here: The enthalpy value ''80'' now lies across the saturation-curve label ''100%'',
+      which reads ''1∂0%''; the predecessor''s ''100%'' label stood clear (saturation-curve
+      label near 25 °C / 22 g/kg, both renders). Keep these as the live version has
+      them.'
 impl_tags:
   dependencies: []
   techniques:
