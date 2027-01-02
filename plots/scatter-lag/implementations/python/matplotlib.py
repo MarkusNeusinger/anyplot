@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -59,7 +59,7 @@ fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 scatter = ax.scatter(
-    y_t, y_t_lag, c=time_index, cmap=imprint_seq, s=35, alpha=0.50, edgecolors=PAGE_BG, linewidth=0.3, zorder=2
+    y_t, y_t_lag, c=time_index, cmap=imprint_seq, s=22, alpha=1.0, edgecolors=PAGE_BG, linewidth=0.3, zorder=2
 )
 
 # Diagonal reference line (y = x)
