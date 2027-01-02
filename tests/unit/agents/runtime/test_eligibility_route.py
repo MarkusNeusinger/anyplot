@@ -205,6 +205,8 @@ async def test_a_scan_that_fails_is_not_repeated_at_every_question(
     await ask(client, "scatter-basic", {"matplotlib": {**first, "code": "x = 1\n"}})
     assert len(read) == 2
     now[0] += opening.FAILED_SCAN_KEPT_S
+    # An open chat offers the library again, so a switch to it can read the file.
+    assert services.eligibility.known("scatter-basic", "matplotlib") is None
     await ask(client, "scatter-basic", {"matplotlib": {**first, "code": "x = 1\n"}})
     assert len(read) == 3
 

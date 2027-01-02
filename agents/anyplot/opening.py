@@ -186,15 +186,18 @@ class EligibilityBook:
 
     def _remembered(self, snapshot: CatalogueSnapshot, library: str) -> Eligibility | None:
         """The answer for this very code, if the book has it and it still stands."""
-        entry = self._entries.get((snapshot.spec_id, library))
-        if entry is None or entry.code_hash != _code_hash(snapshot.code) or monotonic() >= entry.until:
-            return None
-        return entry.eligibility
+        entry = self._standing(snapshot.spec_id, library)
+        return entry.eligibility if entry is not None and entry.code_hash == _code_hash(snapshot.code) else None
 
     def known(self, spec_id: str, library: str) -> Eligibility | None:
-        """The pair's latest answer; None when nobody has asked about it yet."""
-        entry = self._entries.get((spec_id, library))
+        """The pair's latest answer; None when nobody has asked about it yet or a failed scan has to be repeated."""
+        entry = self._standing(spec_id, library)
         return entry.eligibility if entry is not None else None
+
+    def _standing(self, spec_id: str, library: str) -> _Entry | None:
+        """The pair's entry while it stands."""
+        entry = self._entries.get((spec_id, library))
+        return entry if entry is not None and monotonic() < entry.until else None
 
     def refused(self, spec_id: str, library: str) -> bool:
         """Whether the chat is known to refuse the pair."""
