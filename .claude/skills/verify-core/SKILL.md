@@ -30,9 +30,8 @@ against SQLite in-memory (the custom types in
 `core/database/types.py` translate PostgreSQL ARRAY/JSONB/UUID).
 E2E tests (`tests/e2e/`) need a PostgreSQL: point `TEST_DATABASE_URL` at
 a throwaway container, as CI does (recipe in `docs/development.md`,
-"Running tests"), rather than at the shared instance. Without it they
-use the `test` database next to `DATABASE_URL`'s, and with neither set
-they are skipped. **Add integration tests for repository/model changes** —
+"Running tests"), never at the shared instance. Without it they are
+skipped. **Add integration tests for repository/model changes** —
 that's an explicit acceptance criterion.
 
 Lint + type gates, the same three CI runs (`Run Linting` job):
