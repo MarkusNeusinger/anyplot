@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-30
@@ -35,9 +35,6 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
 # Ordered categories run through the imprint_div marks ramp: green pole -> grey midpoint -> red pole
@@ -157,12 +154,15 @@ for wave in waves[:-1]:
         key = tuple(sorted([from_op, to_op]))
         nets[key] = nets.get(key, 0) + (count if from_op < to_op else -count)
     net_flows.append(nets)
-net_magnitudes = sorted((abs(v) for nets in net_flows for v in nets.values()), reverse=True)
-net_highlight_threshold = net_magnitudes[min(NET_HIGHLIGHT_TOP, len(net_magnitudes)) - 1] if net_magnitudes else 0
+net_ranked = sorted(
+    ((abs(v), w_idx, key, v > 0) for w_idx, nets in enumerate(net_flows) for key, v in nets.items()), reverse=True
+)[:NET_HIGHLIGHT_TOP]
+# (transition index, category pair) -> True when the flow from the alphabetically first category dominates
+net_highlights = {(w_idx, key): first_dominates for _, w_idx, key, first_dominates in net_ranked}
 
 # Layout: stacked bottom to top, so the first (most positive) category ends up at the top
 x_positions = [1.4 * i for i in range(len(waves))]
-node_width = 0.14
+node_width = 0.28
 total_respondents = sum(node_totals[0].values())
 gap = total_respondents * 0.018
 layout_order = list(reversed(opinions))
@@ -219,9 +219,7 @@ p.quad(
     bottom=-0.008 * max_y,
     fill_color=ELEVATED_BG,
     fill_alpha=0.6,
-    line_color=INK_SOFT,
-    line_width=1.5,
-    line_alpha=0.3,
+    line_color=None,
 )
 
 # Subtitle
@@ -278,14 +276,16 @@ for w_idx, (wave, next_wave) in enumerate(transitions):
         )
 
         is_stable = from_op == to_op
-        net_mag = abs(net_flows[w_idx].get(tuple(sorted([from_op, to_op])), 0))
-        is_net_highlight = not is_stable and net_mag >= net_highlight_threshold
-        if is_stable:
-            fill_alpha, line_w = 0.6, 0.5
-        elif is_net_highlight:
-            fill_alpha, line_w = 0.45, 2.0
+        pair_key = tuple(sorted([from_op, to_op]))
+        is_net_highlight = not is_stable and (w_idx, pair_key) in net_highlights
+        if is_net_highlight:
+            is_net_highlight = net_highlights[(w_idx, pair_key)] == (from_op < to_op)  # dominant direction only
+        if is_net_highlight:
+            fill_alpha, line_w, line_c, line_a = 0.8, 5, INK, 1.0
+        elif is_stable:
+            fill_alpha, line_w, line_c, line_a = 0.6, 0.5, colors[from_op], 0.3
         else:
-            fill_alpha, line_w = 0.30, 0.5
+            fill_alpha, line_w, line_c, line_a = 0.30, 0.5, colors[from_op], 0.3
 
         ribbons.append(
             {
@@ -294,6 +294,9 @@ for w_idx, (wave, next_wave) in enumerate(transitions):
                 "color": colors[from_op],
                 "alpha": fill_alpha,
                 "line_width": line_w,
+                "line_color": line_c,
+                "line_alpha": line_a,
+                "net_highlight": is_net_highlight,
                 "from_op": from_op,
                 "to_op": to_op,
                 "count": int(count),
@@ -302,16 +305,16 @@ for w_idx, (wave, next_wave) in enumerate(transitions):
             }
         )
 
-# Changers first (behind), stable flows on top
-ribbons.sort(key=lambda r: r["flow_type"] == "Stable")
+# Changers first (behind), stable flows above them, outlined net shifts on top
+ribbons.sort(key=lambda r: (r["net_highlight"], r["flow_type"] == "Stable"))
 flow_source = ColumnDataSource({key: [r[key] for r in ribbons] for key in ribbons[0]})
 flow_renderer = p.patches(
     xs="xs",
     ys="ys",
     fill_color="color",
     fill_alpha="alpha",
-    line_color="color",
-    line_alpha=0.3,
+    line_color="line_color",
+    line_alpha="line_alpha",
     line_width="line_width",
     source=flow_source,
 )
@@ -397,12 +400,13 @@ for node in nodes.itertuples():
         )
     else:
         label = Label(
-            x=node.right + 0.05,
+            x=(node.left + node.right) / 2,
             y=y_mid,
             text=str(node.count),
             text_font_size="32pt",
+            text_align="center",
             text_baseline="middle",
-            text_color=INK_SOFT,
+            text_color="#FFFFFF",
         )
     p.add_layout(label)
 
@@ -447,7 +451,7 @@ p.add_layout(
     Label(
         x=x_mid,
         y=y_note,
-        text="Solid flows = stable opinion  ·  Faded flows = opinion changed  ·  Bold flows = largest net shifts",
+        text="Solid flows = stable opinion  ·  Faded flows = opinion changed  ·  Outlined flows = largest net shifts",
         text_font_size="32pt",
         text_align="center",
         text_baseline="top",
@@ -470,7 +474,7 @@ p.add_layout(
         text_font_size="32pt",
         text_align="center",
         text_baseline="top",
-        text_color=IMPRINT_PALETTE[4],
+        text_color=INK,
         text_font_style="bold",
     )
 )
