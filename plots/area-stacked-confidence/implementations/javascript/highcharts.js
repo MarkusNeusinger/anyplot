@@ -71,7 +71,7 @@ const centerSeries = seriesData.map((s, i) => ({
   stack: "revenue",
   stacking: "normal",
   color: t.palette[i],
-  fillOpacity: 0.85,
+  fillOpacity: 0.55,
   lineWidth: 2,
   marker: { enabled: false },
 }));
@@ -79,7 +79,7 @@ const centerSeries = seriesData.map((s, i) => ({
 const bandSeries = seriesData.flatMap((s, i) => {
   const base = months.map((_, idx) => cumulativeBelow[i][idx] + s.lower[idx]);
   const width = months.map((_, idx) => s.upper[idx] - s.lower[idx]);
-  const bandColor = Highcharts.color(t.palette[i]).setOpacity(0.28).get();
+  const bandColor = Highcharts.color(t.palette[i]).setOpacity(0.4).get();
   // xAxis.reversedStacks defaults to true, so within a stack the FIRST series
   // added ends up on top: the visible band must be added before its
   // invisible base to land above it, not below.
