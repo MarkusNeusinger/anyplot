@@ -2,59 +2,60 @@ library: highcharts
 language: javascript
 specification_id: curve-dose-response
 created: '2026-06-24T15:39:21Z'
-updated: '2026-12-14T21:18:35Z'
+updated: '2027-01-02T05:24:59Z'
 generated_by: claude-sonnet
-workflow_run: 49393774810
+workflow_run: 53252999908
 issue: 4556
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-dose-response/javascript/highcharts/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - 'Every Notes feature is present and correct: log x axis, two 4PL fits, EC50 dashed
-    crosshairs that meet each curve at its half-maximal response, per-compound top
-    and bottom asymptotes, SEM error bars with caps, and a 95% band bounded above
-    and below'
-  - Decade-only x ticks with superscript exponents make the logarithmic concentration
-    axis easy to read
-  - linkedTo ties each compound's markers to its fit so the legend toggles curve and
-    points together (Highcharts idiom, useful in the HTML view)
-  - Compound-colored semibold EC50 labels sit on opposite sides of their lines, and
-    circle/square markers back up the color distinction
-  - Chrome threads the theme tokens through every element; both renders read cleanly
+  - Both curves are now least-squares 4PL fits of the shown points (EC50 A 91.9 nM,
+    B 400 nM), and the 95% band is the delta-method interval of Compound A's fit with
+    a Student-t quantile, 5 to 10 points to either side and not cut at 100 %
+  - 'Every Notes feature is present: log x axis, two fitted sigmoids, EC50 crosshairs
+    meeting each curve at its half-maximal response, per-compound dashed top and bottom
+    asymptotes, SEM error bars with caps, a named translucent band'
+  - linkedTo ties each compound's markers, error bars, band and every reference line
+    to its fit, so one legend click hides the whole compound in the HTML view; the
+    tooltip reads like 'Compound A, 5.3 nM, response 3.2 %'
+  - SEM error bars are a null-separated Highcharts line series, so the library draws
+    every data mark
+  - Decade-only x ticks with superscript exponents, compound-colored semibold EC50
+    labels on opposite sides of their lines, and circle/square markers backing up
+    the color distinction
+  - The legend sits in a reserved right margin, clear of the plot area; chrome threads
+    theme tokens and reads cleanly in both themes
   weaknesses:
-  - 'VQ-02 (both): the legend box sits inside the plot area at the right edge and
-    covers the right end of Compound A''s 50% and Compound B''s 45% EC50 lines → keep
-    the legend clear of the plot area (e.g. top-right above the plot or a reserved
-    right margin). Likely cause: legend align right / verticalAlign middle with marginRight
-    50.'
+  - 'CQ-01 (code): lines 75-81 define the named functions `sse` and `normal` inside
+    `fitLeastSquares`, a nested def in the plot zone → define them at the top level
+    above the fit (they take xs, ys as arguments) or inline them in the loop. Likely
+    cause: closures over xs/ys inside the fit helper.'
   - 'DQ-02 (both): the compounds are labelled "Compound A" and "Compound B", which
-    read as placeholders → plausible compound codes or names. Likely cause: the COMPOUND
-    values in the data rows.'
-  - 'DQ-03 (both): the band labelled 95% CI is a constant ±8 % around the fit, clipped
-    at 0 % and 100 %, so it is not derived from the fit or the SEM → a band computed
-    from the fit''s uncertainty. Likely cause: CI_W = 8 constant.'
-  - 'Suggestion: ending the horizontal EC50 lines at their curve would cut the number
-    of full-width dashed lines and let the asymptotes stand out.'
+    read as placeholders → plausible invented compound codes such as "AX-217" and
+    "AX-309". Likely cause: the COMPOUND values in the data rows.'
+  - 'Suggestion: keeping the ''95% CI'' band in the legend beside the subtitle key
+    would name it where readers look for keys.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, transparent chart surface.
-      Chrome: bold dark title "curve-dose-response · javascript · highcharts · anyplot.ai" (~38% width), gray subtitle keying the band and dashed lines, "Concentration (M)" with decade ticks 10^-9..10^-4 in superscript, "Response (%)" 0-100% in 10% steps, subtle horizontal grid, legend box at the right inside the plot area (Compound A (fit), Compound A 95% CI, Compound B (fit)). All readable.
-      Data: Compound A in #009E73 (circles, steep sigmoid 2->98%) with a translucent green band between lower and upper bounds; Compound B in #C475FD (squares, shallow sigmoid 5->85%). SEM error bars with caps. Vertical dashed EC50 lines at 1e-7 and 5e-7 M labelled "EC50 A"/"EC50 B", horizontal dashed lines at 50%/45% and at each compound's top and bottom plateau.
+      Chrome: bold dark title "curve-dose-response · javascript · highcharts · anyplot.ai" (~38% width), gray subtitle "Lines: least-squares 4PL fits | Shaded band: 95% CI of the fit for Compound A | Dashed lines: EC50 and asymptotes", "Concentration (M)" with decade ticks 10^-9..10^-4 in superscript, "Response (%)" 0-100% in 10% steps, subtle horizontal grid, legend box in a reserved right margin outside the plot (Compound A (fit), Compound B (fit)). All readable.
+      Data: Compound A in #009E73 (circles, steep sigmoid ~4->95%) with a translucent green 95% band that narrows mid-curve and widens at the plateaus, reaching ~101% and ~-3%; Compound B in #C475FD (squares, shallow sigmoid ~5->84%). SEM error bars with caps. Vertical dashed EC50 lines at ~9.2e-8 and 4e-7 M labelled "EC50 A"/"EC50 B", horizontal dashed half-response lines at ~49% and ~44% meeting each curve there, long-dashed top and bottom asymptotes per compound.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend text in light ink; legend box on the elevated dark surface; grid subtle. No dark-on-dark text.
-      Data: identical colors to the light render (#009E73, #C475FD); the band reads as a dark green translucent fill with the curve and points visible through it.
+      Chrome: title, subtitle, axis titles, ticks and legend text in light ink; legend on the elevated dark surface; grid subtle. No dark-on-dark text.
+      Data: identical categorical colors to the light render (#009E73, #C475FD); the band reads as a dark translucent green with curve, points and reference lines visible through it.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,31 +67,31 @@ review:
           13px semibold; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Legend box sits inside the plot area and covers the right end of
-          the 50% and 45% EC50 lines (defect line)
+        comment: Legend in a reserved right margin, EC50 labels clear of lines and
+          data; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 10 points per compound at radius 6 with page-colored outline, 2px
-          SEM bars with caps, 3px curves; all visible in both themes
+          SEM bars with caps, 3px curves; legend line samples match the curves
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pair plus circle/square marker shapes; CVD-safe
+        comment: Green/lavender pair plus circle/square markers; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the landscape canvas with balanced
-          margins
+        comment: Canvas gate passed; plot fills the landscape canvas, legend in the
+          right margin
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -114,15 +115,15 @@ review:
         max: 8
         passed: true
         comment: 'Above baseline: compound-colored semibold EC50 labels placed on
-          opposite sides of their lines, a subtitle that keys the band and dashed
-          lines, distinct marker shapes per compound'
+          opposite sides of their lines, a subtitle that keys fits, band and dashed
+          lines, distinct marker shapes'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Decade-only x ticks with superscript exponents, no vertical grid,
-          markers outlined in page color so overlapping points separate
+          markers outlined in page color, legend moved into a reserved margin
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -145,25 +146,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Log x, 4PL fits, EC50 dashed crosshairs meeting on each curve, SEM
-          error bars, per-compound top and bottom asymptotes, 95% band between lower
-          and upper bounds, 2 compounds, legend: all present (C1-C5)'
+        comment: Log x, least-squares 4PL fits, EC50 dashed crosshairs meeting on
+          each curve, SEM error bars, per-compound dashed asymptotes, 95% band from
+          the fit's uncertainty named in the subtitle, 2 compounds, legend (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Concentration on log x, response on y; decade ticks readable; 201-point
-          spline shows no overshoot
+          spline shows no overshoot; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend entries Compound A (fit), Compound
-          A 95% CI, Compound B (fit); markers linked to their fits
+        comment: Title in mandated format; legend names both fits, data/error bars/band
+          linked to them; the band and dashed lines keyed in the subtitle
     data_quality:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -171,53 +172,53 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two compounds differing in EC50 (100 nM vs 500 nM), Hill slope (1.5
-          vs 0.8) and top plateau (98 vs 85%)
+        comment: Two compounds differing in EC50, Hill slope (1.59 vs 0.81) and top
+          plateau (94.7 vs 83.7 %)
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Plausible pharmacology scenario, but compounds labelled Compound
           A/B read as placeholders (defect line)
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Checked: EC50 lines at 1e-7 and 5e-7 M meet the curves at 50% and
-          45% (half of 2-98 and 5-85), asymptotes at 98/2 and 85/5. The 95% CI is
-          a constant +-8% not derived from the fit (defect line)'
+        comment: 'Checked by running the fit: EC50 A 91.9 nM, B 400 nM (vertical lines
+          at those x), half responses 49.2 % and 44.2 % halfway between fitted plateaus
+          3.7/94.7 and 4.7/83.7, band half-width 5.1-10.3 points from the delta method'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: 'Reads top to bottom: columns, data, a short fourPL helper, curve
-          computation, chart; render callback is what the library asks for'
+        passed: false
+        comment: Reads top to bottom, but sse and normal are named functions nested
+          inside fitLeastSquares (defect line); the math helpers themselves are allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data, fully deterministic
+        comment: Hard-coded data, deterministic fit
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses Highcharts global and tokens only
+        comment: No imports; Highcharts global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact; transparent stacked base area is the core-bundle way to
-          a band since arearange is unavailable
+        comment: 'Hand-written Levenberg-Marquardt fit and delta-method band are allowed:
+          the core bundle has no statistics helpers and the spec requires a fit'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,29 +235,36 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Logarithmic axis with tickInterval, axis plotLines with labels, linkedTo
-          grouping, stacked area band, custom point options read in the render event
+        comment: Logarithmic axis with tickInterval and HTML label formatter, stacked
+          area band with reversedStacks, null-separated line series for error bars,
+          point-level dataLabels, series custom options in the tooltip formatter
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: linkedTo legend grouping and labelled plotLines on both axes; the
-          renderer-drawn error bars are a file-drawn extra and earn nothing
+        comment: linkedTo groups every element of a compound under its legend entry
+          so a click hides the whole compound
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T21:14:42Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-664d4020b6
+  rendered_at: '2027-01-02T05:21:03Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - log-scale
+  - error-bars
+  - confidence-band
+  - reference-lines
   - annotations
-  - manual-ticks
-  - html-export
+  - curve-fitting
+  - custom-legend
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - curve-fitting
+  - regression
   styling:
   - alpha-blending
   - publication-ready
