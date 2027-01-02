@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: frequency-polygon-basic
 created: '2026-01-09T13:16:28Z'
-updated: '2026-12-03T11:37:04Z'
+updated: '2027-01-02T12:07:49Z'
 generated_by: claude-sonnet
-workflow_run: 47096635174
+workflow_run: 53294378765
 issue: 3418
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/python/altair/plot-dark.png
@@ -16,33 +16,32 @@ quality_score: 82
 review:
   strengths:
   - One set of bin edges from np.histogram_bin_edges is shared by every group, so
-    all vertices sit at the same bin midpoints, and each polygon is closed to zero
-    at the outer bin edges (C1-C3)
+    all vertices sit at the same bin midpoints, and each polygon closes to zero one
+    full bin width beyond the first and last midpoint, computed from the bin width
+    (C1-C3)
   - Color and strokeDash encode Condition on the same domain, so Vega-Lite merges
     them into one legend whose long 2.5 px samples show solid, dashed and dotted next
     to each color
+  - Encode tooltip with condition, bin midpoint and frequency makes the HTML version
+    readable for exact counts
   - Whole-chart sizing with autosize type=fit at 800x450 and scale_factor 4 fills
     the 3200x1800 canvas exactly, with the legend beside the plot
   - Imprint palette in canonical order with theme-adaptive chrome (INK, INK_SOFT,
     ELEVATED_BG legend) correct in both renders
-  - Explicit font sizes and a top-down script with column constants and a self-contained
-    Data block
   weaknesses:
   - 'Suggestion: the semi-transparent fill the Notes allow beneath each line could
     make the three shapes easier to compare where they overlap.'
-  - 'Suggestion: an encode tooltip with bin midpoint and count would make the HTML
-    version useful for reading exact frequencies.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on a 3200x1800 canvas; the plot fills the width, legend in an #FFFDF6 box at top right beside the plot.
-      Chrome: title 'frequency-polygon-basic · python · altair · anyplot.ai' bold, centered, dark ink, about 50% of the width; axis titles 'Response Time (ms)' and 'Frequency' in dark ink; ticks every 50 ms and every 5 counts in INK_SOFT; subtle grid on both axes; view framed in INK_SOFT. All text readable.
-      Data: Control solid #009E73, Treatment A dashed #C475FD, Treatment B dotted #4467A3, 2.5 px lines over 20 shared bins, each closed to 0 at about 170 and 730 ms; y axis 0-40 with the two peaks at 38. Legend samples long and thick enough to show each dash pattern.
+      Background: warm off-white #FAF8F1 on a 3200x1800 canvas; plot fills the width, legend in an #FFFDF6 box at top right beside the plot.
+      Chrome: title 'frequency-polygon-basic · python · altair · anyplot.ai' bold, centered, dark ink, about half the width; axis titles 'Response Time (ms)' and 'Frequency' in dark ink; ticks every 50 ms (150-750) and every 5 counts (0-40) in INK_SOFT; subtle grid; view framed in INK_SOFT. All text readable.
+      Data: Control solid #009E73, Treatment A dashed #C475FD, Treatment B dotted #4467A3, 2.5 px lines over 20 shared bins; every line starts at zero at about 159 ms and ends at zero at about 742 ms, one full bin beyond the first and last midpoints (about 187 and 714 ms). Peaks at 38 for Treatment A (~380 ms) and Control (~465 ms), Treatment B broad plateau near 22.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, legend box #242420.
-      Chrome: light ink title and axis titles, #B8B7B0 tick labels, faint light grid and view frame; no dark-on-dark text.
-      Data: identical colors and dash patterns to the light render; the #4467A3 dotted line is darker on this surface but stays traceable, including where it crosses the other two.
+      Chrome: light-ink title and axis titles, #B8B7B0 tick labels, faint light grid and frame; no dark-on-dark text.
+      Data: identical colors, dash patterns and geometry to the light render; the #4467A3 dotted line is dimmer on this surface but stays traceable where it crosses the others.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,7 +54,7 @@ review:
         max: 8
         passed: true
         comment: Title 16, axis titles 13, ticks 11, legend 12/11 set explicitly at
-          scale 4; readable in both themes
+          scale 4; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,8 +66,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px lines suit 22 vertices per group; legend samples show each
-          dash pattern
+        comment: 2.5 px lines suit 22 vertices per group; legend samples long enough
+          to show each dash pattern in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,8 +79,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, chart fills the canvas, legend beside the plot, balanced
-          margins
+        comment: 3200x1800, chart fills the canvas with the legend beside the plot;
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,8 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, Imprint order, correct backgrounds and chrome in
-          both themes'
+        comment: '#009E73 first, Imprint canonical order, #FAF8F1 / #1A1A17 backgrounds
+          and theme chrome correct in both renders'
     design_excellence:
       score: 8
       max: 20
@@ -132,21 +131,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors and styles, legend, zero-closed ends, aligned bins;
-          C1-C5 met
+        comment: Distinct colors and styles, legend, aligned bins, and every line
+          closed to zero at the midpoint of one empty bin beyond the first and last
+          bin (about 159 and 742 ms); C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices at bin midpoints and group counts; y from zero; all data
-          shown
+        comment: Vertices at bin midpoints and group counts; y axis from zero; all
+          data shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Condition' with the three group names
+        comment: Mandated title; one merged legend 'Condition' naming the three groups
+          with color and dash
     data_quality:
       score: 15
       max: 15
@@ -162,14 +163,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral reaction-time experiment with control and two treatments
+        comment: Neutral reaction-time experiment with a control and two treatments
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Response times 170-730 ms and counts up to 38 of 200 per group are
-          plausible; no Check values in the spec
+        comment: Response times about 160-740 ms and counts up to 38 of 200 per group
+          are plausible; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -191,13 +192,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (PIL for the canvas block)
+        comment: All imports used (PIL for the canvas block, site/sys for the path
+          workaround)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: np.histogram_bin_edges and np.histogram compute the bins
+        comment: np.histogram_bin_edges and np.histogram compute the bins; no hand-rolled
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,19 +222,21 @@ review:
         score: 1
         max: 5
         passed: true
-        comment: Nothing beyond what the library prompt mandates
+        comment: Nothing beyond what the library prompt mandates (the tooltip encoding
+          is a library-prompt rule)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-03T11:33:42Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-02T12:04:39Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - binning
-  styling: []
+  styling:
+  - grid-styling
