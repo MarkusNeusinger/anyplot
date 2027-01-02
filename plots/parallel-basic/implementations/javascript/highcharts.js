@@ -1,7 +1,7 @@
 // anyplot.ai
 // parallel-basic: Basic Parallel Coordinates Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -77,13 +77,8 @@ function resetOpacities(chart) {
   });
 }
 
-function toggleSegmentVisibility(chart, name) {
-  const segmentSeries = chart.series.filter((s) => s.name === name);
-  const anyVisible = segmentSeries.some((s) => s.visible);
-  segmentSeries.forEach((s) => s.setVisible(!anyVisible, false));
-  chart.redraw();
-}
-
+// The first line of each segment is the legend entry; the other lines are
+// linked to it, so Highcharts hides and shows the whole segment together.
 const seenSegments = new Set();
 const lineSeries = data.map((row) => {
   const segment = row[SEGMENT];
@@ -91,11 +86,12 @@ const lineSeries = data.map((row) => {
   seenSegments.add(segment);
   return {
     name: segment,
+    id: firstOfSegment ? `segment-${segment}` : undefined,
+    linkedTo: firstOfSegment ? undefined : `segment-${segment}`,
     color: t.palette[segmentNames.indexOf(segment)],
     lineWidth: 1.3,
     opacity: baseOpacity,
     marker: { enabled: false },
-    showInLegend: firstOfSegment,
     data: DIMENSIONS.map((dim, d) => ({
       y: row[dim] == null ? null : (row[dim] - mins[d]) / (maxs[d] - mins[d] || 1),
       custom: { real: row[dim] },
@@ -106,10 +102,6 @@ const lineSeries = data.map((row) => {
       },
       mouseOut: function () {
         resetOpacities(this.chart);
-      },
-      legendItemClick: function () {
-        toggleSegmentVisibility(this.chart, this.name);
-        return false;
       },
     },
   };
