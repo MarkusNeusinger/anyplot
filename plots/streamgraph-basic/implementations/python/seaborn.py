@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 streamgraph-basic: Basic Stream Graph
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-12-03
@@ -96,7 +96,7 @@ ax.set_xticklabels([table.index[i].strftime("%b '%y") for i in tick_positions], 
 
 ax.set_xlim(0, len(table) - 1)
 ax.set_yticks([])
-ax.set_ylabel("")
+ax.set_ylabel(f"{HOURS} (layer thickness)", fontsize=10, color=INK, labelpad=6)
 ax.set_xlabel(MONTH, fontsize=10, color=INK)
 ax.set_title("streamgraph-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 
