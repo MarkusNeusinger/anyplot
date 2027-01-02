@@ -2,56 +2,45 @@ library: highcharts
 language: javascript
 specification_id: quiver-basic
 created: '2026-07-24T18:18:24Z'
-updated: '2026-12-15T01:37:07Z'
+updated: '2027-01-02T08:28:41Z'
 generated_by: claude-sonnet
-workflow_run: 49438728515
+workflow_run: 53271412991
 issue: 1014
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/javascript/highcharts/plot-dark.html
-quality_score: 75
+quality_score: 83
 review:
   strengths:
-  - 'Magnitude color uses imprint_seq with the theme''s marks stops (t.seqMarks):
-    green → deep blue → violet on light, olive → green → pale blue on dark, so the
-    strong outer vectors stand out on both pages'
-  - One shared length scale sized from the data (longest arrow = 90% of the grid step),
-    arrows centred on their grid points, so the vortex with outward drift reads at
-    a glance and no arrow reaches a neighbour
-  - Color bar with five labelled ticks and the named quantity '‖v‖ (speed)' in a reserved
-    right margin, all chrome threaded through theme tokens
-  - Column-name constants and data-derived extents and steps keep the field adaptable
-    to other u/v data
+  - Every arrow is a core Highcharts scatter series with lineWidth 2.2 whose points
+    run along the shaft and across the head, so the library draws the whole field
+    and each arrow carries its own hover tooltip with x, y, u, v and magnitude
+  - 'One shared length scale sized from the data (longest arrow = 90% of the grid
+    step), arrows centred on their grid points, filled ~20 px heads: the vortex with
+    outward drift reads at a glance'
+  - Fixed margins make the plot area exactly square, so one unit is as long on y as
+    on x and the rotation is not distorted
+  - Magnitude colour uses imprint_seq with the theme's marks stops (t.seqMarks), and
+    the colour bar is one gradient rect with round ticks 0-8 and the named quantity
   weaknesses:
-  - 'SC-03 (both): color-bar ticks sit at fractions of the maximum (0, 2.2, 4.3, 6.5,
-    8.7), not at round values → round ticks across the range, e.g. 0, 2, 4, 6, 8.
-    Likely cause: tick positions computed as maxMagnitude * [0, 0.25, 0.5, 0.75, 1].'
-  - 'CQ-01 (code): lines 72–146, the chart.events.render callback holds every arrow
-    and the whole color bar, so the drawing cannot be followed top to bottom → let
-    a series carry the arrows and keep at most a short per-render step in the callback.
-    Likely cause: the arrows and the color bar drawn through chart.renderer in the
-    render event.'
-  - 'LM-01 (code): the file draws the data — lines 85–102 draw every arrow as a chart.renderer
-    path plus a rotated symbol, beside a scatter series whose markers are disabled
-    → let a core series take the vectors, e.g. a line series of shaft segments separated
-    by nulls with the head drawn as a marker. Likely cause: no vector series in the
-    core bundle.'
   - 'Suggestion: align the grid with the arrow positions (tick interval equal to the
     12/11 grid step) so each arrow sits on a grid crossing.'
+  - 'Suggestion: one line series per colour band with null separators would carry
+    the field in fewer series than 144.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: bold dark title "quiver-basic · javascript · highcharts · anyplot.ai", grey subtitle "Idealized vortex/eddy flow field · arrow color + length encode vector magnitude", axis titles "Grid x position" / "Grid y position", ticks -7..7 on both axes, subtle grid in both directions, color bar on the right titled "‖v‖ (speed)" with ticks 0, 2.2, 4.3, 6.5, 8.7. All readable.
-      Data: 12x12 arrows centred on grid points forming a counter-clockwise vortex with outward drift; stubs at the core, longest arrows in the corners. Colors from brand green #009E73 (low) through deep blue to dark violet (high) — imprint_seq light marks stops.
+      Chrome: bold dark title "quiver-basic · javascript · highcharts · anyplot.ai", grey subtitle, axis titles "Grid x position" / "Grid y position", ticks -7..7 on both axes in an exactly square plot area, subtle grid, colour bar on the right titled "‖v‖ (speed)" with round ticks 0, 2, 4, 6, 8 at 14px. All readable.
+      Data: 12x12 arrows centred on their grid points forming a counter-clockwise vortex with outward drift; stubs at the core, longest arrows in the corners; filled heads of about 20 px. Colours run from brand green #009E73 (low) through teal and deep blue to dark violet (high), the imprint_seq light marks stops.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: title near-white, subtitle, axis titles, ticks and color-bar labels in light grey; grid subtle but visible. No dark-on-dark text.
-      Data: identical arrow geometry; the continuous ramp uses the dark marks stops (olive → brand green → pale blue), so high-magnitude outer arrows are bright against the page, as the style guide requires for a sequential ramp on dark.
+      Chrome: title near-white, subtitle, axis titles, ticks and colour-bar labels light grey; grid subtle but visible; no dark-on-dark text.
+      Data: identical arrow geometry; the continuous ramp uses the dark marks stops (olive → brand green → teal → pale blue-lavender), so the strong outer arrows are bright against the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,51 +52,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (title 22px, subtitle 14px, axis titles 16px,
-          ticks 14px, color-bar labels 12px); every element readable in both themes
+        comment: All sizes explicit (title 22px, subtitle 14px, axis titles 16px,
+          ticks and color-bar labels 14px); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Arrows scaled to 90% of the grid step never touch neighbours; no
-          text collisions, color-bar title clear of the plot
+        comment: Longest arrow spans 90% of the grid step and is centred, so no arrow
+          touches a neighbour; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 144 arrows with clear heads; core stubs are permitted by the spec
+        comment: 144 arrows at 2.2px with filled ~20px heads; core stubs are permitted
           (C5)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-ordered marks ramp, readable against both pages, no red-green
+        comment: Lightness-ordered marks ramp, readable on both pages, no red-green
           reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas filled by the field; color bar in a reserved right
-          margin; nothing cut off
+        comment: Square plot area fills the square canvas; colour bar in a reserved
+          right margin; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Grid x position'' / ''Grid y position'', color bar named ''‖v‖
-          (speed)''; idealized field has no physical unit'
+        comment: '''Grid x position'' / ''Grid y position''; colour bar named ''‖v‖
+          (speed)''; the idealized field has no physical unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Magnitude uses imprint_seq with the theme''s marks stops (t.seqMarks):
-          green→deep blue→violet on light, olive→green→pale blue on dark; backgrounds
-          correct'
+        comment: 'Magnitude uses imprint_seq with the theme''s marks stops (t.seqMarks);
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -116,24 +104,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met; grid at integer ticks is not aligned with
-          the 12/11 arrow spacing; nothing beyond the baseline
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the color/length encoding is the spec's own, no hierarchy
-          chosen beyond it
+        comment: Colour and length encoding are the spec's own; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,28 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Quiver plot; magnitude color is the optional encoding the Notes allow
+        comment: Quiver plot; magnitude colour is the optional encoding the Notes
+          allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 arrows centred on grid points with heads; C2 one shared length
-          scale, longest 90% of spacing; C3 uniform 12x12 grid; C4 sequential ramp
-          with named color bar; C6 single field, no extras
+        comment: C1 arrows centred on their grid points with filled heads; C2 one
+          shared scale; C3 uniform 12x12 grid with an exactly square plot area (one
+          unit equally long on x and y); C4 sequential ramp with named colour bar;
+          C6 single field
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: x/y/u/v mapped correctly; color-bar ticks at 0, 2.2, 4.3, 6.5, 8.7
-          are fractions of the max, not round values (defect line)
+        passed: true
+        comment: x/y/u/v mapped correctly; colour-bar ticks at round values 0, 2,
+          4, 6, 8
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; color bar is the key and names the quantity
+        comment: Mandated title; the colour bar is the key and names the quantity
     data_quality:
       score: 15
       max: 15
@@ -172,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Rotation plus outward drift, near-zero core, strong edges: the full
-          range of quiver features'
+        comment: 'Rotation plus outward drift, near-zero core, strong corners: the
+          full range of quiver features'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,19 +175,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'No Check values in the spec; checked max |v| at corner (6,6): u=-4.8,
-          v=7.2 → 8.65, shown as 8.7 on the color bar'
+        comment: 'No Check values; checked max |v| at (6,6): u=-4.8, v=7.2 → 8.65,
+          just above the 8 tick at the bar''s top'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: All data marks and the color bar are drawn inside the chart.events.render
-          callback (lines 72-146) (defect line)
+        passed: true
+        comment: Reads top to bottom; arrowPath and colorForMagnitude are short helpers
+          above first use; the render callback holds only the colour bar the library
+          prompt prescribes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,8 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Stop interpolation matches the endorsed ramp-helper pattern; no fake
-          UI
+        comment: No fake UI; the head fill by strokes stands in for a polygon series
+          the core bundle lacks
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,37 +215,39 @@ review:
         passed: true
         comment: Mount-node contract, animation disabled, colorScheme pinned
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: 'The file draws the data: every arrow is a chart.renderer path +
-          symbol beside a marker-disabled scatter series (defect line)'
+        comment: Core scatter series with lineWidth carry every arrow's shaft and
+          head; default
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: 'Route: the file draws the data, so 0'
+        comment: Tooltip formatter reading each arrow's x, y, u, v and magnitude from
+          series custom options, with findNearestPointBy 'xy' for hover in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T01:33:20Z'
-  drawn_by_file: file
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-664d4020b6
+  rendered_at: '2027-01-02T08:24:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-renderer
-  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - custom-colormap
+  - gradient-fill
   - alpha-blending
