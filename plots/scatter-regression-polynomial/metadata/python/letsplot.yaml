@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: scatter-regression-polynomial
 created: '2025-12-25T17:13:02Z'
-updated: '2027-01-02T05:32:55Z'
+updated: '2027-01-02T05:41:20Z'
 generated_by: claude-sonnet
-workflow_run: 53253909575
+workflow_run: 53254819737
 issue: 2028
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,72 +12,64 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-polynomial/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - The wide 1.96 × residual σ band is now named '95% prediction band' directly in
-    the picture, below its lower edge at the right end, clear of points and curve,
-    so it is not read as a confidence band
+  - R² (geom_label size 6, about 12 px, in INK) and the polynomial equation (size
+    5, about 10 px, in INK_SOFT) sit top-left on page-colored label boxes, a two-level
+    hierarchy clear of the cloud and curve, both now at or above the tick-label size
+  - The wide 1.96 × residual σ band is named '95% prediction band' directly in the
+    picture, below its lower edge at the right end, clear of points and curve, as
+    the Notes ask for a wider band
   - Borderless ribbon (size=0) at alpha 0.15 recedes behind the points and the purple
     curve, keeping every point inside it visible in both themes
-  - R² and the polynomial equation sit top-left on page-colored label boxes with a
-    two-level hierarchy (R² in INK and larger, equation in INK_SOFT), clear of the
-    cloud
   - Theme tokens thread through page, panel, grid, axis lines and all text, so both
     renders are fully legible with identical Imprint data colors
   - Per-layer layer_tooltips() gives the HTML export named hover lines for points,
     fitted value and band range
   weaknesses:
-  - 'VQ-01 (both): the equation and the ''95% prediction band'' label are drawn at
-    geom_label size 4, about 8 px, smaller than the 10 px tick labels and below the
-    library prompt''s 10-12 px annotation reference → size 5 (about 10 px, +1). Likely
-    cause: geom_label(size=4) on the equation and band-name layers.'
-  - 'CQ-04 (code): the ribbon''s comment ''# Confidence band, no border line'' misnames
-    the band, which is 1.96 × the residual σ, a prediction band as the label and tooltip
-    say → ''# 95% prediction band, no border line''. Likely cause: comment left from
-    an earlier version.'
-  - 'Suggestion: print the quadratic coefficient with three significant digits (-0.0457
-    rather than -0.046) so the equation tracks the drawn curve more closely at the
-    right end.'
+  - 'Suggestion: print the quadratic coefficient with three significant digits (about
+    -0.0457 rather than -0.046) so the printed equation tracks the drawn curve more
+    closely at the right end of the x range.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas and panel.
-      Chrome: bold dark-ink title "scatter-regression-polynomial · python · letsplot · anyplot.ai" top-left; dark axis titles "Advertising Spend (thousands $)" / "Sales Revenue (thousands $)"; soft-ink tick labels 5-50 and 30-110; subtle grid; L-shaped axis lines. All text readable.
-      Data: 80 #009E73 points at alpha 0.65 rising from about (5, 41) to a plateau near 95-107 at 35-50k; a smooth purple #C475FD quadratic curve peaking near x=41 (about 99.5); a borderless light-green 95% band around it, points inside visible. "R² = 0.936" and "y = -0.046x² + 3.789x + 21.445" top-left; "95% prediction band" label at the right below the band's lower edge (about y=76), clear of points and curve.
+      Background: warm off-white #FAF8F1 across canvas and panel, 3200x1800 landscape.
+      Chrome: bold dark-ink title "scatter-regression-polynomial · python · letsplot · anyplot.ai" top-left (about 70 % of the width); dark axis titles "Advertising Spend (thousands $)" / "Sales Revenue (thousands $)"; soft-ink tick labels 5-50 and 30-110; subtle grid; L-shaped axis lines. All text readable.
+      Data: 80 #009E73 points at alpha 0.65 rising from about (5, 41) to a plateau near 95-107 at 35-50k; a smooth purple #C475FD quadratic curve peaking near x=41 (about 99.5) and ending near 96 at x=50; a borderless light-green 95% band around it, points inside visible. "R² = 0.936" (about 12 px, dark ink) and "y = -0.046x² + 3.789x + 21.445" (about 10 px, soft ink) top-left; "95% prediction band" (about 10 px) at the right below the band's lower edge near y=76, clear of points and curve.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, soft light-grey ticks, light axis lines, subtle grid. No dark-on-dark text; R², equation and band label readable in light ink.
+      Chrome: title and axis titles in light ink, soft light-grey ticks, light axis lines, subtle grid. No dark-on-dark text; R², equation and band label readable in light ink on page-colored boxes.
       Data: identical #009E73 points and #C475FD curve as the light render; band a dark translucent green with no edge stroke, points inside visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 16, axis titles 12, ticks 10 set explicitly and readable in
-          both themes; the equation (and the band name) at geom_label size 4, about
-          8 px, reads small below the 10-12 px annotation reference (defect line)
+        passed: true
+        comment: Title 16, axis titles 12, ticks 10 set explicitly; R² at geom_label
+          size 6 (about 12 px), equation and band name at size 5 (about 10 px), all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: R² and equation top-left on page-colored boxes, clear of points,
-          curve and band
+        comment: R² and equation top-left and the band name bottom-right, all clear
+          of points, curve and band edges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 80 points at size 2.5, alpha 0.65 suit the density; curve 1.5 wide;
-          band alpha 0.15 keeps the points inside it visible in both themes
+          band alpha 0.15 keeps the points inside visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -115,8 +107,7 @@ review:
         max: 8
         passed: false
         comment: 'Beyond the baseline: a two-level annotation hierarchy, R² in INK
-          at the larger size and the equation in INK_SOFT a size smaller, both on
-          page-colored boxes'
+          one size larger and the equation in INK_SOFT, both on page-colored boxes'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -129,8 +120,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Layering puts the accent curve on top of a recessive band, and the
-          data makes the diminishing-returns turnover near 41k the focal point
+        comment: Layering puts the accent curve on top of a recessive band, making
+          the diminishing-returns turnover near 41k the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -147,8 +138,8 @@ review:
         max: 4
         passed: true
         comment: R² prominent, solid contrasting curve, degree 2, semi-transparent
-          band named '95% prediction band' in the picture as the Notes require for
-          a wider band, point alpha 0.65, equation, axis labels; C1-C4 shown
+          band named '95% prediction band' in the picture, point alpha 0.65, equation,
+          axis labels; C1-C4 shown
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -186,11 +177,10 @@ review:
         max: 4
         passed: true
         comment: 'No Check values in the spec; checked: spend 5-50k, revenue about
-          40-107k; printed curve -0.046x² + 3.789x + 21.445 gives about 39.2 at x=5
-          and 95.9 at x=50, matching the drawn curve read off the axis (about 39 and
-          96); R² 0.936 from polyfit residuals'
+          40-107k; printed equation gives about 39.2 at x=5 and 95.9 at x=50, matching
+          the drawn curve read off the axis (about 39 and 96); R² from polyfit residuals'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -214,12 +204,11 @@ review:
         comment: os, numpy, pandas, lets_plot, all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: np.polyfit / np.poly1d compute the fit; but the ribbon's comment
-          '# Confidence band' misnames a band built from 1.96 × residual σ, a prediction
-          band (defect line)
+        passed: true
+        comment: np.polyfit / np.poly1d compute the fit; the ribbon comment now names
+          the 95% prediction band correctly
       - id: CQ-05
         name: Output & API
         score: 1
@@ -247,18 +236,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
-  rendered_at: '2027-01-02T05:29:12Z'
+  rendered_at: '2027-01-02T05:38:13Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
-  - hover-tooltips
+  - layer-composition
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - regression
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
