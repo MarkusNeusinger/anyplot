@@ -2,60 +2,56 @@ library: letsplot
 language: python
 specification_id: contour-decision-boundary
 created: '2026-01-01T21:31:34Z'
-updated: '2026-11-21T22:37:45Z'
+updated: '2027-01-02T10:53:22Z'
 generated_by: claude-sonnet
-workflow_run: 44956556720
+workflow_run: 53286136412
 issue: 2921
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/python/letsplot/plot-dark.html
-quality_score: 78
+quality_score: 83
 review:
   strengths:
-  - Region fill and point color share the same Imprint hue per class, so a misclassified
-    point clearly reads as one class on the other's region in both themes
+  - Region tints and point colors share the Imprint hue of each class, so the misclassified
+    Ripe point on the Unripe region and the Unripe point on the Ripe region read at
+    once in both themes
+  - Opaque page-blended tints give a seamless, flat field reaching all four axes,
+    with the points as the strongest marks
   - Correct vs. incorrect encoded by shape (filled circle vs. cross) with its own
-    legend, as the Notes suggest
-  - 250x250 mesh gives smooth KNN boundaries without visible grid stair-steps
-  - Theme tokens threaded through all chrome; both renders theme-correct
-  - Interactive HTML output from lets-plot alongside the PNG
+    legend, glyphs in INK_SOFT visible on both legend panels
+  - Plausible apple-ripeness scenario with units on both axes; the classifier standardizes
+    the features so both measurements count equally
+  - Theme tokens threaded through all chrome; interactive HTML output from lets-plot
+    alongside the PNG
   weaknesses:
-  - 'SC-02 (both): the predicted-region tiles end about 0.1 data units inside the
-    panel on every side, so a page-colored band frames the feature plane instead of
-    the whole plotted plane being filled (C1) → regions reaching the panel edges.
-    Likely cause: default axis expansion around geom_tile; set scale_x_continuous(expand=[0,
-    0]) and scale_y_continuous(expand=[0, 0]).'
-  - 'VQ-03 (dark): the Classification legend''s circle and cross glyphs are drawn
-    in default dark grey (~#444) on the #242420 legend panel and are barely visible
-    → glyphs in INK_SOFT. Likely cause: shape legend inherits the default point color;
-    pass guide_legend(override_aes={''color'': INK_SOFT}) on scale_shape_manual.'
-  - 'DQ-02 (both): class labels "Class 0" / "Class 1" and axes "Feature X1" / "Feature
-    X2" read as generic placeholders → name the two moons and the features after a
-    plausible context (e.g. two measured properties). Likely cause: the label list
-    and the X1/X2 column constants.'
-  - 'CQ-01 (code): lines 61-63 define a helper function mesh_axis() → inline the two
-    np.linspace calls for the mesh axes. Likely cause: the padding logic wrapped in
-    a def.'
-  - 'Suggestion: a thin page-colored outline on the markers would lift same-class
-    points off their own region further.'
+  - 'CQ-04 (code): lines 87-95 build one geom_rect per mesh column and run of equal
+    predictions on a 1000x300 mesh, and lines 99-105 mix the tints by hand, to imitate
+    a raster → one geom_raster(aes(x, y, fill=''Predicted'')) layer on a 200x200 mesh
+    of cell centers draws the same seamless field (about -15 lines). Likely cause:
+    the rectangle run-length pass chosen instead of lets-plot''s raster layer.'
+  - 'Suggestion: with two well-separated clusters only two points are misclassified;
+    a little more overlap between the classes would show the correct/incorrect encoding
+    at work on more points.'
+  - 'Suggestion: a thin page-colored outline on the points would lift same-class points
+    off their own tint further.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page and panel, panel framed by a thin dark border.
-      Chrome: title "contour-decision-boundary · python · letsplot · anyplot.ai" top left (~56 % of width), axis titles Feature X1 / Feature X2 and tick labels in dark ink, three legend panels on the right (Predicted class, True class, Classification) — all readable.
-      Data: KNN decision regions as translucent tiles (green #009E73 Class 0, purple #C475FD Class 1) with the curved moons boundary and a green island; 200 training points as filled circles (correct) and crosses (incorrect) in their true-class color. The tiles stop short of the panel edges, leaving a page-colored band.
+      Background: warm off-white #FAF8F1 page; the panel is filled edge to edge by the region tints, no panel box, no grid.
+      Chrome: title "contour-decision-boundary · python · letsplot · anyplot.ai" top left (~56 % of width), axis titles "Firmness (N)" and "Sugar content (°Brix)" and tick labels in dark ink; three legend panels on the right (Predicted class, True class, Classification) on the elevated surface - all readable.
+      Data: KNN regions as flat opaque tints (pale green for Ripe upper left, pale lavender for Unripe lower right) separated by a curving, slightly ragged diagonal boundary; 200 training points in #009E73 (Ripe) and #C475FD (Unripe), filled circles for correct, two crosses for misclassified points (a Ripe cross at about 67 N / 12.5 °Brix at the boundary notch, an Unripe cross at about 60 N / 11.95 °Brix on the Ripe region). First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, legend panels on #242420 with light text — no dark-on-dark text. The Classification legend's grey glyphs are faint on the dark legend panel.
-      Data: identical green and purple data colors; regions read darker as the translucent fill sits on the dark page; points remain the strongest marks.
+      Background: warm near-black #1A1A17 page; regions are deep green and deep plum tints blended with the dark page, reaching all four axes.
+      Chrome: title, axis titles and ticks in light ink; legend panels on #242420 with light text; the Classification circle and cross are light grey and clearly visible - no dark-on-dark text.
+      Data: point colors identical to the light render (#009E73, #C475FD); points remain the strongest marks on both tints.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,73 +60,78 @@ review:
         max: 8
         passed: true
         comment: Title 16, axis titles 12, ticks 10, legend 10-11 pt at scale 4; all
-          readable in both themes
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; points and legends clear of each other
+        comment: No text collisions; the two crosses stay distinguishable from nearby
+          circles
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Points sized well for 200 samples; the Classification legend glyphs
-          are dark grey and faint on the dark legend panel (defect line)
+        passed: true
+        comment: 200 points at size 2.5 are prominent on both tints; Classification
+          glyphs in INK_SOFT visible on both legend panels; fill swatches match the
+          region tints
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pair is CVD-distinguishable; shape carries correctness
-          as well
+        comment: Green/purple pair is CVD-distinguishable; correctness also carried
+          by shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed); balanced margins, right-hand legend
-          column fits
+        comment: 3200x1800 canvas (gate passed); regions fill the panel to all four
+          axes; legend column fits
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Feature X1 / Feature X2 axis titles, mandated title
+        comment: Firmness (N) and Sugar content (°Brix) with units; mandated title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Class 0 #009E73, Class 1 #C475FD; backgrounds #FAF8F1 / #1A1A17;
-          data colors identical in both renders'
+        comment: 'Ripe #009E73, Unripe #C475FD, regions as page-blended tints of the
+          same hues; backgrounds #FAF8F1 / #1A1A17; point colors identical in both
+          renders'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint palette;
-          nothing beyond'
+        passed: true
+        comment: Region tints mixed per theme from the class color and the page color,
+          so the fill reads as a quiet field under the full-strength points in both
+          themes - a decision beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Grid removed, legend panels on elevated background; baseline only
+        passed: true
+        comment: Regions run flush to all four axes (expand=0) with no panel box and
+          no seams between cells; clean, frameless field
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed with the correct/incorrect split the Notes suggest;
           no hierarchy chosen beyond that
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,31 +139,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Decision-boundary tiles from a KNN classifier with training points
-          overlaid
+        comment: Decision regions from a standardized KNN classifier with training
+          points overlaid
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Regions, true-class markers, correct/incorrect shapes and legend
-          all present; the region fill stops short of the panel edges, leaving a page-colored
-          band around the plotted plane (C1, defect line)
+        passed: true
+        comment: C1 whole plane filled, C2 true-class markers, C3 shared hue between
+          point and region, C4 fine mesh, C5 legend with classes and marker styles
+          - all met; all Notes bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their exact feature values; axes show all data
+        comment: Points at their exact feature values; axes span the mesh, which covers
+          all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title contour-decision-boundary · python · letsplot · anyplot.ai;
-          legend entries Class 0 / Class 1, Correct / Incorrect
+          legends Predicted class / True class (Ripe, Unripe) and Classification (Correct,
+          Incorrect)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -170,39 +173,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curved non-linear boundary, islands, misclassified points of both
-          classes, both marker styles shown
+        comment: Curved KNN boundary, misclassified points of both classes, both marker
+          styles, regions into empty corners
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: make_moons is the spec's own example; the labels Class 0 / Class
-          1 and Feature X1 / X2 read as generic (defect line)
+        passed: true
+        comment: Ripe vs unripe apples by penetrometer firmness and sugar content
+          - plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Feature ranges about -1.6..2.4 / -0.85..1.6 consistent with make_moons
-          noise 0.25; k=5 sensible; 250x250 mesh within the spec's 100-200+ range
+        comment: Firmness about 38-90 N and Brix about 10-14.2 are realistic for apples;
+          ripe softer and sweeter; k=5; no Check values in the spec
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: A helper function mesh_axis() is defined (defect line); data-block
-          contract otherwise met
+        passed: true
+        comment: Reads top to bottom Imports -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: random_state=42
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -211,16 +213,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; sklearn does the classification
+        passed: false
+        comment: Run-length rectangle builder and hand-mixed tints replaceable by
+          geom_raster on the mesh (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with ggsave
+        comment: ggsave plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
       score: 4
       max: 10
@@ -229,18 +232,21 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Grammar-of-graphics layering, manual scales; default level
+        passed: true
+        comment: Grammar-of-graphics layering, manual scales, guide_legend(override_aes);
+          the mesh drawn as hand-built geom_rect runs rather than a raster layer;
+          default level
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        passed: true
+        comment: Interactive HTML output only; nothing beyond what the library prompt
+          mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-c82e6bcb31
-  rendered_at: '2026-11-21T22:33:45Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T10:49:11Z'
 impl_tags:
   dependencies:
   - sklearn
@@ -249,6 +255,6 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  dataprep: []
-  styling:
-  - alpha-blending
+  dataprep:
+  - normalization
+  styling: []
