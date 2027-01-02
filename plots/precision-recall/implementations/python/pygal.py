@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 precision-recall: Precision-Recall Curve
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-02
@@ -89,6 +89,8 @@ chart = pygal.XY(
     legend_box_size=36,
     margin_bottom=50,
     truncate_legend=-1,
+    x_value_formatter=lambda v: f"recall {v:.3f}",
+    value_formatter=lambda v: f"precision {v:.3f}",
     range=(0, 1),
     xrange=(0, 1),
     x_labels=TICKS,
@@ -108,10 +110,12 @@ for name in SCORES:
         steps.append((float(recall[i]), float(precision[i - 1])))
         steps.append((float(recall[i]), float(precision[i])))
     points = [{"value": (r, p), "label": f"recall {r:.3f}, precision {p:.3f}"} for r, p in steps]
-    chart.add(f"{name} (AP={ap:.3f})", points)
+    chart.add(f"\u00a0\u00a0{name} (AP={ap:.3f})", points)  # leading no-break spaces open a gap after the legend swatch
 
 chart.add(
-    f"Random baseline ({baseline:.2f})", [(0, baseline), (1, baseline)], stroke_style={"width": 7, "dasharray": "28,16"}
+    f"\u00a0\u00a0Random baseline ({baseline:.2f})",
+    [(0, baseline), (1, baseline)],
+    stroke_style={"width": 7, "dasharray": "28,16"},
 )
 
 # Output
