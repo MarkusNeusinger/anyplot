@@ -149,11 +149,24 @@ const mixColor = (hexA, hexB, ratio) => {
   const b = hexToRgb(hexB);
   return `#${a.map((v, i) => Math.round(v * ratio + b[i] * (1 - ratio)).toString(16).padStart(2, "0")).join("")}`;
 };
+const luminance = (hex) => {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (hexA, hexB) => {
+  const [hi, lo] = [luminance(hexA), luminance(hexB)].sort((a, b) => b - a);
+  return (hi + 0.05) / (lo + 0.05);
+};
 
 // --- Flatten with depth-based Imprint coloring ------------------------------
 // Divisions (depth 1) take Imprint positions 1-4 in declared order; leaves
 // (depth 2) inherit their division's hue, darkened by a fixed literal ratio
 // (not theme-dependent alpha) to read as nested.
+const DIVISION_TINT = "#FAF8F1";
+const LEAF_SHADE = "#1A1A17";
 const flatData = [];
 const flatten = (node, depth, color) => {
   flatData.push({
@@ -174,14 +187,10 @@ const flatten = (node, depth, color) => {
 };
 flatten(root, 0, t.muted);
 
-// --- Label layout: precompute placement + collision avoidance --------------
-// The packing algorithm seeds each group's largest circle at the local
-// origin, which coincides with the parent's own center — so a naive
-// centered label would collide with its biggest child every time. Instead:
-// division labels sit near the rim (the packed children leave that area
-// empty by construction, since PADDING pads the enclosing radius), leaf
-// labels sit on their own circle, and every candidate is rejected if its
-// estimated box collides with an already-accepted one (bigger leaves win).
+// --- Label layout ------------------------------------------------------------
+// Leaf names sit inside their own circle (no chip behind them), on one to
+// three lines, at the largest size that fits. Division names sit next to
+// their own circle, in free space, clear of every leaf and of each other.
 const domain = root.r * 1.06;
 const mountSize = window.ANYPLOT_SIZE;
 const GRID_LR = 0.09;
@@ -190,164 +199,123 @@ const GRID_BOTTOM = 0.06;
 const gridPx = Math.min(mountSize.width * (1 - GRID_LR * 2), mountSize.height * (1 - GRID_TOP - GRID_BOTTOM));
 const pxPerUnit = gridPx / (2 * domain);
 
-const DIVISION_FONT = 22;
-const LEAF_FONT_MIN = 12;
+const DIVISION_FONT_MAX = 22;
+const DIVISION_FONT_MIN = 16;
 const LEAF_FONT_MAX = 17;
+const LEAF_FONT_MIN = 10;
+const LINE_HEIGHT = 1.2;
+const LABEL_GAP_PX = 22;
 
-const divisionSpots = (r) => {
-  const spots = [];
-  for (let dy = -r * 0.95; dy <= r * 0.95; dy += r * 0.05) {
-    for (let dx = -r * 0.9; dx <= r * 0.9; dx += r * 0.05) spots.push({ dx, dy });
-  }
-  spots.sort((a, b) => a.dy - b.dy || Math.abs(a.dx) - Math.abs(b.dx));
-  // Fallback when no spot inside is wide enough: straddle the rim, in the gap
-  // between divisions, starting at the top and sweeping around.
-  for (let k = 0; k < 72; k += 1) {
-    const angle = -Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 36);
-    for (let f = 1; f <= 1.35; f += 0.05) spots.push({ dx: Math.cos(angle) * r * f, dy: Math.sin(angle) * r * f, outside: true });
-  }
-  return spots;
+const measureCtx = document.createElement("canvas").getContext("2d");
+const textWidth = (text, fontSize, weight) => {
+  measureCtx.font = `${weight} ${fontSize}px sans-serif`;
+  return measureCtx.measureText(text).width;
 };
+// Every way of breaking the words into n lines.
+const splits = (words, n) =>
+  n === 1
+    ? [[words.join(" ")]]
+    : words
+        .slice(0, words.length - n + 1)
+        .flatMap((_, i) => splits(words.slice(i + 1), n - 1).map((rest) => [words.slice(0, i + 1).join(" "), ...rest]));
+// The most even break into n lines, with its size in px.
+const wrapInto = (text, n, fontSize, weight) => {
+  const words = text.split(" ");
+  if (n > words.length) return null;
+  const options = splits(words, n).map((lines) => ({ lines, w: Math.max(...lines.map((l) => textWidth(l, fontSize, weight))) }));
+  const best = options.reduce((a, b) => (b.w < a.w ? b : a));
+  return { lines: best.lines, w: best.w, h: n * fontSize * LINE_HEIGHT };
+};
+
 // True when a rectangle touches a circle (closest rectangle point inside it).
 const rectHitsCircle = (rect, c, margin) => {
   const nx = Math.max(rect.x1, Math.min(c.x, rect.x2));
   const ny = Math.max(rect.y1, Math.min(c.y, rect.y2));
   return Math.hypot(nx - c.x, ny - c.y) < c.r + margin;
 };
+const rectsOverlap = (a, b, margin) => !(a.x2 + margin < b.x1 || a.x1 - margin > b.x2 || a.y2 + margin < b.y1 || a.y1 - margin > b.y2);
+const rectAround = (cx, cy, wPx, hPx) => ({
+  x1: cx - wPx / 2 / pxPerUnit,
+  x2: cx + wPx / 2 / pxPerUnit,
+  y1: cy - hPx / 2 / pxPerUnit,
+  y2: cy + hPx / 2 / pxPerUnit,
+});
+const rectCorners = (rect) => [
+  [rect.x1, rect.y1],
+  [rect.x2, rect.y1],
+  [rect.x1, rect.y2],
+  [rect.x2, rect.y2],
+];
 
-const labelCandidates = [];
-flatData.forEach((d, idx) => {
-  if (d.depth === 0) return;
+// Leaves: largest font (then fewest lines) whose box lies inside the circle.
+flatData.forEach((d) => {
+  if (d.depth !== 2) return;
   const rPx = d.r * pxPerUnit;
-  if (d.depth === 1) {
-    if (rPx < 60) return;
-    labelCandidates.push({
-      idx,
-      metric: Infinity, // division rims are reserved space, never evicted by a leaf
-      text: d.label,
-      maxFontSize: DIVISION_FONT,
-      minFontSize: DIVISION_FONT - 6,
-      bold: true,
-      charW: 0.62,
-      // Grid of spots inside the division, topmost first; tryPlace keeps only
-      // those whose chip stays clear of every leaf circle of the division.
-      positions: divisionSpots(d.r),
-      avoid: flatData.filter((l) => l.depth === 2),
-      others: flatData.filter((o) => o.depth === 1 && o !== d),
-      home: d,
-    });
-  } else {
-    if (rPx < 34) return;
-    const fontSize = Math.min(LEAF_FONT_MAX, Math.max(LEAF_FONT_MIN, rPx * 0.34));
-    labelCandidates.push({
-      idx,
-      metric: d.r, // real circle size, so bigger-value leaves always get first claim
-      text: d.label,
-      maxFontSize: fontSize,
-      minFontSize: LEAF_FONT_MIN * 0.75,
-      bold: false,
-      charW: 0.56,
-      // Own center first, then a few nudges toward the circle's own rim —
-      // enough freedom to dodge a bigger neighbor's box without drifting
-      // onto a sibling circle.
-      positions: [
-        { dx: 0, dy: 0 },
-        { dx: 0, dy: -d.r * 0.45 },
-        { dx: 0, dy: d.r * 0.45 },
-        { dx: -d.r * 0.4, dy: 0 },
-        { dx: d.r * 0.4, dy: 0 },
-      ],
-    });
+  // Fixed literals (not theme tokens), like the fill, so the text reads the same in both themes.
+  const leafFill = mixColor(d.color, LEAF_SHADE, 0.82);
+  d.textColor = contrast(DIVISION_TINT, leafFill) >= contrast(LEAF_SHADE, leafFill) ? DIVISION_TINT : LEAF_SHADE;
+  for (let fontSize = LEAF_FONT_MAX; fontSize >= LEAF_FONT_MIN && !d.showLabel; fontSize -= 1) {
+    for (let n = 1; n <= 3 && !d.showLabel; n += 1) {
+      const wrapped = wrapInto(d.label, n, fontSize, 500);
+      if (wrapped && Math.hypot(wrapped.w / 2, wrapped.h / 2) <= rPx * 0.9) {
+        Object.assign(d, { showLabel: true, labelText: wrapped.lines.join("\n"), labelFontSize: fontSize, labelBold: false, labelDx: 0, labelDy: 0 });
+      }
+    }
   }
 });
-// Larger circles claim label space first.
-labelCandidates.sort((a, b) => b.metric - a.metric);
 
+// Divisions: candidate spots inside the circle (top first), then around its
+// outside, the side facing away from the root center first.
+const divisionSpots = (div) => {
+  const spots = [];
+  const r = div.r;
+  for (let dy = -r * 0.95; dy <= r * 0.95; dy += r * 0.05) {
+    for (let dx = -r * 0.9; dx <= r * 0.9; dx += r * 0.05) spots.push({ dx, dy, outside: false });
+  }
+  spots.sort((a, b) => a.dy - b.dy || Math.abs(a.dx) - Math.abs(b.dx));
+  const away = Math.atan2(div.y, div.x);
+  const outer = [];
+  for (let k = 0; k < 72; k += 1) {
+    const angle = away + Math.PI * 2 * (k / 72);
+    const turn = Math.abs(Math.atan2(Math.sin(angle - away), Math.cos(angle - away)));
+    for (let f = 0.9; f <= 1.5; f += 0.05) outer.push({ dx: Math.cos(angle) * r * f, dy: Math.sin(angle) * r * f, outside: true, turn, f });
+  }
+  outer.sort((a, b) => a.turn - b.turn || a.f - b.f);
+  return spots.concat(outer);
+};
+
+const divisions = flatData.filter((d) => d.depth === 1).sort((a, b) => b.r - a.r);
+const leaves = flatData.filter((d) => d.depth === 2);
 const placedRects = [];
-const rectsOverlap = (a, b) => !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
-const boxFor = (cand, cx, cy, fontSize) => {
-  const wUnits = (cand.text.length * fontSize * cand.charW + 8) / pxPerUnit;
-  const hUnits = (fontSize * 1.3 + 6) / pxPerUnit;
-  return { x1: cx - wUnits / 2, x2: cx + wUnits / 2, y1: cy - hUnits / 2, y2: cy + hUnits / 2 };
-};
-const acceptLabel = (cand, node, fontSize, rect, pos) => {
-  placedRects.push({ ...rect, metric: cand.metric, idx: cand.idx });
-  node.showLabel = true;
-  node.labelFontSize = fontSize;
-  node.labelBold = cand.bold;
-  node.labelYOffsetUnits = pos.dy;
-  node.labelXOffsetUnits = pos.dx;
-  node.labelCharW = cand.charW;
-};
-// Every position is tried at full size before any position is tried at a
-// smaller size (nudging beats shrinking); only the primary (center) position
-// at full size may evict an already-placed label, and only if every
-// colliding label belongs to a strictly smaller circle — long names are the
-// usual reason a big circle's default box collides where a shorter-named
-// smaller sibling's box does not.
-const tryPlace = (cand, node, allowEvict) => {
-  for (let fontSize = cand.maxFontSize; fontSize >= cand.minFontSize; fontSize -= 1) {
-    for (let p = 0; p < cand.positions.length; p += 1) {
-      const pos = cand.positions[p];
-      const cx = node.x + pos.dx;
-      const cy = node.y + pos.dy;
-      const rect = boxFor(cand, cx, cy, fontSize);
-      if (cand.avoid) {
-        const corners = [[rect.x1, rect.y1], [rect.x2, rect.y1], [rect.x1, rect.y2], [rect.x2, rect.y2]];
-        const bound = pos.outside ? { x: 0, y: 0, r: root.r * 0.99 } : { x: cand.home.x, y: cand.home.y, r: cand.home.r * 0.97 };
-        const inside = corners.every(([px, py]) => Math.hypot(px - bound.x, py - bound.y) <= bound.r);
-        const blockers = pos.outside ? cand.avoid.concat(cand.others) : cand.avoid.filter((l) => l.parentId === cand.home.id);
-        if (!inside || blockers.some((c) => rectHitsCircle(rect, c, 0.08))) continue;
-      }
-      const collisions = placedRects.filter((r) => rectsOverlap(rect, r));
-      if (collisions.length === 0) {
-        acceptLabel(cand, node, fontSize, rect, pos);
-        return true;
-      }
-      if (allowEvict && p === 0 && fontSize === cand.maxFontSize && collisions.every((r) => r.metric < cand.metric)) {
-        collisions.forEach((r) => placedRects.splice(placedRects.indexOf(r), 1));
-        acceptLabel(cand, node, fontSize, rect, pos);
-        return true;
+divisions.forEach((div) => {
+  if (!(div.r > 0)) return; // a row without a value has no circle to name
+  const spots = divisionSpots(div);
+  const gapUnits = LABEL_GAP_PX / pxPerUnit;
+  const others = divisions.filter((o) => o !== div);
+  for (let fontSize = DIVISION_FONT_MAX; fontSize >= DIVISION_FONT_MIN && !div.showLabel; fontSize -= 1) {
+    for (let n = 1; n <= 2 && !div.showLabel; n += 1) {
+      const wrapped = wrapInto(div.label, n, fontSize, 600);
+      if (!wrapped) continue;
+      for (const spot of spots) {
+        const cx = div.x + spot.dx;
+        const cy = div.y + spot.dy;
+        const rect = rectAround(cx, cy, wrapped.w + 8, wrapped.h + 4);
+        const corners = rectCorners(rect);
+        const bound = spot.outside ? { x: 0, y: 0, r: root.r * 0.99 } : { x: div.x, y: div.y, r: div.r * 0.97 };
+        if (!corners.every(([px, py]) => Math.hypot(px - bound.x, py - bound.y) <= bound.r)) continue;
+        if (leaves.some((l) => rectHitsCircle(rect, l, 0.08))) continue;
+        if (spot.outside) {
+          // Belongs to this division alone: touching its rim, off every other division.
+          if (others.some((o) => rectHitsCircle(rect, o, 0.08))) continue;
+          if (!rectHitsCircle(rect, div, 0.3)) continue;
+        }
+        if (placedRects.some((r) => rectsOverlap(rect, r, gapUnits))) continue;
+        placedRects.push(rect);
+        Object.assign(div, { showLabel: true, labelText: wrapped.lines.join("\n"), labelFontSize: fontSize, labelBold: true, labelDx: spot.dx, labelDy: spot.dy });
+        break;
       }
     }
   }
-  return false;
-};
-
-const candByIdx = {};
-labelCandidates.forEach((cand) => {
-  candByIdx[cand.idx] = cand;
-  tryPlace(cand, flatData[cand.idx], true);
-});
-
-// Local-monotonicity repair: a bigger leaf can still lose its label slot to
-// an even-bigger sibling's box, while a smaller sibling elsewhere happens to
-// sit in open space and keeps its label — within one parent cluster, evict
-// that smaller sibling's label and retry the bigger circle in the freed space
-// so a reader never sees "smaller labeled, bigger not" inside the same circle.
-const leafByParent = {};
-flatData.forEach((d, idx) => {
-  if (d.depth === 2) (leafByParent[d.parentId] ||= []).push(idx);
-});
-Object.values(leafByParent).forEach((siblingIdxs) => {
-  const bySizeDesc = siblingIdxs.slice().sort((a, b) => flatData[b].r - flatData[a].r);
-  bySizeDesc.forEach((idx) => {
-    const node = flatData[idx];
-    if (node.showLabel) return;
-    const cand = candByIdx[idx];
-    if (!cand) return;
-    const victimIdx = siblingIdxs.find((j) => flatData[j].showLabel && flatData[j].r < node.r);
-    if (victimIdx === undefined) return;
-    const rectPos = placedRects.findIndex((r) => r.idx === victimIdx);
-    if (rectPos === -1) return;
-    const savedRect = placedRects[rectPos];
-    placedRects.splice(rectPos, 1);
-    if (tryPlace(cand, node, false)) {
-      flatData[victimIdx].showLabel = false;
-    } else {
-      placedRects.push(savedRect);
-    }
-  });
 });
 
 const seriesData = flatData.map((d) => {
@@ -362,7 +330,7 @@ const seriesData = flatData.map((d) => {
   if (d.depth === 1) {
     return {
       value: [d.x, d.y, d.r],
-      itemStyle: { color: mixColor(d.color, "#FAF8F1", 0.85), opacity: 1, borderColor: t.pageBg, borderWidth: 2.5 },
+      itemStyle: { color: mixColor(d.color, DIVISION_TINT, 0.85), opacity: 1, borderColor: t.pageBg, borderWidth: 2.5 },
       label: d.label,
       amount: d.amount,
     };
@@ -371,7 +339,7 @@ const seriesData = flatData.map((d) => {
   // the composited leaf color is pixel-identical between light and dark.
   return {
     value: [d.x, d.y, d.r],
-    itemStyle: { color: mixColor(d.color, "#1A1A17", 0.82), opacity: 1, borderColor: t.pageBg, borderWidth: 1.2 },
+    itemStyle: { color: mixColor(d.color, LEAF_SHADE, 0.82), opacity: 1, borderColor: t.pageBg, borderWidth: 1.2 },
     label: d.label,
     amount: d.amount,
   };
@@ -379,8 +347,7 @@ const seriesData = flatData.map((d) => {
 
 // --- Custom-series renderers -----------------------------------------------
 // Circles and labels are two separate series (circles drawn first, labels
-// second) so every label chip paints on top of ALL circles — a label must
-// never be covered by a sibling/child circle drawn later in tree order.
+// second) so every label paints on top of ALL circles.
 const renderCircle = (params, api) => {
   const center = api.coord([api.value(0), api.value(1)]);
   const rPixel = api.size([api.value(2), 0])[0];
@@ -392,31 +359,24 @@ const labelSeriesData = labeledNodes.map((d) => ({ value: [d.x, d.y] }));
 
 const renderLabel = (params, api) => {
   const raw = labeledNodes[params.dataIndex];
-  const labelCenter = api.coord([api.value(0) + raw.labelXOffsetUnits, api.value(1) + raw.labelYOffsetUnits]);
-  const w = raw.label.length * raw.labelFontSize * raw.labelCharW + 8;
-  const h = raw.labelFontSize * 1.3 + 6;
+  const center = api.coord([api.value(0) + raw.labelDx, api.value(1) + raw.labelDy]);
+  const onLeaf = raw.depth === 2;
   return {
-    type: "group",
-    children: [
-      {
-        type: "rect",
-        shape: { x: labelCenter[0] - w / 2, y: labelCenter[1] - h / 2, width: w, height: h, r: 3 },
-        style: { fill: t.elevatedBg },
-      },
-      {
-        type: "text",
-        style: {
-          text: raw.label,
-          x: labelCenter[0],
-          y: labelCenter[1],
-          fill: t.ink,
-          fontSize: raw.labelFontSize,
-          fontWeight: raw.labelBold ? 600 : 500,
-          textAlign: "center",
-          textVerticalAlign: "middle",
-        },
-      },
-    ],
+    type: "text",
+    style: {
+      text: raw.labelText,
+      x: center[0],
+      y: center[1],
+      fill: onLeaf ? raw.textColor : t.ink,
+      // A page-colored halo keeps a division name legible where it straddles a rim.
+      stroke: onLeaf ? "transparent" : t.pageBg,
+      lineWidth: onLeaf ? 0 : 4,
+      fontSize: raw.labelFontSize,
+      fontWeight: raw.labelBold ? 600 : 500,
+      lineHeight: raw.labelFontSize * LINE_HEIGHT,
+      textAlign: "center",
+      textVerticalAlign: "middle",
+    },
   };
 };
 
@@ -431,8 +391,7 @@ chart.setOption({
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
   },
-  // Recovers labels dropped by the static collision-avoidance layout: any
-  // circle (labeled or not) shows its name + budget on hover.
+  // Any circle (labeled or not) shows its name + budget on hover.
   tooltip: {
     trigger: "item",
     backgroundColor: t.elevatedBg,
@@ -456,6 +415,7 @@ chart.setOption({
       coordinateSystem: "cartesian2d",
       renderItem: renderLabel,
       data: labelSeriesData,
+      silent: true,
       tooltip: { show: false },
       clip: false,
     },
