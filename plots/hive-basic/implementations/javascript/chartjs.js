@@ -7,12 +7,17 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Constants: hive geometry that holds for any network
-const START_ANGLE = 90; // the first axis points up, the others follow in equal steps
-const R_MIN = 3; // position of the lowest-degree node on an axis
-const R_MAX = 11.5; // position of the highest-degree node on an axis
-const AXIS_END = 12.5;
-const LABEL_R = 13.8;
-const CURVE_PULL = 2.6; // distance of an edge's control point from the center
+// All lengths are px on a 1200 px wide design canvas; the scales map them 1:1 in x and y.
+const DESIGN_SIZE = 1200;
+const CENTER_X = 600;
+const CENTER_Y = 680; // below the middle: the top axis reaches far up, the lower two only half as far down
+const START_ANGLE = 90; // the first axis points up, the others follow clockwise
+const AXIS_STEP = 120; // up to three axes sit exactly 120 degrees apart
+const R_MIN = 130; // distance of the lowest-degree node on an axis
+const R_MAX = 500; // distance of the highest-degree node on an axis
+const AXIS_END = 525;
+const LABEL_R = 552;
+const CURVE_PULL = 110; // distance of an edge's control point from the center
 const EDGE_WIDTH_MIN = 1;
 const EDGE_WIDTH_MAX = 3;
 
@@ -65,7 +70,7 @@ data.forEach((d) => {
 const AXES = groups.map((group, k) => ({
   key: group,
   label: String(group),
-  angle: START_ANGLE + (360 / groups.length) * k,
+  angle: START_ANGLE + (groups.length <= 3 ? AXIS_STEP : 360 / groups.length) * k,
   color: t.palette[k] ?? t.inkSoft, // past eight groups: out of palette, neutral
 }));
 const axisByKey = new Map(AXES.map((axis) => [axis.key, axis]));
@@ -78,10 +83,15 @@ const addNode = (id, group) => {
   return nodeById.get(id);
 };
 const edges = [];
+let withinGroupEdges = 0;
 data.forEach((d) => {
   const a = addNode(d[SOURCE], d[SOURCE_GROUP]);
   const b = addNode(d[TARGET], d[TARGET_GROUP]);
-  if (!a || !b || a.axis === b.axis) return; // hive plots draw cross-axis edges only
+  if (!a || !b) return;
+  if (a.axis === b.axis) {
+    withinGroupEdges += 1; // hive plots draw cross-axis edges only
+    return;
+  }
   a.degree += 1;
   b.degree += 1;
   edges.push({ a, b, weight: d[WEIGHT] });
@@ -102,8 +112,8 @@ AXES.forEach((axis) => {
   const rad = (axis.angle * Math.PI) / 180;
   axisNodes.forEach((node, rank) => {
     const radius = R_MIN + (rank / Math.max(1, axisNodes.length - 1)) * (R_MAX - R_MIN);
-    node.x = radius * Math.cos(rad);
-    node.y = radius * Math.sin(rad);
+    node.x = CENTER_X + radius * Math.cos(rad);
+    node.y = CENTER_Y - radius * Math.sin(rad);
     node.axisColor = axis.color;
   });
 });
@@ -112,19 +122,19 @@ const axisGeometry = AXES.map((axis) => {
   const rad = (axis.angle * Math.PI) / 180;
   return {
     ...axis,
-    endX: AXIS_END * Math.cos(rad),
-    endY: AXIS_END * Math.sin(rad),
-    labelX: LABEL_R * Math.cos(rad),
-    labelY: LABEL_R * Math.sin(rad),
+    endX: CENTER_X + AXIS_END * Math.cos(rad),
+    endY: CENTER_Y - AXIS_END * Math.sin(rad),
+    labelX: CENTER_X + LABEL_R * Math.cos(rad),
+    labelY: CENTER_Y - LABEL_R * Math.sin(rad),
   };
 });
 
 // Edge curves bend toward the center, along the bisector of the two axes
 function bisectorControlPoint(angleA, angleB) {
   const diff = ((angleB - angleA + 540) % 360) - 180;
-  if (Math.abs(diff) > 179.9) return { x: 0, y: 0 };
+  if (Math.abs(diff) > 179.9) return { x: CENTER_X, y: CENTER_Y };
   const rad = ((angleA + diff / 2) * Math.PI) / 180;
-  return { x: CURVE_PULL * Math.cos(rad), y: CURVE_PULL * Math.sin(rad) };
+  return { x: CENTER_X + CURVE_PULL * Math.cos(rad), y: CENTER_Y - CURVE_PULL * Math.sin(rad) };
 }
 
 const weights = edges.map((e) => e.weight).filter((w) => w != null);
@@ -140,11 +150,14 @@ const edgeGeometry = edges.map(({ a, b, weight }) => ({
   control: bisectorControlPoint(axisByKey.get(a.axis).angle, axisByKey.get(b.axis).angle),
 }));
 
-// Scale domains follow the geometry: the axes with their labels, plus a margin
-const labelYs = axisGeometry.map((axis) => axis.labelY);
-const xReach = LABEL_R + 2.2;
-const yLow = Math.min(...labelYs) - 2.1;
-const yHigh = Math.max(...labelYs) + 1.2;
+const subtitle = [
+  "Distance from center: rank by degree, highest outermost · marker size: degree · edge width: dependency weight",
+];
+if (withinGroupEdges > 0) {
+  subtitle.push(
+    `${withinGroupEdges} edge${withinGroupEdges === 1 ? "" : "s"} within one group not drawn, since a hive plot shows edges between axes`,
+  );
+}
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -154,12 +167,14 @@ const hiveGeometryPlugin = {
   id: "hiveGeometry",
   beforeDatasetsDraw(chart) {
     const { ctx, scales } = chart;
+    const shown = (axisKey) => chart.isDatasetVisible(AXES.findIndex((axis) => axis.key === axisKey));
     const px = (v) => scales.x.getPixelForValue(v);
     const py = (v) => scales.y.getPixelForValue(v);
 
     ctx.save();
     ctx.globalAlpha = 0.3;
     edgeGeometry.forEach(({ a, b, control, width }) => {
+      if (!shown(a.axis) || !shown(b.axis)) return; // a hidden group takes its edges along
       // Gradient between the two endpoint colors, so an edge favors neither side
       const gradient = ctx.createLinearGradient(px(a.x), py(a.y), px(b.x), py(b.y));
       gradient.addColorStop(0, a.axisColor);
@@ -175,9 +190,9 @@ const hiveGeometryPlugin = {
 
     ctx.strokeStyle = t.grid;
     ctx.lineWidth = 2;
-    axisGeometry.forEach((axis) => {
+    axisGeometry.filter((axis) => shown(axis.key)).forEach((axis) => {
       ctx.beginPath();
-      ctx.moveTo(px(0), py(0));
+      ctx.moveTo(px(CENTER_X), py(CENTER_Y));
       ctx.lineTo(px(axis.endX), py(axis.endY));
       ctx.stroke();
     });
@@ -186,14 +201,14 @@ const hiveGeometryPlugin = {
     ctx.font = "600 20px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    axisGeometry.forEach((axis) => {
+    axisGeometry.filter((axis) => shown(axis.key)).forEach((axis) => {
       ctx.fillText(axis.label, px(axis.labelX), py(axis.labelY));
     });
     ctx.restore();
   },
 };
 
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: AXES.map((axis) => ({
@@ -214,8 +229,8 @@ new Chart(canvas, {
     animation: false,
     layout: { padding: 24 },
     scales: {
-      x: { type: "linear", min: -xReach, max: xReach, display: false },
-      y: { type: "linear", min: yLow, max: yHigh, display: false },
+      x: { type: "linear", min: 0, max: DESIGN_SIZE, display: false },
+      y: { type: "linear", min: 0, max: DESIGN_SIZE, reverse: true, display: false },
     },
     plugins: {
       title: {
@@ -227,7 +242,7 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Distance from center and marker size: node degree · edge width: dependency weight",
+        text: subtitle,
         color: t.inkSoft,
         font: { size: 16 },
         padding: { bottom: 14 },
@@ -245,3 +260,15 @@ new Chart(canvas, {
   },
   plugins: [hiveGeometryPlugin],
 });
+
+// One design px is one canvas px in both directions, so the axes keep their 120 degrees on screen
+const fitScales = () => {
+  const unit = chart.width / DESIGN_SIZE;
+  const { left, right, top, bottom } = chart.chartArea;
+  chart.options.scales.x.min = left / unit;
+  chart.options.scales.x.max = right / unit;
+  chart.options.scales.y.min = top / unit;
+  chart.options.scales.y.max = bottom / unit;
+  chart.update();
+};
+fitScales();
