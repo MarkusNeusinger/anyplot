@@ -87,6 +87,14 @@ new Chart(canvas, {
         padding: { top: 12, bottom: 16 },
       },
       legend: { display: false },
+      tooltip: {
+        displayColors: false,
+        callbacks: {
+          title: () => "",
+          label: (c) =>
+            `Row ${Math.floor(c.raw.y) + 1}, column ${Math.floor(c.raw.x) + 1}: ${c.raw.v}`,
+        },
+      },
     },
     scales: {
       x: { ...gridAxis },
