@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-22
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 81/100 | Updated: 2027-01-02
 """
 
 import os
@@ -18,49 +18,49 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette: all eight positions, one per paradigm in order
+# Imprint palette: all eight positions, one per topic in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-LANGUAGE = "Language"  # role: label
-ABSTRACTION = "Level of Abstraction"  # role: x
-TYPE_SAFETY = "Type Safety"  # role: y
-PARADIGM = "Paradigm"  # role: extra
+LANGUAGE = "Word"  # role: label
+ABSTRACTION = "Dimension 1"  # role: x
+TYPE_SAFETY = "Dimension 2"  # role: y
+PARADIGM = "Topic"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("languages.csv")
 df = pd.DataFrame(
     {
         LANGUAGE: [
-            "Python",
-            "Haskell",
-            "R",
-            "Julia",
-            "Lisp",
-            "Prolog",
-            "Java",
-            "Ruby",
-            "Perl",
-            "PHP",
-            "Lua",
-            "JavaScript",
-            "TypeScript",
-            "Kotlin",
-            "Swift",
-            "C#",
-            "Dart",
-            "Go",
-            "MATLAB",
-            "Scala",
-            "Clojure",
-            "F#",
-            "OCaml",
-            "Elixir",
-            "Erlang",
-            "C++",
-            "Rust",
-            "Fortran",
-            "COBOL",
-            "Assembly",
+            "giraffe",
+            "zebra",
+            "penguin",
+            "monkey",
+            "elephant",
+            "flamingo",
+            "letter",
+            "stamp",
+            "parcel",
+            "envelope",
+            "mailbox",
+            "swing",
+            "sandbox",
+            "apple",
+            "cherry",
+            "plum",
+            "pear",
+            "alarm",
+            "dial",
+            "brush",
+            "canvas",
+            "easel",
+            "palette",
+            "bishop",
+            "rook",
+            "snowman",
+            "icicle",
+            "mitten",
+            "skate",
+            "ski",
         ],
         ABSTRACTION: [
             8.5,
@@ -127,36 +127,36 @@ df = pd.DataFrame(
             2.5,
         ],
         PARADIGM: [
-            "Functional",
-            "Functional",
-            "Functional",
-            "Functional",
-            "Functional",
-            "Functional",
-            "OOP",
-            "OOP",
-            "OOP",
-            "OOP",
-            "OOP",
-            "Multi-paradigm",
-            "Multi-paradigm",
-            "Modern OOP",
-            "Modern OOP",
-            "Modern OOP",
-            "Modern OOP",
-            "Systems",
-            "Systems",
-            "Typed functional",
-            "Typed functional",
-            "Typed functional",
-            "Typed functional",
-            "Scripting",
-            "Scripting",
-            "Legacy and low-level",
-            "Legacy and low-level",
-            "Legacy and low-level",
-            "Legacy and low-level",
-            "Legacy and low-level",
+            "Zoo",
+            "Zoo",
+            "Zoo",
+            "Zoo",
+            "Zoo",
+            "Zoo",
+            "Post office",
+            "Post office",
+            "Post office",
+            "Post office",
+            "Post office",
+            "Playground",
+            "Playground",
+            "Fruit",
+            "Fruit",
+            "Fruit",
+            "Fruit",
+            "Clock",
+            "Clock",
+            "Painting",
+            "Painting",
+            "Painting",
+            "Painting",
+            "Chess",
+            "Chess",
+            "Winter",
+            "Winter",
+            "Winter",
+            "Winter",
+            "Winter",
         ],
     }
 )
