@@ -1,7 +1,7 @@
 """ anyplot.ai
 stock-event-flags: Stock Chart with Event Flags
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-26
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 # When run directly (python seaborn.py), this directory is prepended to
@@ -63,6 +63,8 @@ EVENT_STYLE = {
     "news": (IMPRINT_PALETTE[4], "o"),
 }
 FALLBACK_MARKERS = ["P", "X", "v", "h"]
+# Flag side cycle (True = above the price): keeps boxes off the split drop and off their neighbors
+FLAG_ABOVE = [True, False, True, True, False, True, False, True]
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
@@ -84,7 +86,7 @@ split_idx = dates.searchsorted(pd.Timestamp("2025-05-08"))
 price[split_idx:] = price[split_idx:] * 0.5
 
 event_dates = pd.to_datetime(
-    ["2025-01-28", "2025-02-14", "2025-03-15", "2025-04-22", "2025-05-08", "2025-05-28", "2025-06-18", "2025-07-24"]
+    ["2025-01-28", "2025-02-14", "2025-03-14", "2025-04-22", "2025-05-08", "2025-05-28", "2025-06-18", "2025-07-24"]
 )
 event_types = ["earnings", "dividend", "news", "earnings", "split", "dividend", "news", "earnings"]
 event_labels = [
@@ -93,7 +95,7 @@ event_labels = [
     "Product Launch",
     "Q1 Earnings",
     "2:1 Split",
-    "Div $0.55",
+    "Div $0.26",
     "Partnership",
     "Q2 Earnings",
 ]
@@ -127,11 +129,11 @@ for idx, (_, event) in enumerate(events.iterrows()):
     event_type = event[EVENT_TYPE]
 
     flag_pct = price_at_event * 0.10 * (1 + (idx % 3) * 0.3)
-    if idx % 2 == 0:
+    if FLAG_ABOVE[idx % len(FLAG_ABOVE)]:
         flag_y = price_at_event + flag_pct * 1.7
         va = "bottom"
     else:
-        flag_y = price_at_event - flag_pct
+        flag_y = price_at_event - flag_pct * 2.2
         va = "top"
 
     color = event_colors[event_type]
@@ -190,6 +192,7 @@ ax.spines["left"].set_color(INK_SOFT)
 ax.spines["bottom"].set_color(INK_SOFT)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 
+ax.set_ylim(bottom=df[CLOSE].min() * 0.5)
 fig.autofmt_xdate(rotation=30)
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
