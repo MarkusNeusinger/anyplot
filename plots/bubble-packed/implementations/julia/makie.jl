@@ -33,25 +33,25 @@ df = DataFrame(
         "India", "China", "USA", "Indonesia", "Pakistan",
         "Nigeria", "Brazil", "Bangladesh", "Russia", "Ethiopia",
         "Mexico", "Japan", "Philippines", "Egypt", "DR Congo",
-        "Vietnam", "Iran", "Germany", "Thailand", "UK",
-        "France", "Tanzania", "S. Africa", "Kenya", "Myanmar",
-        "Colombia", "S. Korea", "Spain", "Argentina", "Algeria",
+        "Vietnam", "Iran", "Turkey", "Germany", "Thailand",
+        "UK", "France", "Tanzania", "S. Africa", "Italy",
+        "Kenya", "Myanmar", "Colombia", "S. Korea", "Sudan",
     ],
     POPULATION => Float64[
-        1429, 1412, 339, 278, 231,
-        224, 215, 170, 144, 127,
-        128, 123, 115, 106, 102,
-        98, 89, 84, 72, 68,
-        68, 65, 60, 56, 54,
-        52, 52, 47, 46, 46,
+        1438, 1411, 337, 281, 248,
+        228, 211, 171, 144, 129,
+        130, 125, 117, 115, 106,
+        100, 91, 85, 83, 72,
+        69, 69, 67, 63, 59,
+        55, 54, 52, 52, 50,
     ],
     CONTINENT => [
         "Asia", "Asia", "Americas", "Asia", "Asia",
         "Africa", "Americas", "Asia", "Europe", "Africa",
         "Americas", "Asia", "Asia", "Africa", "Africa",
-        "Asia", "Asia", "Europe", "Asia", "Europe",
-        "Europe", "Africa", "Africa", "Africa", "Asia",
-        "Americas", "Asia", "Europe", "Americas", "Africa",
+        "Asia", "Asia", "Asia", "Europe", "Asia",
+        "Europe", "Europe", "Africa", "Africa", "Europe",
+        "Africa", "Asia", "Americas", "Asia", "Africa",
     ],
 )
 
@@ -131,6 +131,9 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title              = title_str,
+    subtitle           = "The 30 most populous countries · Source: World Bank",
+    subtitlesize       = 18.0f0,
+    subtitlecolor      = INK_SOFT,
     titlesize          = Float32(title_size),
     titlecolor         = INK,
     backgroundcolor    = PAGE_BG,
@@ -161,7 +164,7 @@ for i in 1:n
     r = radii[i]
     # Name size follows the circle, capped so the name's width fits inside it
     fit = 1.7 * r / (0.55 * length(labels[i]))
-    name_fs = min(clamp(r / 4.0, 12.0, 30.0), fit)
+    name_fs = min(clamp(r / 4.0, 10.0, 30.0), fit)
     # Dark text on light fills (lavender, ochre), white on dark fills (green, blue)
     fill = circle_colors[i]
     on_light = 0.299 * red(fill) + 0.587 * green(fill) + 0.114 * blue(fill) > 0.5
@@ -184,7 +187,7 @@ for i in 1:n
             fontsize = Float32(clamp(round(Int, fs * 0.8), 12, 22)),
             color    = RGBAf(red(label_rgb), green(label_rgb), blue(label_rgb), 0.9f0),
         )
-    elseif r >= 28 && name_fs >= 12
+    else
         text!(ax, positions_x[i], positions_y[i];
             text     = labels[i],
             align    = (:center, :center),
