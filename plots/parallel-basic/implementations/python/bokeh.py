@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -79,8 +79,8 @@ p = figure(
 )
 
 # Plot parallel coordinates - one polyline per observation, colored by sport.
-# line_alpha=0.4 eases the densest crossover region (Sepal Width) while preserving
-# the crossing pattern. Each sport gets its own multi_line plus an empty opaque,
+# line_alpha=0.4 eases the densest crossover region (Weight to Vertical jump)
+# while preserving the crossing pattern. Each sport gets its own multi_line plus an empty opaque,
 # thicker line that only serves as the legend key, so the key stays readable on
 # both pages. muted_alpha lets a legend click isolate a single sport.
 x_coords = list(range(len(DIMENSIONS)))
