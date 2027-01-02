@@ -198,7 +198,10 @@ export default function Chart() {
         }))}
         margin={{ top: 20, bottom: 10, left: 20, right: 40 }}
         sx={{
-          "& .MuiLineChart-area": { fillOpacity: 0.82 },
+          // MUI X lays brightness(120%) over every area; off at rest so each
+          // fill is its legend color, kept on hover (data-highlighted)
+          "& .MuiLineChart-area": { fillOpacity: 0.85 },
+          "& .MuiLineChart-area:not([data-highlighted])": { filter: "none" },
           "& .MuiLineChart-line": { strokeWidth: 2 },
           [`& .MuiLineChart-line[data-series="s${focalIdx}"]`]: {
             strokeWidth: 3,
