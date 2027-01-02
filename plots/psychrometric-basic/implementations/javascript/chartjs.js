@@ -1,11 +1,10 @@
 // anyplot.ai
 // psychrometric-basic: Psychrometric Chart for HVAC
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-02
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
-const THEME = window.ANYPLOT_THEME;
 
 // Imprint palette roles (data colors identical across themes; only chrome flips)
 const C_COMFORT = t.palette[0]; // #009E73 brand green — comfort / good (first series)
@@ -49,7 +48,8 @@ const Y_MAX = data.wMax;
 const labels = []; // {text, x, y, color, dx, dy, align, size, weight}
 const datasets = [];
 
-const lineDataset = (data, color, width, dash) => ({
+const lineDataset = (data, color, width, dash, label) => ({
+  label,
   data,
   borderColor: color,
   borderWidth: width,
@@ -73,7 +73,7 @@ const rhCurve = (rh) => {
 
 for (const rhPct of data.rhPct) {
   const pts = rhCurve(rhPct / 100);
-  const ds = lineDataset(pts, C_RH, 2, []);
+  const ds = lineDataset(pts, C_RH, 2, [], `Relative humidity ${rhPct} %`);
   ds.tension = 0.3;
   datasets.push(ds);
   const anchor = pts[pts.length - 1];
@@ -91,7 +91,7 @@ for (const rhPct of data.rhPct) {
 
 // Saturation curve (100% RH) — visually prominent upper boundary
 const satPts = rhCurve(1.0);
-const satDs = lineDataset(satPts, C_RH, 4, []);
+const satDs = lineDataset(satPts, C_RH, 4, [], "Saturation curve (100 % RH)");
 satDs.tension = 0.3;
 satDs.order = 3;
 datasets.push(satDs);
@@ -120,7 +120,7 @@ for (const twb of data.wetBulb) {
     if (wg <= Y_MAX + 2) pts.push({ x: tdb, y: wg });
   }
   if (pts.length < 2) continue;
-  datasets.push(lineDataset(pts, C_WETBULB, 1.5, [10, 6]));
+  datasets.push(lineDataset(pts, C_WETBULB, 1.5, [10, 6], `Wet-bulb ${twb} °C`));
   labels.push({
     text: `${twb}°`,
     x: pts[0].x,
@@ -142,7 +142,7 @@ for (const h of data.enthalpy) {
     if (wg >= 0 && wg <= humRatio(tdb, 1.0)) pts.push({ x: tdb, y: wg });
   }
   if (pts.length < 2) continue;
-  datasets.push(lineDataset(pts, C_ENTHALPY, 1.5, [3, 4]));
+  datasets.push(lineDataset(pts, C_ENTHALPY, 1.5, [3, 4], `Enthalpy ${h} kJ/kg`));
   const top = pts[0]; // upper-left end
   labels.push({
     text: `${h}`,
@@ -165,7 +165,7 @@ for (const v of data.volume) {
     if (wg >= 0 && wg <= humRatio(tdb, 1.0)) pts.push({ x: tdb, y: wg });
   }
   if (pts.length < 2) continue;
-  datasets.push(lineDataset(pts, C_VOLUME, 1.5, [12, 4, 3, 4]));
+  datasets.push(lineDataset(pts, C_VOLUME, 1.5, [12, 4, 3, 4], `Specific volume ${v.toFixed(2)} m³/kg`));
   const bottom = pts[pts.length - 1]; // near the x-axis
   labels.push({
     text: `${v.toFixed(2)}`,
@@ -190,8 +190,14 @@ for (let tdb = tLo; tdb <= tHi + 0.001; tdb += 0.5) {
 // the upper edge fills down to the lower edge ("-1"), so the zone is a real shaded polygon
 const comfortBase = { borderColor: "rgba(0,158,115,0.8)", borderWidth: 2, pointRadius: 0, tension: 0, order: 6 };
 datasets.unshift(
-  { ...comfortBase, data: comfortLo, fill: false },
-  { ...comfortBase, data: comfortHi, fill: "-1", backgroundColor: "rgba(0,158,115,0.35)" },
+  { ...comfortBase, label: `Comfort zone, lower edge (${rhLo * 100} % RH)`, data: comfortLo, fill: false },
+  {
+    ...comfortBase,
+    label: `Comfort zone, upper edge (${rhHi * 100} % RH)`,
+    data: comfortHi,
+    fill: "-1",
+    backgroundColor: "rgba(0,158,115,0.35)",
+  },
 );
 
 // --- Example HVAC process: cooling + dehumidification -----------------------
@@ -199,11 +205,13 @@ const { from: pA, to: pB } = data.process;
 const stateA = { x: pA.t, y: humRatio(pA.t, pA.rh) }; // warm humid supply air
 const stateB = { x: pB.t, y: humRatio(pB.t, pB.rh) }; // cooled, near-saturated air
 datasets.push({
+  label: "Process path",
   data: [stateA, stateB],
   borderColor: C_PROCESS,
   backgroundColor: C_PROCESS,
   borderWidth: 4.5,
   pointRadius: [7, 7],
+  pointHoverRadius: 7,
   pointBackgroundColor: C_PROCESS,
   pointBorderColor: t.pageBg,
   pointBorderWidth: 2,
@@ -245,10 +253,13 @@ const annotations = {
     ctx.font = "600 15px sans-serif";
     const cx = px((tLo + tHi) / 2);
     const cy = py(humRatio((tLo + tHi) / 2, (rhLo + rhHi) / 2));
+    ctx.strokeText("Comfort zone", cx, cy);
     ctx.fillText("Comfort zone", cx, cy);
     ctx.font = "400 12px sans-serif";
     ctx.fillStyle = t.inkSoft;
-    ctx.fillText(`${tLo}–${tHi} °C · ${rhLo * 100}–${rhHi * 100}% RH`, cx, cy + 16);
+    const comfortSub = `${tLo}–${tHi} °C · ${rhLo * 100}–${rhHi * 100}% RH`;
+    ctx.strokeText(comfortSub, cx, cy + 16);
+    ctx.fillText(comfortSub, cx, cy + 16);
 
     // process arrowhead at state B
     const ax = px(stateA.x),
@@ -269,12 +280,13 @@ const annotations = {
     ctx.fillStyle = t.ink;
     ctx.font = "600 13px sans-serif";
     ctx.textAlign = "left";
-    const stateAText = `A · supply (${pA.t} °C, ${pA.rh * 100}% RH)`;
+    const stateAText = `A · return air (${pA.t} °C, ${pA.rh * 100}% RH)`;
     ctx.strokeText(stateAText, ax + 12, ay - 4);
     ctx.fillText(stateAText, ax + 12, ay - 4);
     ctx.textAlign = "right";
-    ctx.strokeText("B · cooled & dehumidified", bx - 16, by + 6);
-    ctx.fillText("B · cooled & dehumidified", bx - 16, by + 6);
+    const stateBText = `B · supply air (${pB.t} °C, ${pB.rh * 100}% RH)`;
+    ctx.strokeText(stateBText, bx - 16, by + 6);
+    ctx.fillText(stateBText, bx - 16, by + 6);
     ctx.fillStyle = C_PROCESS;
     ctx.font = "italic 600 13px sans-serif";
     ctx.textAlign = "center";
@@ -293,12 +305,12 @@ document.getElementById("container").appendChild(canvas);
 
 // --- Chart ------------------------------------------------------------------
 const legendFamilies = [
-  { text: "Comfort zone", color: C_COMFORT },
-  { text: "Relative humidity", color: C_RH },
-  { text: "Wet-bulb temp (°C)", color: C_WETBULB },
-  { text: "Enthalpy (kJ/kg)", color: C_ENTHALPY },
-  { text: "Specific volume (m³/kg)", color: C_VOLUME },
-  { text: "Process path", color: C_PROCESS },
+  { text: "Comfort zone", color: C_COMFORT, fill: "rgba(0,158,115,0.35)", dash: [] },
+  { text: "Relative humidity", color: C_RH, dash: [] },
+  { text: "Wet-bulb temp (°C)", color: C_WETBULB, dash: [10, 6] },
+  { text: "Enthalpy (kJ/kg)", color: C_ENTHALPY, dash: [3, 4] },
+  { text: "Specific volume (m³/kg)", color: C_VOLUME, dash: [12, 4, 3, 4] },
+  { text: "Process path", color: C_PROCESS, dash: [] },
 ];
 
 new Chart(canvas, {
@@ -310,6 +322,7 @@ new Chart(canvas, {
     animation: false,
     layout: { padding: { top: 8, right: 24, bottom: 4, left: 8 } },
     showLine: true,
+    interaction: { mode: "nearest", intersect: false },
     plugins: {
       title: {
         display: true,
@@ -318,20 +331,27 @@ new Chart(canvas, {
         font: { size: 22, weight: "600" },
         padding: { bottom: 14 },
       },
-      tooltip: { enabled: true },
+      tooltip: {
+        enabled: true,
+        callbacks: {
+          title: () => "",
+          label: (item) =>
+            `${item.dataset.label}: ${item.parsed.x.toFixed(1)} °C, ${item.parsed.y.toFixed(1)} g/kg`,
+        },
+      },
       legend: {
         position: "top",
-        onClick: () => {},
+        onClick: null,
         labels: {
           color: t.ink,
           font: { size: 15 },
           boxWidth: 28,
-          usePointStyle: false,
           generateLabels: () =>
             legendFamilies.map((f) => ({
               text: f.text,
-              fillStyle: f.color,
+              fillStyle: f.fill || "rgba(0,0,0,0)",
               strokeStyle: f.color,
+              lineDash: f.dash,
               lineWidth: 3,
               fontColor: t.ink,
               hidden: false,

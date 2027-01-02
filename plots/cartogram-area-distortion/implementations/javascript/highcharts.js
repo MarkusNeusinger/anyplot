@@ -66,6 +66,21 @@ const states = [
   { name: "FL", col: 8, row: 7, population: 22.6, gdpPerCapita: 60, landArea: 53.6 },
 ];
 
+// Full names for the hover box, which opens with the state's name.
+const stateNames = {
+  AK: "Alaska", ME: "Maine", WI: "Wisconsin", VT: "Vermont", NH: "New Hampshire",
+  WA: "Washington", ID: "Idaho", MT: "Montana", ND: "North Dakota", MN: "Minnesota",
+  IL: "Illinois", MI: "Michigan", NY: "New York", MA: "Massachusetts", OR: "Oregon",
+  NV: "Nevada", WY: "Wyoming", SD: "South Dakota", IA: "Iowa", IN: "Indiana",
+  OH: "Ohio", PA: "Pennsylvania", NJ: "New Jersey", CT: "Connecticut", RI: "Rhode Island",
+  CA: "California", UT: "Utah", CO: "Colorado", NE: "Nebraska", MO: "Missouri",
+  KY: "Kentucky", WV: "West Virginia", VA: "Virginia", MD: "Maryland", DE: "Delaware",
+  AZ: "Arizona", NM: "New Mexico", KS: "Kansas", AR: "Arkansas", TN: "Tennessee",
+  NC: "North Carolina", SC: "South Carolina", DC: "District of Columbia", OK: "Oklahoma",
+  LA: "Louisiana", MS: "Mississippi", AL: "Alabama", GA: "Georgia", HI: "Hawaii",
+  TX: "Texas", FL: "Florida",
+};
+
 // --- Layout ------------------------------------------------------------------
 // Fixed top and bottom margins make the plot height known before the render,
 // so the side margins can give every grid cell the same width and height:
@@ -147,7 +162,7 @@ const series = tiers.map((tier, i) => ({
         x: s.col,
         y: s.row,
         marker: { radius },
-        custom: { population: s.population, gdpPerCapita: s.gdpPerCapita, landArea: s.landArea },
+        custom: { state: stateNames[s.name], population: s.population, gdpPerCapita: s.gdpPerCapita, landArea: s.landArea },
         dataLabels: inside
           ? { verticalAlign: "middle", style: { color: tier.label } }
           : { verticalAlign: "top", distance: radius + 3, style: { color: t.ink } },
@@ -292,8 +307,19 @@ Highcharts.chart("container", {
     },
   },
   tooltip: {
+    headerFormat: "",
+    // The box sits just above the hovered state's tile (below it for the top row),
+    // so it never covers that state's own circle or abbreviation.
+    positioner: function (boxWidth, boxHeight, point) {
+      const chart = this.chart;
+      const tileTop = chart.plotTop + point.plotY - cell / 2;
+      const above = tileTop - boxHeight - 6;
+      const y = above >= 0 ? above : tileTop + cell + 6;
+      const x = Math.min(Math.max(chart.plotLeft + point.plotX - boxWidth / 2, 4), chart.chartWidth - boxWidth - 4);
+      return { x, y };
+    },
     pointFormat:
-      "Population: {point.custom.population}M<br/>GDP per capita: ${point.custom.gdpPerCapita}k<br/>Land area: {point.custom.landArea}k sq mi",
+      "<b>{point.custom.state}</b><br/>Population: {point.custom.population}M<br/>GDP per capita: ${point.custom.gdpPerCapita}k<br/>Land area: {point.custom.landArea}k sq mi",
   },
   series,
 });

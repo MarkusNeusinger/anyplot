@@ -2,130 +2,113 @@ library: bokeh
 language: python
 specification_id: map-projections
 created: '2026-01-20T02:50:38Z'
-updated: '2026-11-26T13:19:05Z'
+updated: '2027-01-02T06:19:10Z'
 generated_by: claude-sonnet
-workflow_run: 45826578410
+workflow_run: 53257872731
 issue: 3771
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/bokeh/plot-dark.html
-quality_score: 76
+quality_score: 88
 review:
   strengths:
-  - Four projections (Equirectangular, Mercator, Sinusoidal, Mollweide) side by side,
-    each with its own panel title and identical world styling so only the projection
+  - 'Every map is drawn in its true proportions: frame_width/frame_height and Range1d
+    are derived from one pixels-per-unit scale, so Equirectangular, Sinusoidal and
+    Mollweide are 2:1 and the Mercator cut at 85° is square'
+  - 'Tissot indicatrices are true geodesic circles of 8° built with the destination-point
+    formula before projecting: round and growing poleward on Mercator, widened east-west
+    on Equirectangular, sheared at equal area on Sinusoidal and Mollweide'
+  - One projection function feeds land, graticule, outline, Tissot circles and labels
+    alike, so the same world and styling appear in all four panels and only the projection
     differs
-  - Real Natural Earth 110m country boundaries in a neutral INK_SOFT fill, clearly
-    set apart from the sea in both themes
-  - Graticule at 30° intervals transformed through each projection; its curvature
-    in the Sinusoidal and Mollweide panels shows how each bends the globe
-  - Per-panel Legend built from LegendItem with projection-specific notes (grows poleward,
-    equal-area) plus a subtitle that explains how to read the Tissot rings
-  - NaN-separated multi-segment lines for graticule and Tissot rings, and gridplot
-    + column + Div composition, are idiomatic Bokeh
-  - 'Theme tokens threaded through every chrome element; brand green #009E73 identical
-    in both renders'
+  - Real Natural Earth 110m boundaries in a neutral INK_SOFT fill with Crimea merged
+    into Ukraine's ring, so no border runs between them
+  - A single shared legend in the free slot beside the Mercator map replaces per-panel
+    boxes and leaves every map uncovered; panel titles name the property (conformal,
+    equal-area)
+  - Renderer-scoped HoverTools on ColumnDataSource columns name the country, the graticule
+    line and the Tissot center in the HTML
+  - 'Theme tokens threaded through every element; #009E73 identical in both renders
+    and all text readable on both backgrounds'
   weaknesses:
-  - 'VQ-02 (both): each panel''s bottom-right legend box covers the 90°E longitude
-    label (fully hidden in Mercator and Sinusoidal, half hidden as ''90°I'' / ''90°E''
-    in Equirectangular and Mollweide) and the Tissot ring at 60°S 150°E; the 60°N
-    / 30°N labels at 175°W sit on the 150°W Tissot rings in the Equirectangular and
-    Mercator panels → legend and labels clear of labels and rings. Likely cause: Legend
-    location=''bottom_right'' inside the frame and lat labels placed at x=radians(-175).'
-  - 'VQ-01 (both): lat/lon labels at 22pt and legend labels at 24pt are well below
-    the Bokeh reference of 34pt for tick and legend text and read small beside the
-    30pt panel titles → about 28–30pt (+6 to +8pt). Likely cause: text_font_size=''22pt''
-    and label_text_font_size=''24pt''.'
-  - 'VQ-03 (both): the legend glyphs are short hairline stubs; the graticule sample
-    is nearly invisible, especially on the dark background → longer, thicker glyphs.
-    Likely cause: default Legend glyph_width/glyph_height with no override.'
-  - 'SC-02 (both): the Tissot indicatrices are drawn as circles of 8° in longitude
-    and latitude, not as geodesic circles, so on the conformal Mercator they appear
-    as flattened ellipses at the equator and egg shapes at 60° instead of circles
-    that only change size, and on the Equirectangular they stay round where a true
-    indicatrix widens east-west (C4) → build each ring as a small circle on the sphere
-    (lon offset scaled by 1/cos(lat)) before projecting. Likely cause: clons = lon_d
-    + tissot_r*cos(a) without a 1/cos(lat) factor.'
-  - 'CQ-01 (code): five helper functions (_moll_theta, _country_patches_equirect/_mercator/_sinusoidal/_mollweide)
-    break the flat Imports → Data → Plot → Save structure → inline the projection
-    formulas in the data step. Likely cause: the per-projection helpers.'
-  - 'CQ-04 (code): the Mollweide Newton iteration is written out three more times
-    inline (lines 407–410, 416–418, 429–431, 467–470) although _moll_theta computes
-    it, and the four panel blocks repeat the same figure styling verbatim → one projection
-    step and one styling pass. Likely cause: copy-pasted panel blocks.'
-  - 'Suggestion: an equal-area projection that is not pseudocylindrical-sinusoidal
-    (Equal Earth or Lambert Cylindrical) would contrast more clearly with Mercator
-    than Sinusoidal does next to Mollweide.'
+  - 'SC-02 (both): the graticule is drawn at 2 px and alpha 0.5, as heavy as the 1.2
+    px alpha 0.7 country borders (the meridians of the Mercator and Equirectangular
+    panels read as dark as the coastlines), where the spec''s C2 asks for a graticule
+    lighter than the coastlines → a thinner or fainter graticule, about 1 px at alpha
+    0.35 (−1 px). Likely cause: multi_line line_width=2 for the graticule.'
+  - 'Suggestion: a projection from outside the cylindrical/pseudocylindrical family
+    (Orthographic or Equal Earth) would widen the comparison.'
+  - 'Suggestion: matplotlib.path.Path.contains_point could replace the hand-written
+    ray-casting test that finds the Crimea ring.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, including behind the centered title block.
-      Chrome: centered bold title "map-projections · python · bokeh · anyplot.ai" with a grey subtitle explaining the Tissot rings; four bold panel titles (Equirectangular (Plate Carrée), Mercator, Sinusoidal, Mollweide) in a 2x2 grid with thin INK_SOFT frames; grey lat (60°N…60°S) and lon (90°W, 0°, 90°E) labels; each panel has a bottom-right legend on an elevated off-white box. All text readable dark-on-light. The legends hide the 90°E label in every panel and the lat/lon labels are small next to the panel titles.
-      Data: neutral grey land fill with grey country borders, grey 30° graticule curved per projection, Tissot rings in brand green #009E73 (first series). Mercator rings are flattened at the equator and egg-shaped at 60°; Sinusoidal/Mollweide rings shear toward the edges.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: bold centered title "map-projections · python · bokeh · anyplot.ai" with a grey subtitle explaining how to read the Tissot circles; four bold panel titles — Equirectangular (Plate Carrée), Mercator (conformal), Sinusoidal (equal-area), Mollweide (equal-area); lat labels 60°N…60°S in INK_SOFT at the western end of each parallel and 90°W / 0° / 90°E on the equator in INK on page-colored boxes; one legend (land and borders, graticule every 30°, Tissot circle 8°) on an elevated box beside the Mercator map. All text dark on light and readable; nothing clipped, no label covered.
+      Data: neutral grey land with country borders, a 30° graticule transformed by each projection, a heavier map outline, and 20 Tissot circles per map in translucent #009E73 with a solid green edge. Equirectangular and Sinusoidal/Mollweide frames are 2:1, Mercator cut at 85° is square. Mercator circles stay round and grow toward ±60°; Equirectangular circles widen east-west at ±60°; Sinusoidal and Mollweide circles shear into equal-area ellipses toward the edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 over the whole canvas, no white strip.
-      Chrome: title and panel titles in light INK, subtitle, lat/lon labels and legend text in light grey INK_SOFT; legend boxes on #242420. No dark-on-dark text. The graticule legend glyph is barely visible.
-      Data: Tissot rings in the same #009E73 as the light render; land is a lighter grey fill on dark with light borders; graticule visible and subtle.
+      Background: warm near-black #1A1A17 over the whole canvas.
+      Chrome: title and panel titles in light INK, subtitle, lat labels and legend text in light grey INK_SOFT, lon labels in light INK on dark boxes, legend on #242420. No dark-on-dark text anywhere.
+      Data: Tissot circles in the same #009E73 as the light render; land a lighter grey fill with light borders; graticule and outline visible and light grey. Layout identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All text readable in both themes; lat/lon labels 22pt and legend
-          24pt below the 34pt Bokeh reference (defect line)
+        passed: true
+        comment: 50pt title, 34pt panel titles, 30pt lat/lon and legend labels; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Legend boxes hide the 90°E label in all four panels and a Tissot
-          ring; lat labels sit on the 150°W rings (defect line)
+        passed: true
+        comment: Legend outside the maps; lon labels on page-colored boxes at their
+          meridians, lat labels clear of the outlines and circles
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Tissot rings, land and graticule visible; legend glyphs are short
-          stubs, graticule sample nearly invisible (defect line)
+        passed: true
+        comment: Tissot circles, land, graticule and outline visible in both themes;
+          legend glyphs 70x44 match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green rings on neutral grey; no red-green signal
+        comment: Green circles on neutral grey; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Full-width centered title block, 2x2 grid fits the canvas with even
-          margins; nothing cut off
+        comment: Two rows of true-proportion maps plus legend fill the canvas; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes hidden by design; lat/lon labels with degree units and descriptive
+        comment: Axes hidden by design; degree labels with hemisphere and descriptive
           panel titles
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Tissot #009E73; backgrounds #FAF8F1 / #1A1A17 over the whole canvas;
-          land neutral'
+        comment: 'Tissot #009E73, neutral land, backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -133,24 +116,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Two-level title hierarchy (bold title, softer explanatory subtitle)
-          and bold panel titles over an elevated legend surface
+        comment: Title/subtitle/panel-title hierarchy, lon labels on page-colored
+          halos, heavier map outline framing each projection
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Hand-placed lat labels following each projection's left edge; thin
-          1px frames
+        comment: Frames sized to each projection, lat labels following each western
+          edge, a single legend fitted into the slot the square Mercator frees
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Subtitle and per-panel legend notes (grows poleward / equal-area)
-          guide the reader to the Tissot rings as the focal point
+        comment: Panel titles name the preserved property and the subtitle tells how
+          to read size vs shape, making the Tissot circles the focal point
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -161,26 +144,24 @@ review:
         comment: World maps in four projections side by side
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 'Projections, 30° graticule, borders, neutral land, per-panel names
-          present; C4 missed: Tissot rings are lon/lat circles, not circular on the
-          conformal Mercator (defect line)'
+        comment: 'C1, C3, C4 and 30° graticule met; C2: graticule as heavy as the
+          coastlines, not lighter (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Country rings correctly transformed in each projection; marks at
-          their positions
+        comment: All rings through the correct formulas, x and y at one scale per
+          map
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; per-panel legends label graticule
-          and Tissot rings
+        comment: Mandated title; legend keys land, graticule and Tissot circle
     data_quality:
       score: 15
       max: 15
@@ -190,37 +171,40 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Conformal, equal-area and equidistant-type projections with graticule
-          and Tissot rings
+        comment: Equidistant-type, conformal and two equal-area projections with Tissot
+          circles showing each kind of distortion
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Natural Earth 110m country boundaries
+        comment: Real Natural Earth 110m boundaries, Crimea joined to Ukraine as the
+          spec asks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: graticule at 30° steps, Mercator y=ln(tan(pi/4+phi/2)),
-          Mollweide theta via Newton, sinusoidal x=lambda cos(phi) — formulas correct'
+        comment: 'Checked: Mercator y=ln tan(π/4+φ/2) cut at 85° (square), sinusoidal
+          x=λcosφ, Mollweide via Newton on 2θ+sin2θ=πsinφ (2:1), geodesic destination
+          formula for the circles'
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Five helper functions instead of a flat script (defect line)
+        passed: true
+        comment: Top to bottom; project() is a pure math helper and degree_text()
+          a short helper, both above first use; the panel loop draws at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data from a fixed URL; seed set
+        comment: Deterministic data from a fixed Natural Earth file
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -229,54 +213,54 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Mollweide Newton loop duplicated inline 4x despite _moll_theta; four
-          copy-pasted panel blocks (defect line)
+        passed: true
+        comment: One projection step and one styling pass; the projections have no
+          available call (no pyproj/cartopy)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Bokeh 3 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; Bokeh 3 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: figure/patches/line/text glyphs, Legend+LegendItem, gridplot, column
-          — standard Bokeh, no more
+        comment: ColumnDataSource-backed patches and multi_line, frame_width/frame_height
+          with Range1d for exact data aspect, row/column/Spacer layout
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Div with inline HTML for a two-level title block composed with gridplot
-          via column; NaN-separated multi-line paths
+        comment: Pixel-exact frame sizing to keep one data scale and a Div HTML title
+          block composed into the Bokeh layout
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-5823bf4a9f
-  rendered_at: '2026-11-26T13:14:53Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
+  rendered_at: '2027-01-02T06:13:51Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
   - subplots
-  - custom-legend
-  - html-export
   - annotations
+  - custom-legend
   - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - dataset-loading
-  - explicit-figure
-  dataprep:
-  - coordinate-transform
+  - columndatasource
+  - iteration-over-groups
+  dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending

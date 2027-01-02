@@ -111,21 +111,23 @@ ec <- tibble::tibble(
     mutate(half = (bottom + top) / 2, text = sprintf("EC50 = %.0f nM", ec50))
 span_1 <- ec$top[1] - ec$bottom[1]
 
+# Asymptote lines: one top and one bottom level per compound
+asym <- bind_rows(
+    ec |> transmute(!!COMPOUND := .data[[COMPOUND]], level = top),
+    ec |> transmute(!!COMPOUND := .data[[COMPOUND]], level = bottom)
+)
+
 p <- ggplot() +
     geom_ribbon(
         data = ci,
         aes(x = .data[[CONC]], ymin = .data[["lo"]], ymax = .data[["hi"]], fill = .data[["label"]]),
         alpha = 0.18
     ) +
-    # Asymptotes of the first compound
+    # Top and bottom asymptotes of each compound, in its color
     geom_hline(
-        yintercept = c(ec$top[1], ec$bottom[1]),
-        linetype = "dashed", color = INK_SOFT, linewidth = 0.4
-    ) +
-    annotate(
-        "text",
-        x = x_right * 0.88, y = c(ec$top[1], ec$bottom[1]) + 0.04 * span_1,
-        label = c("Top", "Bottom"), color = INK_MUTED, size = 2.6, hjust = 1, fontface = "italic"
+        data = asym,
+        aes(yintercept = .data[["level"]], color = .data[[COMPOUND]]),
+        linetype = "dashed", linewidth = 0.4, alpha = 0.7, show.legend = FALSE
     ) +
     # EC50 crosshairs meeting each curve at its half-maximal response
     geom_segment(
