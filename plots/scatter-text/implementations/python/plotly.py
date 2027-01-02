@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: pending | Updated: 2027-01-02
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
