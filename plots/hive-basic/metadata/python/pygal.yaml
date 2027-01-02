@@ -2,54 +2,53 @@ library: pygal
 language: python
 specification_id: hive-basic
 created: '2025-12-24T22:18:26Z'
-updated: '2026-12-04T07:01:18Z'
+updated: '2027-01-02T01:59:11Z'
 generated_by: claude-sonnet
-workflow_run: 47285115088
+workflow_run: 53230962359
 issue: 1879
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hive-basic/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Native pygal.XY build: per-series stroke_style for axes and edges, None-separated
-    line runs for the Bezier edges, per-point label dicts drawn by print_labels for
-    node and axis-group names, no SVG post-processing'
+  - 'Native pygal.XY build: allow_interruptions keeps the 38 Bezier curves as separate
+    runs, per-series stroke_style for axes and edges, per-point label dicts for module
+    and group names'
   - 'Theme tokens threaded through Style: #FAF8F1/#1A1A17 backgrounds, readable ink
     in both renders, Imprint colors identical across themes'
-  - Degree computed from the edge list and used for the radial order, with a caption
-    that names the property as drawn (degree rank); within-group links dropped as
-    the basic variant asks
-  - Node labels sit beside their own node on the outer side of each axis, and edges
-    are translucent and colored by source axis, so the Core-out and Utility-out bands
-    stay traceable
+  - Full module names beside their dots on a page-colored halo, so curves passing
+    behind never cross a glyph
+  - Degree computed from the edge list and used for the radial rank, ties broken by
+    name, with a caption that names the property as drawn
+  - Hover tooltips on the node dots give name, type and degree in the HTML
   weaknesses:
-  - 'VQ-02 (both): on the Interface axis the green edges leaving CLI and WEBS run
-    through the GRAP and REST labels (the edge crosses the ''P'' of GRAP and the ''R''
-    of REST) → keep the label text clear of the edge paths, e.g. a larger label_offset_left
-    for the inner Interface nodes or a page-colored halo behind the label text. Likely
-    cause: label_offset_left = 0.85 puts the inner Interface labels on the path the
-    Core-bound edges take from the outer Interface nodes.'
-  - 'Suggestion: full module names in the HTML tooltips would help readers decode
-    the four-letter node labels.'
+  - 'CQ-01 (code): plot_area() at lines 165-171 builds and renders a probe pygal.XY
+    inside a function to measure the plot area, and its result feeds the legend-slack
+    arithmetic at lines 174-180 → run the probe render inline at the top level (or
+    drop it for fixed margins). Likely cause: the probe chart wrapped in a helper
+    function.'
+  - 'Suggestion: the bottom legend starts at the canvas''s left edge and spreads unevenly
+    across three columns; centering it under the caption would balance the foot of
+    the chart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: title 'hive-basic · python · pygal · anyplot.ai' in dark ink at the top; group names Interface, Utility and Core at the outer axis ends; four-letter node labels (KERN ... EVEN to the right of the Core axis, HELP ... COMP right of the Utility axis, REST ... ADMI left of the Interface axis), each level with its own node; caption 'Distance from center = degree rank, highest nearest' at note size; bottom legend Core/Utility/Interface. All text readable; the GRAP and REST labels are crossed by green edges.
-      Data: three straight gray axes from a common center (Core down, Utility upper right, Interface upper left); 7 green #009E73 Core nodes, 7 lilac #C475FD Utility nodes, 6 blue #4467A3 Interface nodes; thin translucent Bezier edges colored by source axis bend toward the center; no within-group edges.
+      Chrome: title 'hive-basic · python · pygal · anyplot.ai' in dark ink at the top; group names Interface (upper left), Utility (upper right) and Core (below) at the outer axis ends; full module names beside each dot (kernel ... cache right of the Core axis, validators ... parsers right of the Utility axis, cli ... websocket left of the Interface axis), each on a page-colored halo where a curve passes; caption 'Distance from center = degree rank, highest nearest' at note size; bottom legend Core/Utility/Interface. All text readable.
+      Data: three straight gray axes from a common center; 7 green #009E73 Core nodes, 7 lilac #C475FD Utility nodes, 6 blue #4467A3 Interface nodes; 38 thin translucent cubic Bezier curves colored by source axis, Core-bound fans sweeping down, Utility-Interface arcs bowing over the top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, node labels, group names, caption and legend in light ink; no dark-on-dark text; axes light gray.
+      Chrome: title, module names, group names, caption and legend in light ink; halos in the dark page color; axes light gray; no dark-on-dark text.
       Data: node and edge colors identical to the light render; only chrome flipped; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,22 +56,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 66, legend 44, node and axis-group labels 34,
-          caption 34 via inline CSS); all text readable in both themes
+        comment: Explicit sizes (title 66, legend 44, module names 36, caption 34);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Each node label now sits beside its own node, but the green edges
-          leaving CLI and WEBS cross the GRAP and REST labels on the Interface axis
-          (defect line)
+        passed: true
+        comment: Full module names sit beside their dots on a page-colored halo; curves
+          stop short of every glyph; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 sparse nodes at dots_size 14 are prominent; edges 2 px and translucent,
+        comment: 20 sparse nodes at dots_size 14 are prominent; 2 px translucent curves
           thinner than the nodes; legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -86,42 +84,42 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square; the radial shape fills the canvas; caption sized
-          as a note; nothing clipped
+        comment: 2400x2400 square; the radial shape fills the canvas; nothing clipped
+          or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correct; caption names the radial property; axes named by group
-          at their outer ends
+        comment: Axes named by group at their outer ends; caption names the radial
+          property
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Core #009E73, Utility #C475FD, Interface #4467A3 in Imprint order;
-          backgrounds #FAF8F1/#1A1A17; data colors identical in both themes'
+          #FAF8F1/#1A1A17 backgrounds; data colors identical in both themes'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Theme tokens, Imprint palette, explicit sizes and a note-sized caption:
-          the style-guide baseline'
+        comment: 'Beyond the baseline: a three-level type hierarchy (title, group
+          names, module names, note-sized caption) and page-colored halos that set
+          module names on clean ground'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Beyond the baseline: axes extended past the outermost nodes with
-          round caps, node labels set on the outer side of each axis away from the
-          edge bands, guides and tick labels switched off for a chart that has no
-          value axes'
+        comment: 'Beyond the baseline: every curve leaves its node at a fixed 60 degree
+          angle so the fans bundle consistently, axes extended past the outer nodes
+          with round caps, labels on the outer side of each axis'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -138,30 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-axis hive plot; no reference rings, highlights or callouts;
-          within-group links dropped as the basic variant asks
+        comment: Three-axis hive plot; no reference rings, highlights or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 three straight axes from a common center labelled by group; C2
-          degree-based positions with a caption; C3 smooth translucent curves between
-          axes; C4 no extra layers - all present
+        comment: C1 three straight axes from a common center labeled by group; C2
+          positions by degree rank with a caption; C3 smooth translucent curves; C4
+          no extra layers; no within-group edges in the data, so no note is owed
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Nodes on their group's axis; distance is the degree rank, and the
-          caption says 'degree rank', so the mapping is stated as drawn
+        comment: Every node on its group's axis at its degree rank; allow_interruptions
+          keeps the 38 curves separate, no joining lines
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'hive-basic · python · pygal · anyplot.ai'; legend Core/Utility/Interface
-          matches the node colors
+          matches node colors
     data_quality:
       score: 15
       max: 15
@@ -171,57 +168,59 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows axes, ordered nodes and inter-axis bands converging toward
-          the center for all three axis pairs
+        comment: All three axis pairs carry bands of connections; every module has
+          2 to 7 curves
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module dependency network with plausible module names (kernel,
-          auth, rest_api, ...); neutral
+        comment: Software module dependency network with plausible module names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked degree from the 38 edges: Core order KERN 6, DATA 6, AUTH
-          5, CONF 4, LOGG 4, CACH 3, EVEN 2 matches the render order'
+        comment: 'Checked degrees from the 38 edges: kernel 7, database 6, auth 4,
+          config/events/logger 3, cache 2; validators 5, formatters/helpers 4, compress/converters/crypto
+          3, parsers 2; cli/rest_api 5, graphql/public_ui 4, admin_ui/websocket 3
+          - render order matches, ties by name'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Flat script, Imports -> Data -> Plot -> Save, no functions
+        passed: false
+        comment: plot_area() (lines 165-171) builds and renders a probe pygal chart
+          inside a function (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic, hard-coded edge list
+        comment: Deterministic hard-coded edge list
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: math, os, pandas, pygal, Style all used
+        comment: math, os, re, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Quadratic Bezier sampled by hand, which pygal has no primitive for;
-          degree from value_counts
+        comment: Cubic Bezier sampled by hand, which pygal has no primitive for; degree
+          from value_counts
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: render_to_png to plot-{THEME}.png and chart.render() to plot-{THEME}.html
+        comment: render_to_png to plot-{THEME}.png and render() to plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -231,25 +230,25 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Native pygal.XY: per-series stroke_style for axes and edges, None-separated
-          line runs for the edge curves, Style tokens and the css option for the caption
-          size'
+        comment: pygal.XY with allow_interruptions for the separate curve runs, per-series
+          stroke_style, Style tokens, value dicts with node r=0 for label anchors
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-point value dicts with label and transparent color drawn by print_labels
-          as node and axis-group names; interactive SVG/HTML with tooltips
+        comment: Per-point formatter dicts give each node a hover tooltip with name,
+          type and degree in the interactive SVG/HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-04T06:57:56Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-02T01:54:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
