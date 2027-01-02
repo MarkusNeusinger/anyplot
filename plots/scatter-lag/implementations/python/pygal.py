@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
 """
 
 import os
+import re
 import sys
 from itertools import pairwise
 
@@ -136,6 +137,40 @@ custom_style = Style(
     stroke_width=2.5,
 )
 
+# Hover text of a dot: both values with the unit the column names in brackets
+unit_match = re.search(r"\(([^)]*)\)", VALUE)
+unit = f" {unit_match.group(1)}" if unit_match else ""
+
+
+def dot_text(point):
+    return f"y(t) {point[0]:.1f}{unit}, y(t+{lag}) {point[1]:.1f}{unit}"
+
+
+# Legend boxes opaque like the dots they explain; a click on the reference entry
+# also hides and restores the two envelope lines (runs after pygal's own handler)
+LEGEND_CSS = '[id^="chart-"] .legends .legend rect { fill-opacity: 1 !important; stroke-opacity: 1 !important; }'
+ENVELOPE_JS = """<script type="text/javascript">
+(function () {
+  function attach() {
+    var entry = document.getElementById("activate-serie-%d");
+    if (!entry) { return; }
+    entry.addEventListener("click", function () {
+      setTimeout(function () {
+        var first = document.querySelector(".serie-%d .reactive");
+        var display = (first ? first.style.display : "") === "none" ? "none" : "";
+        [%d, %d].forEach(function (k) {
+          document.querySelectorAll(".serie-" + k + " .reactive").forEach(function (el) {
+            el.style.display = display;
+          });
+        });
+      }, 0);
+    });
+  }
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", attach); }
+  else { attach(); }
+})();
+</script>""" % (len(groups) + 2, len(groups) + 2, len(groups), len(groups) + 1)
+
 # Chart — canvas at 3200×1800 (landscape 16:9, hard contract)
 chart = pygal.XY(
     width=3200,
@@ -165,11 +200,13 @@ chart = pygal.XY(
     print_values=False,
     print_zeroes=False,
     truncate_legend=40,
+    css=["file://style.css", "file://graph.css", f"inline:{LEGEND_CSS}"],
+    defs=[ENVELOPE_JS],
 )
 
 # Temporal quartile scatter series — size encodes temporal recency
 for k, (name, points) in enumerate(groups):
-    chart.add(name, points, stroke=False, dots_size=7 + k)
+    chart.add(name, points, stroke=False, dots_size=7 + k, formatter=dot_text)
 
 # ±1σ spread envelope (structural layer — no legend entry)
 env_style = {"width": 3, "dasharray": "6, 8", "linecap": "round"}
