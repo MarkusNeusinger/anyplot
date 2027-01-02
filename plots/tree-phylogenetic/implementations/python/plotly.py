@@ -1,7 +1,7 @@
 """ anyplot.ai
 tree-phylogenetic: Phylogenetic Tree Diagram
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-21
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -36,10 +36,11 @@ df = pd.DataFrame(
             "Root",
             "Cercopithecinae",
             "Papionini",
-            "Macaque-Baboon",
             "Macaque",
-            "Baboon",
+            "Papionina",
             "Mandrill",
+            "Baboon-Gelada",
+            "Baboon",
             "Gelada",
             "Cercopithecini",
             "Patas",
@@ -53,10 +54,11 @@ df = pd.DataFrame(
             "Root",
             "Cercopithecinae",
             "Papionini",
-            "Macaque-Baboon",
-            "Macaque-Baboon",
             "Papionini",
-            "Papionini",
+            "Papionina",
+            "Papionina",
+            "Baboon-Gelada",
+            "Baboon-Gelada",
             "Cercopithecinae",
             "Cercopithecini",
             "Cercopithecini",
@@ -64,10 +66,11 @@ df = pd.DataFrame(
             "Guenon-Talapoin",
             "Root",
         ],
-        LENGTH: [0.0, 0.18, 0.10, 0.10, 0.12, 0.14, 0.26, 0.25, 0.07, 0.26, 0.05, 0.19, 0.12, 0.48],
+        LENGTH: [0.0, 0.18, 0.10, 0.22, 0.06, 0.20, 0.06, 0.12, 0.13, 0.07, 0.26, 0.05, 0.19, 0.12, 0.48],
         CLADE: [
             None,
             None,
+            "Papionini",
             "Papionini",
             "Papionini",
             "Papionini",
@@ -110,11 +113,19 @@ clade_color = {c: IMPRINT_PALETTE[i] for i, c in enumerate(clades)}
 
 fig = go.Figure()
 
-# Branches: one right-angled path per node, grouped by clade; backbone branches stay neutral
+# One group per clade (None = nodes without a clade): branches, inner dots and tips share a legend group,
+# so one click on the legend entry hides or shows the whole clade, labels included
+internal = [n for n in df[NODE] if n in children]
 for clade in [None, *clades]:
+    color = INK_SOFT if clade is None else clade_color[clade]
+    group = "no-clade" if clade is None else clade
+
+    def in_group(node, clade=clade):
+        return (clade_of[node] if not pd.isna(clade_of[node]) else None) == clade
+
     xs, ys = [], []
     for node, parent in parent_of.items():
-        if pd.isna(parent) or (clade_of[node] if not pd.isna(clade_of[node]) else None) != clade:
+        if pd.isna(parent) or not in_group(node):
             continue
         xs += [dist[parent], dist[node], None, dist[parent], dist[parent], None]
         ys += [row[node], row[node], None, row[node], row[parent], None]
@@ -123,45 +134,43 @@ for clade in [None, *clades]:
             x=xs,
             y=ys,
             mode="lines",
-            line={"color": INK_SOFT if clade is None else clade_color[clade], "width": 2.5},
+            line={"color": color, "width": 2.5},
             name=clade,
+            legendgroup=group,
             showlegend=clade is not None,
             hoverinfo="skip",
         )
     )
 
-# Tips with species labels
-fig.add_trace(
-    go.Scatter(
-        x=[dist[n] for n in leaves],
-        y=[row[n] for n in leaves],
-        mode="markers+text",
-        marker={
-            "size": 10,
-            "color": [clade_color[clade_of[n]] for n in leaves],
-            "line": {"width": 1.2, "color": INK_SOFT},
-        },
-        text=leaves,
-        textposition="middle right",
-        textfont={"size": 12, "color": INK},
-        hovertemplate="%{text}<br>Distance: %{x:.2f}<extra></extra>",
-        showlegend=False,
+    inner = [n for n in internal if in_group(n)]
+    fig.add_trace(
+        go.Scatter(
+            x=[dist[n] for n in inner],
+            y=[row[n] for n in inner],
+            mode="markers",
+            marker={"size": 6, "color": INK_SOFT},
+            text=inner,
+            hovertemplate="%{text}<br>Distance: %{x:.2f}<extra></extra>",
+            legendgroup=group,
+            showlegend=False,
+        )
     )
-)
 
-# Internal nodes
-internal = [n for n in df[NODE] if n in children]
-fig.add_trace(
-    go.Scatter(
-        x=[dist[n] for n in internal],
-        y=[row[n] for n in internal],
-        mode="markers",
-        marker={"size": 6, "color": INK_SOFT},
-        text=internal,
-        hovertemplate="%{text}<br>Distance: %{x:.2f}<extra></extra>",
-        showlegend=False,
+    tips = [n for n in leaves if in_group(n)]
+    fig.add_trace(
+        go.Scatter(
+            x=[dist[n] for n in tips],
+            y=[row[n] for n in tips],
+            mode="markers+text",
+            marker={"size": 10, "color": color, "line": {"width": 1.2, "color": INK_SOFT}},
+            text=tips,
+            textposition="middle right",
+            textfont={"size": 12, "color": INK},
+            hovertemplate="%{text}<br>Distance: %{x:.2f}<extra></extra>",
+            legendgroup=group,
+            showlegend=False,
+        )
     )
-)
 
 # Scale bar below the lowest tip, drawn in the same units as the branches
 bar_y = min(row.values()) - 1.1
