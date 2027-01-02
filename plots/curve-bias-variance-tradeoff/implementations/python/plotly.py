@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-26
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
@@ -67,14 +67,19 @@ fig.add_vrect(x0=optimal_complexity, x1=x_max, fillcolor="rgba(196,117,253,0.08)
 # Curves
 curve_styles = [
     (BIAS, BIAS_COLOR, 4, "dash"),
-    (VARIANCE, VARIANCE_COLOR, 4, "dash"),
+    (VARIANCE, VARIANCE_COLOR, 4, "dashdot"),
     (IRREDUCIBLE, IRRED_COLOR, 3, "dot"),
     (TOTAL, TOTAL_COLOR, 5, "solid"),
 ]
 for column, color, width, dash in curve_styles:
     fig.add_trace(
         go.Scatter(
-            x=df[COMPLEXITY], y=df[column], mode="lines", name=column, line=dict(color=color, width=width, dash=dash)
+            x=df[COMPLEXITY],
+            y=df[column],
+            mode="lines",
+            name=column,
+            line=dict(color=color, width=width, dash=dash, simplify=False),
+            hovertemplate=f"<b>%{{fullData.name}}</b><br>{COMPLEXITY}: %{{x:.2f}}<br>Error: %{{y:.2f}}<extra></extra>",
         )
     )
 
@@ -85,6 +90,7 @@ fig.add_trace(
         y=[optimal_error],
         mode="markers",
         name="Optimal Complexity",
+        hovertemplate=f"<b>%{{fullData.name}}</b><br>{COMPLEXITY}: %{{x:.2f}}<br>Error: %{{y:.2f}}<extra></extra>",
         marker=dict(color=TOTAL_COLOR, size=16, symbol="star", line=dict(color=PAGE_BG, width=2)),
     )
 )
@@ -95,6 +101,7 @@ fig.add_vline(
     line=dict(color=TOTAL_COLOR, width=2, dash="dash"),
     annotation_text="Optimal<br>Complexity",
     annotation_position="top right",
+    annotation_xshift=10,
     annotation_font=dict(size=12, color=TOTAL_COLOR),
 )
 
@@ -107,8 +114,8 @@ fig.add_annotation(
     font=dict(size=12, color=BIAS_COLOR),
 )
 fig.add_annotation(
-    x=x_min + 0.81 * x_span,
-    y=y_top * 0.8,
+    x=x_min + 0.85 * x_span,
+    y=y_top * 0.75,
     text="<b>Overfitting</b><br>(High Variance)",
     showarrow=False,
     font=dict(size=12, color=VARIANCE_COLOR),
@@ -116,9 +123,9 @@ fig.add_annotation(
 
 # Formula annotation: in the clear area between the zone labels
 fig.add_annotation(
-    x=x_min + 0.5 * x_span,
-    y=y_top * 0.58,
-    text=f"<b>{TOTAL} = {BIAS} + {VARIANCE} + ε</b>",
+    x=x_min + 0.7 * x_span,
+    y=y_top * 0.9,
+    text=f"<b>{TOTAL} = {BIAS} + {VARIANCE} + {IRREDUCIBLE}</b>",
     showarrow=False,
     font=dict(size=13, color=INK),
     bgcolor=ELEVATED_BG,

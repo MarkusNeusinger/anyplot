@@ -1,11 +1,12 @@
 """ anyplot.ai
 contour-density: Density Contour Plot
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-02
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -25,10 +26,23 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential ramp (imprint_seq): brand green (low density) → blue (high density)
-SEQ_LOW, SEQ_HIGH = [0x00, 0x9E, 0x73], [0x44, 0x67, 0xA3]
-seq_rgb = np.linspace(SEQ_LOW, SEQ_HIGH, 256).round().astype(int)
-ANYPLOT_SEQ256 = [f"#{r:02X}{g:02X}{b:02X}" for r, g, b in seq_rgb]
+# Imprint sequential ramp (imprint_seq), marks stops: contour lines sit on the page, not fill it
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Constants
 N_LEVELS = 8  # number of density contour levels
@@ -61,7 +75,7 @@ density = kde(np.vstack([xx.ravel(), yy.ravel()])).reshape(xx.shape)
 density /= density.max()  # relative density: the peak is 1
 
 levels = np.linspace(0, 1, N_LEVELS + 2)[1:-1]
-level_colors = [ANYPLOT_SEQ256[round(i * 255 / (N_LEVELS - 1))] for i in range(N_LEVELS)]
+level_colors = [ramp_color(SEQ_MARKS, i / (N_LEVELS - 1)) for i in range(N_LEVELS)]
 
 p = figure(
     width=3200,
@@ -90,10 +104,10 @@ contours = p.contour(xx, yy, density, levels, line_color=level_colors, line_widt
 
 color_bar = contours.construct_color_bar(
     title="Relative density (peak = 1)",
-    title_text_font_size="30pt",
+    title_text_font_size="34pt",
     title_text_color=INK,
     title_standoff=24,
-    major_label_text_font_size="30pt",
+    major_label_text_font_size="34pt",
     formatter=PrintfTickFormatter(format="%.2f"),
     major_label_text_color=INK_SOFT,
     major_tick_line_color=None,
@@ -152,6 +166,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

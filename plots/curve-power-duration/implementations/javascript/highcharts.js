@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-power-duration: Mean-Maximal Power Duration Curve
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2027-01-02
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -72,6 +72,7 @@ Highcharts.chart("container", {
     animation: false,
     style: { fontFamily: "inherit" },
     plotBorderWidth: 0,
+    marginRight: 40,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -100,8 +101,8 @@ Highcharts.chart("container", {
     },
     plotLines: REFERENCES.map((v) => ({
       value: v,
-      color: t.grid,
-      dashStyle: "ShortDash",
+      color: t.inkSoft,
+      dashStyle: "Dash",
       width: 1.5,
       zIndex: 3,
       label: { text: fmtDuration(v), rotation: 0, y: 16, style: { color: t.inkSoft, fontSize: "13px" } },
@@ -140,6 +141,9 @@ Highcharts.chart("container", {
     align: "right",
     verticalAlign: "top",
     layout: "vertical",
+    floating: true,
+    x: -40,
+    y: 95,
     itemStyle: { color: t.inkSoft, fontSize: "14px", fontWeight: "normal" },
     itemHoverStyle: { color: t.ink },
     backgroundColor: t.elevatedBg,

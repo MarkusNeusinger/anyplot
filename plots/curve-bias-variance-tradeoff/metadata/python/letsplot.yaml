@@ -2,69 +2,77 @@ library: letsplot
 language: python
 specification_id: curve-bias-variance-tradeoff
 created: '2026-01-26T19:58:07Z'
-updated: '2026-11-26T17:44:51Z'
+updated: '2027-01-02T11:16:10Z'
 generated_by: claude-sonnet
-workflow_run: 45869457980
+workflow_run: 53288887664
 issue: 4134
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - 'All spec features in place: four curves, direct labels, optimum vline at the
-    computed minimum, formula and labeled zones'
-  - Semantic error red for Total Error and redundant line types keep the four curves
-    distinct for CVD readers
-  - Theme tokens threaded through every chrome and annotation element; both renders
-    pass the legibility check
-  - Tidy long DataFrame with column constants lets lets-plot title the axes from the
-    data; layer_tooltips gives the HTML view hover values
+  - 'All spec features in place: four curves, one-line direct labels at each curve''s
+    end, optimum vline at the computed minimum, formula and labeled zones'
+  - Curve label heights computed from the last row of each curve, so every label sits
+    beside its own line on plain background
+  - Semantic red for Total Error and redundant line types keep the curves distinct
+    for CVD readers
+  - Theme tokens threaded through all chrome and annotations; both renders pass the
+    legibility check
+  - layer_tooltips on geom_line gives the HTML view named hover values
   weaknesses:
-  - 'Suggestion: the curve and optimum labels render in a wider font than the zone
-    labels and formula; one annotation font would unify the typography.'
-  - 'Suggestion: the x ticks 11 and 12 sit in the empty label margin; breaks limited
-    to the data range (e.g. 0-10) would keep the axis to the data.'
+  - 'VQ-01 (both): the zone labels, the formula and the ''Optimal Complexity'' label
+    are drawn at geom_text size 3.9-4.0, about 8 px, below the 10 px tick labels they
+    are measured against → geom_text size 5-5.5 (about +1.2). Likely cause: size=4.0
+    / size=3.9 on the zone_df, formula_df and opt_df geom_text layers.'
+  - 'Suggestion: the ''Optimal Complexity'' label renders in a wider font than the
+    formula and zone labels; one annotation font would unify the typography.'
+  - 'Suggestion: the x ticks 11-13 sit in the empty label margin; breaks limited to
+    0-10 would keep the axis to the data.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'curve-bias-variance-tradeoff · python · letsplot · anyplot.ai' in dark ink at ~63% width; axis titles 'Model Complexity' / 'Prediction Error' dark; ticks 0-12 and 0-3.5 in INK_SOFT; hair-thin y grid; zone labels, formula and 'Optimal Complexity' label all readable.
-      Data: Bias² #009E73 dashed (falling), Variance #C475FD longdash (rising), Irreducible #4467A3 dotted flat at 0.25, Total #AE3030 solid U-shape with minimum ~1.52 at ~3.85; dot-dash vertical line at the optimum; faint green left / red right zone tints; direct curve labels in the right margin.
+      Chrome: title 'curve-bias-variance-tradeoff · python · letsplot · anyplot.ai' in dark ink at ~58% width; axis titles 'Model Complexity' / 'Prediction Error' dark; ticks x 0-13, y 0-3 in INK_SOFT; hair-thin y grid every 0.5; zone labels, formula (between the 2.5 and 3 gridlines) and 'Optimal Complexity' readable though smaller than the ticks.
+      Data: Bias² #009E73 dashed falling, Variance #C475FD longdash rising, Irreducible #4467A3 dotted flat at 0.25, Total #AE3030 solid U with minimum ~1.52 at ~3.85; dot-dash vertical at the optimum; faint green left / red right zone tints ending at x=10; one-line labels 'Total Error', 'Variance', 'Bias²', 'Irreducible Error' beside the end of each curve on plain background.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, ticks and annotations in light INK_SOFT, optimum line light grey; no dark-on-dark text anywhere.
-      Data: curve colors and line types identical to the light render; zone tints darker but visible; curve labels in their curve colors stay readable.
+      Chrome: title, axis titles in light ink, ticks, zone labels and formula in light INK_SOFT, optimum line light grey; no dark-on-dark text.
+      Data: curve colors and line types identical to the light render; zone tints darker but visible; curve labels in curve colors readable (Irreducible blue a little dimmer but legible).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 6
         max: 8
-        passed: true
-        comment: Title 16 pt, axis titles 12 pt, ticks 10 pt; annotations at geom_text
-          size 3.9-4.0 mm (~11 pt), above the tick reference; readable in both themes
+        passed: false
+        comment: Title 16, axis titles 12, ticks 10 px and curve labels geom_text
+          5.2 (~10 px) read well in both themes; zone labels, formula and the optimum
+          label at geom_text 3.9-4.0 (~8 px) sit below the 10 px tick reference (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, curves or the optimum line; formula starts
-          right of the vertical line
+        comment: No text collides with text, curves, gridlines or zone edges; formula
+          sits between the 2.5 and 3 gridlines; Bias² and Irreducible Error labels
+          clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Four 1.0-width curves with distinct dash patterns, clearly visible;
+        comment: Four 1.0-width curves with distinct dash patterns on 100 points;
           zone tints at alpha 0.06 keep the curves dominant
       - id: VQ-04
         name: Color Accessibility
@@ -78,23 +86,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed); drawing fills the canvas, right margin
-          reserved for direct labels; no overflow
+        comment: 3200x1800 (gate passed); plot fills the canvas with the right margin
+          used for the direct labels; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Model Complexity'' and ''Prediction Error'' taken from the column
-          names; theoretical units-free quantities'
+        comment: '''Model Complexity'' and ''Prediction Error'' for theoretical, unit-free
+          quantities'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Bias² #009E73 first, Variance #C475FD, Irreducible #4467A3, Total
-          #AE3030 as semantic error anchor; #FAF8F1 / #1A1A17 backgrounds, INK/INK_SOFT
-          chrome'
+          #AE3030 as the semantic error anchor; #FAF8F1 / #1A1A17 backgrounds with
+          INK/INK_SOFT chrome'
     design_excellence:
       score: 11
       max: 20
@@ -104,22 +112,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Semantic red for total error with matching green/red zone tints,
-          two-tier ink hierarchy (INK for the optimum label, INK_SOFT for context)
+        comment: Semantic red for total error echoed by the green/red zone tints,
+          two-tier ink hierarchy (INK optimum label, INK_SOFT context text)
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Legend dropped in favour of right-margin direct labels, vertical
-          grid removed and y-grid kept hair-thin
+        comment: Legend replaced by one-line end labels on plain background, zones
+          stop where the curves end, formula set between two gridlines, vertical grid
+          removed
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Total error emphasised as the only solid line in the semantic red,
-          the rest dashed; otherwise the layers are the ones the Notes prescribe
+        comment: Total error is the only solid line in the semantic red, the components
+          dashed beneath it
     spec_compliance:
       score: 15
       max: 15
@@ -135,22 +144,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes items and C1-C5: four curves, direct labels, optimum vline
-          at the minimum, formula clear of the curves, labeled shaded zones'
+        comment: 'All Notes items and C1-C5: four curves, each label beside its own
+          curve end, optimum vline at the minimum, formula with curve names clear
+          of the curves, labeled light zones'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Complexity on x, error on y; optimum computed via idxmin of the total
-          curve; marks at their values
+        comment: Complexity on x, error on y; optimum via idxmin of the total curve;
+          labels placed from the last row of each curve, marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title exactly 'curve-bias-variance-tradeoff · python · letsplot ·
-          anyplot.ai'; every curve directly labeled, legend not needed
+          anyplot.ai'; every curve directly labeled, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -167,15 +177,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Theoretical decomposition as the spec asks; neutral ML-education
-          context
+        comment: Theoretical ML-education decomposition as the spec asks; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Total = sum of components computed in code; minimum ~1.52 at complexity
-          ~3.85 read off the render and from idxmin
+        comment: Total computed as the sum of the three components; minimum ~1.52
+          at complexity ~3.85 read off the render and from idxmin; irreducible floor
+          0.25
     code_quality:
       score: 10
       max: 10
@@ -185,13 +195,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic closed-form curves
+        comment: Deterministic closed-form curves
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -203,8 +213,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Derived positions (limits, label y, zone extents) computed from the
-          data, no dead code
+        comment: Positions derived from the data (last rows, idxmin, grid step); no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,29 +232,29 @@ review:
         max: 5
         passed: true
         comment: Tidy long DataFrame with column constants so lets-plot titles the
-          axes itself; scale_color_manual + scale_linetype_manual on one categorical
+          axes; one categorical drives scale_color_manual and scale_linetype_manual
+          across lines and labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: layer_tooltips on geom_line for the HTML detail view
+        comment: layer_tooltips on geom_line names component and error in the HTML
+          view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T17:41:16Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-02T11:12:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - direct-labels
-  - reference-lines
-  - shaded-regions
-  - html-export
+  - layer-composition
   - hover-tooltips
+  - html-export
+  - manual-ticks
   patterns:
   - data-generation
-  - long-format
   dataprep: []
   styling:
   - alpha-blending
