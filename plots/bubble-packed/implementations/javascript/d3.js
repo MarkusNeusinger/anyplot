@@ -41,49 +41,81 @@ const data = [
 ];
 
 // Plot: reads only data and the constants above
-// --- Layout — one cluster per group, spaced across the width -----------------
+// --- Layout — each group packed on its own, clusters set in rows with a gutter ---
 const GROUPS = Array.from(new Set(data.map((d) => d[DEPARTMENT])));
 const margin = { top: 100, right: 40, bottom: 30, left: 40 };
-const bubbleTop = margin.top + 55; // room for the group label above each cluster
-const bubbleBottom = height - margin.bottom;
-const clusterWidth = (width - margin.left - margin.right) / GROUPS.length;
-const clusterCenterY = bubbleTop + (bubbleBottom - bubbleTop) / 2;
-const clusterCenters = GROUPS.map((_, i) => ({
-  x: margin.left + clusterWidth * (i + 0.5),
-  y: clusterCenterY,
-}));
+const GROUP_GAP = 36; // CSS px between the outlines of two different groups (72 px of 3200)
+const LABEL_SPACE = 34; // room for the group label above each cluster
+const INNER_PAD = 1; // half of the gap between circles of one group
+const MAX_RADIUS = 112;
 const color = d3.scaleOrdinal().domain(GROUPS).range(t.palette);
 
-// --- Radius scale — area-proportional, not radius-proportional ---------------
+// Area-proportional: the radius is a pure square root of the value, starting at 0
 const radius = d3
   .scaleSqrt()
   .domain([0, d3.max(data, (d) => d[BUDGET])])
-  .range([8, 112]);
-const nodes = data
+  .range([0, MAX_RADIUS]);
+const allNodes = data
   .filter((d) => d[BUDGET] != null)
   .map((d) => ({ label: d[PROJECT], value: d[BUDGET], group: d[DEPARTMENT], r: radius(d[BUDGET]) }));
 
-// --- Force simulation: cluster by group, resolve overlap via collision -------
-const simulation = d3
-  .forceSimulation(nodes)
-  .force("x", d3.forceX((d) => clusterCenters[GROUPS.indexOf(d.group)].x).strength(0.14))
-  .force("y", d3.forceY(clusterCenterY).strength(0.14))
-  .force(
-    "collide",
-    d3
-      .forceCollide((d) => d.r + 2)
-      .strength(1)
-      .iterations(3)
-  )
-  .stop();
-
-for (let i = 0; i < 600; i += 1) {
-  simulation.tick();
-  for (const d of nodes) {
-    d.x = Math.max(margin.left + d.r, Math.min(width - margin.right - d.r, d.x));
-    d.y = Math.max(bubbleTop + d.r, Math.min(bubbleBottom - d.r, d.y));
+// Pack every group tangentially, then set the clusters in rows (shrinking all
+// radii by one factor only when a table has too many groups to fit).
+const availW = width - margin.left - margin.right;
+const availH = height - margin.top - margin.bottom - 20;
+let placed = null;
+for (let k = 1; k > 0.2 && !placed; k *= 0.95) {
+  const clusters = GROUPS.map((g) => {
+    const circles = allNodes
+      .filter((d) => d.group === g)
+      .map((d) => ({ ...d, r: d.r * k, x: 0, y: 0 }));
+    const padded = circles.map((c) => ({ r: c.r + INNER_PAD, src: c }));
+    d3.packSiblings(padded);
+    padded.forEach((p) => {
+      p.src.x = p.x;
+      p.src.y = p.y;
+    });
+    const x0 = d3.min(circles, (c) => c.x - c.r);
+    const x1 = d3.max(circles, (c) => c.x + c.r);
+    const y0 = d3.min(circles, (c) => c.y - c.r);
+    const y1 = d3.max(circles, (c) => c.y + c.r);
+    return { group: g, circles, x0, y0, w: x1 - x0, h: y1 - y0 };
+  });
+  const rows = [[]];
+  let rowW = 0;
+  for (const c of clusters) {
+    const need = (rows[rows.length - 1].length ? GROUP_GAP : 0) + c.w;
+    if (rows[rows.length - 1].length && rowW + need > availW) {
+      rows.push([c]);
+      rowW = c.w;
+    } else {
+      rows[rows.length - 1].push(c);
+      rowW += need;
+    }
+  }
+  const rowH = rows.map((r) => d3.max(r, (c) => c.h) + LABEL_SPACE);
+  const totalH = d3.sum(rowH) + GROUP_GAP * (rows.length - 1);
+  if (clusters.every((c) => c.w <= availW) && totalH <= availH) {
+    let y = margin.top + 20 + (availH - totalH) / 2;
+    rows.forEach((r, ri) => {
+      const w = d3.sum(r, (c) => c.w) + GROUP_GAP * (r.length - 1);
+      let x = margin.left + (availW - w) / 2;
+      for (const c of r) {
+        const top = y + LABEL_SPACE + (rowH[ri] - LABEL_SPACE - c.h) / 2;
+        c.labelX = x + c.w / 2;
+        c.labelY = top - 14;
+        for (const d of c.circles) {
+          d.x += x - c.x0;
+          d.y += top - c.y0;
+        }
+        x += c.w + GROUP_GAP;
+      }
+      y += rowH[ri] + GROUP_GAP;
+    });
+    placed = clusters;
   }
 }
+const nodes = placed.flatMap((c) => c.circles);
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -91,16 +123,16 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 // --- Group labels — double as the color legend, no separate box needed -------
 svg
   .selectAll("text.group")
-  .data(GROUPS)
+  .data(placed)
   .join("text")
   .attr("class", "group")
-  .attr("x", (_, i) => clusterCenters[i].x)
-  .attr("y", margin.top + 26)
+  .attr("x", (c) => c.labelX)
+  .attr("y", (c) => c.labelY)
   .attr("text-anchor", "middle")
-  .attr("fill", (g) => color(g))
+  .attr("fill", (c) => color(c.group))
   .style("font-size", "17px")
   .style("font-weight", "600")
-  .text((g) => g);
+  .text((c) => c.group);
 
 // --- Bubbles --------------------------------------------------------------
 function relativeLuminance(hex) {
@@ -132,14 +164,16 @@ bubble
   .attr("r", (d) => d.r)
   .attr("fill", (d) => color(d.group))
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", (d) => (isHero(d) ? 3.5 : 2));
+  .attr("stroke-width", (d) => (isHero(d) ? 3.5 : 2))
+  .append("title")
+  .text((d) => `${d.label} (${d.group}): $${d.value}M`);
 
 // Labels only where the circle is large enough to hold them; word-wrapped,
 // sized to the available chord so text never spills past its own bubble, and
 // paired with a smaller value line ("$118M") so magnitudes are readable
 // directly, not just relative rank.
 bubble
-  .filter((d) => d.r >= 52)
+  .filter((d) => d.r >= 47)
   .append("text")
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
