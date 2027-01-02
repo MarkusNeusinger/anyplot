@@ -1,7 +1,7 @@
 // anyplot.ai
 // renko-basic: Basic Renko Chart
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -47,21 +47,22 @@ const data = (() => {
 // Renko bricks: fixed price step, direction reverses on trend change
 const closingPrices = data.map((d) => d[CLOSE]).filter((v) => v != null);
 const bricks = [];
-let basePrice = closingPrices[0];
+// The last brick spans [brickLow, brickHigh]. A brick in the same direction needs a
+// move of one brick from its far end; a reversal brick starts at the near end and
+// needs a move of two bricks from the far end.
+let brickLow = closingPrices[0];
+let brickHigh = closingPrices[0];
 for (let i = 1; i < closingPrices.length; i++) {
-  const diff = closingPrices[i] - basePrice;
-  const stepsUp = Math.floor(diff / BRICK_SIZE);
-  const stepsDown = Math.floor(-diff / BRICK_SIZE);
-  if (stepsUp >= 1) {
-    for (let b = 0; b < stepsUp; b++) {
-      bricks.push({ direction: "up", low: basePrice });
-      basePrice += BRICK_SIZE;
-    }
-  } else if (stepsDown >= 1) {
-    for (let b = 0; b < stepsDown; b++) {
-      basePrice -= BRICK_SIZE;
-      bricks.push({ direction: "down", low: basePrice });
-    }
+  const close = closingPrices[i];
+  while (close >= brickHigh + BRICK_SIZE) {
+    bricks.push({ direction: "up", low: brickHigh });
+    brickLow = brickHigh;
+    brickHigh += BRICK_SIZE;
+  }
+  while (close <= brickLow - BRICK_SIZE) {
+    bricks.push({ direction: "down", low: brickLow - BRICK_SIZE });
+    brickHigh = brickLow;
+    brickLow -= BRICK_SIZE;
   }
 }
 
@@ -107,12 +108,19 @@ Highcharts.chart("container", {
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
+  tooltip: {
+    useHTML: false,
+    formatter() {
+      const b = bricks[this.point.x - 1];
+      return `Brick ${this.point.x} (${b.direction === "up" ? "bullish" : "bearish"}): $${b.low.toFixed(2)} – $${(b.low + BRICK_SIZE).toFixed(2)}`;
+    },
+  },
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
   plotOptions: {
-    series: { animation: false, enableMouseTracking: false },
+    series: { animation: false, states: { inactive: { opacity: 1 } } },
     column: { stacking: "normal", pointPadding: 0.11, groupPadding: 0, borderWidth: 0, borderRadius: 2 },
   },
   series: [
@@ -121,6 +129,7 @@ Highcharts.chart("container", {
       data: bricks.map((b, i) => [i + 1, b.low]),
       color: "transparent",
       showInLegend: false,
+      enableMouseTracking: false,
     },
     {
       name: "Bullish",
