@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-02
@@ -82,16 +82,16 @@ np.random.seed(42)
 
 concentrations = np.logspace(-9, -4, 8)
 true_params = {
-    "Inhibitor 1": {"bottom": 5, "top": 95, "ec50": 1e-7, "hill": 1.2},
-    "Inhibitor 2": {"bottom": 10, "top": 85, "ec50": 5e-7, "hill": 0.9},
+    "AXR-217": {"bottom": 5, "top": 95, "ec50": 1e-7, "hill": 1.2},
+    "AXR-309": {"bottom": 10, "top": 85, "ec50": 5e-7, "hill": 0.9},
 }
 
 rows = []
 for conc in concentrations:
-    resp_a = logistic_4pl(conc, **true_params["Inhibitor 1"]) + np.random.normal(0, 3)
-    resp_b = logistic_4pl(conc, **true_params["Inhibitor 2"]) + np.random.normal(0, 3.5)
-    rows.append({CONCENTRATION: conc, RESPONSE: resp_a, SEM: np.random.uniform(1.5, 4.0), COMPOUND: "Inhibitor 1"})
-    rows.append({CONCENTRATION: conc, RESPONSE: resp_b, SEM: np.random.uniform(2.0, 4.5), COMPOUND: "Inhibitor 2"})
+    resp_a = logistic_4pl(conc, **true_params["AXR-217"]) + np.random.normal(0, 3)
+    resp_b = logistic_4pl(conc, **true_params["AXR-309"]) + np.random.normal(0, 3.5)
+    rows.append({CONCENTRATION: conc, RESPONSE: resp_a, SEM: np.random.uniform(1.5, 4.0), COMPOUND: "AXR-217"})
+    rows.append({CONCENTRATION: conc, RESPONSE: resp_b, SEM: np.random.uniform(2.0, 4.5), COMPOUND: "AXR-309"})
 
 df = pd.DataFrame(rows)
 
