@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-02
 """
 
 import os
@@ -35,6 +35,9 @@ PITCH_WIDTH = 68  # FIFA standard pitch, metres (y axis)
 MARGIN = 1.5  # view margin around the touchlines, metres, room for the goals
 MARKER_SHAPES = ["circle", "triangle-right", "triangle-up", "diamond", "square", "cross", "triangle-down", "stroke"]
 PITCH_LINE = "rgba(255,255,255,0.82)"
+GOAL_HALF = 3.66  # half the 7.32 m goal mouth, metres
+ZONE_LABEL = "#1A1A17" if THEME == "light" else "rgba(255,255,255,0.7)"
+HEAD_LEN, HEAD_SPREAD = 2.2, 0.42  # arrowhead barb length (m) and half-opening (rad)
 
 # Columns: set these to your table's column names
 X_POS = "Pitch x (m)"  # role: x
@@ -53,6 +56,7 @@ x = np.zeros(n_events)
 y = np.zeros(n_events)
 end_x = np.full(n_events, np.nan)
 end_y = np.full(n_events, np.nan)
+aim = np.zeros(n_events)
 
 for i, etype in enumerate(event_types):
     if etype == "Pass":
@@ -63,9 +67,7 @@ for i, etype in enumerate(event_types):
     elif etype == "Shot":
         x[i] = np.random.uniform(60, 98)
         y[i] = np.random.uniform(15, 53)
-        # Short trajectory (45% of the way to the goal mouth) keeps the arrows from piling up
-        end_x[i] = x[i] + 0.45 * (105 - x[i])
-        end_y[i] = y[i] + 0.45 * (34 + np.random.uniform(-4, 4) - y[i])
+        aim[i] = np.random.uniform(-4, 4)  # where the shot is aimed across the goal mouth
     elif etype == "Tackle":
         x[i] = np.random.uniform(15, 80)
         y[i] = np.random.uniform(5, 63)
@@ -74,6 +76,23 @@ for i, etype in enumerate(event_types):
         y[i] = np.random.uniform(5, 63)
 
 outcome = np.where(np.random.random(n_events) < 0.65, "Successful", "Unsuccessful")
+
+# Shot ends: successful shots finish between the posts on the goal line; unsuccessful ones
+# finish on the line well wide of a post, or are blocked before reaching it
+wide_count = 0
+for i in np.flatnonzero(event_types == "Shot"):
+    if outcome[i] == "Successful":
+        end_x[i] = PITCH_LENGTH
+        end_y[i] = PITCH_WIDTH / 2 + 0.8 * aim[i]
+        continue
+    wide_count += 1
+    side = 1 if wide_count % 2 else -1
+    if wide_count % 3 == 1:
+        end_x[i] = x[i] + 0.7 * (PITCH_LENGTH - x[i])
+        end_y[i] = y[i] + 0.7 * (PITCH_WIDTH / 2 + side * 6 - y[i])
+    else:
+        end_x[i] = PITCH_LENGTH
+        end_y[i] = PITCH_WIDTH / 2 + side * (GOAL_HALF + 2 + 0.5 * (wide_count % 4) + 0.7)
 df = pd.DataFrame({X_POS: x, Y_POS: y, END_X: end_x, END_Y: end_y, EVENT_TYPE: event_types, OUTCOME: outcome})
 
 # Plot: reads only df and the constants above
@@ -97,7 +116,7 @@ y_axis = alt.Y("y:Q", scale=y_scale, axis=None)
 mid_y = PITCH_WIDTH / 2
 box_half, box_depth = 20.16, 16.5  # penalty area
 six_half, six_depth = 9.16, 5.5  # goal area
-goal_half, goal_depth = 3.66, 1.2  # goal mouth, 7.32 m wide
+goal_half, goal_depth = GOAL_HALF, 1.2  # goal mouth, 7.32 m wide
 spot_dist, circle_r = 11, 9.15
 L, Wd = PITCH_LENGTH, PITCH_WIDTH
 
@@ -166,7 +185,7 @@ zones = (
 )
 zone_labels = (
     alt.Chart(thirds_df)
-    .mark_text(fontSize=10, fontStyle="italic", color="rgba(255,255,255,0.6)", align="center", baseline="top")
+    .mark_text(fontSize=12, fontStyle="italic", fontWeight="bold", color=ZONE_LABEL, align="center", baseline="top")
     .encode(
         x=alt.X("label_x:Q", scale=x_scale, axis=None), y=alt.Y("label_y:Q", scale=y_scale, axis=None), text="label:N"
     )
@@ -234,27 +253,32 @@ arrow_lines = (
         ),
     )
 )
-arrowheads = (
-    alt.Chart(df)
-    .mark_point(shape="triangle-right", filled=True, size=90, stroke=None)
-    .transform_filter(has_end)
-    .transform_filter(event_select)
-    .transform_calculate(
-        head_x=f"datum[{X_POS!r}] + 0.85 * {dx}",
-        head_y=f"datum[{Y_POS!r}] + 0.85 * {dy}",
-        # Vega rotates clockwise on screen while data y points up, hence the minus
-        head_angle=f"-atan2({dy}, {dx}) * 180 / PI",
+# Arrowhead: two barbs that meet exactly at the end position, so the tip sits on the end of the line
+barbs = []
+for sign in (1, -1):
+    back = f"atan2({dy}, {dx}) + PI + {sign} * {HEAD_SPREAD}"
+    barbs.append(
+        alt.Chart(df)
+        .mark_rule(strokeWidth=2.2, strokeCap="round")
+        .transform_filter(has_end)
+        .transform_filter(event_select)
+        .transform_calculate(
+            barb_x=f"datum[{END_X!r}] + {HEAD_LEN} * cos({back})", barb_y=f"datum[{END_Y!r}] + {HEAD_LEN} * sin({back})"
+        )
+        .encode(
+            x=alt.X(fex, type="quantitative", scale=x_scale, axis=None),
+            y=alt.Y(fey, type="quantitative", scale=y_scale, axis=None),
+            x2="barb_x:Q",
+            y2="barb_y:Q",
+            color=alt.Color(
+                fev, type="nominal", scale=alt.Scale(domain=event_types_seen, range=event_colors), legend=None
+            ),
+            opacity=alt.Opacity(
+                fout, type="nominal", scale=alt.Scale(domain=outcome_levels, range=arrow_opacity), legend=None
+            ),
+        )
     )
-    .encode(
-        x=alt.X("head_x:Q", scale=x_scale, axis=None),
-        y=alt.Y("head_y:Q", scale=y_scale, axis=None),
-        angle=alt.Angle("head_angle:Q", scale=None),
-        color=alt.Color(fev, type="nominal", scale=alt.Scale(domain=event_types_seen, range=event_colors), legend=None),
-        opacity=alt.Opacity(
-            fout, type="nominal", scale=alt.Scale(domain=outcome_levels, range=arrow_opacity), legend=None
-        ),
-    )
-)
+arrowheads = alt.layer(*barbs)
 
 # Event markers: colour + shape per type, opacity per outcome
 event_points = (
