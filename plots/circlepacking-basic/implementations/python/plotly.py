@@ -1,7 +1,7 @@
 """ anyplot.ai
 circlepacking-basic: Circle Packing Chart
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 79/100 | Updated: 2027-01-02
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -146,24 +146,26 @@ for i, top in enumerate(tops):
     )
     for row, (lx, ly, lr) in zip(members[top], packs[top][0], strict=True):
         leaf_marks.append((hx + lx, hy + ly - LABEL_ROOM, lr, row, color))
-for x, y, r, _, color in leaf_marks:
-    fig.add_shape(
-        type="circle",
-        x0=x - r,
-        x1=x + r,
-        y0=y - r,
-        y1=y + r,
-        fillcolor=color,
-        opacity=0.9,
-        line={"color": PAGE_BG, "width": 0.8},
-        layer="below",
-    )
 
 # Labels: each habitat names itself at the top of its circle; every leaf whose circle holds a name gets one,
 # long names split over two lines, light ink on the red and blue fills and dark ink on the light ones
 LABEL_FONT = 10
 CHAR_PX = LABEL_FONT * 0.57
 LIGHT_INK_FILLS = {"#4467A3", "#AE3030"}
+
+
+def syllable_cut(name):
+    """Break position at a syllable boundary (vowel before consonant+vowel, or two consonants) nearest the middle."""
+    vowels = "aeiouAEIOU"
+    cuts = [
+        i
+        for i in range(3, len(name) - 2)
+        if (name[i - 1] in vowels and name[i] not in vowels and name[i + 1] in vowels)
+        or (name[i - 1] not in vowels and name[i] not in vowels)
+    ]
+    return min(cuts, key=lambda i: abs(i - len(name) / 2), default=0)
+
+
 for i, top in enumerate(tops):
     hx, hy, _ = top_layout[i]
     fig.add_annotation(
@@ -179,42 +181,31 @@ for x, y, r, row, color in leaf_marks:
     name = str(leaves.loc[row, TAXON])
     if len(name) * CHAR_PX + 4 <= diameter_px * 0.9:
         text = f"<b>{name}</b><br>{leaves.loc[row, SPECIES]:,.0f}" if diameter_px > 34 else f"<b>{name}</b>"
-    elif len(name) > 6 and ((len(name) + 1) // 2 + 1) * CHAR_PX + 4 <= diameter_px:
-        cut = (len(name) + 1) // 2
+    elif len(name) > 6 and (cut := syllable_cut(name)) and max(cut + 1, len(name) - cut) * CHAR_PX + 2 <= diameter_px:
         text = f"<b>{name[:cut]}-<br>{name[cut:]}</b>"
     else:
         continue
     ink = "#F0EFE8" if color in LIGHT_INK_FILLS else "#1A1A17"
     fig.add_annotation(x=x, y=y, text=text, showarrow=False, font={"size": LABEL_FONT, "color": ink})
 
-# Invisible hover targets for every leaf
-fig.add_trace(
-    go.Scatter(
-        x=[m[0] for m in leaf_marks],
-        y=[m[1] for m in leaf_marks],
-        mode="markers",
-        marker={"size": [2 * m[2] * px_per_unit for m in leaf_marks], "opacity": 0},
-        customdata=[
-            [leaves.loc[m[3], TAXON], leaves.loc[m[3], HABITAT], leaves.loc[m[3], SPECIES]] for m in leaf_marks
-        ],
-        hovertemplate="<b>%{customdata[0]}</b><br>%{customdata[1]}: %{customdata[2]:,.0f} species<extra></extra>",
-        showlegend=False,
-    )
-)
-
-# Legend entries for the habitats
+# The leaves: one marker trace per habitat, marker diameter in px set from the packed radius
 for i, top in enumerate(tops):
+    marks = [m for m in leaf_marks if leaves.loc[m[3], HABITAT] == top]
     fig.add_trace(
         go.Scatter(
-            x=[None],
-            y=[None],
+            x=[m[0] for m in marks],
+            y=[m[1] for m in marks],
             mode="markers",
             marker={
-                "size": 10,
+                "size": [2 * m[2] * px_per_unit for m in marks],
+                "sizemode": "diameter",
                 "color": IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
-                "line": {"color": INK_SOFT, "width": 0.8},
+                "opacity": 0.9,
+                "line": {"color": PAGE_BG, "width": 0.8},
             },
             name=str(top),
+            customdata=[[leaves.loc[m[3], TAXON], leaves.loc[m[3], SPECIES]] for m in marks],
+            hovertemplate=f"<b>%{{customdata[0]}}</b><br>{top}: %{{customdata[1]:,.0f}} species<extra></extra>",
         )
     )
 

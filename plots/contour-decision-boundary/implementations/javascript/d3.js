@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-decision-boundary: Decision Boundary Classifier Visualization
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-16
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: square
 
@@ -37,7 +37,8 @@ const data = [["Pass", 0], ["Fail", 1]].flatMap(([name, flip]) =>
     const angle = (Math.PI * i) / (PER_CLASS - 1);
     return {
       [X1]: (flip + (flip ? -1 : 1) * Math.cos(angle) + gaussian() * NOISE) * 3.4 + 6.2,
-      [X2]: (flip + (flip ? -1 : 1) * Math.sin(angle) - 0.5 * flip + gaussian() * NOISE) * 4.6 + 3.0,
+      // Failing parts run warmer (and vibrate harder); passing parts stay near zero deviation.
+      [X2]: 3.0 - (0.5 * flip + (flip ? -1 : 1) * Math.sin(angle) + gaussian() * NOISE) * 4.6,
       [CLASS]: name,
     };
   }),
@@ -52,8 +53,8 @@ const classes = Array.from(new Set(data.map((d) => d[CLASS])));
 // First class takes the brand green; the second takes the semantic red.
 const classColors = classes.map((_, i) => t.palette[i === 0 ? 0 : 4]);
 
-// --- k-NN classifier (standardized feature space, k=5) ----------------------
-const K = 5;
+// --- Distance-weighted k-NN classifier (standardized feature space, k=15) ----
+const K = 15;
 // Rows missing a feature cannot be placed or classified; they are left out.
 const rows = data.filter((d) => d[X1] != null && d[X2] != null);
 const mean1 = d3.mean(rows, (d) => d[X1]);
@@ -66,29 +67,27 @@ const trainZ = rows.map((d) => ({
   cls: classes.indexOf(d[CLASS]),
 }));
 
-// Fraction of the k nearest neighbors in the second class: a continuous field
-// suitable for marching-squares contouring (0 = unanimous first class, 1 = unanimous second).
-function knnSecondFraction(zx, zy, excludeIdx) {
-  const dists = [];
-  for (let i = 0; i < trainZ.length; i++) {
-    if (i === excludeIdx) continue;
-    const dx = zx - trainZ[i].zx;
-    const dy = zy - trainZ[i].zy;
-    dists.push([dx * dx + dy * dy, trainZ[i].cls]);
-  }
+// Weighted vote share of the second class among the k nearest neighbors. Each
+// neighbor counts 1 - d / d(k+1), so nearer ones count more and the weight falls
+// to zero at the edge of the neighborhood: the field is continuous, which lets
+// marching squares trace a smooth boundary (0 = all first class, 1 = all second).
+function knnSecondFraction(zx, zy) {
+  const dists = trainZ.map((p) => [Math.hypot(zx - p.zx, zy - p.zy), p.cls]);
   dists.sort((a, b) => a[0] - b[0]);
+  const reach = dists[K][0];
   let second = 0;
+  let total = 0;
   for (let i = 0; i < K; i++) {
-    if (dists[i][1] === 1) second++;
+    const w = 1 - dists[i][0] / reach;
+    total += w;
+    if (dists[i][1] === 1) second += w;
   }
-  return second / K;
+  return total > 0 ? second / total : 0.5;
 }
 
-// Leave-one-out prediction flags which training points the classifier misses.
+// A point is misclassified when the region it lies on belongs to the other class.
 const trainWithPred = rows.map((d, i) => {
-  const zx = (d[X1] - mean1) / std1;
-  const zy = (d[X2] - mean2) / std2;
-  const pred = knnSecondFraction(zx, zy, i) > 0.5 ? 1 : 0;
+  const pred = knnSecondFraction(trainZ[i].zx, trainZ[i].zy) > 0.5 ? 1 : 0;
   return { ...d, cls: trainZ[i].cls, correct: pred === trainZ[i].cls };
 });
 
@@ -107,7 +106,7 @@ const y = d3
 // --- Decision regions: marching-squares contour of the classifier field ----
 // Sample a dense grid (edge-to-edge) of the continuous vote-share field, then
 // let d3.contours() trace a smooth boundary per class instead of a raster mesh.
-const GRID = 100;
+const GRID = 200;
 const cellW = iw / (GRID - 1);
 const cellH = ih / (GRID - 1);
 
@@ -116,7 +115,7 @@ for (let row = 0; row < GRID; row++) {
   const zy = (y.invert(row * cellH) - mean2) / std2;
   for (let col = 0; col < GRID; col++) {
     const zx = (x.invert(col * cellW) - mean1) / std1;
-    secondField[row * GRID + col] = knnSecondFraction(zx, zy, -1);
+    secondField[row * GRID + col] = knnSecondFraction(zx, zy);
   }
 }
 const firstField = secondField.map((v) => 1 - v);
@@ -198,7 +197,9 @@ pointsG
   .attr("r", 8)
   .attr("fill", classColors[0])
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.5);
+  .attr("stroke-width", 1.5)
+  .append("title")
+  .text((d) => `${d[CLASS]}${d.correct ? "" : " (misclassified)"}: ${d3.format(".1f")(d[X1])} mm/s, ${d3.format(".1f")(d[X2])} °C`);
 
 pointsG
   .selectAll("path.sample")
@@ -209,7 +210,9 @@ pointsG
   .attr("transform", (d) => `translate(${x(d[X1])},${y(d[X2])})`)
   .attr("fill", classColors[1])
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.5);
+  .attr("stroke-width", 1.5)
+  .append("title")
+  .text((d) => `${d[CLASS]}${d.correct ? "" : " (misclassified)"}: ${d3.format(".1f")(d[X1])} mm/s, ${d3.format(".1f")(d[X2])} °C`);
 
 pointsG
   .selectAll("circle.flag")
