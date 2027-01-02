@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-basic: Basic Contour Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-02
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-02
 """
 
 import importlib
@@ -35,6 +35,9 @@ SEQ_FIELDS = (
 # Constants
 TARGET_LEVELS = 10  # about this many isolines across the data's range
 MAJOR_EVERY = 2  # every second isoline is a labeled key level
+FIELD_SIDE = 425  # chart units (x4 = 1700 px) of the longer side of the field at equal scale
+LABEL_BOX_W, LABEL_BOX_H = 40, 13  # chart units of the room one key-level label needs
+PAD = 10  # chart units around the chart
 
 # Columns: set these to your table's column names
 EAST = "Distance East (km)"  # role: x
@@ -42,7 +45,7 @@ NORTH = "Distance North (km)"  # role: y
 ELEVATION = "Elevation (m)"  # role: z
 
 # Data: replace this block with your own table, for example df = pd.read_csv("terrain.csv")
-gx, gy = np.meshgrid(np.linspace(0, 10, 80), np.linspace(0, 10, 80))
+gx, gy = np.meshgrid(np.linspace(0, 10, 100), np.linspace(0, 10, 100))
 df = pd.DataFrame(
     {
         EAST: gx.ravel(),
@@ -118,14 +121,48 @@ for lv in levels:
 df_lines = pd.DataFrame(segments, columns=["x1", "y1", "x2", "y2", "level"])
 df_major = df_lines[df_lines["level"].isin(major_levels)]
 
-# Key-level labels: the first on the ray east of the peak, each next one as far as possible from
-# those already placed, and clear of the plot edge
+# Scale of the field: one data unit is as long in both directions when both axis names end in the
+# same unit in parentheses, so round hills stay round; otherwise the field fills the plot area
+span_x, span_y = x[-1] - x[0] + 2 * half_x, y[-1] - y[0] + 2 * half_y
+same_unit = EAST.endswith(")") and NORTH.endswith(")") and EAST.split("(")[-1] == NORTH.split("(")[-1]
+if same_unit:
+    px_per_unit = FIELD_SIDE / max(span_x, span_y)
+    view_w, view_h = span_x * px_per_unit, span_y * px_per_unit
+else:
+    view_w = view_h = 450  # plot area after the fit; only sizes the label boxes below
+    px_per_unit = min(view_w / span_x, view_h / span_y)
+
+# Key-level labels: each sits where its line runs level under the text and no other line comes
+# near the label box; the first is on the ray east of the peak, each next one as far as possible
+# from those already placed
+seg_xy = df_lines[["x1", "y1", "x2", "y2"]].to_numpy()
+seg_level = df_lines["level"].to_numpy()
+box_w, box_h = 0.5 * LABEL_BOX_W / px_per_unit, 0.5 * LABEL_BOX_H / px_per_unit
+gap = 1 / px_per_unit
+
+
+def fits(p, lv):
+    """True when the label box at p is on a level stretch of line lv and clear of other lines."""
+    edge = 1.5 * box_w
+    if not (x[0] + edge < p[0] < x[-1] - edge and y[0] + edge < p[1] < y[-1] - edge):
+        return False
+    ends = np.vstack([seg_xy[:, :2], seg_xy[:, 2:]])
+    ends_level = np.concatenate([seg_level, seg_level])
+    dx, dy = np.abs(ends[:, 0] - p[0]), np.abs(ends[:, 1] - p[1])
+    own = ends_level == lv
+    if np.any(~own & (dx < box_w + gap) & (dy < box_h + gap)):
+        return False
+    return not np.any(own & (dx < box_w) & (dy > box_h) & (dx**2 + dy**2 < (2 * box_w) ** 2))
+
+
 peak = df.loc[df[ELEVATION].idxmax()]
-margin = 10 * max(half_x, half_y)
 placed = []
 for lv in major_levels:
+    pts = [p for p in level_midpts[lv] if fits(p, lv)]
     pts = [
-        p for p in level_midpts[lv] if x[0] + margin < p[0] < x[-1] - margin and y[0] + margin < p[1] < y[-1] - margin
+        p
+        for p in pts
+        if all(abs(p[0] - q[0]) > 2 * box_w + gap or abs(p[1] - q[1]) > 2 * box_h + gap for q, _ in placed)
     ]
     if not pts:
         continue
@@ -136,7 +173,7 @@ for lv in major_levels:
     placed.append((pick, lv))
 df_labels = pd.DataFrame([{"x": p[0], "y": p[1], "label": f"{lv} m"} for p, lv in placed])
 
-# Plot title — 64 chars ≤ 67-char baseline, no font-size reduction needed
+# Plot title — 64 chars, sized to fit the square canvas
 title_str = "Mountain Terrain · contour-basic · python · altair · anyplot.ai"
 
 x_scale = alt.Scale(domain=[x[0] - half_x, x[-1] + half_x], nice=False, zero=False)
@@ -203,13 +240,17 @@ label_halo = (
 )
 label_text = alt.Chart(df_labels).mark_text(fontSize=12, fontWeight="bold", color=INK).encode(**label_enc)
 
+# Equal scale: the plot area itself is the field's size; otherwise the chart fits the canvas
+# (fit makes the view what is left of the canvas, so the padding gives a square field the same room
+# around it in both directions: about 150 units of axes, legend, title and padding each way)
+padding = {"left": PAD, "right": PAD, "top": PAD + 51, "bottom": PAD + 50} if same_unit else PAD
 chart = (
     alt.layer(filled, minor_halo, minor_lines, major_halo, major_lines, label_halo, label_text)
     .properties(
-        width=800,
-        height=450,
-        padding=10,
+        width=600,
+        height=600,
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=padding,
         title=alt.Title(title_str, fontSize=16, anchor="middle", color=INK),
         background=PAGE_BG,
     )
@@ -230,7 +271,7 @@ chart = (
 
 # Save PNG, then bring any size drift to exactly 3200 × 1800 without cropping
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-TW, TH = 3200, 1800
+TW, TH = 2400, 2400
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
 if _img.size != (TW, TH):
     _scale = min(1.0, TW / _img.width, TH / _img.height)
