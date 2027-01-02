@@ -206,27 +206,12 @@ new Chart(canvas, {
         labels: {
           color: t.ink,
           font: { size: 15 },
-          // zero-height box: the stroked outline is a line sample with the dataset's own dash pattern
-          boxWidth: 64,
-          boxHeight: 0,
+          // line-style samples carry each dataset's own color, width and dash pattern
+          usePointStyle: true,
+          pointStyle: "line",
+          pointStyleWidth: 64,
           padding: 18,
           filter: (item) => !["Underfitting Zone", "Overfitting Zone"].includes(item.text),
-          // The zero-height box is stroked out and back (2 x boxWidth); a dash pattern
-          // mirrored about the midpoint makes the return pass repeat the outbound one.
-          generateLabels: (chart) =>
-            Chart.defaults.plugins.legend.labels.generateLabels(chart).map((item) => {
-              if (!item.lineDash || item.lineDash.length === 0) return item;
-              const boxWidth = 64;
-              const segs = [];
-              for (let pos = 0, i = 0; pos < boxWidth; i++) {
-                const len = Math.min(item.lineDash[i % item.lineDash.length], boxWidth - pos);
-                segs.push(len);
-                pos += len;
-              }
-              const back = [...segs].reverse();
-              const lineDash = [...segs.slice(0, -1), segs[segs.length - 1] * 2, ...back.slice(1)];
-              return { ...item, lineDash };
-            }),
         },
       },
     },
