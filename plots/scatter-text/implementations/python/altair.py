@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-text: Scatter Plot with Text Labels Instead of Points
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -26,43 +26,43 @@ SEQ_MARKS = (
 )
 
 # Columns: set these to your table's column names
-AGE = "Language age (years since creation)"  # role: x
+AGE = "Years on the menu"  # role: x
 POPULARITY = "Relative popularity score"  # role: y
-LANGUAGE = "Language"  # role: label
-YEAR_CREATED = "Year created"  # role: extra
+LANGUAGE = "Dish"  # role: label
+YEAR_CREATED = "Year added"  # role: extra
 
-# Data: replace this block with your own table, for example df = pd.read_csv("languages.csv")
+# Data: dishes of an invented family restaurant; replace this block with your own table, for example df = pd.read_csv("dishes.csv")
 df = pd.DataFrame(
     {
         LANGUAGE: [
-            "Python",
-            "JavaScript",
-            "Java",
-            "C++",
-            "Ruby",
-            "Go",
-            "Rust",
-            "Swift",
-            "Kotlin",
-            "TypeScript",
-            "Scala",
-            "R",
-            "Julia",
-            "Perl",
-            "PHP",
-            "C#",
-            "Haskell",
-            "Elixir",
-            "Clojure",
-            "Dart",
-            "Lua",
-            "MATLAB",
-            "Fortran",
-            "COBOL",
-            "Lisp",
-            "Erlang",
-            "F#",
-            "Groovy",
+            "Lasagna",
+            "Fish Cakes",
+            "Stew",
+            "Pie",
+            "Tart",
+            "Flan",
+            "Soup",
+            "Curry",
+            "Omelet",
+            "Mushrooms",
+            "Salad",
+            "Chili",
+            "Pasta",
+            "Rice",
+            "Ham",
+            "Ribs",
+            "Dumpling",
+            "Fritter",
+            "Risotto",
+            "Trout",
+            "Cod",
+            "Waffle",
+            "Pancake",
+            "Gravy",
+            "Hash",
+            "Noodles",
+            "Tuna",
+            "Pickle",
         ],
         AGE: [
             35,
@@ -134,7 +134,7 @@ x_pad = (df[AGE].max() - df[AGE].min()) * 0.06
 y_pad = (df[POPULARITY].max() - df[POPULARITY].min()) * 0.06
 lo, hi = df[POPULARITY].min(), df[POPULARITY].max()
 
-hover = alt.selection_point(on="pointerover", nearest=True, empty=False)
+hover = alt.selection_point(on="pointerover", nearest=False, empty=False)
 
 chart = (
     alt.Chart(df)
