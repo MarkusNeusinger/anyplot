@@ -45,17 +45,20 @@ const LOWER_IS_BETTER = "Lower is better"     # role: extra
 # a 20-point recent-trend history, and the change against the prior period.
 Random.seed!(42)
 metric_names = ["CPU Usage", "Memory Usage", "Response Time", "Error Rate", "Throughput", "Disk I/O"]
-base_values  = [50.0, 65.0, 140.0, 1.5, 1350.0, 63.0]
 changes      = [-5.2, 8.4, -15.3, 12.1, 6.7, 3.1]
+current_values = [45.0, 72.0, 120.0, 2.3, 1450.0, 68.0]
 n_points     = 20
+# Each history starts where the printed change says it did and ends at the
+# printed value; the noise is tapered to zero at both ends.
 histories    = Vector{Vector{Float64}}()
 for i in eachindex(metric_names)
-    drift = range(0.0, changes[i] / 100; length = n_points)
-    noise = randn(n_points) .* (0.035 * base_values[i])
-    push!(histories, base_values[i] .* (1.0 .+ drift) .+ noise)
+    first_value = current_values[i] / (1.0 + changes[i] / 100)
+    trend = range(first_value, current_values[i]; length = n_points)
+    taper = sin.(range(0.0, pi; length = n_points))
+    noise = randn(n_points) .* (0.02 * current_values[i]) .* taper
+    push!(histories, collect(trend) .+ noise)
 end
 n_tiles = length(metric_names)
-current_values = [45.0, 72.0, 120.0, 2.3, 1450.0, 68.0]
 display_values = ["45%", "72%", "120 ms", "2.3%", "1,450 req/s", "68%"]
 statuses       = ["good", "warning", "good", "critical", "good", "warning"]
 lower_better   = [true, true, true, true, false, true]
@@ -124,11 +127,14 @@ for (i, rows) in enumerate(tiles)
 
     # Sparkline fills the band below the label, scaled to its own range
     history = Float64.(coalesce.(sort(rows, STEP)[!, HISTORY], NaN))
-    lo, hi = extrema(filter(!isnan, history))
-    normed = (history .- lo) ./ max(hi - lo, eps())
-    xs = range(0.06, 0.94; length = length(history))
-    ys = 0.08 .+ 0.37 .* normed
-    lines!(ax, xs, ys; color = accent, linewidth = 3)
+    valid = .!isnan.(history)
+    if count(valid) >= 2
+        lo, hi = extrema(history[valid])
+        normed = (history[valid] .- lo) ./ max(hi - lo, eps())
+        xs = range(0.06, 0.94; length = length(history))[valid]
+        ys = 0.08 .+ 0.37 .* normed
+        lines!(ax, xs, ys; color = accent, linewidth = 3)
+    end
 end
 
 colgap!(fig.layout, 28)
