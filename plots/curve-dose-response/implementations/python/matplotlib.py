@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-dose-response: Pharmacological Dose-Response Curve
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-02
@@ -29,7 +29,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 Y_LIMITS = (-5, 105)  # response is a percentage; small margin around 0 and 100
 MINOR_SUBS = np.arange(2, 10) * 0.1  # minor log ticks inside each decade
 MARKERS = ["o", "s", "^", "D", "v", "P", "X", "h"]  # redundant shape encoding per compound
-ANNOT_SHIFTS = [(30, 13), (1 / 5, 14)]  # (concentration factor, response offset) for the EC50 callouts
+ANNOT_SHIFTS = [(1 / 16, 32), (4, 22)]  # (concentration factor, response level) of each EC50 callout in free space
 
 # Columns: set these to your table's column names
 CONCENTRATION = "Concentration"  # role: concentration
@@ -41,10 +41,10 @@ SEM = "SEM (%)"  # role: response_sem
 np.random.seed(42)
 concs = np.logspace(-9, -4, 8)
 sem_values = {
-    "Erlotinib": [2.5, 3.0, 4.5, 5.0, 4.0, 3.5, 2.8, 2.0],
-    "Lapatinib": [3.0, 3.5, 5.0, 4.5, 5.5, 4.0, 3.0, 2.5],
+    "Inhibitor P": [2.5, 3.0, 4.5, 5.0, 4.0, 3.5, 2.8, 2.0],
+    "Inhibitor Q": [3.0, 3.5, 5.0, 4.5, 5.5, 4.0, 3.0, 2.5],
 }
-true_params = {"Erlotinib": (5.0, 95.0, 3e-7, 1.2), "Lapatinib": (8.0, 80.0, 5e-6, 0.9)}
+true_params = {"Inhibitor P": (5.0, 95.0, 3e-7, 1.2), "Inhibitor Q": (8.0, 80.0, 5e-6, 0.9)}
 rows = []
 for name, (bottom, top, ec50, hill) in true_params.items():
     true_response = bottom + (top - bottom) / (1 + (ec50 / concs) ** hill)
@@ -134,16 +134,17 @@ for i, name in enumerate(compounds):
 
     # EC50 callout with theme-adaptive box
     ec50_label = f"EC₅₀ = {ec50_fit * 1e9:.0f} nM" if ec50_fit < 1e-6 else f"EC₅₀ = {ec50_fit * 1e6:.1f} µM"
-    x_factor, y_offset = ANNOT_SHIFTS[i % len(ANNOT_SHIFTS)]
-    rad = -0.2 if i % 2 == 0 else -0.25
+    x_factor, y_level = ANNOT_SHIFTS[i % len(ANNOT_SHIFTS)]
     ax.annotate(
         ec50_label,
         xy=(ec50_fit, half_response),
-        xytext=(ec50_fit * x_factor, half_response + y_offset),
+        xytext=(ec50_fit * x_factor, y_level),
+        ha="center",
+        va="center",
         fontsize=8,
         fontweight="bold",
         color=color,
-        arrowprops={"arrowstyle": "->", "color": color, "lw": 1.2, "connectionstyle": f"arc3,rad={rad}"},
+        arrowprops={"arrowstyle": "->", "color": color, "lw": 1.2, "shrinkA": 0, "shrinkB": 3},
         bbox={"boxstyle": "round,pad=0.3", "facecolor": ELEVATED_BG, "edgecolor": color, "alpha": 0.9},
         zorder=10,
     )
