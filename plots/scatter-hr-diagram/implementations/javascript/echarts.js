@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-hr-diagram: Hertzsprung-Russell Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-16
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-02
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -29,15 +29,18 @@ const SPEC_COLOR = {
   K: t.palette[3],
   M: t.palette[4],
 };
-const RIMMED_TYPES = ["F"]; // classes whose pale color needs a thin rim on the light page
+const RIMMED_TYPES = ["F", "G"]; // classes whose pale color needs a thin rim on the light page
 // Where each region's caption sits on the diagram (temperature K, luminosity Lsun)
 const REGION_CAPTION_AT = {
-  "Main sequence": [11000, 60],
-  "Red giants": [4600, 500],
-  Supergiants: [14000, 220000],
-  "White dwarfs": [23000, 0.0012],
+  "Main sequence": [16500, 25],
+  "Red giants": [6100, 470],
+  Supergiants: [18000, 700000],
+  "White dwarfs": [26000, 0.008],
 };
 const SUN_NAME = "Sun";
+// Ridge lines (temperature K, luminosity Lsun) the synthetic populations follow, cool to hot
+const MAIN_SEQUENCE_RIDGE = [[3000, 0.003], [5772, 1], [10000, 40], [35000, 100000]];
+const WHITE_DWARF_RIDGE = [[10000, 0.0015], [20000, 0.02]];
 
 // Columns: set these to your data's column names
 const TEMPERATURE = "Surface Temperature (K)"; // role: temperature
@@ -59,6 +62,14 @@ function uniform(min, max) {
 function spectralType(temp) {
   return SPEC_BOUNDS.find(([, low]) => temp >= low)[0];
 }
+// Luminosity (log10) on a ridge at a given log10 temperature: straight segments in log-log, the end segments extended
+function ridgeLogLum(ridge, logTemp) {
+  const pts = ridge.map(([k, l]) => [Math.log10(k), Math.log10(l)]);
+  const next = pts.findIndex(([x]) => x >= logTemp);
+  const j = next === -1 ? pts.length - 1 : Math.max(next, 1);
+  const [[x0, y0], [x1, y1]] = [pts[j - 1], pts[j]];
+  return y0 + ((y1 - y0) * (logTemp - x0)) / (x1 - x0);
+}
 function star(region, logTemp, logLum, name = null) {
   const temp = Math.pow(10, logTemp);
   return {
@@ -70,10 +81,10 @@ function star(region, logTemp, logLum, name = null) {
   };
 }
 const data = [];
-// Main sequence: diagonal band from hot/luminous down to cool/dim
+// Main sequence: diagonal band from hot/luminous down to cool/dim, scattered 0.3 dex around its ridge
 for (let i = 0; i < 130; i++) {
-  const logTemp = uniform(3.3, 4.55);
-  data.push(star("Main sequence", logTemp, 3.6 * (logTemp - Math.log10(5778)) + uniform(-0.35, 0.35)));
+  const logTemp = uniform(Math.log10(2600), Math.log10(37000));
+  data.push(star("Main sequence", logTemp, ridgeLogLum(MAIN_SEQUENCE_RIDGE, logTemp) + uniform(-0.3, 0.3)));
 }
 // Red giants: cool surfaces but far more luminous than the main sequence
 for (let i = 0; i < 30; i++) {
@@ -85,7 +96,8 @@ for (let i = 0; i < 16; i++) {
 }
 // White dwarfs: hot surfaces but tiny, so very faint
 for (let i = 0; i < 26; i++) {
-  data.push(star("White dwarfs", uniform(Math.log10(8000), Math.log10(40000)), uniform(-3.85, -2)));
+  const logTemp = uniform(Math.log10(10000), Math.log10(20000));
+  data.push(star("White dwarfs", logTemp, ridgeLogLum(WHITE_DWARF_RIDGE, logTemp) + uniform(-0.15, 0.15)));
 }
 // The Sun, the reference point
 data.push(star("Main sequence", Math.log10(5778), 0, SUN_NAME));
