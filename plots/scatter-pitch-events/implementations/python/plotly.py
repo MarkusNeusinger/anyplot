@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 88/100 | Updated: 2027-01-02
@@ -196,6 +196,19 @@ for event, (palette_pos, filled, hollow, size, (good_name, bad_name), _) in EVEN
     for outcome, label, symbol in [(GOOD, good_name, filled), (BAD, bad_name, hollow)]:
         rows = df[(df[EVENT_TYPE] == event) & (df[OUTCOME] == outcome)]
         is_filled = outcome == GOOD
+        if not is_filled:
+            # White halo under the open ring so it stands out from the grass
+            fig.add_trace(
+                go.Scatter(
+                    x=rows[X],
+                    y=rows[Y],
+                    mode="markers",
+                    marker={"size": size, "symbol": symbol, "color": "white", "line": {"width": 6.5, "color": "white"}},
+                    legendgroup=f"{event} ({label})",
+                    showlegend=False,
+                    hoverinfo="skip",
+                )
+            )
         fig.add_trace(
             go.Scatter(
                 x=rows[X],
