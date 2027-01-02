@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked: Stacked Area Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -29,7 +29,7 @@ CATEGORY = "Product Category"  # role: category
 
 # Data - Monthly revenue by product category over 2 years
 rng = np.random.default_rng(42)
-months = pd.date_range(start="2023-01", periods=24, freq="ME")
+months = pd.date_range(start="2023-01-01", periods=24, freq="MS")
 trend = np.linspace(0, 1, 24)
 df = pd.DataFrame(
     {
@@ -67,6 +67,10 @@ fig.update_layout(
     xaxis=dict(
         title=dict(text=MONTH, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
+        tickformat="%b %Y",
+        tick0=df[MONTH].min(),
+        dtick="M3",
+        ticklabelstandoff=8,
         gridcolor=GRID,
         showgrid=True,
         showline=False,
@@ -75,6 +79,7 @@ fig.update_layout(
     yaxis=dict(
         title=dict(text="Monthly Revenue (USD)", font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
+        ticklabelstandoff=8,
         gridcolor=GRID,
         showgrid=True,
         range=[0, df[PRODUCTS].sum(axis=1).max() * 1.08],
