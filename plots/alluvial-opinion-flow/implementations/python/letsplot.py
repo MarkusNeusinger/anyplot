@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-04
@@ -38,9 +38,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: the Likert levels below take steps of the diverging marks ramp instead
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
 # Constants
 # Ordered levels: Imprint diverging marks ramp, matte red pole -> grey midpoint -> brand green pole
 DIV_MID_MARKS = "#6B6A63" if THEME == "light" else "#686762"
@@ -69,7 +66,7 @@ TARGET = "Target opinion"  # role: target_category
 RESPONDENTS = "Respondents"  # role: flow_count
 
 # Data: replace this block with your own flow table, for example df = pd.read_csv("flows.csv")
-# 1000 respondents tracked across 4 quarterly waves (climate policy survey), one row per transition
+# 1000 respondents tracked across 4 quarterly waves (cinema seating survey), one row per transition
 flows_q1_q2 = [
     ("Strongly Agree", "Strongly Agree", 110),
     ("Strongly Agree", "Agree", 8),
@@ -270,7 +267,7 @@ net_change = {cat: wave_totals[-1].get(cat, 0) - wave_totals[0].get(cat, 0) for 
 loser = min(net_change, key=net_change.get)
 subtitle = (
     f"Net shift: {loser} falls {wave_totals[0].get(loser, 0)}→{wave_totals[-1].get(loser, 0)}; "
-    "the strongest net flow in each wave is drawn boldest"
+    "bold ribbons = net direction of a change, mid-tone = same opinion, faint = counter-flow"
 )
 
 # Title with length-scaled fontsize (default 16px for scale-based libs)
@@ -298,9 +295,13 @@ plot = (
         tooltips=layer_tooltips().line("@category").line("Wave: @wave").line("Count: @count"),
     )
     + geom_text(aes(x="x", y="y", label="label"), data=labels["header"], size=5.5, fontface="bold", color=INK)
-    + geom_text(aes(x="x", y="y", label="label"), data=labels["left_label"], size=3.6, hjust=1, color=INK_SOFT)
-    + geom_text(aes(x="x", y="y", label="label"), data=labels["right_label"], size=3.6, hjust=0, color=INK_SOFT)
-    + geom_text(aes(x="x", y="y", label="label"), data=labels["node_count"], size=3.2, color="white", fontface="bold")
+    + geom_text(
+        aes(x="x", y="y", label="label"), data=labels["left_label"], size=5.2, hjust=1, lineheight=1.1, color=INK_SOFT
+    )
+    + geom_text(
+        aes(x="x", y="y", label="label"), data=labels["right_label"], size=5.2, hjust=0, lineheight=1.1, color=INK_SOFT
+    )
+    + geom_text(aes(x="x", y="y", label="label"), data=labels["node_count"], size=5.0, color="white", fontface="bold")
     + scale_fill_manual(values=category_colors)
     + labs(title=title, subtitle=subtitle)
     + theme_minimal()
@@ -315,7 +316,7 @@ plot = (
         panel_grid=element_blank(),
         legend_position="none",
     )
-    + scale_x_continuous(limits=[x_positions[0] - 0.18, x_positions[-1] + 0.18])
+    + scale_x_continuous(limits=[x_positions[0] - 0.34, x_positions[-1] + 0.36])
     + scale_y_continuous(limits=[0.0, 1.02])
     + ggsize(800, 450)
 )
