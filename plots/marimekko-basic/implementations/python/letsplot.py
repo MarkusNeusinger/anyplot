@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 marimekko-basic: Basic Marimekko Chart
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-02
@@ -81,7 +81,6 @@ rects["label"] = [
     f"${v:g}M" if a >= MIN_LABEL_AREA else ""
     for v, a in zip(rects[SALES].astype(float), area.astype(float), strict=True)
 ]
-rects["share_text"] = rects["share"].round(1)
 # Dark value labels on the light fills (green, lavender, ochre), white on the blue one
 rects["label_color"] = ["#FFFFFF" if c == IMPRINT_PALETTE[2] else "#1A1A17" for c in rects[PRODUCT].map(fill_of)]
 
@@ -97,17 +96,19 @@ plot = (
         tooltips=layer_tooltips()
         .line(f"@{{{REGION}}}")
         .line(f"@{{{PRODUCT}}}: $@{{{SALES}}} M")
-        .line("Share of region: @share_text%"),
+        .format("@share", ".1f")
+        .line("Share of region: @share%"),
     )
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.5)
-    + geom_text(aes(x="x_center", y="y_center", label="label", color="label_color"), size=4.0, fontface="bold")
+    + geom_text(aes(x="x_center", y="y_center", label="label", color="label_color"), size=5.5, fontface="bold")
     + scale_color_identity()
     + scale_fill_manual(values=IMPRINT_PALETTE, name=PRODUCT)
     + scale_x_continuous(
         name=f"{REGION} (bar width = share of total sales)",
         breaks=centers["x_center"].tolist(),
         labels=centers[REGION].tolist(),
-        limits=[-2, 102],
+        limits=[rects["xmin"].min(), rects["xmax"].max()],
+        expand=[0, 0],
     )
     + scale_y_continuous(
         name="Share within Region (%)",
