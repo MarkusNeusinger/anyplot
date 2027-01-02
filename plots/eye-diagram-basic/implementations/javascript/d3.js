@@ -15,8 +15,9 @@ const VOLTAGE = "Voltage (V)"; // role: voltage
 const TRACE = "Trace"; // role: trace_id
 
 // Data: replace this block with your own records, one object per row
-// Simulated NRZ signal: 3 random bits per trace folded onto a 2 UI window,
-// sigmoid (bandwidth-limited) transitions, Gaussian noise and edge jitter.
+// Simulated NRZ signal: 4 random bits per trace folded onto a 2 UI window,
+// with a jittered edge at 0, 1 and 2 UI, sigmoid (bandwidth-limited) transitions
+// of 0.4 UI rise time, and Gaussian noise.
 const data = (() => {
   const rows = [];
   let seed = 42;
@@ -29,17 +30,25 @@ const data = (() => {
   const samples = 300; // 150 per UI over the 2 UI window
   const noiseSigma = 0.05;
   const jitterSigma = 0.03;
-  const bandwidth = 0.15;
+  const riseTime = 0.4; // 10-90 % edge time in UI
+  const bandwidth = riseTime / (2 * Math.log(9)); // logistic 10-90 % width is 2 ln(9) * bandwidth
   const sigmoid = (x) => 1 / (1 + Math.exp(-x / bandwidth));
   for (let i = 0; i < nTraces; i++) {
     const b0 = rand() > 0.5 ? 1 : 0;
     const b1 = rand() > 0.5 ? 1 : 0;
     const b2 = rand() > 0.5 ? 1 : 0;
+    const b3 = rand() > 0.5 ? 1 : 0;
     const j0 = randn() * jitterSigma;
     const j1 = randn() * jitterSigma;
+    const j2 = randn() * jitterSigma;
     for (let s = 0; s < samples; s++) {
       const tm = (s / (samples - 1)) * 2;
-      const v = b0 + (b1 - b0) * sigmoid(tm - j0) + (b2 - b1) * sigmoid(tm - 1 - j1) + randn() * noiseSigma;
+      const v =
+        b0 +
+        (b1 - b0) * sigmoid(tm - j0) +
+        (b2 - b1) * sigmoid(tm - 1 - j1) +
+        (b3 - b2) * sigmoid(tm - 2 - j2) +
+        randn() * noiseSigma;
       rows.push({ [TRACE]: i, [TIME]: tm, [VOLTAGE]: v });
     }
   }
@@ -97,7 +106,13 @@ g.selectAll("rect.cell")
   .attr("y", (d) => y(vMax - (d.by / BINS_Y) * (vMax - vMin)))
   .attr("width", cellW + 0.5)
   .attr("height", cellH + 0.5)
-  .attr("fill", (d) => seq(d.count));
+  .attr("fill", (d) => seq(d.count))
+  .append("title")
+  .text((d) => {
+    const t0 = tMin + (d.bx / BINS_X) * (tMax - tMin);
+    const v0 = vMax - (d.by / BINS_Y) * (vMax - vMin);
+    return `${t0.toFixed(2)} UI, ${(v0 - (vMax - vMin) / BINS_Y).toFixed(2)} to ${v0.toFixed(2)} V: ${d.count} samples`;
+  });
 
 // Axes
 const xAxis = g
