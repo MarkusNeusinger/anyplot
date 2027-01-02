@@ -200,7 +200,7 @@ label_colors = [(lum(c) + 0.05) / (lum(LABEL_DARK) + 0.05) > (lum(LABEL_LIGHT) +
 
 # Figure
 fig = Figure(
-    size            = (1600, 900),
+    size            = (1200, 1200),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -264,7 +264,7 @@ xlims!(ax, minimum(xs .- radii) - 0.8, maximum(xs .+ radii) + 0.8)
 ylims!(ax, key_base - 2.2, maximum(ys .+ radii) + 0.8)
 
 # Right panel: reference map and census region legend
-right_grid = fig[1, 2] = GridLayout()
+right_grid = fig[2, 1] = GridLayout()
 
 ref_ax = Axis(
     right_grid[1, 1];
@@ -298,7 +298,7 @@ xlims!(ref_ax, minimum(all_x) - 10, maximum(all_x) + 10)
 ylims!(ref_ax, minimum(all_y) - 10, maximum(all_y) + 10)
 
 Legend(
-    right_grid[2, 1],
+    right_grid[1, 2],
     [MarkerElement(color = REGION_COLORS[i], marker = :circle, markersize = 18) for i in eachindex(regions)],
     regions,
     REGION;
@@ -314,15 +314,15 @@ Legend(
 )
 
 Label(
-    fig[2, 1:2];
+    fig[3, 1];
     text     = "Dorling cartogram of the 2020 US Census: circles sit near each state's center and are nudged apart only where they overlap. Alaska and Hawaii are repositioned.",
     fontsize = 12,
     color    = INK_MUTED,
     halign   = :left,
 )
 
-colsize!(fig.layout, 2, Fixed(480))
-colsize!(right_grid, 1, Fixed(480))
-rowgap!(right_grid, 1, 30)
+colgap!(right_grid, 1, 60)
+rowsize!(fig.layout, 2, Fixed(470))
+rowgap!(fig.layout, 1, 20)
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)
