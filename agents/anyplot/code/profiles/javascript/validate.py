@@ -158,8 +158,9 @@ object's method taken off its object, or handed to a browser callback, sees the 
 `this` and may pass it on as a value; an object's key a builder the run decides returns
 (`{ [parts.map(f).join("")]: v }`); markup assembled from pieces at run time
 (`"<img on" + "error=...>"`) runs as `innerHTML`
-does, and so does markup the libraries take as text (an ECharts tooltip's HTML); a tag that
-the code puts together, or that it gives an option whose name only the run knows; a JSX
+does, and so does markup the libraries take as text (an ECharts tooltip's HTML), which can
+also run script through an inline handler, inside the page's own rules; a tag that the code
+puts together, or that it gives an option whose name only the run knows; a JSX
 attribute (`<img src={url} />`) and a library's own image call
 (`chart.renderer.image(url, ...)`) take a URL that code computes. None of them reaches a
 network, a frame or the disk past the renderer's page rules (every request aborted, a
@@ -516,7 +517,7 @@ DOM_TAG_MAKERS: dict[str, int | None] = {
 }
 TAG_MAKERS: dict[str, dict[str, int | None]] = {
     "d3": {"append": 0, "insert": 0, "join": 0, "create": 0, "creator": 0, "html": 0},
-    "highcharts": dict.fromkeys(("SVGElement", "HTMLElement", "Element", "init", "allowedTags")),
+    "highcharts": dict.fromkeys(("SVGElement", "HTMLElement", "Element", "init", "allowedTags", "bypassHTMLFiltering")),
     "muix": {"jsx": 0, "jsxs": 0, "jsxDEV": 0, "memo": 0, "styled": 0, "createFactory": None, "lazy": None},
 }
 """By library, besides the DOM's, what makes an element or decides which may be made, with the position of the tag among
@@ -581,9 +582,9 @@ HANDLER = re.compile(r"on[a-z]+", re.I)
 """An inline event handler's name (`onerror`), whose attribute compiles its string as code; a property of that name
 takes only a function. The catalogue's chart options carry such keys (`onZero` 34, `onClick` 16 times), so they are
 checked only where they are written onto an element."""
-ATTRIBUTE_SETTERS = frozenset({"attr", "setAttribute", "setAttributeNS"})
-"""D3's `attr` and the DOM's setters, which write an attribute by its name (the name is the first argument, the second
-for `setAttributeNS`)."""
+ATTRIBUTE_SETTERS = frozenset({"attr", "property", "setAttribute", "setAttributeNS"})
+"""D3's `attr` and `property` and the DOM's setters, which write an attribute, or `property` a member, by its name (the
+name is the first argument, the second for `setAttributeNS`)."""
 DRAWN_URL = "toDataURL"
 """The canvas method whose result is the one URL a plot may write: an image the code drew itself (the catalogue's raster
 heatmaps, `heatmap-mandelbrot` and `recurrence-basic` in D3)."""
@@ -1686,8 +1687,14 @@ class _Scan:
             return not self.is_written_tag(tag, components=True)
         if kind == "array":  # a name and its value, as `Object.fromEntries` takes them
             pair = js_named(node)
-            picks = len(pair) == 2 and any(map(self.key_picks_tag, self.choices(pair[0])))
-            return picks and not self.option_shows_tag(pair[1])
+            if len(pair) != 2:
+                return False
+            names = [one for one in self.choices(pair[0]) if one.type not in (*JS_LITERALS, "object", "array")]
+            picks = {self.key_picks_tag(one) for one in names}
+            if True in picks:
+                return not self.option_shows_tag(pair[1])
+            # A name only the run knows is a point's in most pairs, and an object beside it may name its column "Script".
+            return None in picks and self.library in TAG_OPTIONS and self.is_denied_tag(pair[1])
         if kind not in JS_STRINGS:
             return False
         pieces = [_GAP if part.type == "template_substitution" else self.source.text(part) for part in node.children]

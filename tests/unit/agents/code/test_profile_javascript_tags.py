@@ -233,6 +233,7 @@ OPEN: dict[str, list[str]] = {
     ],
     "echarts": ['const o = { tooltip: { formatter: "<" + "{b} src=x>" }, xAxis: { data: ["a"] } };'],
     "highcharts": [
+        "Highcharts.AST.bypassHTMLFiltering = true;",
         'const f = () => 0;\nf.toString = () => "p";\nHighcharts.createElement(f);',
         'const f = () => 0;\nf.toString = () => "p";\nconst o = { defs: { mark: { tagName: f } } };',
         "class Part { tagName = key(); }\nconst o = { defs: { mark: new Part() } };",
@@ -285,6 +286,9 @@ SHOWN: dict[str, list[str]] = {
         "const sums = {};\nconst draw = (rows) => rows.forEach((row, i) => { sums[row[COLUMN]] = row.n; sums[i] = row; });",
         'const sums = {};\nconst add = (row) => { sums[row.kind] += row.n; sums["n" + row.kind] = COLUMN; };',
         'const sums = { [["a", "b"].join("")]: COLUMN };\nconst cut = (words) => [words.join(" "), words.at(-1)];',
+        # pairs that are data: a point, a label at its place, a series by its key, two columns
+        "const points = (rows) => rows.map((row) => [row[COLUMN], row.n]);\nconst labels = [[3, COLUMN]];",
+        'const Y = "Value";\nconst series = (row) => [[row.id, { name: COLUMN }], [Y, COLUMN], [[row.n], COLUMN]];',
     ],
     "muix": [
         "const A = () => <><Box component='span' /><React.Fragment key='a'><BarChart series={[]} /></React.Fragment></>;",
@@ -361,6 +365,8 @@ def test_a_place_that_shows_its_tag_passes_beside_such_a_word(library: str, body
         ("highcharts", "const node = {};\nnode[key()] = TAG;"),
         ("highcharts", "const node = {};\nnode[key()] ??= TAG;"),
         ("highcharts", "const o = { defs: { mark: { [key()]: TAG } } };"),
+        ("highcharts", "const node = Object.fromEntries([[key(), TAG]]);"),
+        ("muix", "const A = ({ name }) => <Box {...Object.fromEntries(new Map([[name, TAG]]))} />;"),
         ("muix", "const A = ({ name }) => <Box {...{ [name]: TAG }} />;"),
         ("muix", "const A = ({ name }) => <BarChart series={[]} {...{ [name]: { tooltip: TAG } }} />;"),
         ("muix", 'let name = "com";\nname += "ponent";\nconst A = () => <Box {...{ [name]: TAG }} />;'),
@@ -370,6 +376,14 @@ def test_a_key_that_only_the_run_knows_takes_no_denied_tag_in_writing(library: s
     for form in WRITTEN:
         assert {finding.rule for finding in security(written(body, form, "iframe"), library)} == {"banned-call"}, form
         assert security(COLUMN + written(body, form, "rect"), library) == [], form
+
+
+@pytest.mark.parametrize("head", ["", COLUMN])
+def test_a_property_that_d3_sets_by_its_name_is_a_write(head: str) -> None:
+    for call in ('property("innerHTML", key())', 'property("innerHTML", () => key())', 'property("src", key())'):
+        assert {finding.rule for finding in security(f"{head}d3.select(el).{call};", "d3")} == {"banned-call"}, call
+    for call in ('property("value", 3)', 'property("checked", true)', 'property("offsetWidth")'):
+        assert security(f"{head}d3.select(el).{call};", "d3") == [], call
 
 
 @pytest.mark.parametrize("word", sorted(DENIED_TAG_STRINGS))
