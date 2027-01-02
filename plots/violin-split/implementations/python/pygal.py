@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 violin-split: Split Violin Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-11-19
@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
+from scipy.stats import gaussian_kde
 
 
 # Theme tokens
@@ -57,12 +58,13 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     # pygal colors series by position: every half violin of a group, then two marker series per half
     colors=tuple(IMPRINT_PALETTE[g] for g in range(len(periods)) for _ in clinics)
     + (INK,) * (2 * n_clinics * len(periods)),
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
     opacity=0.7,
@@ -87,20 +89,25 @@ chart = pygal.XY(
     show_x_guides=False,
     show_y_guides=True,
     range=VALUE_RANGE,
-    xrange=(0, n_clinics + 1.5),
+    xrange=(0.4, n_clinics + 0.6),
     margin=40,
 )
 
+# fill=True would close every half down to the zero baseline; fill the drawn shape only
+chart._fill = lambda values: values
+
 violin_width = 0.38
 n_points = 80
-marker_width = 0.04
+marker_width = 0.04  # half the median tick length, in x units
+marker_bar = 0.012  # IQR bar thickness in x units (about 8 px)
+marker_tick = 0.6  # median tick thickness in score units (about 8 px)
 marker_offset = 0.08
 
 violins = {period: [] for period in periods}
 markers = {period: [] for period in periods}
 
 for i, clinic in enumerate(clinics):
-    center_x = i + 1.25
+    center_x = i + 1
     for j, period in enumerate(periods):
         side = -1 if j == 0 else 1  # first group on the left, second on the right
         values = df.loc[(df[CLINIC] == clinic) & (df[PERIOD] == period), RECOVERY].dropna().to_numpy()
@@ -108,11 +115,9 @@ for i, clinic in enumerate(clinics):
             continue
 
         # Gaussian KDE with Silverman's rule
-        padding = (values.max() - values.min()) * 0.15
-        y_grid = np.linspace(values.min() - padding, values.max() + padding, n_points)
+        y_grid = np.linspace(values.min(), values.max(), n_points)
         q1, median, q3 = np.percentile(values, [25, 50, 75])
-        bandwidth = 0.9 * min(values.std(), (q3 - q1) / 1.34) * len(values) ** (-0.2)
-        density = np.exp(-0.5 * ((y_grid[:, None] - values[None, :]) / bandwidth) ** 2).sum(axis=1)
+        density = gaussian_kde(values, bw_method="silverman")(y_grid)
         density = density / density.max() * violin_width
 
         outline = [(center_x + side * d, y) for y, d in zip(y_grid, density, strict=True)]
@@ -127,21 +132,15 @@ for period in periods:
 # Quartile markers in ink: IQR line and median tick per half, no legend entries
 for period in periods:
     for x, q1, median, q3 in markers[period]:
-        chart.add(None, [(x, q1), (x, q3)], stroke=True, fill=False, show_dots=False, stroke_style={"width": 6})
-        chart.add(
-            None,
-            [(x - marker_width, median), (x + marker_width, median)],
-            stroke=True,
-            fill=False,
-            show_dots=False,
-            stroke_style={"width": 8},
-        )
+        # drawn as filled rectangles: pygal's PNG renderer ignores per-series stroke widths
+        bar, tick = marker_bar / 2, marker_tick / 2
+        iqr = [(x - bar, q1), (x - bar, q3), (x + bar, q3), (x + bar, q1), (x - bar, q1)]
+        chart.add(None, iqr, show_dots=False)
+        med = [(x - marker_width, median - tick), (x - marker_width, median + tick)]
+        med += [(x + marker_width, median + tick), (x + marker_width, median - tick), med[0]]
+        chart.add(None, med, show_dots=False)
 
-chart.x_labels = (
-    [{"value": 0, "label": ""}]
-    + [{"value": i + 1.25, "label": clinic} for i, clinic in enumerate(clinics)]
-    + [{"value": n_clinics + 1.5, "label": ""}]
-)
+chart.x_labels = [{"value": i + 1, "label": clinic} for i, clinic in enumerate(clinics)]
 
 # Save
 chart.render_to_file(f"plot-{THEME}.html")
