@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-basic: Basic Histogram
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2027-01-02
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -34,16 +34,21 @@ const data = Array.from({ length: 420 }, () => {
 
 // Plot: reads only data and the constants above
 const values = data.map((d) => d[STRENGTH]).filter((v) => v != null);
+// Bin edges sit on whole multiples of the width, so the first and last bins
+// are as wide as every other bin and the axis covers them completely
+const BIN_WIDTH = 10;
+const lo = Math.floor(d3.min(values) / BIN_WIDTH) * BIN_WIDTH;
+const hi = Math.max(Math.ceil(d3.max(values) / BIN_WIDTH) * BIN_WIDTH, lo + BIN_WIDTH);
 const bins = d3
   .bin()
-  .domain(d3.extent(values))
-  .thresholds(Math.round(Math.sqrt(values.length)) + 3)(values);
+  .domain([lo, hi])
+  .thresholds(d3.range(lo + BIN_WIDTH, hi, BIN_WIDTH))(values);
 
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // Scales
-const x = d3.scaleLinear().domain(d3.extent(values)).nice().range([0, iw]);
+const x = d3.scaleLinear().domain([lo, hi]).range([0, iw]);
 const y = d3
   .scaleLinear()
   .domain([0, d3.max(bins, (d) => d.length)])
@@ -80,7 +85,7 @@ const bars = g
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(8).tickSizeOuter(0));
+  .call(d3.axisBottom(x).tickValues(d3.range(Math.ceil(lo / 50) * 50, hi + 1, 50)).tickSizeOuter(0));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickSizeOuter(0));
 
 for (const ax of [xAxis, yAxis]) {
