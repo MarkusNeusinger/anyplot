@@ -2,17 +2,17 @@ library: seaborn
 language: python
 specification_id: area-stacked
 created: '2025-12-25T17:39:22Z'
-updated: '2026-12-03T02:55:56Z'
+updated: '2027-01-02T07:29:58Z'
 generated_by: claude-sonnet
-workflow_run: 47022962223
+workflow_run: 53265826488
 issue: 2022
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - 'Idiomatic seaborn.objects stacked area: so.Plot + so.Area + so.Stack rendered
@@ -23,14 +23,16 @@ review:
   - Legend keys every sector and the dotted Total line, docked outside the data, with
     swatches matching the semi-transparent layers
   - Theme-correct chrome in both renders with identical Imprint data colors
+  - Month-start dates with a January/April/July/October locator put every quarterly
+    tick label exactly on its month's point
   weaknesses:
   - 'Suggestion: the dotted Total line repeats the top edge of the stack; dropping
     it would simplify the chart without losing information.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'area-stacked · python · seaborn · anyplot.ai' in dark ink (~45% of the width), 'Month' and 'Consumption (GWh)' axis titles, quarterly 'Feb 2024'...'Nov 2025' ticks rotated 40 degrees, y ticks 0-175, subtle y-only grid, borderless 'Sector' legend outside right with five swatches and a dotted 'Total' entry; all readable.
-      Data: five stacked layers from the zero baseline - Industrial #009E73 at the bottom, then Residential violet, Commercial blue, Transport amber, Agriculture red - separated by page-colored edges at alpha 0.85; legend swatches drawn at the same alpha and match the layers; dotted ink total line on the top edge; '+13% growth over two years' callout in headroom with a short arrow to the last total.
+      Chrome: title 'area-stacked · python · seaborn · anyplot.ai' in dark ink, 'Month' and 'Consumption (GWh)' axis titles, quarterly ticks 'Jan 2024', 'Apr 2024' ... 'Oct 2025' rotated 40 degrees and aligned with the month-start points, y ticks 0-175, subtle y-only grid, borderless 'Sector' legend outside right with five swatches and a dotted 'Total' entry; all readable.
+      Data: five stacked layers from the zero baseline - Industrial #009E73 at the bottom, then Residential violet, Commercial blue, Transport amber, Agriculture red - separated by page-colored edges at alpha 0.85; legend swatches match the layers; dotted ink total line on the top edge; '+13% growth over two years' right-aligned in the headroom with a short straight arrow down to the last total, clear of the layers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -48,35 +50,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 12, axis titles 12, ticks 10, legend 9-10);
-          all text readable in both themes
+        comment: Explicit sizes (title 12, axis titles 12, ticks 10, legend 9-10,
+          callout 9); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or data; the callout sits in headroom
-          above the stack
+        comment: No text collides with other text or data; the growth callout sits
+          in the headroom above the stack
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Layers clearly visible; legend swatches drawn at the fills' alpha
-          0.85 and match their layers in both themes
+        comment: Five layers clearly visible with page-colored separating edges; legend
+          swatches drawn at the layers' 0.85 alpha match them in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues differ in lightness; legend and position also identify
-          layers, red/green never the sole signal
+        comment: Imprint hues differ in lightness; legend and stack position also
+          identify layers, red/green never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape canvas well used; legend outside right within
+        comment: 3200x1800 landscape canvas well used; legend outside right inside
           the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -92,7 +94,7 @@ review:
         comment: 'Industrial #009E73 first, canonical Imprint order; #FAF8F1 / #1A1A17
           backgrounds; data colors identical in both themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -101,21 +103,22 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: page-colored layer edges as crisp separators, borderless
-          outside legend with title hierarchy, medium-weight title'
+          outside legend with a title hierarchy, medium-weight title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Headroom (ylim 1.17x highest total) gives the callout its own space;
-          x margins removed so the stack spans the full axis
+        comment: Headroom (ylim 1.17x the highest total) gives the callout its own
+          space; x margins removed so the stack spans the full axis; quarterly rotated
+          ticks
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: A growth callout and a dotted total line make the overall growth
-          the focal point
+        comment: The dotted total line and the computed '+13% growth' callout make
+          overall growth the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -132,14 +135,15 @@ review:
         max: 4
         passed: true
         comment: 'Notes and C1-C4 met: contiguous layers, zero baseline, consistent
-          size order, legend, semi-transparent fills'
+          largest-at-bottom order, legend, semi-transparent fills matching the legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month on x, stacked GWh on y from zero; marks at their values; axis
-          reaches past the highest total
+        comment: Month on x (month-start dates aligned with their tick labels), stacked
+          GWh on y from zero; marks at their values; axis reaches past the highest
+          total
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,9 +173,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: totals about 124-166 GWh, sector means ordered Industrial
-          > Residential > Commercial > Transport > Agriculture; spec has no Check
-          values'
+        comment: 'Checked: totals about 124-166 GWh, sector order Industrial > Residential
+          > Commercial > Transport > Agriculture, growth percent computed from the
+          first and last totals; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -221,23 +225,25 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: seaborn.objects Stack move, sns.move_legend, sns.lineplot overlay
+        passed: true
+        comment: seaborn.objects Stack move and sns.move_legend
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-03T02:53:22Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-02T07:26:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - wide-to-long
+  - explicit-figure
   dataprep:
-  - cumulative-sum
+  - time-series
   styling:
   - alpha-blending
   - edge-highlighting
-  - minimal-chrome
+  - grid-styling
