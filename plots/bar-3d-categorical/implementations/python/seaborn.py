@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 78/100 | Updated: 2027-01-02
@@ -12,7 +12,6 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 from matplotlib.colors import to_hex, to_rgb
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 
 # Theme tokens
@@ -90,19 +89,20 @@ bar_w = 0.7
 for row in df.itertuples(index=False):
     x0 = products.index(row[0]) - bar_w / 2
     y0 = regions.index(row[1]) - bar_w / 2
-    x1, y1, h = x0 + bar_w, y0 + bar_w, row[2]
+    h = row[2]
     lid = colors[row[0]]
     side = to_hex(np.array(to_rgb(lid)) * 0.72)
-    faces = [
-        [(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)],
-        [(x0, y0, h), (x1, y0, h), (x1, y1, h), (x0, y1, h)],
-        [(x0, y0, 0), (x1, y0, 0), (x1, y0, h), (x0, y0, h)],
-        [(x0, y1, 0), (x1, y1, 0), (x1, y1, h), (x0, y1, h)],
-        [(x0, y0, 0), (x0, y1, 0), (x0, y1, h), (x0, y0, h)],
-        [(x1, y0, 0), (x1, y1, 0), (x1, y1, h), (x1, y0, h)],
-    ]
-    ax.add_collection3d(
-        Poly3DCollection(faces, facecolors=[side, lid, side, side, side, side], edgecolors=PAGE_BG, linewidths=0.6)
+    ax.bar3d(
+        x0,
+        y0,
+        0,
+        bar_w,
+        bar_w,
+        h,
+        color=[side, lid, side, side, side, side],
+        shade=False,
+        edgecolor=PAGE_BG,
+        linewidth=0.6,
     )
     ax.text(
         x0 + bar_w / 2,
@@ -126,13 +126,13 @@ ax.tick_params(axis="y", colors=INK_SOFT, pad=2)
 ax.tick_params(axis="z", labelsize=8, colors=INK_SOFT)
 ax.set_zlim(0, top * 1.1)
 
-ax.set_xlabel(PRODUCT, fontsize=10, color=INK, labelpad=22)
+ax.set_xlabel(PRODUCT, fontsize=10, color=INK, labelpad=4)
 ax.set_ylabel(REGION, fontsize=10, color=INK, labelpad=2)
 ax.set_zlabel(UNITS, fontsize=10, color=INK, labelpad=6)
 ax.set_title("bar-3d-categorical · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=4)
 
 ax.view_init(elev=35, azim=20)
-ax.set_box_aspect((1, 1, 0.75), zoom=1.0)
+ax.set_box_aspect((1, 1, 0.75), zoom=1.1)
 
 # Base-plane and wall grid lines, subtle; panes transparent
 ax.grid(True)
