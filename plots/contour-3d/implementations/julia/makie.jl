@@ -1,7 +1,7 @@
 # anyplot.ai
 # contour-3d: 3D Contour Plot
-# Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 83/100 | Updated: 2026-12-26
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 84/100 | Updated: 2027-01-02
 
 using CairoMakie
 using Colors
@@ -132,37 +132,25 @@ function faces_camera(p)
     return true
 end
 
-visible_pieces = Vector{Vector{Point3f}}[]
-for level in levels
-    pieces = Vector{Point3f}[]
-    for curve in Makie.Contours.lines(Makie.Contours.contour(easting, northing, z, level))
-        pts = Makie.Contours.vertices(curve)
-        dense = Point2f[]
-        for k in 1:(length(pts) - 1), s in 0:3
+# Makie's own contour3d! computes the rings at their true heights; it stays invisible and only supplies
+# contour_points (NaN separates the curves). Three points go between neighbours, and every point that
+# does not face the camera becomes NaN, which breaks the line there.
+curves = contour3d!(ax, easting, northing, z; levels = levels, visible = false)
+pts = curves.contour_points[]
+dense = Point3f[]
+for k in eachindex(pts)
+    push!(dense, pts[k])
+    if k < length(pts) && !any(isnan, pts[k]) && !any(isnan, pts[k + 1])
+        for s in 1:3
             push!(dense, pts[k] .+ (s / 4) .* (pts[k + 1] .- pts[k]))
         end
-        push!(dense, pts[end])
-        run = Point3f[]
-        for pt in dense
-            if faces_camera(Vec3(pt[1], pt[2], level))
-                push!(run, Point3f(pt[1], pt[2], level))
-            else
-                length(run) > 1 && push!(pieces, run)
-                run = Point3f[]
-            end
-        end
-        length(run) > 1 && push!(pieces, run)
     end
-    push!(visible_pieces, pieces)
 end
+rings = [any(isnan, p) || !faces_camera(Vec3(p)) ? Point3f(NaN) : p for p in dense]
 
 # A wider page-colored line under the ink line keeps the rings visible against both ends of the ramp.
-for pieces in visible_pieces, piece in pieces
-    lines!(ax, piece; color = PAGE_BG, linewidth = 4)
-end
-for pieces in visible_pieces, piece in pieces
-    lines!(ax, piece; color = INK, linewidth = 1.6)
-end
+lines!(ax, rings; color = PAGE_BG, linewidth = 4)
+lines!(ax, rings; color = INK, linewidth = 1.6)
 
 Colorbar(
     fig[1, 2], surf;

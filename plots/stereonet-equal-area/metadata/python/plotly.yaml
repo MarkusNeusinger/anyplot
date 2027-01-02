@@ -2,65 +2,50 @@ library: plotly
 language: python
 specification_id: stereonet-equal-area
 created: '2026-03-15T22:59:29Z'
-updated: '2026-12-01T13:01:59Z'
+updated: '2027-01-02T04:43:09Z'
 generated_by: claude-sonnet
-workflow_run: 46650519978
+workflow_run: 53248836511
 issue: 4576
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/plotly/plot-dark.html
-quality_score: 80
+quality_score: 88
 review:
   strengths:
-  - Correct Schmidt equal-area radius r = √2·sin(dip/2) on a scaleanchor-locked, undistorted
-    primitive
-  - All 10° perimeter ticks (longer at 30°), bold N/E/S/W cardinals and muted 30°
-    degree labels give a clear typographic hierarchy
+  - 'Correct lower-hemisphere Schmidt geometry: poles at dip direction + 180° and
+    r = √2·sin(dip/2), arcs bowed toward their dip directions, on a scaleanchor-locked
+    undistorted net'
+  - Density drawn as unfilled neutral ink isolines at stated levels, named truthfully
+    in the subtitle as a kernel density
+  - All 10° perimeter ticks (longer at 30°), bold N/E/S/W cardinals and muted degree
+    labels give a clear typographic hierarchy
   - 'Theme tokens threaded through every element: both renders readable, categorical
     colors identical across themes, page-colored halos separate piled-up poles'
   - 'Plotly-native interactivity: per-pole hovertemplate from customdata, legendgroup
     tying arcs to poles, updatemenus density toggle in the HTML'
-  - 'Clean adaptable structure: column constants, one tidy df, feature types and colors
-    derived from the data'
   weaknesses:
-  - 'SC-03, SC-02 (both): every plane is plotted 180° off its dip direction — Bedding
-    (dip direction about 135°, SE) shows its poles SE of center and its great circles
-    bowed toward the NW rim, Joint Set 1 (steep E dip) has its poles on the E rim
-    → poles at trend = dip direction + 180° (C3) and arcs bowed toward the dip direction
-    (C2). Likely cause: `pole_trend_rad = np.radians(df[DIP_DIRECTION])` instead of
-    `(df[DIP_DIRECTION] + 180) % 360`.'
-  - 'VQ-07 (both): the density uses a hand-written two-stop green → blue ramp (#009E73
-    → #4467A3) with alpha, the same in both themes, and its lowest band tints the
-    whole primitive → neutral ink isolines, or the imprint_seq fields stops of the
-    render''s theme. Likely cause: the `density_colorscale` list.'
-  - 'SC-02 (both): only three great circles per feature type are drawn, but neither
-    the legend nor the subtitle says so, as the Notes require for a selection → state
-    the selection in the subtitle (e.g. ''3 great circles per type''). Likely cause:
-    the subtitle text.'
-  - 'SC-02 (both): the density contours carry no method name or levels in the render
-    (C5) → name the true method and levels in the subtitle (e.g. ''Contours: kernel
-    density at … % of peak''), never ''Kamb'' for a KDE. Likely cause: the subtitle
-    text.'
   - 'Suggestion: a full Schmidt net (great and small circles every 10°) in the thin
     RULE color would make the grid read as an equal-area net.'
+  - 'Suggestion: the blank line between the two subtitle lines and the empty band
+    above the N label could be tightened to give the net a little more size.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the primitive is tinted mint by the lowest density band.
-      Chrome: title 'stereonet-equal-area · python · plotly · anyplot.ai' in dark ink with a muted projection subtitle; bold N/E/S/W cardinals, muted 30° degree labels, 10° ticks; 'Feature type' legend top-left on an elevated panel; 'Show Density'/'Hide Density' buttons bottom-left; callout 'Dominant bedding fabric (mean strike 45°)' below the bedding cluster. All text readable.
-      Data: Bedding #009E73 (first series), Joint Set 1 #C475FD, Joint Set 2 #4467A3, Fault #BD8233 poles with page-colored halos; three great circles per type in matching colors; green→blue filled KDE contours. Bedding poles SE of center with arcs bowed NW, Joint Set 1 poles on the E rim: every plane mirrored relative to its dip direction.
+      Background: warm off-white #FAF8F1 page; the primitive stays in the page color.
+      Chrome: title 'stereonet-equal-area · python · plotly · anyplot.ai' in dark ink; muted subtitle 'Lower Hemisphere, Equal-Area (Schmidt) Projection · 3 great circles per type' and 'Contours: kernel density at 10, 35, 60, 85 % of peak'; bold N/E/S/W cardinals, muted 30° degree labels, 10° ticks (longer at 30°); 'Feature type' legend bottom-right on an elevated panel; 'Show Density'/'Hide Density' buttons bottom-left; callout 'Dominant bedding fabric (mean strike 45°)' outside the primitive at upper left with an arrow into the bedding cluster. All text readable.
+      Data: Bedding #009E73 (first series), Joint Set 1 #C475FD, Joint Set 2 #4467A3, Fault #BD8233 poles with page-colored halos; three great circles per type in matching colors at 0.65 opacity; dark ink KDE isolines closing around the bedding (4 levels), Joint Set 2, Joint Set 1 (W rim) and Fault clusters. Bedding poles NW of center near 315° with arcs bowed SE; steep Joint Set 1 poles on the W rim with near-straight N-S arcs; Joint Set 2 poles at N with arcs bowed S; Fault poles NE with arcs bowed SW.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; primitive tinted dark green by the lowest density band.
+      Background: warm near-black #1A1A17; primitive in the page color.
       Chrome: title, subtitle, cardinals, degree labels, legend, callout and both buttons in light ink on dark/elevated panels; no dark-on-dark text.
-      Data: categorical colors identical to the light render; density uses the same green→blue ramp as light; halos near-black.
+      Data: categorical colors identical to the light render; isolines in light ink; halos near-black.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,48 +53,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly; everything readable in both themes
+        comment: All sizes set explicitly (title 18, cardinals 17, legend 11-13, degree
+          labels 12); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend, callout and buttons clear; the '210°' label sits just above
-          the button without contact
+        comment: No text collisions; callout box sits outside the primitive, buttons
+          and legend in free corners well clear of the degree labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 55 poles at size 12 with page-colored halo, arcs 2 px at 0.65 opacity,
-          contours visible
+        comment: 55 poles at size 12 with page-colored halos, arcs 2 px at 0.65 opacity,
+          ink isolines 1.6 px; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Well separated Imprint hues; halos separate overlapping poles
+        comment: Well separated Imprint hues plus neutral ink contours; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; net fills it, corners hold legend and buttons
+        comment: Square 2400x2400 canvas; net centered and large, corners carry legend
+          and buttons, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Cardinals and degree labels with °; subtitle names the projection
+        comment: Cardinals and 30° degree labels with units; subtitle names projection,
+          selection and contour method
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Categorical colors canonical Imprint; density uses a retired two-stop
-          green→blue ramp, same in both themes (defect line)
+        comment: 'Bedding #009E73 first, Imprint canonical order; density as neutral
+          INK isolines; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,24 +106,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold ink cardinals over muted 30° labels, longer 30° ticks, muted
-          subtitle, page-colored halos
+        comment: 'Beyond baseline: bold ink cardinals over muted degree labels, longer
+          30° ticks, muted two-line subtitle hierarchy, page-colored pole halos'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Dotted grid and corner legend, but the lowest density band tints
-          the whole disc, so nothing beyond the baseline
+        passed: true
+        comment: Unfilled ink isolines keep the net in the page color, compact legend
+          (tracegroupgap 0) and buttons tucked into the empty lower corners
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Callout anchored on the dominant bedding cluster with its computed
-          mean strike gives a focal point the Notes do not prescribe
+        comment: 'Self-chosen focal point: callout on the dominant bedding cluster
+          with its computed mean strike'
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,22 +132,22 @@ review:
         max: 5
         passed: true
         comment: Lower-hemisphere equal-area stereonet with poles, great circles and
-          density
+          density contours
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: Ticks, N label, legend, grid present; C2 and C3 broken by the mirrored
-          orientation, the density method is not named (C5) and the 3-per-type arc
-          selection is not stated (defect lines)
+        passed: true
+        comment: 10° ticks, N label, color by feature type with legend, subtle grid,
+          density named 'kernel density at 10, 35, 60, 85 % of peak', great-circle
+          selection stated; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Equal-area radius correct, but every plane is drawn 180° off its
-          dip direction (defect line)
+        passed: true
+        comment: Poles at dip direction + 180° and r = √2·sin(dip/2) (bedding near
+          315°, steep joint poles at the rim); arcs bowed toward their dip directions
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -175,7 +164,7 @@ review:
         max: 6
         passed: true
         comment: Four feature types, gentle bedding and steep joints, tight and loose
-          clusters
+          clusters, one cluster on the rim
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,8 +176,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: dips clipped 0–90, strikes mod 360, dip direction = strike
-          + 90, r = √2·sin(dip/2); no check values in the spec'
+        comment: 'Checked: dips clipped 0-90, strikes mod 360, dip direction = strike
+          + 90, bedding pole (dd 135°, dip 30°) at trend 315°, r ≈ 0.37; no check
+          values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -216,15 +206,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: KDE via scipy; projection math has no library call to replace it
+        comment: KDE via scipy gaussian_kde; projection math has no plotly call to
+          replace it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 2400x2400 and plot-{THEME}.html
+        comment: plot-{THEME}.png at 2400x2400 and plot-{THEME}.html, current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -232,27 +223,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Contour for the density field, legendgroup tying arcs to poles,
-          scaleanchor for an undistorted circle
+        comment: go.Contour with coloring='lines' for the isolines, legendgroup tying
+          arcs to poles, scaleanchor for an undistorted net, pixel-offset annotation
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
+        passed: true
         comment: updatemenus density toggle and per-pole hovertemplate from customdata
           in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-01T12:57:22Z'
-  last_kept:
-    pr: 24590
-    code: regression
-    note: '#24590 was kept because the review found it worse than the live version
-      here: The ''Show Density'' button''s top border now cuts through the bottom
-      row of the ''210°'' perimeter label, which sat clear of it before (net shifted
-      down by the larger top margin) (''210°'' label above the b. Keep these as the
-      live version has them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-02T04:38:57Z'
 impl_tags:
   dependencies:
   - scipy
@@ -260,15 +243,12 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
   styling:
-  - minimal-chrome
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
-  - grid-styling
+  - minimal-chrome

@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-timeseries-rolling: Time Series with Rolling Average Overlay
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-09
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-02
 """
 
 import os
@@ -44,12 +44,12 @@ SERIES = "Series"
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 
 # Trailing window: the average starts only once WINDOW observations are in
-series = df.sort_values(DATE)
-rolling = series[TEMPERATURE].rolling(window=WINDOW, min_periods=WINDOW).mean()
-long_df = pd.concat(
-    [series.assign(**{SERIES: RAW_LABEL}), series.assign(**{TEMPERATURE: rolling, SERIES: ROLLING_LABEL})],
-    ignore_index=True,
-).dropna(subset=[TEMPERATURE])
+raw = df.sort_values(DATE)
+raw[SERIES] = RAW_LABEL
+average = raw.copy()
+average[TEMPERATURE] = raw[TEMPERATURE].rolling(window=WINDOW, min_periods=WINDOW).mean()
+average[SERIES] = ROLLING_LABEL
+long_df = pd.concat([raw, average], ignore_index=True).dropna(subset=[TEMPERATURE])
 
 title = "line-timeseries-rolling · python · altair · anyplot.ai"
 title_fontsize = round(16 * (67 / len(title) if len(title) > 67 else 1.0))
