@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -53,15 +53,15 @@ SPECTRAL_RANGES = {
 SPECTRAL_COLORS = {
     "O": IMPRINT_PALETTE[2],
     "B": IMPRINT_PALETTE[5],
-    "A": IMPRINT_PALETTE[1],
-    "F": IMPRINT_PALETTE[7],
-    "G": IMPRINT_PALETTE[3],
-    "K": IMPRINT_PALETTE[4],
-    "M": IMPRINT_PALETTE[6],
+    "A": "#D6E4F7",  # pale blue-white, outside the pool: the class is the color of a white-hot star
+    "F": "#F3E7B9",  # pale amber
+    "G": ANYPLOT_AMBER,
+    "K": IMPRINT_PALETTE[3],
+    "M": IMPRINT_PALETTE[4],
 }
 # Label colors for light theme: the cyan and lavender need darkening on the cream page
 SPECTRAL_LABEL_COLORS = (
-    {"O": "#2A3D6B", "B": "#1A7A88", "A": "#7A40AA", "F": "#667800", "G": "#8A5A1A", "K": "#8A2020", "M": "#6B2A50"}
+    {"O": "#2A3D6B", "B": "#1A7A88", "A": "#5578A8", "F": "#8C7A2E", "G": "#8F7A10", "K": "#7A4E12", "M": "#8A2020"}
     if THEME == "light"
     else SPECTRAL_COLORS
 )
@@ -140,9 +140,9 @@ for _ in range(30):
     spectral_types.append(spectral_class(t, "OBAFG") if t > 6000 else "G")
     regions.append("White Dwarfs")
 
-# The Sun: T = 5778 K, L = 1 L☉
+# The Sun: T = 5772 K, L = 1 L☉
 names = [None] * len(temperatures) + [SUN_NAME]
-temperatures.append(5778)
+temperatures.append(5772)
 luminosities.append(1.0)
 spectral_types.append("G")
 regions.append("Main Sequence")
@@ -160,13 +160,13 @@ df = pd.DataFrame(
 # Plot
 title_str = "scatter-hr-diagram · python · bokeh · anyplot.ai"
 
+# One HTML text in the theme's colors; the numbers take printf and numeral formats
 hover = HoverTool(
-    tooltips=[
-        (TEMPERATURE, f"@{{{TEMPERATURE}}}{{0,0}}"),
-        (LUMINOSITY, f"@{{{LUMINOSITY}}}{{0.00e+0}}"),
-        (SPECTRAL_TYPE, f"@{{{SPECTRAL_TYPE}}}"),
-        (REGION, f"@{{{REGION}}}"),
-    ]
+    tooltips=(
+        f'<div style="font-size:32px; color:{INK}; background:{ELEVATED_BG}; padding:6px 10px; white-space:nowrap">'
+        f"@{{{REGION}}}, type @{{{SPECTRAL_TYPE}}}: @{{{TEMPERATURE}}}{{0,0}} K, @{{{LUMINOSITY}}}{{%.3g}} L☉</div>"
+    ),
+    formatters={f"@{{{TEMPERATURE}}}": "numeral", f"@{{{LUMINOSITY}}}": "printf"},
 )
 
 x_hi = df[TEMPERATURE].max() * 1.1
@@ -239,7 +239,7 @@ p.scatter(
     x=TEMPERATURE,
     y=LUMINOSITY,
     source=sun_src,
-    size=32,
+    size=44,
     fill_color=ANYPLOT_AMBER,  # distinctive golden reference for the Sun
     line_color=INK,
     line_width=2,
@@ -251,14 +251,12 @@ for _, sun in df[is_sun].iterrows():
         Label(
             x=sun[TEMPERATURE],
             y=sun[LUMINOSITY],
-            text=f"☀ {sun[STAR_NAME]}",
-            x_offset=25,
-            y_offset=10,
+            text=sun[STAR_NAME],
+            x_offset=36,
+            y_offset=44,
             text_font_size="28pt",
             text_font_style="bold",
             text_color=INK,
-            background_fill_color=ELEVATED_BG,
-            background_fill_alpha=0.85,
             x_units="data",
             y_units="data",
         )
@@ -267,7 +265,7 @@ for _, sun in df[is_sun].iterrows():
 # Region labels — Main Sequence repositioned above dense data cloud
 region_labels = [
     ("Main Sequence", 11000, 0.8, INK_MUTED),
-    ("Red Giants", 3600, 800, SPECTRAL_LABEL_COLORS["K"]),
+    ("Red Giants", 4700, 6000, SPECTRAL_LABEL_COLORS["M"]),
     ("Supergiants", 6000, y_hi * 0.075, SPECTRAL_LABEL_COLORS["B"]),
     ("White Dwarfs", 15000, 0.001, SPECTRAL_LABEL_COLORS["B"]),
 ]
