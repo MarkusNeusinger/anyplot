@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: coefficient-confidence
 created: '2026-09-01T23:19:48Z'
-updated: '2027-01-02T03:29:17Z'
+updated: '2027-01-02T03:36:54Z'
 generated_by: claude-sonnet
-workflow_run: 53241470671
+workflow_run: 53242324614
 issue: 3576
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,11 +12,13 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/coefficie
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - Custom-series renderItem draws capped CI whiskers from api.coord, with encode
     on the lower and upper bounds so the value axis fits every interval
+  - 'Opaque scatter markers (itemStyle opacity 1) show the exact Imprint #009E73 and
+    match their own whiskers, as the library prompt''s scatter-opacity gotcha asks'
   - 'Significance encoded twice (Imprint green #009E73 with 2.5 px whiskers vs ink-soft
     gray with 1.5 px), agreeing with the zero-crossing of every interval'
   - Dashed zero reference via markLine runs the full row height and is distinct from
@@ -28,28 +30,23 @@ review:
     95 % CI
   - Theme tokens threaded through all chrome; both renders fully legible
   weaknesses:
-  - 'VQ-07 (both): the coefficient points are drawn at ECharts'' default 80 % scatter
-    opacity, so the significant dots show as a blended green (about #32B08C on light,
-    darker on dark) instead of #009E73 and differ from their own whiskers → opaque
-    markers in the exact palette color. Likely cause: scatter series without itemStyle:
-    { opacity: 1 }.'
   - 'Suggestion: show the whisker weight difference in the legend glyphs (for example
     a line-with-dot icon) so the double encoding is previewed there.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'Website Conversion Drivers · coefficient-confidence · javascript · echarts · anyplot.ai' in dark ink; round-key legend 'Significant' / 'Not significant' below it; 10 variable names down the left, including 'Page Load Time (seconds)' and 'Product Reviews (per 100)'; x ticks -9..9 in steps of 3; axis title 'Coefficient Estimate (percentage points)'. Light gray vertical gridlines, dashed dark zero line over the full row height. All text readable.
-      Data: rows ordered by |coefficient|; four significant rows in green with 2.5 px capped whiskers (dots slightly lighter than the whiskers from the default 80 % scatter opacity), six non-significant rows in dark gray with thinner whiskers, all crossing zero.
+      Chrome: centered title 'Website Conversion Drivers · coefficient-confidence · javascript · echarts · anyplot.ai' in dark ink; round-key legend 'Significant' / 'Not significant' below it; 10 variable names down the left, e.g. 'Page Load Time (seconds)', 'Product Reviews (per 100)'; x ticks -9..9 in steps of 3; axis title 'Coefficient Estimate (percentage points)'. Light gray vertical gridlines, dashed dark zero line over the full row height. All text readable.
+      Data: rows ordered by |coefficient|; four significant rows in opaque #009E73 green (dots now identical in hue to their 2.5 px capped whiskers), six non-significant rows in opaque dark ink-soft gray with thinner 1.5 px whiskers, all crossing zero.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, legend, variable names, ticks and axis title in light ink, all readable; gridlines dim gray; dashed light zero line. No dark-on-dark text.
-      Data: same #009E73 green for significant rows as in light; non-significant rows flip to the light ink-soft gray and stay clearly visible.
+      Data: same opaque #009E73 green for significant rows as in light; non-significant rows flip to the light ink-soft gray and stay clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -70,8 +67,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 sparse rows with 18 px markers and capped whiskers, clearly visible;
-          round legend keys match the marks
+        comment: 10 sparse rows with 18 px opaque markers and capped whiskers, clearly
+          visible; round legend keys match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,12 +91,12 @@ review:
           and unit
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds #FAF8F1 / #1A1A17, whiskers #009E73, but the scatter
-          points keep ECharts'' default 80 % opacity so the significant dots read
-          as a blended green, not #009E73 (defect line)'
+        passed: true
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; significant dots and whiskers in
+          exact #009E73 (opaque markers); non-significant in the ink-soft chrome token;
+          both renders theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -180,7 +177,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: every significance flag agrees with the zero-crossing of
-          its interval (10/10); each estimate is plausible for its unit (-2.7 pp per
+          its interval (10/10); each estimate plausible for its unit (-2.7 pp per
           second of load time, +1.8 pp per 100 reviews); no Check values in spec'
     code_quality:
       score: 10
@@ -229,8 +226,8 @@ review:
         passed: true
         comment: 'Beyond defaults: custom series with encode on [lower, upper] so
           the axis fits the intervals, api.coord mapping, markLine zero reference,
-          tooltip formatter naming the array values, point and whisker series sharing
-          a legend name so one click toggles both'
+          tooltip formatter naming the array values, shared legend names so one click
+          toggles points and whiskers'
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -241,16 +238,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-0ac379fdea
-  rendered_at: '2027-01-02T03:25:45Z'
+  rendered_at: '2027-01-02T03:33:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - manual-ticks
   - hover-tooltips
   - html-export
   patterns: []
   dataprep: []
-  styling:
-  - publication-ready
-  - grid-styling
+  styling: []
