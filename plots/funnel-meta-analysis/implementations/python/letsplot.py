@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -103,14 +103,26 @@ annotation_df = pd.DataFrame(
     }
 )
 
-# Label offsets scale with the standard error range
-label_drop = -0.06 * df[SE].max()
+# Null-effect label at the upper end of the dashed line, left of it
+null_df = pd.DataFrame({"x": [NULL_EFFECT], "y": [annotation_df["y"][0]], "label": ["No effect (0)"]})
+
+# Study names stand beside their own point, at the same height
+label_gap = 0.02 * effect_span
+LABEL_SIZE = 5
 outliers = df[df[POSITION] == OUTSIDE]
 outliers_right = outliers[outliers[EFFECT] > pooled_effect]
 outliers_left = outliers[outliers[EFFECT] <= pooled_effect]
 
-# Top 3 highest-weight inside-funnel studies for labeling
+# Inside-funnel names go on the side with more room before the pooled line or a funnel limit
 inside_top = df[df[POSITION] == INSIDE].nlargest(3, WEIGHT)
+half_width = Z_95 * inside_top[SE]
+lower_wall = np.where(inside_top[EFFECT] > pooled_effect, pooled_effect, pooled_effect - half_width)
+lower_wall = np.maximum(lower_wall, pooled_effect - half_width)
+upper_wall = np.where(inside_top[EFFECT] < pooled_effect, pooled_effect, pooled_effect + half_width)
+upper_wall = np.minimum(upper_wall, pooled_effect + half_width)
+goes_right = (upper_wall - inside_top[EFFECT]) > (inside_top[EFFECT] - lower_wall)
+inside_right = inside_top[goes_right.to_numpy()]
+inside_left = inside_top[~goes_right.to_numpy()]
 
 title = "funnel-meta-analysis · python · letsplot · anyplot.ai"
 title_size = round(16 * min(1.0, 67 / len(title)))
@@ -142,15 +154,16 @@ plot = (
     )
     + scale_color_manual(values={INSIDE: BRAND, OUTSIDE: OUTLIER}, name=POSITION)
     + scale_size(range=[2.0, 7.0], name=WEIGHT)
-    # Outlier labels with filled background — right-align the right-hand outliers to prevent canvas overflow
+    + guides(size=guide_legend(override_aes={"color": INK}))
+    # Outlier labels beside their point, on the side away from the funnel
     + geom_label(
         aes(x=EFFECT, y=SE, label=STUDY),
         data=outliers_right,
         color=OUTLIER,
         fill=ELEVATED_BG,
-        size=3.2,
-        nudge_y=label_drop,
-        hjust=1.1,
+        size=LABEL_SIZE,
+        nudge_x=label_gap,
+        hjust=0,
         fontface="bold",
         show_legend=False,
     )
@@ -159,19 +172,39 @@ plot = (
         data=outliers_left,
         color=OUTLIER,
         fill=ELEVATED_BG,
-        size=3.2,
-        nudge_y=label_drop,
-        hjust=-0.15,
+        size=LABEL_SIZE,
+        nudge_x=-label_gap,
+        hjust=1,
         fontface="bold",
         show_legend=False,
     )
-    # Top-weight inside-funnel study labels
+    # Top-weight inside-funnel study labels, on the side free of the pooled line and the funnel limits
     + geom_text(
         aes(x=EFFECT, y=SE, label=STUDY),
-        data=inside_top,
+        data=inside_right,
         color=INK_SOFT,
-        size=2.8,
-        nudge_y=0.8 * label_drop,
+        size=LABEL_SIZE,
+        nudge_x=label_gap,
+        hjust=0,
+        show_legend=False,
+    )
+    + geom_text(
+        aes(x=EFFECT, y=SE, label=STUDY),
+        data=inside_left,
+        color=INK_SOFT,
+        size=LABEL_SIZE,
+        nudge_x=-label_gap,
+        hjust=1,
+        show_legend=False,
+    )
+    # Null effect label
+    + geom_text(
+        aes(x="x", y="y", label="label"),
+        data=null_df,
+        color=INK_MUTED,
+        size=LABEL_SIZE,
+        nudge_x=-label_gap,
+        hjust=1,
         show_legend=False,
     )
     # Pooled OR annotation box
