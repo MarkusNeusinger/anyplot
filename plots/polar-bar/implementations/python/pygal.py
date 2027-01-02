@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-bar: Polar Bar Chart (Wind Rose)
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-02
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import math
@@ -183,7 +183,9 @@ svg = svg.replace(axis, "", 1)
 
 def ring_label(m):
     radius = cy - float(m["y"])
-    if radius < 10:
+    # A number wider than the gap between the two bars at its radius would touch a bar: leave it out
+    gap_width = 2 * radius * math.sin(math.radians(360 / n_dirs * (1 - BAR_FILL) / 2))
+    if radius < 10 or gap_width < 0.35 * 48 * len(m["num"]):
         return ""
     x, y = f"{cx + radius * math.sin(gap):.1f}", f"{cy - radius * math.cos(gap):.1f}"
     # The pale outline is the same text written twice, so a number stays legible where it crosses a bar
