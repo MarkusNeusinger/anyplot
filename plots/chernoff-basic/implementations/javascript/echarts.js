@@ -28,9 +28,9 @@ const rand = () => {
   return seed / 2147483648;
 };
 const names = {
-  Tech: ["Nova Systems", "Vertex Cloud", "Pulsewave Robotics", "Arclight AI"],
+  Tech: ["Quenlo Systems", "Vertex Cloud", "Pulsewave Robotics", "Arclight AI"],
   Retail: ["Meridian Mart", "Cascade Outfitters", "Harborline Goods", "Willow & Oak"],
-  Finance: ["Anchor Capital", "Beacon Trust", "Silverline Bank", "Compass Holdings"],
+  Finance: ["Ombrel Capital", "Tallowick Trust", "Silverline Bank", "Compass Holdings"],
 };
 const ranges = [
   [-5, 25],
@@ -76,7 +76,7 @@ const marginLeft = size.width * 0.05;
 const marginRight = size.width * 0.05;
 const cellW = (size.width - marginLeft - marginRight) / cols;
 const cellH = (size.height - marginTop - marginBottom) / gridRows;
-const baseR = Math.min(cellW, cellH) * 0.3;
+const baseR = Math.min(cellW, cellH) * 0.33;
 
 // One face per row: grid position + feature fractions (normalized metric -> shape fraction)
 const faces = data.map((d, i) => ({
@@ -88,7 +88,7 @@ const faces = data.map((d, i) => ({
   heightScale: 0.8 + 0.35 * norm(d, PROFIT_MARGIN),
   eyeSizeFrac: 0.09 + 0.11 * norm(d, MARKET_SHARE),
   eyeSpacingFrac: 0.28 + 0.22 * norm(d, SATISFACTION),
-  browSlantFrac: 0.06 + 0.3 * norm(d, DEBT_EQUITY),
+  browSlantFrac: 2 * norm(d, DEBT_EQUITY) - 1,
   noseLengthFrac: 0.15 + 0.28 * norm(d, RD_INVESTMENT),
   mouthWidthFrac: 0.35 + 0.35 * norm(d, LIQUIDITY),
   curvatureFrac: norm(d, RETENTION) - 0.5,
@@ -102,9 +102,12 @@ const renderItem = (params, api) => {
   const eyeSize = faceRx * c.eyeSizeFrac;
   const eyeSpacingHalf = faceRx * c.eyeSpacingFrac;
   const eyeY = -faceRy * 0.15;
-  const browY = eyeY - eyeSize - faceRy * 0.05;
-  const browSlant = faceRy * c.browSlantFrac;
-  const browHalfLen = eyeSize * 1.3;
+  // slant runs from -1 (inner ends raised) over 0 (level) to +1 (inner ends lowered);
+  // the lowest brow point stays a visible gap above the eye at any slant
+  const browAmp = faceRy * 0.09;
+  const browSlant = browAmp * c.browSlantFrac;
+  const browY = eyeY - eyeSize - faceRy * 0.05 - browAmp;
+  const browHalfLen = faceRx * 0.2;
   const noseTopY = eyeY + eyeSize * 0.5;
   const noseBottomY = noseTopY + faceRy * c.noseLengthFrac;
   const noseHalfWidth = faceRx * 0.07;
@@ -117,30 +120,29 @@ const renderItem = (params, api) => {
     x: px,
     y: py,
     children: [
-      // face outline (an ellipse through scaleY)
+      // face outline (a true ellipse, so the stroke has the same thickness everywhere)
       {
-        type: "circle",
-        shape: { cx: 0, cy: 0, r: faceRx },
-        scaleY: faceRy / faceRx,
+        type: "ellipse",
+        shape: { cx: 0, cy: 0, rx: faceRx, ry: faceRy },
         style: { fill: t.elevatedBg, stroke: c.color, lineWidth: 3 },
       },
       // eyes
       { type: "circle", shape: { cx: -eyeSpacingHalf, cy: eyeY, r: eyeSize }, style: { fill: t.ink } },
       { type: "circle", shape: { cx: eyeSpacingHalf, cy: eyeY, r: eyeSize }, style: { fill: t.ink } },
-      // eyebrows (inner point lower = steeper slant = higher debt-to-equity)
+      // eyebrows (inner end raised at low debt-to-equity, lowered at high)
       {
         type: "line",
         shape: {
-          x1: -eyeSpacingHalf - browHalfLen * 0.5, y1: browY - browSlant / 2,
-          x2: -eyeSpacingHalf + browHalfLen * 0.5, y2: browY + browSlant / 2,
+          x1: -eyeSpacingHalf - browHalfLen, y1: browY - browSlant,
+          x2: -eyeSpacingHalf + browHalfLen, y2: browY + browSlant,
         },
         style: { stroke: t.ink, lineWidth: 3 },
       },
       {
         type: "line",
         shape: {
-          x1: eyeSpacingHalf + browHalfLen * 0.5, y1: browY - browSlant / 2,
-          x2: eyeSpacingHalf - browHalfLen * 0.5, y2: browY + browSlant / 2,
+          x1: eyeSpacingHalf + browHalfLen, y1: browY - browSlant,
+          x2: eyeSpacingHalf - browHalfLen, y2: browY + browSlant,
         },
         style: { stroke: t.ink, lineWidth: 3 },
       },
@@ -221,9 +223,20 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 24, fontWeight: "bold" },
     subtextStyle: { color: t.inkSoft, fontSize: 16 },
   },
+  tooltip: {
+    trigger: "item",
+    backgroundColor: t.elevatedBg,
+    borderColor: t.inkSoft,
+    textStyle: { color: t.ink, fontSize: 16 },
+    formatter: (p) => {
+      const row = data[p.dataIndex];
+      const lines = METRICS.map((m) => `${m}: ${row[m].toFixed(1)}`);
+      return `<b>${row[COMPANY]}</b> (${row[SECTOR]} sector)<br/>${lines.join("<br/>")}`;
+    },
+  },
   graphic: [...legend, ...key],
   grid: { left: 0, right: 0, top: 0, bottom: 0 },
   xAxis: { type: "value", show: false, min: 0, max: size.width },
   yAxis: { type: "value", show: false, min: 0, max: size.height, inverse: true },
-  series: [{ type: "custom", renderItem, data: faces.map((f) => [f.cx, f.cy]) }],
+  series: [{ type: "custom", renderItem, data: faces.map((f) => ({ name: f.name, value: [f.cx, f.cy] })) }],
 });
