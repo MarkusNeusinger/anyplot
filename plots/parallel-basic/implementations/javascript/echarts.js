@@ -8,6 +8,7 @@ const t = window.ANYPLOT_TOKENS;
 // Columns: set these to your data's column names
 const OPTIMIZER = "Optimizer"; // role: category
 const DIMENSIONS = ["Learning Rate", "Batch Size", "Dropout Rate", "Hidden Units", "Val Accuracy (%)"]; // role: dimension_
+const [LEARNING_RATE, BATCH_SIZE, DROPOUT, HIDDEN, ACCURACY] = DIMENSIONS;
 
 // Tiny fixed-seed LCG — the browser has no seeded RNG.
 function lcg(seed) {
@@ -20,7 +21,6 @@ function lcg(seed) {
 
 // Data: ML hyperparameter search runs, grouped by optimizer
 const rand = lcg(42);
-const [LEARNING_RATE, BATCH_SIZE, DROPOUT, HIDDEN, ACCURACY] = DIMENSIONS;
 const data = [["Adam", 4.5], ["RMSprop", 2], ["SGD", 0]].flatMap(([optimizer, bonus]) =>
   Array.from({ length: 16 }, () => {
     const learningRate = Math.pow(10, -4 + rand() * 3);
@@ -68,6 +68,14 @@ const axisFor = (name) => {
   return { scale: true, axisLabel: axisLabelStyle };
 };
 
+// Tooltip values: rounded per dimension, accuracy with its unit
+const formatValue = (name, v) => {
+  if (name === LEARNING_RATE) return v.toPrecision(2);
+  if (name === DROPOUT) return v.toFixed(2);
+  if (name === ACCURACY) return `${v.toFixed(1)} %`;
+  return Math.round(v).toString();
+};
+
 // --- Chart -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
@@ -107,6 +115,11 @@ chart.setOption({
     },
   },
   tooltip: {
+    trigger: "item",
+    formatter: (p) => {
+      const rows = DIMENSIONS.map((name, i) => `${name.replace(/\s*\(.*\)$/, "")}: ${formatValue(name, p.data[i])}`);
+      return [`<b>${p.seriesName}</b>`, ...rows].join("<br/>");
+    },
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink, fontSize: 14 },
