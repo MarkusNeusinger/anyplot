@@ -2,11 +2,11 @@ library: bokeh
 language: python
 specification_id: scatter-lag
 created: '2026-04-12T18:12:37Z'
-updated: '2026-12-04T19:47:56Z'
+updated: '2027-01-02T01:34:40Z'
 generated_by: claude-sonnet
-workflow_run: 47410541985
+workflow_run: 53229339928
 issue: 5251
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/python/bokeh/plot-dark.png
@@ -18,29 +18,30 @@ review:
   - 'Idiomatic Bokeh: ColumnDataSource built from the lag-pair DataFrame, a linear_cmap
     field transform on the scatter, and a ColorBar that reuses the same mapper via
     cmap[''transform'']'
-  - Continuous time index on imprint_seq with the theme's SEQ_MARKS stops sampled
-    by ramp_color, so late points read as near-black purple on the light page and
-    pale blue on the dark page
+  - 'Continuous time index on imprint_seq with the theme''s SEQ_MARKS stops sampled
+    by ramp_color: green to dark purple on the light page, olive to pale blue on the
+    dark page'
   - 'All Notes features present: dashed y = x diagonal lighter than the points, time-index
-    coloring with a labeled ''Hour'' color bar, computed r = 0.834 clear of the points,
+    coloring with a color bar titled ''Hour'', computed r = 0.834 clear of the points,
     lag read from the LAG column'
-  - 'Realistic scenario: hourly temperature anomaly, with axis titles ''Temperature
-    anomaly (°C) at hour t'' / ''... at hour t + 1'' stating unit and lag order'
-  - HoverTool tooltips for value and hour in the HTML view
+  - 'Realistic scenario: hourly temperature anomaly, with axis titles stating unit
+    and lag order'
+  - HoverTool restricted to the scatter renderer, showing hour, value at hour t and
+    value at hour t + 1 with two decimals in the HTML view
   weaknesses:
   - 'Suggestion: place the color-bar title ''Hour'' above the bar instead of rotated
-    at its bottom corner, where it reads as an afterthought.'
+    at its bottom corner.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1807 (within canvas tolerance).
-      Chrome: title 'scatter-lag · python · bokeh · anyplot.ai' in dark ink at the top left; italic axis titles 'Temperature anomaly (°C) at hour t' / 'Temperature anomaly (°C) at hour t + 1'; ticks -4..6 on both axes in soft ink; bold 'r = 0.834' in the empty upper-left corner; vertical color bar on the right labeled 'Hour' with ticks 0-400. Subtle grid at 15 % ink. All text readable.
-      Data: 499 unconnected circles (size 25, alpha 0.75, page-colored outline) forming a tight band along a grey dashed y = x line; colored by hour on imprint_seq marks stops: green #009E73 (early) → blue #024582 → dark purple #351E45 (late).
+      Chrome: title 'scatter-lag · python · bokeh · anyplot.ai' in dark ink top left; italic axis titles 'Temperature anomaly (°C) at hour t' / 'Temperature anomaly (°C) at hour t + 1'; ticks -4..6 on both axes in soft ink; bold 'r = 0.834' in the empty upper-left corner; vertical color bar on the right titled 'Hour' (rotated, bottom) with ticks 0-400. Subtle 15 % ink grid. All text readable.
+      Data: 499 unconnected circles (size 25, alpha 0.75, page-colored outline) in a tight band along a grey dashed y = x line drawn lighter than the points; colored by hour on imprint_seq marks stops #009E73 (early) -> #024582 -> #351E45 (late). No categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks, r label and color-bar labels in light ink, all readable; no dark-on-dark.
-      Data: same points and layout; the continuous ramp uses the dark marks stops: olive #6F7E20 (early) → green #009E73 → pale blue #CDD9FF (late), so late points stand out against the dark page. Diagonal stays lighter than the points.
+      Chrome: title, axis titles, ticks, r label and color-bar labels in light ink; all readable, no dark-on-dark.
+      Data: same points and layout; the continuous ramp uses the dark marks stops #6F7E20 (early) -> #009E73 -> #CDD9FF (late), as a continuous ramp should flip. Diagonal stays lighter than the points.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,51 +53,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 50pt title, 42pt axis titles, 34pt ticks, 24pt color-bar labels,
-          32pt bold r label; all readable in both themes
+        comment: 50pt title, 42pt axis titles, 34pt ticks, 28pt color-bar title, 24pt
+          color-bar labels, 32pt bold r label; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; r label in the empty upper-left corner clear
-          of the points
+        comment: No text collisions; the r label sits in the empty upper-left corner
+          clear of the points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 499 points at size 25, alpha 0.75, page-colored outlines; dense center
-          readable
+        comment: 499 points at size 25, alpha 0.75 with page-colored outlines; the
+          dense center stays readable; color bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness; no red-green signal
+        comment: Sequential ramp varies in lightness in both themes; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1807; plot area and color bar use the canvas well, nothing cut
-          off
+        comment: 3200x1807 within tolerance; plot area and color bar fill the canvas,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Temperature anomaly (°C) at hour t'' / ''at hour t + 1'': quantity,
-          unit and lag'
+        comment: '''Temperature anomaly (°C) at hour t'' / ''... at hour t + 1'':
+          quantity, unit and lag order'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq with the theme's SEQ_MARKS stops via ramp_color; theme-correct
-          chrome in both renders
+        comment: 'imprint_seq with the theme''s SEQ_MARKS stops via ramp_color; #FAF8F1
+          / #1A1A17 backgrounds, theme-correct chrome in both renders'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -108,10 +110,12 @@ review:
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met; nothing beyond
+        comment: Page-colored marker outlines keep overlapping points separable and
+          the dashed diagonal at half alpha stays behind the data; beyond the spine
+          and grid rules
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -128,27 +132,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lag scatter: y(t) against y(t + 1), unconnected points'
+        comment: 'Correct lag scatter: y(t) against y(t + 1), unconnected points,
+          only Notes-offered elements'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal y = x, configurable lag via the LAG column, time-index coloring
-          with labeled color bar, r annotation clear of points; C1-C4 met
+        comment: Diagonal y = x lighter than points, configurable lag via the LAG
+          column, time-index coloring with a color bar titled 'Hour', r annotation
+          clear of the points; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; both axes span about -5..6
+        comment: Marks at their values, no jitter; both axes span about -5..6 so the
+          diagonal runs corner to corner
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; color bar titled 'Hour'; no categorical legend
-          needed
+        comment: Title 'scatter-lag · python · bokeh · anyplot.ai'; color bar titled
+          'Hour'; no categorical legend needed
     data_quality:
       score: 15
       max: 15
@@ -158,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong AR(1) shows the tight diagonal band; time coloring shows no
-          drift
+        comment: Strong AR(1) shows the tight diagonal band the lag plot diagnoses;
+          time coloring shows no drift
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,8 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: phi = 0.85 gives computed r = 0.834 (pandas corr, read off the label);
-          anomalies within about ±5 °C are plausible
+        comment: phi = 0.85 gives r = 0.834 computed with pandas corr (read off the
+          label); anomalies within about ±5 °C are plausible; no Check values in the
+          Notes
     code_quality:
       score: 10
       max: 10
@@ -208,7 +216,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -216,19 +224,21 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: ColumnDataSource from the DataFrame, linear_cmap field transform
-          whose transform the ColorBar reuses (cmap['transform']), Label annotation
+        comment: ColumnDataSource from the lag-pair DataFrame, linear_cmap field transform
+          whose transform the ColorBar reuses, Label annotation, HoverTool limited
+          to the scatter renderer with formatted braced-column tooltips for hour,
+          value at t and value at t + 1
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: HoverTool with braced column-name tooltips and number format for
-          the HTML view
+        comment: HoverTool is mandated by the library prompt; nothing distinctive
+          beyond it
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-04T19:44:56Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
+  rendered_at: '2027-01-02T01:31:12Z'
 impl_tags:
   dependencies:
   - selenium
@@ -237,12 +247,13 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  - custom-colormap
   patterns:
   - data-generation
   - columndatasource
+  - explicit-figure
   dataprep:
   - time-series
   styling:
   - alpha-blending
+  - custom-colormap
   - edge-highlighting
