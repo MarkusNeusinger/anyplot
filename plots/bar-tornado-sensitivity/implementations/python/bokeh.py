@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -149,7 +149,7 @@ for value_col, text_col in ((LOW_VALUE, "low_text"), (HIGH_VALUE, "high_text")):
                 y=PARAMETER,
                 text=text_col,
                 source=ColumnDataSource(rows),
-                text_font_size="22pt",
+                text_font_size="30pt",
                 text_color=INK_SOFT,
                 text_align=align,
                 text_baseline="middle",
