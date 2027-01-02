@@ -1,12 +1,12 @@
-""" anyplot.ai
+"""anyplot.ai
 line-timeseries: Time Series Line Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-09
 """
 
 import os
-import random
 
+import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
@@ -27,12 +27,15 @@ DATE = "Date"  # role: date
 PRICE = "Stock Price (USD)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("prices.csv", parse_dates=[DATE])
-random.seed(42)
+np.random.seed([42])
 trading_days = pd.bdate_range("2024-01-01", "2024-12-31")
+turn, spread = np.random.random((len(trading_days) // 2 + 1, 2)).T
+radius = np.sqrt(-2 * np.log(1 - spread))
+moves = 0.15 + 3.0 * np.column_stack([radius * np.cos(2 * np.pi * turn), radius * np.sin(2 * np.pi * turn)]).ravel()
 price = 150.0
 prices = []
-for _ in trading_days:
-    price = max(100, price + random.gauss(0.15, 3.0))
+for move in moves[: len(trading_days)]:
+    price = max(100, price + move)
     prices.append(round(price, 2))
 df = pd.DataFrame({DATE: trading_days, PRICE: prices})
 
