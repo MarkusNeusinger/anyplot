@@ -25,7 +25,7 @@ const END_NAME = "End";  // role: end_name
 
 // Data: replace this block with your own records, one object per row
 // A 120 km alpine trail sampled every 250 m, with seven named landmarks
-const landmarkAt = { 24: "Pine Ridge Pass", 40: "Deer Meadow", 62: "Eagle Summit", 80: "Stone Hut", 98: "North Peak" };
+const landmarkAt = { 24.5: "Pine Ridge Pass", 40: "Deer Meadow", 60.5: "Eagle Summit", 80: "Stone Hut", 96.75: "North Peak" };
 const data = Array.from({ length: 481 }, (_, i) => {
   const dist = i * 0.25;
   return { [DISTANCE]: dist, [ELEVATION]: elevAt(dist), [LANDMARK]: landmarkAt[dist] ?? null, [START_NAME]: i === 0 ? "Trailhead" : null, [END_NAME]: i === 480 ? "Valley End" : null };
@@ -72,33 +72,57 @@ g.append("g")
     grd.select(".domain").remove();
   });
 
+const sampled = data.filter((d) => Number.isFinite(d[ELEVATION]) && Number.isFinite(d[DISTANCE]));
+
 // --- Area fill --------------------------------------------------------------
 g.append("path")
-  .datum(data)
+  .datum(sampled)
   .attr("fill", "url(#elevFill)")
   .attr("d", d3.area()
     .x(d => xScale(d[DISTANCE]))
     .y0(ih)
     .y1(d => yScale(d[ELEVATION]))
-    .defined((d) => Number.isFinite(d[ELEVATION])).curve(d3.curveCatmullRom.alpha(0.5)));
+    .curve(d3.curveCatmullRom.alpha(0.5)));
 
 // --- Elevation profile line -------------------------------------------------
 g.append("path")
-  .datum(data)
+  .datum(sampled)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 2.5)
   .attr("d", d3.line()
     .x(d => xScale(d[DISTANCE]))
     .y(d => yScale(d[ELEVATION]))
-    .defined((d) => Number.isFinite(d[ELEVATION])).curve(d3.curveCatmullRom.alpha(0.5)));
+    .curve(d3.curveCatmullRom.alpha(0.5)));
 
 // --- Landmark annotations ---------------------------------------------------
 landmarks.forEach((lm) => {
   const xPos   = xScale(lm[DISTANCE]);
   const yTerr  = yScale(lm[ELEVATION]);
-  const labelY = Math.max(16, yTerr - 64);
   const anchor = lm[DISTANCE] < xMin + 0.07 * (xMax - xMin) ? "start" : lm[DISTANCE] > xMax - 0.07 * (xMax - xMin) ? "end" : "middle";
+  const nameText = labelOf(lm);
+  const valueText = `${Math.round(lm[ELEVATION])} m`;
+
+  // Landmark name (measured first, so the block can clear the terrain under its own width)
+  const nameEl = g.append("text")
+    .attr("x", xPos)
+    .attr("text-anchor", anchor).attr("fill", t.ink)
+    .style("font-size", "15px").style("font-weight", "600")
+    .text(nameText);
+  const valueEl = g.append("text")
+    .attr("x", xPos)
+    .attr("text-anchor", anchor).attr("fill", t.inkSoft)
+    .style("font-size", "14px")
+    .text(valueText);
+  const textW = Math.max(nameEl.node().getComputedTextLength(), valueEl.node().getComputedTextLength());
+  const xLeft = anchor === "start" ? xPos : anchor === "end" ? xPos - textW : xPos - textW / 2;
+  const xRight = xLeft + textW;
+  // Highest terrain (smallest y) under the label's width, plus the dot itself
+  const topY = d3.min(
+    data.filter((d) => Number.isFinite(d[ELEVATION]) && xScale(d[DISTANCE]) >= xLeft - 6 && xScale(d[DISTANCE]) <= xRight + 6),
+    (d) => yScale(d[ELEVATION])
+  ) ?? yTerr;
+  const labelY = Math.max(16, Math.min(topY, yTerr) - 42);
 
   // Dashed vertical line from terrain down to x-axis baseline
   g.append("line")
@@ -116,22 +140,11 @@ landmarks.forEach((lm) => {
   // Thin connector from dot up to label
   g.append("line")
     .attr("x1", xPos).attr("y1", yTerr - 7)
-    .attr("x2", xPos).attr("y2", labelY + 22)
+    .attr("x2", xPos).attr("y2", labelY + 22 + 7)
     .attr("stroke", t.inkSoft).attr("stroke-width", 0.8).attr("stroke-opacity", 0.4);
 
-  // Landmark name
-  g.append("text")
-    .attr("x", xPos).attr("y", labelY)
-    .attr("text-anchor", anchor).attr("fill", t.ink)
-    .style("font-size", "15px").style("font-weight", "600")
-    .text(labelOf(lm));
-
-  // Elevation value
-  g.append("text")
-    .attr("x", xPos).attr("y", labelY + 22)
-    .attr("text-anchor", anchor).attr("fill", t.inkSoft)
-    .style("font-size", "14px")
-    .text(`${Math.round(lm[ELEVATION])} m`);
+  nameEl.attr("y", labelY);
+  valueEl.attr("y", labelY + 22);
 });
 
 // --- Axes -------------------------------------------------------------------
@@ -175,3 +188,18 @@ svg.append("text")
   .attr("text-anchor", "middle").attr("fill", t.ink)
   .style("font-size", "22px").style("font-weight", "600")
   .text("area-elevation-profile · javascript · d3 · anyplot.ai");
+
+// --- Hover tooltip ----------------------------------------------------------
+const tip = d3.select("#container").append("div")
+  .style("position", "absolute").style("pointer-events", "none").style("display", "none")
+  .style("background", t.pageBg).style("color", t.ink).style("border", `1px solid ${t.grid}`)
+  .style("padding", "6px 10px").style("border-radius", "4px").style("font-size", "14px");
+const bisect = d3.bisector((d) => d[DISTANCE]).center;
+g.append("rect").attr("width", iw).attr("height", ih).attr("fill", "transparent")
+  .on("mousemove", (event) => {
+    const d = sampled[bisect(sampled, xScale.invert(d3.pointer(event, g.node())[0]))];
+    const box = document.querySelector("#container").getBoundingClientRect();
+    tip.style("display", "block").style("left", `${event.clientX - box.left + 14}px`).style("top", `${event.clientY - box.top + 14}px`)
+      .text(`${d[DISTANCE].toFixed(2)} km · ${Math.round(d[ELEVATION])} m`);
+  })
+  .on("mouseleave", () => tip.style("display", "none"));
