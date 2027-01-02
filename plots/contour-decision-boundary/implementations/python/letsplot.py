@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-decision-boundary: Decision Boundary Classifier Visualization
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-02
@@ -15,7 +15,7 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_point,
-    geom_rect,
+    geom_tile,
     ggplot,
     ggsave,
     ggsize,
@@ -48,8 +48,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 N_NEIGHBORS = 5  # the classifier whose boundary is drawn
-MESH_COLUMNS = 1000  # mesh columns across the plotted plane
-MESH_ROWS = 300  # mesh rows down the plotted plane
+MESH_SIZE = 200  # mesh cells per side across the plotted plane
 MESH_MARGIN = 0.1  # how far the regions extend past the training points, as a share of the range
 TINT = 0.38  # share of the class color in a region's opaque tint; the rest is the page color
 
@@ -72,32 +71,21 @@ features = [FIRMNESS, SUGAR]
 classifier = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=N_NEIGHBORS))
 classifier.fit(df[features].to_numpy(), df[CLASS])
 
-# Edges of the mesh: the regions reach all four axes
-x_span = df[FIRMNESS].max() - df[FIRMNESS].min()
-y_span = df[SUGAR].max() - df[SUGAR].min()
-x_edges = np.linspace(
-    df[FIRMNESS].min() - x_span * MESH_MARGIN, df[FIRMNESS].max() + x_span * MESH_MARGIN, MESH_COLUMNS + 1
-)
-y_edges = np.linspace(df[SUGAR].min() - y_span * MESH_MARGIN, df[SUGAR].max() + y_span * MESH_MARGIN, MESH_ROWS + 1)
-
-# Predict at the center of every cell
-xx, yy = np.meshgrid((x_edges[:-1] + x_edges[1:]) / 2, (y_edges[:-1] + y_edges[1:]) / 2)
-predicted = classifier.predict(np.column_stack([xx.ravel(), yy.ravel()])).reshape(xx.shape)
-
-# One rectangle per mesh column and run of equal predictions
-rects = []
-for j in range(MESH_COLUMNS):
-    column = predicted[:, j]
-    starts = np.concatenate([[0], np.flatnonzero(column[1:] != column[:-1]) + 1])
-    stops = np.concatenate([starts[1:], [MESH_ROWS]])
-    for start, stop in zip(starts, stops, strict=True):
-        rects.append((x_edges[j], x_edges[j + 1], y_edges[start], y_edges[stop], column[start]))
-regions = pd.DataFrame(rects, columns=["xmin", "xmax", "ymin", "ymax", "Predicted"])
+# Mesh of cell centers: the regions reach all four axes
+x_lo = df[FIRMNESS].min() - (df[FIRMNESS].max() - df[FIRMNESS].min()) * MESH_MARGIN
+x_hi = df[FIRMNESS].max() + (df[FIRMNESS].max() - df[FIRMNESS].min()) * MESH_MARGIN
+y_lo = df[SUGAR].min() - (df[SUGAR].max() - df[SUGAR].min()) * MESH_MARGIN
+y_hi = df[SUGAR].max() + (df[SUGAR].max() - df[SUGAR].min()) * MESH_MARGIN
+x_cells = x_lo + (np.arange(MESH_SIZE) + 0.5) * (x_hi - x_lo) / MESH_SIZE
+y_cells = y_lo + (np.arange(MESH_SIZE) + 0.5) * (y_hi - y_lo) / MESH_SIZE
+xx, yy = np.meshgrid(x_cells, y_cells)
+regions = pd.DataFrame({"x": xx.ravel(), "y": yy.ravel()})
+regions["Predicted"] = classifier.predict(regions[["x", "y"]].to_numpy())
 
 df["Classification"] = np.where(classifier.predict(df[features].to_numpy()) == df[CLASS], "Correct", "Incorrect")
 
-# Opaque tints of the class colors on the page color
 colors = IMPRINT_PALETTE[: len(classes)]
+# Opaque tints: each class color blended with the page color
 page = np.array([int(PAGE_BG[i : i + 2], 16) for i in (1, 3, 5)])
 tints = [
     "#" + "".join(f"{round(TINT * int(c[i : i + 2], 16) + (1 - TINT) * page[k]):02X}" for k, i in enumerate((1, 3, 5)))
@@ -106,13 +94,13 @@ tints = [
 
 plot = (
     ggplot()
-    + geom_rect(aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="Predicted"), data=regions, size=0)
+    + geom_tile(aes(x="x", y="y", fill="Predicted"), data=regions, size=0)
     + geom_point(aes(x=FIRMNESS, y=SUGAR, color=CLASS, shape="Classification"), data=df, size=2.5, stroke=1.2)
     + scale_fill_manual(values=tints, breaks=classes, name="Predicted class")
     + scale_color_manual(values=colors, breaks=classes, name="True class")
     + scale_shape_manual(values=[16, 4], name="Classification", guide=guide_legend(override_aes={"color": INK_SOFT}))
-    + scale_x_continuous(limits=[x_edges[0], x_edges[-1]], expand=[0, 0])
-    + scale_y_continuous(limits=[y_edges[0], y_edges[-1]], expand=[0, 0])
+    + scale_x_continuous(limits=[x_lo, x_hi], expand=[0, 0])
+    + scale_y_continuous(limits=[y_lo, y_hi], expand=[0, 0])
     + labs(title="contour-decision-boundary · python · letsplot · anyplot.ai")
     + theme_minimal()
     + theme(
