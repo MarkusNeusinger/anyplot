@@ -9,6 +9,7 @@ import ast
 import builtins
 import functools
 import importlib
+import inspect
 import pkgutil
 import re
 import symtable
@@ -322,6 +323,34 @@ class TestParse:
         with cpu_seconds_under(1):
             findings = validate_security(library_plot(library, body), library=library)
         assert "size" not in {finding.rule for finding in findings}
+
+    @pytest.mark.parametrize(
+        ("library", "lines"),
+        [
+            pytest.param(
+                "plotnine",
+                ["from plotnine import geom_point\n", "m = aes('x')\n", "geom_point(m)\n", "geom_point(m)\n"],
+                id="a mapping and its layers",
+            ),
+            pytest.param("plotnine", ["A, B = 'x', 'y'\n", "aes(A)\n", "aes(C)\n"], id="unpacked texts"),
+            pytest.param(
+                "plotnine", ["m = " + "aes('x') if A else " * 20 + "aes('y')\n", "geom_point(m)\n"], id="branches"
+            ),
+            pytest.param("plotnine", ["c = fit.params\n", "print(c)\n"], id="a fit's parameters"),
+            pytest.param("pygal", ["d = {'r': 1}\n", "v = {'node': d}\n", "v[K] = d\n", "K = 'node'\n"], id="marks"),
+            pytest.param(
+                "bokeh", ["o = {'a': 1}\n", "f(**o)\n", "t = [('a', '@b')]\n", "f(tooltips=t)\n"], id="options"
+            ),
+            pytest.param("matplotlib", ["g = lambda x: 1\n", "df.agg(g)\n", "import numpy as np\n"], id="functions"),
+        ],
+    )
+    def test_names_bound_again_and_again_take_no_time(self, library: str, lines: list[str]) -> None:
+        """A file of the largest size, where each binding of a name would be asked for each use of it."""
+        room = MAX_CODE_CHARS - len(library_plot(library)) - 100
+        body = "def unread(C): pass\n" + "".join(line * (room // len(lines) // len(line)) for line in lines)
+        with cpu_seconds_under(1):
+            findings = validate_security(library_plot(library, body), library=library)
+        assert not {"size", "syntax"} & {finding.rule for finding in findings}
 
     def test_a_wide_assignment_takes_no_time(self) -> None:
         """The value of each name is found once, not searched again for every name."""
@@ -1169,6 +1198,14 @@ class TestAttributesAndCalls:
         assert "subscripted" in on_frame[0].message
         on_module = validate_security(plot("r = pd.read_csv('x')\n"), library="matplotlib")
         assert "subscripted" not in on_module[0].message
+
+    @pytest.mark.parametrize("library", CODE_LIBRARIES)
+    def test_the_object_of_a_failed_lookup_is_not_read(self, library: str) -> None:
+        """A caught `AttributeError` would hand out an object that a rule lets a file only read."""
+        body = "try:\n    print(1)\nexcept AttributeError as error:\n    held = error.obj\n"
+        (finding,) = validate_security(library_plot(library, body), library=library)
+        assert (finding.rule, "must be subscripted" in finding.message) == ("banned-attribute", True)
+        assert rules_of(library_plot(library, 'held = {"obj": 1}["obj"]\n'), library) == set()
 
     def test_snippet_never_echoes_a_receiver_literal(self) -> None:
         findings = validate_security(plot("r = df['secret_col'].read_count\n"), library="matplotlib")
@@ -3118,6 +3155,158 @@ EXPRESSION_BINDINGS = (
 )
 
 
+PLOT_PART_IMPORTS = "from plotnine import facet_grid, facet_wrap, geom_line\n"
+MAPPINGS_IN_PLACE = [
+    pytest.param('p = ggplot(df, aes(x="a")) + geom_line(mapping=aes(y="a"))\n', id="an argument"),
+    pytest.param('m = aes(x="a")\np = ggplot(df, m) + geom_line(data=df, mapping=m)\n', id="a name read twice"),
+    pytest.param('m: dict = aes(x="a")\np = ggplot(df, m)\n', id="an annotated name"),
+    pytest.param('p = ggplot(df, aes(x="a") if THEME else aes(y="a"))\n', id="either branch of a conditional"),
+    pytest.param('m = aes(x="a") if THEME else aes(y="a")\np = ggplot(df, m)\n', id="a conditional under a name"),
+    pytest.param(
+        'f = facet_wrap("a") if THEME == "light" else facet_wrap("a", ncol=1) if THEME else facet_grid("a", "a")\n'
+        "p = ggplot(df) + f\n",
+        id="two conditionals under a name",
+    ),
+    pytest.param('p = ggplot(df) + aes(x="a") + facet_wrap("a")\n', id="a term of a sum"),
+    pytest.param('f = facet_grid("a", "a")\np = ggplot(df)\np += f\np += facet_wrap("a")\n', id="an added facet"),
+    pytest.param('layers = [geom_line(aes(x="a")) for _ in range(2)]\n', id="a layer in a list"),
+    pytest.param(
+        'import plotnine as p9\ngeom_bar = p9.geom_bar\ndel p9\nlayer = geom_bar(aes(x="a"))\n',
+        id="a layer under its own alias, its module deleted",
+    ),
+]
+"""What `aes` and the facet calls return, where a plot takes it."""
+MAPPINGS_ELSEWHERE = [
+    pytest.param('layer = geom_line(method_args=aes(y="a"))\n', id="another argument of a layer"),
+    pytest.param('layer = geom_line(None, None, aes(y="a"))\n', id="a layer's third argument"),
+    pytest.param('m = aes(y="a")\nlayer = geom_line(m, method_args=m)\n', id="a name read for another argument"),
+    pytest.param('p = ggplot(df)\np *= aes(x="a")\n', id="changed by another operator"),
+    pytest.param('p = aes(x="a") + ggplot(df)\n', id="the first term of a sum"),
+    pytest.param('if THEME:\n    m = aes(x="a")\nelse:\n    m = aes(y="a")\np = ggplot(df, m)\n', id="bound twice"),
+    pytest.param('m = aes(x="a")\nm["y"] = "a + 1"\n', id="an item stored"),
+    pytest.param('m = aes(x="a") if THEME else aes(y="a")\nm["y"] = "a + 1"\n', id="an item stored in either branch"),
+    pytest.param('m = aes(x="a") if THEME else {}\nm["y"] = "a + 1"\n', id="an item stored in one branch"),
+    pytest.param('m = 1 if aes(x="a") else 2\n', id="the test of a conditional"),
+    pytest.param('m = aes(x="a")\nm.update(y="a + 1")\n', id="a method of it"),
+    pytest.param('m = aes(x="a").copy()\nm["y"] = "a + 1"\n', id="a copy of it"),
+    pytest.param('m = aes(x="a")\nm |= {"y": "a + 1"}\n', id="changed in place"),
+    pytest.param('m = aes(x="a") | {"y": "a + 1"}\n', id="joined with a dict"),
+    pytest.param('m = aes(x="a")\nn = m\nn["y"] = "a + 1"\n', id="another name"),
+    pytest.param('m, n = aes(x="a"), 1\nm["y"] = "a + 1"\n', id="two names at once"),
+    pytest.param('parts = [aes(x="a")]\nparts[0]["y"] = "a + 1"\n', id="a list"),
+    pytest.param('for m in [aes(x="a")]:\n    m["y"] = "a + 1"\n', id="a loop"),
+    pytest.param('def f(m):\n    m["y"] = "a + 1"\n\n\nf(aes(x="a"))\n', id="a function of the file"),
+    pytest.param('def f(m=aes(x="a")):\n    m["y"] = "a + 1"\n', id="a default"),
+    pytest.param('def f():\n    return aes(x="a")\n\n\nf()["y"] = "a + 1"\n', id="returned"),
+    pytest.param('if (m := aes(x="a")):\n    m["y"] = "a + 1"\n', id="an assignment expression"),
+    pytest.param('m = aes(x="a")\nfor m["y"] in ["a + 1"]:\n    pass\n', id="a loop over its item"),
+    pytest.param(
+        'def geom_new(m):\n    m["y"] = "a + 1"\n\n\ngeom_new(aes(x="a"))\n', id="a function named as a layer"
+    ),
+    pytest.param('f = facet_wrap("a")\nf.vars = ["a + 1"]\n', id="an attribute of a facet"),
+    pytest.param('f = facet_grid("a", "a")\nf.rows.append("a + 1")\n', id="a list a facet holds"),
+]
+"""The same where something could change it after the walk."""
+PARAMS_USES = [
+    ("slope = model.params['x']", set()),
+    ("slope = model.params.iloc[0]", set()),
+    ("slope, offset = model.params", set()),
+    ("values = list(model.params)", set()),
+    ("fit = df.a.to_numpy() @ model.params", set()),
+    ("coefficients = model.params\nslope = coefficients['x']\ntitle = f'{coefficients}'", set()),
+    ("largest = max(model.params)\ntotal = sum(model.params)", set()),
+    ("pairs = [*zip(['x'], model.params), *enumerate(model.params, 1)]\nprint('fit', model.params)", set()),
+    ("held = min(model.params, model.params, key=len)", {"banned-attribute"}),
+    ("held = max({}, model.params, key=len)", {"banned-attribute"}),
+    ("held = sum([], model.params)", {"banned-attribute"}),
+    ("held = sum([], start=model.params)", {"banned-attribute"}),
+    ("held = np.s_[model.params]", {"banned-attribute"}),
+    ("coefficients = model.params\nheld = max(coefficients, coefficients, key=len)", {"banned-attribute"}),
+    ("held = model.params or {}", {"banned-attribute"}),
+    ("held = model.params if THEME else {}\nheld['x'] = 'a + 1'", {"banned-attribute"}),
+    ("(held := model.params)['x'] = 'a + 1'", {"banned-attribute"}),
+    ("model.params['x'] = 'a + 1'", {"banned-attribute"}),
+    ("model.params |= {'x': 'a + 1'}", {"banned-attribute"}),
+    ("model.params = {'x': 'a + 1'}", {"banned-attribute"}),
+    ("model.params.update(x='a + 1')", {"banned-attribute"}),
+    ("held = [model.params]", {"banned-attribute"}),
+    ("held = np.array(model.params)", {"banned-attribute"}),
+    ("coefficients = model.params\ncoefficients['x'] = 'a + 1'", {"banned-attribute"}),
+    ("coefficients = model.params\ncoefficients |= {'x': 'a + 1'}", {"banned-attribute"}),
+]
+LAYER_GROUPS = [
+    ("aes(group='a')", set()),
+    ("group=1", set()),
+    ("group=-1", set()),
+    ("group='all of them'", set()),
+    ("**style", set()),
+    ("**{'size': 1, 'group': 'all'}", set()),
+    ("group=column", {"banned-keyword"}),
+    ("group='a' + 'b'", {"banned-keyword"}),
+    ("group='a \"b\"'", {"banned-keyword"}),
+    ("group='a\\\\b'", {"banned-keyword"}),
+    ("**{'group': column}", {"banned-keyword"}),
+    ("**{**style, 'group': 'a \"b\"'}", {"banned-keyword"}),
+    ("**dict(size=1)", {"banned-keyword"}),
+]
+SPELLED_LAYER_ROUTES = [
+    pytest.param("from plotnine import geom_line as line\n", id="imported as"),
+    pytest.param("from plotnine import geom_line\nline = geom_line\n", id="assigned"),
+    pytest.param("from plotnine import geom_line\nlayer = [geom_line][0]()\n", id="in a list"),
+    pytest.param("from functools import partial\nline = partial(geom_point)\n", id="partial"),
+    pytest.param("import plotnine as p9\nline = p9.geom_line\n", id="held from its module"),
+    pytest.param("import plotnine as p9\nlayer = [[p9.geoms][0].geom_line][0]()\n", id="from a module in a list"),
+    pytest.param("from plotnine import geom_line\nx = geom_line.mapped\n", id="an attribute of it"),
+    pytest.param(
+        "import plotnine as p9\ngeom_line = p9.geom_line\nx = [geom_line]\ngeom_line = 1\n", id="its alias rebound"
+    ),
+]
+
+
+PLOTNINE_BUILD_STEPS = {
+    *("ggplot._build", "layer.compute_statistic", "layer.compute_position", "guide_legend.create_geoms"),
+    *("facet_wrap.map", "facet_wrap.compute_layout", "facet_grid.map", "facet_grid.compute_layout"),
+    *("stat_smooth.compute_group", "stat_quantile.setup_params", "stat_quantile.compute_group"),
+}
+"""The steps of a build (`file.method`) that evaluate only what the plot already holds: the mapping or the facet its own
+call was given, or the formula among a statistic's parameters. None evaluates an argument, so none needs a ban."""
+
+
+def functions_that_evaluate(root: Path) -> tuple[set[str], set[str]]:
+    """The methods and the functions in the package at `root` that evaluate a string as code: with Python's own
+    functions, with patsy's, or through another one of them. A call is followed by its name alone, and not past
+    `PLOTNINE_BUILD_STEPS`."""
+    reads: list[tuple[bool, str, set[str], set[str]]] = []
+    for path in sorted(root.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        methods = {step for node in ast.walk(tree) if isinstance(node, ast.ClassDef) for step in node.body}
+        for function in ast.walk(tree):
+            if not isinstance(function, ast.FunctionDef) or f"{path.stem}.{function.name}" in PLOTNINE_BUILD_STEPS:
+                continue
+            names, attributes = set(), set()
+            for node in ast.walk(function):
+                if isinstance(node, ast.Name):
+                    names.add(node.id)
+                elif isinstance(node, ast.Attribute):
+                    attributes.add(node.attr)
+                elif isinstance(node, ast.Import):
+                    names.update(alias.name for alias in node.names)
+                elif isinstance(node, ast.ImportFrom):
+                    names.add(node.module or "")
+            reads.append((function in methods, function.name, names, attributes))
+    names = {"eval", "exec", "compile", "EvalEnvironment", "dmatrix", "dmatrices", "patsy", "statsmodels.formula.api"}
+    attributes = {"eval"}
+    found: tuple[set[str], set[str]] = set(), set()
+    while True:
+        new = {(method, name) for method, name, by, at in reads if by & names or at & attributes}
+        new -= {(True, name) for name in found[0]} | {(False, name) for name in found[1]}
+        if not new:
+            return found
+        for method, name in new:
+            (found[0] if method else found[1]).add(name)
+            (attributes if method else names).add(name)
+
+
 class TestPlotnineProfile:
     """plotnine: the matplotlib stack plus plotnine and mizani, three save calls and the expression strings."""
 
@@ -3367,6 +3556,224 @@ class TestPlotnineProfile:
     )
     def test_mizani(self, body: str, expected: set[str]) -> None:
         assert rules_of(plotnine_plot(body), "plotnine") == expected
+
+    @pytest.mark.parametrize("body", MAPPINGS_IN_PLACE)
+    def test_a_mapping_that_goes_into_the_plot_passes(self, body: str) -> None:
+        assert validate_security(plotnine_plot(PLOT_PART_IMPORTS + body), library="plotnine") == []
+
+    @pytest.mark.parametrize("body", MAPPINGS_ELSEWHERE)
+    def test_a_mapping_that_goes_anywhere_else_is_refused(self, body: str) -> None:
+        """plotnine evaluates the strings a mapping holds when it draws, so they stay the ones the walk read."""
+        findings = validate_security(plotnine_plot(PLOT_PART_IMPORTS + body), library="plotnine")
+        assert {f.rule for f in findings} == {"banned-call"}
+        assert any("goes straight into ggplot()" in f.message for f in findings)
+
+    @pytest.mark.parametrize("receiver", ["p9", "layer", "geom_point()"])
+    def test_the_mapping_of_no_receiver_is_read(self, receiver: str) -> None:
+        """plotnine's module of that name is refused with the attribute, since `aes` is imported from the package."""
+        body = f'import plotnine as p9\nlayer = geom_point()\nm = {receiver}.mapping.aes(x="a")\n'
+        findings = validate_security(plotnine_plot(body), library="plotnine")
+        assert any(f.rule == "banned-attribute" and "aes(), imported from plotnine" in f.message for f in findings)
+
+    def test_a_column_named_like_a_part_of_a_plot_is_subscripted(self) -> None:
+        findings = validate_security(plotnine_plot("top = df.facet.max()\n"), library="plotnine")
+        assert [f.rule for f in findings] == ["banned-attribute"]
+        assert "a column of that name must be subscripted" in findings[0].message
+        assert rules_of(plotnine_plot('top = df["facet"].max()\n'), "plotnine") == set()
+
+    def test_a_private_attribute_is_refused_and_a_private_column_passes(self) -> None:
+        assert rules_of(plotnine_plot("x = geom_point()._kwargs\n"), "plotnine") == {"banned-attribute"}
+        assert rules_of(plotnine_plot("df = df.assign(_order=df.a)\n"), "plotnine") == set()
+
+    def test_a_plot_may_be_built_before_it_is_drawn(self) -> None:
+        """`violin-basic` reads the widths of its violins from the built layer."""
+        built = "built = ggplot(df)\nbuilt._build()\nshapes = built.layers[0].data\n"
+        assert rules_of(plotnine_plot(built), "plotnine") == set()
+        assert rules_of(library_plot("plotly", "x = df._build()\n"), "plotly") == {"banned-attribute"}
+
+    @pytest.mark.parametrize(
+        "use", ["ggplot(df)._build(df)", "ggplot(df)._build(x=1)", "ggplot(df)._build", "ggplot._build()"]
+    )
+    def test_the_build_is_only_called_on_a_plot_and_without_arguments(self, use: str) -> None:
+        assert "banned-attribute" in rules_of(plotnine_plot(f"x = {use}\n"), "plotnine")
+
+    def test_draw_starts_with_the_same_build_of_the_same_plot(self) -> None:
+        """Why `PRIVATE_CALLS` lets a file call it: it evaluates a part of what the allowed `draw()` evaluates."""
+        plotnine = import_library("plotnine")
+        source = ast.parse(inspect.getsource(plotnine.ggplot))
+        (draw,) = [node for node in ast.walk(source) if isinstance(node, ast.FunctionDef) and node.name == "draw"]
+        called = {ast.unparse(node) for node in ast.walk(draw) if isinstance(node, ast.Call)}
+        stored = {node.id for node in ast.walk(draw) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)}
+        assert "self._build()" in called
+        assert "self" not in stored
+
+    @pytest.mark.parametrize(
+        ("body", "allowed"),
+        [
+            pytest.param("kde = gaussian_kde(df.a)\ny = kde.evaluate(df.a)\n", True, id="a density"),
+            pytest.param("kde = stats.gaussian_kde(df.a)\ny = kde.evaluate(df.a)\n", True, id="from its module"),
+            pytest.param(
+                "for g, t in df.groupby('a'):\n    kde = gaussian_kde(t.a)\n    y = kde.evaluate(t.a)\n",
+                True,
+                id="a loop",
+            ),
+            pytest.param("kde = gaussian_kde(df.a)\ny = kde(df.a)\n", True, id="called itself"),
+            pytest.param("kde = gaussian_kde(df.a)\ny = kde.evaluate\n", False, id="the method as a value"),
+            pytest.param("kde = gaussian_kde(df.a)\nkde = df\ny = kde.evaluate(df.a)\n", False, id="bound again"),
+            pytest.param(
+                "gaussian_kde = df\nkde = gaussian_kde(df.a)\ny = kde.evaluate(df.a)\n", False, id="not scipy's"
+            ),
+            pytest.param("def f(kde):\n    return kde.evaluate(df.a)\n", False, id="a parameter"),
+        ],
+    )
+    def test_a_scipy_density_evaluates(self, body: str, allowed: bool) -> None:
+        code = plotnine_plot("from scipy import stats\nfrom scipy.stats import gaussian_kde\n" + body)
+        findings = validate_security(code, library="plotnine")
+        assert [f.rule for f in findings] == ([] if allowed else ["banned-attribute"])
+        assert allowed or "call a scipy density itself: kde(x)" in findings[0].message
+
+    @pytest.mark.parametrize(("statement", "expected"), PARAMS_USES)
+    def test_params_are_read_and_never_written(self, statement: str, expected: set[str]) -> None:
+        body = f"import numpy as np\nimport statsmodels.api as sm\nmodel = sm.OLS(df.a, df.a).fit()\n{statement}\n"
+        assert rules_of(plotnine_plot(body), "plotnine") == expected
+
+    @pytest.mark.parametrize(("arguments", "expected"), LAYER_GROUPS)
+    def test_a_layers_group_is_a_number_or_a_plain_text(self, arguments: str, expected: set[str]) -> None:
+        body = PLOT_PART_IMPORTS + f"column = df.a\nstyle = {{'size': 1}}\nlayer = geom_line({arguments})\n"
+        assert rules_of(plotnine_plot(body), "plotnine") == expected
+
+    def test_a_function_of_the_file_may_be_named_like_a_layer(self) -> None:
+        body = "def stat_mean(table, group):\n    return table.groupby(group)\n\n\nmeans = stat_mean(df, group=df.a)\n"
+        assert rules_of(plotnine_plot(body), "plotnine") == set()
+
+    @pytest.mark.parametrize("route", SPELLED_LAYER_ROUTES)
+    def test_a_layer_call_keeps_its_name(self, route: str) -> None:
+        assert rules_of(plotnine_plot(route), "plotnine") == {"banned-call"}
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            pytest.param("import plotnine as p9\ngeom_line = p9.geom_line\nlayer = geom_line()\n", id="its own alias"),
+            pytest.param("import plotnine as p9\nlayer = p9.geoms.geom_line.geom_line()\n", id="in its module"),
+            pytest.param("same = type(df) is ggplot\nprint(ggplot)\n", id="compared and printed"),
+            pytest.param("def draw(plot: ggplot) -> ggplot:\n    return plot\n", id="an annotation"),
+            pytest.param("high = df[df.stat_value > 2].stat_value.mean()\n", id="a column with such a name"),
+            pytest.param("stat_value = df['a'].mean()\nlabel = str(stat_value)\n", id="a variable with such a name"),
+        ],
+    )
+    def test_a_layer_call_under_its_own_name_passes(self, body: str) -> None:
+        assert rules_of(plotnine_plot(body), "plotnine") == set()
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            pytest.param("ggplot(df, a)", id="a plot"),
+            pytest.param("geom_point(a)", id="a layer"),
+            pytest.param("aes(a)", id="a mapping"),
+            pytest.param("facet_wrap(a)", id="a facet"),
+            pytest.param("p9.geom_line(a)", id="a layer from its module"),
+            pytest.param("[geom_point, a][1]", id="a layer as a value"),
+            pytest.param("len(shared)", id="a name that holds a mapping"),
+            pytest.param("len(fitted)", id="a name that holds parameters"),
+        ],
+    )
+    def test_an_expression_string_builds_no_part_of_a_plot(self, text: str) -> None:
+        """A part built there would hold strings of its own, which the walk over the string does not read as code."""
+        body = (
+            "import plotnine as p9\nfrom plotnine import facet_wrap, stat_smooth\n"
+            'shared = aes(x="a")\nlayer = geom_point(shared)\nfitted = stat_smooth().params\n'
+        )
+        findings = validate_security(plotnine_plot(body + f'layer = geom_point(aes(x="{text}"))\n'), library="plotnine")
+        assert {f.rule for f in findings} == {"banned-call"}
+        assert all(f.message.startswith("in the aes expression: ") for f in findings)
+
+    @pytest.mark.parametrize("text", ["stat_value * 2", "factor(geom_point)", "geom_point + 1", "a.stat_value.abs()"])
+    def test_an_expression_string_reads_a_column_named_like_a_layer(self, text: str) -> None:
+        assert rules_of(plotnine_plot(f'layer = geom_point(aes(x="{text}"))\n'), "plotnine") == set()
+
+    @pytest.mark.parametrize(
+        "statement",
+        [
+            "from plotnine.stats.stat_smooth import stat_smooth",
+            "import plotnine.stats.stat_smooth",
+            "import plotnine.stats.stat_smooth as smooth",
+            "from plotnine.stats.smoothers import lowess",
+        ],
+    )
+    def test_the_modules_inside_plotnines_packages_are_no_import(self, statement: str) -> None:
+        findings = validate_security(plotnine_plot(statement + "\n"), library="plotnine")
+        assert [f.rule for f in findings] == ["banned-import"]
+        assert "import the name from plotnine itself" in findings[0].message
+
+    @pytest.mark.parametrize(
+        ("package", "name"),
+        [
+            ("plotnine", "coord_cartesian"),
+            ("plotnine.coords", "coord_cartesian"),
+            ("plotnine.composition", "Beside"),
+            ("plotnine.themes.elements", "margin"),
+        ],
+    )
+    def test_plotnines_packages_are_an_import(self, package: str, name: str) -> None:
+        assert rules_of(plotnine_plot(f"from {package} import {name}\n"), "plotnine") == set()
+
+    def test_every_call_that_takes_a_mapping_or_a_group_is_a_layer_call(self) -> None:
+        """The rules find a layer by the spelling of its call, so a plotnine release may not add another spelling."""
+        plotnine = import_library("plotnine")
+        calls = {name: getattr(plotnine, name) for name in plotnine.__all__}
+        parameters = {
+            name: set(inspect.signature(call).parameters) for name, call in calls.items() if inspect.isclass(call)
+        }
+        layers = {name for name, names in parameters.items() if "mapping" in names}
+        layers |= {name for name in parameters if hasattr(calls[name], "to_layer") or hasattr(calls[name], "to_layers")}
+        assert len(layers) > 50
+        assert not [name for name in layers if not validate._LAYER_CALL.fullmatch(name)]
+
+    @pytest.mark.parametrize(
+        "name",
+        ["use_defaults", "use_defaults_after_scale", "compute_aesthetics", "map_statistic", "evaluate", "combine_vars"],
+    )
+    @pytest.mark.parametrize("receiver", ["geom_line()", "df", "(ggplot(df) + geom_line())"])
+    def test_what_evaluates_its_argument_is_refused_on_any_receiver(self, receiver: str, name: str) -> None:
+        findings = validate_security(
+            plotnine_plot(f"{PLOT_PART_IMPORTS}x = {receiver}.{name}(df)\n"), library="plotnine"
+        )
+        assert [(f.rule, f"'.{name}'" in f.message) for f in findings] == [("banned-attribute", True)]
+        assert name == "combine_vars" or " → " in findings[0].message
+
+    def test_everything_in_plotnine_that_evaluates_is_refused_or_reviewed(self) -> None:
+        """A plotnine release may add another way into its evaluation: the walk over its sources finds it."""
+        plotnine = import_library("plotnine")
+        methods, functions = functions_that_evaluate(Path(plotnine.__file__).parent)
+        assert {"use_defaults", "map_statistic", "eval"} <= methods
+        assert {"evaluate", "lm_formula", "quant_pred", "qplot"} <= functions
+
+        modules = {name: module for name, module in sys.modules.items() if name.partition(".")[0] == "plotnine"}
+        spelled = {f"df.{name}" for name in methods}
+        for name in functions:
+            places = [path for path, module in modules.items() if callable(vars(module).get(name))]
+            assert places, name
+            spelled |= {f"{path}.{name}" for path in places}
+        codes = {name: plotnine_plot(f"import plotnine\nx = {name}\n") for name in spelled}
+        assert [name for name, code in codes.items() if not rules_of(code, "plotnine")] == []
+
+    @pytest.mark.parametrize(
+        ("body", "advice"),
+        [
+            pytest.param(
+                "from plotnine import geom_line as line\n", "from plotnine import geom_line", id="imported as"
+            ),
+            pytest.param(
+                "layer = [geom_line]\n", "write geom_line(...) where the plot takes it", id="a call as a value"
+            ),
+            pytest.param('parts = [aes(x="a")]\n', "write ggplot(df, aes(...))", id="a mapping elsewhere"),
+            pytest.param('parts = [facet_wrap("a")]\n', "write plot + facet_wrap(...)", id="a facet elsewhere"),
+            pytest.param("layer = geom_line(**df)\n", "write the options as keywords", id="options it cannot read"),
+        ],
+    )
+    def test_a_refusal_about_a_layer_says_what_to_write_instead(self, body: str, advice: str) -> None:
+        findings = validate_security(plotnine_plot(PLOT_PART_IMPORTS + body), library="plotnine")
+        assert findings and all(advice in finding.message.partition(" → ")[2] for finding in findings)
 
 
 ALTAIR_ROUTES = [
@@ -3728,8 +4135,78 @@ SVG_NAMESPACE_LOOKALIKES = [
 ]
 
 
+PYGAL_ADVICE = (
+    ' → add SVG text to the rendered chart: svg = chart.render().decode().replace("</svg>", extra + "</svg>"), '
+    "saved with cairosvg.svg2png(bytestring=svg.encode(), write_to=...)"
+)
+PYGAL_PAGE_USES = [
+    pytest.param('chart.svg.node(chart.nodes["plot"], "rect", x=1, y=2)', id="a shape drawn in a group"),
+    pytest.param('group = chart.nodes["plot"]', id="a group"),
+    pytest.param("groups = list(chart.nodes.values())", id="every group"),
+    pytest.param('group = chart.state.nodes["plot"]', id="a group through the state"),
+    pytest.param("svg = chart.svg", id="the drawing under a name"),
+    pytest.param("root = [chart][0].svg.root", id="the page of a chart without a name"),
+    pytest.param("chart.svg = chart.nodes = None", id="both written"),
+]
+
+
+def pygal_receivers(pygal: types.ModuleType, monkeypatch: pytest.MonkeyPatch) -> tuple[set[str], set[str]]:
+    """The functions of pygal that are handed an element of the page while charts of every kind draw themselves, and
+    the attributes of a chart that hold one meanwhile."""
+    drawing = importlib.import_module("pygal.svg").Svg
+
+    def holds(value: object) -> bool:
+        if isinstance(value, dict | list | tuple):
+            value = list(value.values()) if isinstance(value, dict) else value
+            return any(hasattr(item, "makeelement") for item in value)
+        return isinstance(value, drawing) or hasattr(value, "makeelement")
+
+    handed: set[str] = set()
+    holding: set[str] = set()
+
+    def watched(name: str, function: Callable[..., object], own: int) -> Callable[..., object]:
+        @functools.wraps(function)
+        def call(*args: object, **kwargs: object) -> object:
+            if any(holds(value) for value in (*args[own:], *kwargs.values())):
+                handed.add(name)
+            return function(*args, **kwargs)
+
+        return call
+
+    def look(chart: object) -> None:
+        names = {name for name in dir(chart) if not name.startswith("__") and name != "state"}
+        holding.update(name for name in names | vars(chart.state).keys() if holds(getattr(chart, name, None)))
+
+    graph = importlib.import_module("pygal.graph.base").BaseGraph
+    kinds = [kind for kind in vars(pygal).values() if inspect.isclass(kind) and issubclass(kind, graph)]
+    for owner in {base for kind in kinds for base in kind.__mro__ if base is not object}:
+        for name, value in list(vars(owner).items()):
+            if inspect.isfunction(value) and not name.startswith("__"):
+                monkeypatch.setattr(owner, name, watched(name, value, 1))
+    for path, module in list(sys.modules.items()):
+        for name, value in list(vars(module).items()) if path.startswith("pygal.graph") else []:
+            if inspect.isfunction(value):
+                monkeypatch.setattr(module, name, watched(name, value, 0))
+
+    mark = {"label": "c", "xlink": {"href": "#"}, "node": {"r": 3}}
+    drawn = 0
+    for kind in kinds:
+        for values in (1, 2, 3), ((1, 2), (2, 3)), ((1, 2, 3), (2, 3, 4)), ((1, 2, 3, 4, 5), (2, 3, 4, 5, 6)):
+            chart = kind(print_values=True, print_labels=True, title="a", x_title="b", y_title="c")
+            chart.x_labels = ["a", "b"]
+            chart.add("a", [{"value": value, **mark} for value in values])
+            try:
+                chart.setup()
+                look(chart)
+                drawn += 1
+            except TypeError, ValueError, IndexError, KeyError, AttributeError:
+                continue  # this kind takes another shape of values, or is only a base of the others
+    assert drawn > len(kinds)
+    return handed, holding
+
+
 class TestPygalProfile:
-    """pygal: pygal and cairosvg only, a PNG and an HTML save, pygal's config and its SVG namespaces."""
+    """pygal: pygal and cairosvg only, a PNG and an HTML save, pygal's config, its drawing and its SVG namespaces."""
 
     def test_minimal_file_has_no_findings(self) -> None:
         assert validate_security(pygal_plot(), library="pygal") == []
@@ -3905,6 +4382,139 @@ class TestPygalProfile:
         body = 'bins = pd.cut(df["a"], 3)\n'
         assert rules_of(library_plot("matplotlib", body), "matplotlib") == set()
         assert rules_of(pygal_plot("import pandas as pd\n" + body), "pygal") == {"banned-attribute"}
+
+    @pytest.mark.parametrize("use", PYGAL_PAGE_USES)
+    def test_the_elements_of_the_page_are_refused_with_advice(self, use: str) -> None:
+        """An element of the page takes any other one, so a file reads none, in a function that draws either."""
+        bodies = [f"{use}\n", f"def draw(*_):\n    {use}\n\n\nchart._plot = draw\n"]
+        for body in bodies:
+            findings = validate_security(pygal_plot("chart = pygal.Bar()\n" + body), library="pygal")
+            assert {f.rule for f in findings} == {"banned-attribute"}
+            assert all(f.message.endswith(PYGAL_ADVICE) for f in findings)
+
+    def test_the_advised_drawing_passes(self) -> None:
+        """The advice's two calls, as the messages write them, with the file's own text and its PNG name."""
+        rendered, saved = re.findall(r"svg = .*?\)(?=,)|cairosvg\.svg2png\(.*\)", PYGAL_ADVICE)
+        save = saved.replace("...", 'f"plot-{THEME}.png"')
+        drawn = f"extra = f\"<text x='9' y='9'>{{THEME}}</text>\"\n{rendered}\n{save}"
+        code = swapped(pygal_plot("import cairosvg\n"), PYGAL_PNG_SAVE, drawn)
+        assert validate_security(code, library="pygal") == []
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            'values = [{"value": 1, "node": {"r": 3, "style": "opacity: .5", "stroke-width": 2}}]\n',
+            'dot = {"r": 0}\nvalues = [{"value": 1, "node": dot if THEME else {"r": 1}}]\n',
+            'dot = {"r": 3}\nbig = {"r": 2 * 3}\nvalues = [{"value": 1, "node": big}, {"node": dot}, {"node": dot}]\n',
+            'dot = {"r": 3}\nvalue = {"value": 1}\nvalue["node"] = dot\n',
+            'dot = {"r": 3} if THEME else {"r": 1}\nvalue = dict(value=1, node=dot)\n',
+            'for radius in (1, 2):\n    dot = {"r": radius}\n    value = {"value": 1, "node": dot}\n',
+            'value = {"value": 1, "node": None, "xlink": "#top"}\nlink = {"value": 1, "xlink": {"href": "#top"}}\n',
+            'column = df.set_axis(["node", "value"])\nindexed = df.set_index("node")\n',
+        ],
+    )
+    def test_a_marks_attributes_pass(self, body: str) -> None:
+        assert rules_of(pygal_plot('df = {"a": [], "b": []}\n' + body), "pygal") == set()
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            pytest.param('value = {"value": 1, "node": mark()}\n', id="what a function returns"),
+            pytest.param('value = {"value": 1, "node": marks[0]}\n', id="an item of a list"),
+            pytest.param('value = {"value": 1, "node": df["a"]}\n', id="a column"),
+            pytest.param('value["node"], other = {"r": 1}, 1\n', id="two targets"),
+            pytest.param('value["node"] = other = {"r": 1}\n', id="two names for it"),
+            pytest.param('for value["node"] in marks:\n    pass\n', id="a loop"),
+            pytest.param('value["node"] |= marks[0]\n', id="changed in place"),
+            pytest.param('value.setdefault("node", {"r": 1})\n', id="a method that hands it out"),
+            pytest.param('held = value["node"]\n', id="read back"),
+            pytest.param('held = value.get("node")\n', id="read back by a method"),
+            pytest.param('KEY = "node"\nvalue[KEY] = mark()\n', id="a key under a name"),
+            pytest.param('value["node" if THEME else "value"] = mark()\n', id="a key in a branch"),
+            pytest.param('link = {"value": 1, "xlink": {"href": mark()}}\n', id="a link that code computes"),
+        ],
+    )
+    def test_a_mark_that_the_check_cannot_read_is_refused(self, body: str) -> None:
+        """The exported file draws its page without the render sandbox, so what a mark holds is known from the code. A
+        data column of that name gets another one, which the finding says."""
+        head = 'df = {"a": []}\nvalue = {"value": 1}\nmarks = [{"r": 1}]\n\n\ndef mark():\n    return {"r": 1}\n\n\n'
+        findings = validate_security(pygal_plot(head + body), library="pygal")
+        assert {f.rule for f in findings} == {"banned-keyword"}
+        assert all("give a data column of that name another one" in f.message or "link" in f.message for f in findings)
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            'values = [{"value": 1, "node": {"tabindex": 1}}]\n',
+            'values = [{"value": 1, "xlink": {"href": "#", "tabindex": 1}}]\n',
+            'dot = {"r": 0}\ndot["tabindex"] = 1\nvalues = [{"value": 1, "node": dot}]\n',
+            'dot = {"r": 0}\ndot.update({"tabindex": 1})\nvalues = [{"value": 1, "node": {"r": 1} if THEME else dot}]\n',
+            'value = {"value": 1}\nvalue["node"] = {"tabindex": 1}\n',
+            'value = dict(value=1, node={"tabindex": 1})\n',
+            'value = {"value": 1}\nvalue.setdefault("node", {"tabindex": 1})\n',
+            'value = {"value": 1}\nvalue.update({"node": {"r": 1, **{"tabindex": 1}}})\n',
+        ],
+    )
+    def test_a_mark_gets_only_geometry_and_paint(self, body: str) -> None:
+        assert rules_of(pygal_plot(body), "pygal") == {"banned-keyword"}
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            *("dict(r=3)", '{"r": 3} | {}', 'None or {"r": 3}', '{name: 3 for name in "r"}', '{**dict(r=3), "r": 1}'),
+            *("dot.copy()", "dot or {}", "{**other}"),
+        ],
+    )
+    def test_a_marks_dict_is_written_in_place(self, value: str) -> None:
+        body = f'dot = {{"r": 3}}\nother = dict(r=3)\nvalues = [{{"value": 1, "node": {value}}}]\n'
+        (finding,) = validate_security(pygal_plot(body), library="pygal")
+        assert (finding.rule, '"node": {"r": 3}' in finding.message) == ("banned-keyword", True)
+
+    @pytest.mark.parametrize(
+        "use",
+        [
+            *("other = dot\n", "held = [dot]\n", "fill(dot)\n", "other = dot or {}\n", "other = THEME and dot\n"),
+            *("for other in (dot,):\n    pass\n", "(other := dot)\n", 'dot["r"] = 1\n', "dot.update(r=1)\n"),
+            *('dot |= {"r": 1}\n', "dot = dict(r=1)\n", 'for dot["r"] in (1, 2):\n    pass\n'),
+        ],
+    )
+    def test_a_marks_dict_under_a_name_is_only_read(self, use: str) -> None:
+        """Whatever else holds the dict could change it after the walk read it."""
+        body = f'dot = {{"r": 3}}\n\n\ndef fill(part):\n    part["r"] = 1\n\n\n{use}values = [{{"value": 1, "node": dot}}]\n'
+        assert rules_of(pygal_plot(body), "pygal") == {"banned-keyword"}
+
+    def test_only_settings_and_the_drawing_are_assigned_among_private_names(self) -> None:
+        settings = "".join(f"chart.{name} = None\n" for name in sorted(validate.PYGAL_PRIVATE_SETTINGS))
+        assert rules_of(pygal_plot("chart = pygal.Bar()\n" + settings), "pygal") == set()
+        for name in ("_draw", "_tooltip_data", "render"):
+            for store in (f"chart.{name} = print", f"pygal.Bar.{name} = print", f"for chart.{name} in []:\n    pass"):
+                findings = validate_security(pygal_plot(f"chart = pygal.Bar()\n{store}\n"), library="pygal")
+                assert {f.rule for f in findings} == {"banned-attribute"}, store
+                assert any(f.message.endswith(PYGAL_ADVICE) for f in findings)
+
+    def test_everything_in_pygal_that_holds_or_gets_an_element_is_refused(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A pygal release may hand the page to another function or keep it in another attribute: a chart of every kind
+        draws itself here and shows it."""
+        handed, holding = pygal_receivers(import_library("pygal"), monkeypatch)
+        assert {"_tooltip_data", "decorate", "alter"} <= handed
+        assert holding == {"svg", "nodes"}
+        stores = {name: f"chart = pygal.Bar()\nchart.{name} = print\n" for name in handed | holding}
+        assert [name for name, body in stores.items() if not rules_of(pygal_plot(body), "pygal")] == []
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "import pygal.svg\n",
+            "from pygal.svg import Svg\n",
+            "from pygal import svg\n",
+            "from pygal.util import decorate\n",
+            "import pygal\nx = pygal.svg\n",
+        ],
+    )
+    def test_the_drawings_own_module_is_refused(self, body: str) -> None:
+        assert rules_of(pygal_plot(body), "pygal") & {"banned-import", "banned-attribute"}
 
 
 LETSPLOT_ROUTES = [
@@ -4192,7 +4802,7 @@ def test_a_call_found_by_its_spelling_keeps_its_name(library: str, module: str, 
         ),
         pytest.param(
             "plotnine",
-            "import plotnine.facets.facet_wrap\nf = plotnine.facets.facet_wrap.facet_wrap('a')\n",
+            "import plotnine\nf = plotnine.facets.facet_wrap.facet_wrap('a')\n",
             id="a call in the module named after it",
         ),
         pytest.param("matplotlib", "with plt.rc_context({'font.size': 8}):\n    pass\n", id="rc_context called"),
@@ -4318,6 +4928,7 @@ def test_a_save_name_in_a_plotnine_expression_is_refused() -> None:
 
 LIBRARY_ROOTS = {
     "altair": "altair",
+    "plotnine": "plotnine",
     "pygal": "pygal",
     "letsplot": "lets_plot",
     "seaborn": "seaborn.objects",
