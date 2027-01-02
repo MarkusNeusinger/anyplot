@@ -422,6 +422,38 @@ const PANES = [
   },
 ];
 
+// --- Geometry per pane --------------------------------------------------------
+// A closed lon/lat ring, projected. On the globe, the far side is pushed to
+// the round edge, and a ring entirely behind the globe is dropped.
+function projectRing(pane, ring) {
+  const dense = densifyRing(ring, pane.sampleDeg);
+  if (pane.visible && !dense.some((p) => pane.visible(p[0], p[1]))) return null;
+  return dense.map((p) => (pane.visible && !pane.visible(p[0], p[1]) ? orthoProjectToLimb(p[0], p[1]) : pane.project(p[0], p[1])));
+}
+function landXY(pane) {
+  return data.flatMap((d) => d[OUTLINES]).map((ring) => projectRing(pane, ring)).filter(Boolean);
+}
+function tissotXY(pane) {
+  return pane.tissotCenters.map(([lon0, lat0]) => projectRing(pane, tissotCircle(lon0, lat0, 6, 24))).filter(Boolean);
+}
+function graticuleXY(pane) {
+  const runs = GRATICULE_LINES.flatMap((line) => (pane.visible ? visibleRuns(line, pane.visible) : [line]));
+  return runs.filter((run) => run.length > 1).map((run) => run.map((p) => pane.project(p[0], p[1])));
+}
+// Projected lists -> one series' data: points, with a null between lists so
+// Highcharts lifts the pen; closed lists end on their first point.
+function ringsToSeries(listsXY, close = true) {
+  return listsXY.flatMap((pts, i) => [...(i ? [[pts[0][0], null]] : []), ...pts, ...(close ? [pts[0]] : [])]);
+}
+// Projected lists -> one SVG path of closed sub-paths, in pixels of the pane's axes.
+function pathOf(chart, pane, listsXY) {
+  const xAxis = chart.xAxis[pane.axisIdx];
+  const yAxis = chart.yAxis[pane.axisIdx];
+  return listsXY.flatMap((pts) =>
+    pts.flatMap((p, i) => [i === 0 ? "M" : "L", xAxis.toPixels(p[0], false), yAxis.toPixels(p[1], false)]).concat(["Z"])
+  );
+}
+
 // --- Chart -------------------------------------------------------------------
 const chart = Highcharts.chart("container", {
   chart: {
@@ -478,65 +510,46 @@ const chart = Highcharts.chart("container", {
     pointFormat: "<b>{point.projection}</b><br/>Tissot indicatrix at {point.lon}° lon, {point.lat}° lat",
   },
   plotOptions: { series: { animation: false } },
-  // Invisible hover targets at the Tissot centers (the picture itself is drawn
-  // by the renderer below); they give the interactive page its tooltip.
-  series: PANES.map((pane) => ({
-    name: pane.name,
-    xAxis: pane.axisIdx,
-    yAxis: pane.axisIdx,
-    color: "transparent",
-    marker: { radius: 9, symbol: "circle", fillColor: "transparent", lineWidth: 0, states: { hover: { fillColor: "transparent", lineWidth: 0, radius: 9 } } },
-    enableMouseTracking: true,
-    data: pane.tissotCenters.map(([lon, lat]) => {
-      const [x, y] = pane.project(lon, lat);
-      return { x, y, lon, lat, projection: pane.name };
-    }),
-  })),
+  // Every outline is a core line series on its pane's axes: rings and graticule
+  // runs are separated by null, so one series holds a whole layer. The hover
+  // targets at the Tissot centers give the interactive page its tooltip.
+  series: PANES.flatMap((pane) => {
+    const base = { type: "line", xAxis: pane.axisIdx, yAxis: pane.axisIdx, marker: { enabled: false }, enableMouseTracking: false, cropThreshold: Infinity, states: { inactive: { opacity: 1 } } };
+    return [
+      { ...base, name: pane.name + " outline", color: t.inkSoft, lineWidth: 1.5, opacity: 0.6, data: ringsToSeries([pane.boundaryXY]) },
+      { ...base, name: pane.name + " graticule", color: t.grid, lineWidth: 1, data: ringsToSeries(graticuleXY(pane), false) },
+      { ...base, name: pane.name + " land", color: t.inkSoft, lineWidth: 0.8, opacity: 0.9, data: ringsToSeries(landXY(pane)) },
+      { ...base, name: pane.name + " Tissot", color: t.palette[0], lineWidth: 1.2, data: ringsToSeries(tissotXY(pane)) },
+      {
+        type: "scatter",
+        name: pane.name,
+        xAxis: pane.axisIdx,
+        yAxis: pane.axisIdx,
+        color: "transparent",
+        marker: { radius: 9, symbol: "circle", fillColor: "transparent", lineWidth: 0, states: { hover: { fillColor: "transparent", lineWidth: 0, radius: 9 } } },
+        enableMouseTracking: true,
+        data: pane.tissotCenters.map(([lon, lat]) => {
+          const [x, y] = pane.project(lon, lat);
+          return { x, y, lon, lat, projection: pane.name };
+        }),
+      },
+    ];
+  }),
 });
 
-// --- Drawing (core SVGRenderer, on the chart's axes) ------------------------
+// --- Fills and labels (core SVGRenderer, on the chart's axes) ----------------
+// Line series cannot fill a polygon, so the land and Tissot fills sit beneath
+// the series strokes as renderer paths.
 PANES.forEach((pane) => {
-  const xAxis = chart.xAxis[pane.axisIdx];
-  const yAxis = chart.yAxis[pane.axisIdx];
   const group = chart.renderer.g("pane-" + pane.key).add();
   group.clip(chart.renderer.clipRect(pane.left, pane.top, pane.width, pane.height));
-  // Projected [x, y] lists -> one SVG path of several sub-paths.
-  const toPath = (listsXY, close) =>
-    listsXY.flatMap((pts) =>
-      pts
-        .map((p, i) => [i === 0 ? "M" : "L", xAxis.toPixels(p[0], false), yAxis.toPixels(p[1], false)])
-        .flat()
-        .concat(close ? ["Z"] : [])
-    );
-
   chart.renderer
-    .path(toPath([pane.boundaryXY], true))
-    .attr({ fill: "none", stroke: t.inkSoft, "stroke-width": 1.5, opacity: 0.6 })
+    .path(pathOf(chart, pane, landXY(pane)))
+    .attr({ fill: LAND_FILL })
     .add(group);
-
-  const graticuleRuns = GRATICULE_LINES.flatMap((line) => (pane.visible ? visibleRuns(line, pane.visible) : [line]));
   chart.renderer
-    .path(toPath(graticuleRuns.filter((run) => run.length > 1).map((run) => run.map((p) => pane.project(p[0], p[1]))), false))
-    .attr({ fill: "none", stroke: t.grid, "stroke-width": 1 })
-    .add(group);
-
-  // A closed lon/lat ring, projected. On the globe, the far side is pushed to
-  // the round edge, and a ring entirely behind the globe is dropped.
-  const projectRing = (ring) => {
-    const dense = densifyRing(ring, pane.sampleDeg);
-    if (pane.visible && !dense.some((p) => pane.visible(p[0], p[1]))) return null;
-    return dense.map((p) => (pane.visible && !pane.visible(p[0], p[1]) ? orthoProjectToLimb(p[0], p[1]) : pane.project(p[0], p[1])));
-  };
-  const landRings = data.flatMap((d) => d[OUTLINES]).map(projectRing).filter(Boolean);
-  chart.renderer
-    .path(toPath(landRings, true))
-    .attr({ fill: LAND_FILL, stroke: t.inkSoft, "stroke-width": 0.8, "stroke-linejoin": "round", opacity: 0.9 })
-    .add(group);
-
-  const tissotRings = pane.tissotCenters.map(([lon0, lat0]) => projectRing(tissotCircle(lon0, lat0, 6, 24))).filter(Boolean);
-  chart.renderer
-    .path(toPath(tissotRings, true))
-    .attr({ fill: t.palette[0], "fill-opacity": 0.32, stroke: t.palette[0], "stroke-width": 1.2 })
+    .path(pathOf(chart, pane, tissotXY(pane)))
+    .attr({ fill: t.palette[0], "fill-opacity": 0.32 })
     .add(group);
 
   chart.renderer
