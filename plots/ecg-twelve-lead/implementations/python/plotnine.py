@@ -1,7 +1,7 @@
 """ anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-02
 """
 
 import os
@@ -48,9 +48,16 @@ MAJOR_S = 0.2  # 5 mm of paper in seconds
 MINOR_S = 0.04  # 1 mm of paper in seconds
 MAJOR_MV = 0.5  # 5 mm of paper in millivolts
 MINOR_MV = 0.1  # 1 mm of paper in millivolts
-CAL_MV = 1.0  # calibration pulse height
-CAL_S = 0.1  # calibration pulse width
+CAL_MV = 1.0  # calibration pulse height: 10 mm
+CAL_S = 0.2  # calibration pulse width: 5 mm
 CAL_LABEL_MV = -0.28  # calibration label position below the baseline
+PANEL_RATIO = 0.64  # panel height / width that fills the sheet, snapped to whole 5 mm squares below
+
+# Beat timing in seconds (normal sinus rhythm at 72 bpm)
+HEART_RATE = 72
+PR = 0.16  # P onset to QRS onset
+QRS = 0.09  # QRS duration
+QT = 0.37  # QRS onset to T end
 
 # Columns: set these to your table's column names (one column per lead)
 TIME = "Time (s)"  # role: time
@@ -73,45 +80,56 @@ def _gauss(t_arr, center, width, amplitude):
     return amplitude * np.exp(-((t_arr - center) ** 2) / (2 * width**2))
 
 
-def _ecg_beat(t_arr, bc, hri, p_amp, p_width, t_amp, t_width):
-    p = _gauss(t_arr, bc - 0.16 * hri, p_width, p_amp)
-    q = _gauss(t_arr, bc - 0.04 * hri, 0.007, -0.12)
-    r = _gauss(t_arr, bc, 0.007, 1.2)
-    s = _gauss(t_arr, bc + 0.025 * hri, 0.007, -0.20)
-    st = _gauss(t_arr, bc + 0.08 * hri, 0.02, 0.03)
-    tw = _gauss(t_arr, bc + 0.22 * hri, t_width, t_amp)
-    return p + q + r + s + st + tw
+def _ecg_beat(t_arr, r_time, r_amp, s_amp, p_amp, t_amp):
+    sigma = QRS / 8.5  # a Gaussian spans about +-3 sigma, so the QRS complex lasts QRS seconds
+    qrs_onset = r_time - 3 * sigma
+    t_sigma = 0.045
+    p = _gauss(t_arr, qrs_onset - PR + 0.05, 0.022, p_amp)  # P wave starts PR before the QRS onset
+    r = _gauss(t_arr, r_time, sigma, r_amp)
+    s = _gauss(t_arr, r_time + 0.028, sigma, -s_amp)
+    st = _gauss(t_arr, r_time + 0.08, 0.02, 0.03)
+    tw = _gauss(t_arr, qrs_onset + QT - 2.5 * t_sigma, t_sigma, t_amp)  # T wave ends QT after the QRS onset
+    return p + r + s + st + tw
 
 
 sampling_rate = 500
 duration = 2.5
-hr_interval = 60.0 / 72  # normal sinus rhythm at 72 bpm
+hr_interval = 60.0 / HEART_RATE
 t = np.linspace(0, duration, int(sampling_rate * duration), endpoint=False)
-beat_centers = np.arange(hr_interval * 0.35, duration, hr_interval)
+beat_times = np.arange(0.48, duration, hr_interval)  # first R wave at 0.48 s
 
-# Lead-specific morphology: (scale, p_amp, p_width, t_amp, t_width)
+# Lead morphology in mV: (R, S, P, T); the other limb leads follow from I and II
 lead_params = {
-    LEAD_I: (0.55, 0.12, 0.025, 0.25, 0.04),
-    LEAD_II: (1.0, 0.18, 0.028, 0.35, 0.045),
-    LEAD_III: (0.45, 0.08, 0.022, 0.18, 0.038),
-    LEAD_AVR: (-0.65, -0.10, 0.024, -0.22, 0.042),
-    LEAD_AVL: (0.25, 0.06, 0.020, 0.10, 0.035),
-    LEAD_AVF: (0.70, 0.14, 0.026, 0.28, 0.042),
-    LEAD_V[0]: (-0.75, 0.08, 0.020, -0.18, 0.038),
-    LEAD_V[1]: (-0.40, 0.10, 0.022, 0.12, 0.040),
-    LEAD_V[2]: (0.35, 0.12, 0.024, 0.22, 0.042),
-    LEAD_V[3]: (0.95, 0.15, 0.026, 0.32, 0.044),
-    LEAD_V[4]: (0.70, 0.13, 0.025, 0.28, 0.043),
-    LEAD_V[5]: (0.50, 0.11, 0.024, 0.22, 0.040),
+    LEAD_I: (0.85, 0.12, 0.12, 0.25),
+    LEAD_II: (1.15, 0.20, 0.18, 0.35),
+    LEAD_V[0]: (0.25, 0.85, 0.08, 0.05),
+    LEAD_V[1]: (0.35, 1.05, 0.10, 0.25),
+    LEAD_V[2]: (0.60, 0.65, 0.12, 0.30),
+    LEAD_V[3]: (1.25, 0.35, 0.14, 0.35),
+    LEAD_V[4]: (1.10, 0.20, 0.13, 0.30),
+    LEAD_V[5]: (0.85, 0.10, 0.11, 0.22),
 }
 
-columns = {TIME: t}
-for lead_name, (scale, p_a, p_w, t_a, t_w) in lead_params.items():
+signals = {}
+for lead_name, (r_a, s_a, p_a, t_a) in lead_params.items():
     signal = np.zeros_like(t)
-    for bc in beat_centers:
-        signal += scale * _ecg_beat(t, bc, hr_interval, p_a, p_w, t_a, t_w)
-    columns[lead_name] = signal + np.random.normal(0, 0.008, len(t))
-df = pd.DataFrame(columns)
+    for bt in beat_times:
+        signal += _ecg_beat(t, bt, r_a, s_a, p_a, t_a)
+    signals[lead_name] = signal + np.random.normal(0, 0.008, len(t))
+
+lead_i, lead_ii = signals[LEAD_I], signals[LEAD_II]
+df = pd.DataFrame(
+    {
+        TIME: t,
+        LEAD_I: lead_i,
+        LEAD_II: lead_ii,
+        LEAD_III: lead_ii - lead_i,
+        LEAD_AVR: -(lead_i + lead_ii) / 2,
+        LEAD_AVL: lead_i - lead_ii / 2,
+        LEAD_AVF: lead_ii - lead_i / 2,
+        **{name: signals[name] for name in LEAD_V},
+    }
+)
 
 # Plot: reads only df and the constants above
 # Standard clinical 3x4 order: rows (I, aVR, V1, V4), (II, aVL, V2, V5), (III, aVF, V3, V6)
@@ -130,11 +148,13 @@ def lead_cat(names):
 
 
 t_end = df[TIME].max() + (df[TIME].iloc[1] - df[TIME].iloc[0])  # end of the strip
-v_top = np.ceil(long_df[VOLTAGE].abs().max() / MAJOR_MV) * MAJOR_MV + MINOR_MV  # symmetric voltage limit
+# symmetric voltage limit on a 5 mm line: the sheet-filling height, or the signal's peak when that is larger
+v_fill = round(PANEL_RATIO * (t_end / MINOR_S) * MINOR_MV / 2 / MAJOR_MV) * MAJOR_MV
+v_top = max(v_fill, np.ceil(long_df[VOLTAGE].abs().max() / MAJOR_MV) * MAJOR_MV)
 
-# Lead labels at the top-left of each strip
+# Lead labels at the top-left of each strip, above every trace and clear of the calibration pulse
 label_df = pd.DataFrame(
-    {TIME: [CAL_S * 4] * n_leads, VOLTAGE: [v_top - 0.22] * n_leads, LEAD: lead_cat(grid_order), "label": grid_order}
+    {TIME: [MINOR_S] * n_leads, VOLTAGE: [v_top - 0.1] * n_leads, LEAD: lead_cat(grid_order), "label": grid_order}
 )
 
 # 1 mV calibration pulse drawn as a rectangular step in the first lead
@@ -153,26 +173,30 @@ cal_label_df = pd.DataFrame(
 
 # ECG paper: major lines every 0.2 s / 0.5 mV, minor every 0.04 s / 0.1 mV
 # coarser ruling by decades when the signal or the time span is far larger than a normal ECG, to keep the grid readable
-ruling = 10 ** max(0, np.ceil(np.log10(v_top / 1.6)))
+ruling = 10 ** max(0, np.ceil(np.log10(v_top / 2.5)))
 x_ruling = 10 ** max(0, np.ceil(np.log10(t_end / 2.5)))
 x_minor = np.arange(0, t_end + 1e-9, MINOR_S * x_ruling).tolist()
-y_major = np.arange(-v_top + MINOR_MV, v_top, MAJOR_MV * ruling).tolist()
-y_minor = np.arange(-v_top + MINOR_MV, v_top, MINOR_MV * ruling).tolist()
-x_labels = np.arange(0, t_end + 1e-9, 2.5 * MAJOR_S * x_ruling).tolist()
+x_major = np.arange(0, t_end + 1e-9, MAJOR_S * x_ruling).tolist()
+x_labels = [f"{v:g}" if round(v / x_ruling, 6) % 1 == 0 else "" for v in x_major]  # whole seconds only
+y_major = np.arange(-v_top, v_top + 1e-9, MAJOR_MV * ruling).tolist()
+y_minor = np.arange(-v_top, v_top + 1e-9, MINOR_MV * ruling).tolist()
+# square cells: one minor step spans the same length on both axes
+panel_ratio = (2 * v_top / (MINOR_MV * ruling)) / (t_end / (MINOR_S * x_ruling))
 
 plot = (
     ggplot(long_df, aes(x=TIME, y=VOLTAGE))
     + geom_line(color=TRACE, size=0.9)
     + geom_segment(aes(x="x", xend="xend", y="y", yend="yend"), data=cal_seg_df, color=INK, size=1.0, inherit_aes=False)
-    + geom_text(aes(label="label"), data=label_df, size=6, ha="left", va="top", fontweight="bold", color=INK)
-    + geom_text(aes(label="label"), data=cal_label_df, size=4.5, ha="left", va="top", color=INK_SOFT)
+    + geom_text(aes(label="label"), data=label_df, size=8, ha="left", va="top", fontweight="bold", color=INK)
+    + geom_text(aes(label="label"), data=cal_label_df, size=8, ha="left", va="top", color=INK_SOFT)
     + facet_wrap(LEAD, ncol=4)
-    + scale_x_continuous(breaks=x_labels, minor_breaks=x_minor, expand=(0.01, 0.01))
+    + scale_x_continuous(breaks=x_major, labels=x_labels, minor_breaks=x_minor, expand=(0, 0))
     + scale_y_continuous(breaks=y_major, minor_breaks=y_minor, expand=(0, 0))
     + coord_cartesian(xlim=(0, t_end), ylim=(-v_top, v_top))
     + labs(title="ecg-twelve-lead · python · plotnine · anyplot.ai", x=TIME, y=VOLTAGE)
     + theme(
         figure_size=(8, 4.5),
+        aspect_ratio=panel_ratio,
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
         panel_grid_major_x=element_line(color=GRID_MAJOR, size=0.5),
