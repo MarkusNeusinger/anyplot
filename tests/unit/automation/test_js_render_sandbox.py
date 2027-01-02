@@ -29,6 +29,7 @@ import pytest
 
 from agents.anyplot.data.kinds import read_kinds
 from agents.anyplot.data.typed_json import typed_json
+from agents.anyplot.render.page import wrap_page
 from tests.libraries import skip_or_fail_js_runtime
 
 
@@ -796,6 +797,8 @@ def test_a_broken_data_file_fails_before_the_browser(harness: Harness, tmp_path:
 PAGE_ONLY = {"ANYPLOT_PAGE_ONLY": "1"}
 NO_BROWSER = {"PLAYWRIGHT_BROWSERS_PATH": "/nonexistent/anyplot-no-browsers"}
 """A browser path with no browser in it: a run that tried to start Chromium would fail."""
+SCRIPT_HASH = re.compile(r"'sha256-[\w+/=]+'")
+"""A script of the page as the policy's `script-src` names it."""
 
 
 def test_page_only_writes_the_page_a_render_builds_and_starts_no_browser(harness: Harness, tmp_path: Path) -> None:
@@ -823,8 +826,13 @@ def test_page_only_writes_the_page_a_render_builds_and_starts_no_browser(harness
     assert rendered.returncode == 0 and page.returncode == 0, (rendered.stderr, page.stderr)
     built = (page.work / "plot-light.html").read_text(encoding="utf-8")
     expected = (rendered.work / "plot-light.html").read_text(encoding="utf-8")
-    assert built == expected.replace(source, source + 'throw new Error("the page ran");\n')
+    # The two codes differ by a line, and with it the hash of the chart's script in the policy.
+    assert SCRIPT_HASH.sub("", built) == SCRIPT_HASH.sub("", expected).replace(
+        source, source + 'throw new Error("the page ran");\n'
+    )
     assert 'http-equiv="Content-Security-Policy"' in built and "\\u003c/script>" in built
+    assert len(SCRIPT_HASH.findall(built)) == built.count("<script>") == 3
+    assert "script-src 'sha256-" in built and "script-src 'unsafe-inline'" not in built
     assert not (page.work / "plot-light.png").exists()
     assert page.stdout.strip() == f"render: chartjs light landscape page → {page.work / 'plot-light.html'}"
 
@@ -858,6 +866,137 @@ def test_page_only_needs_the_sandbox_mode(harness: Harness, tmp_path: Path) -> N
     run = harness.render(tmp_path, CANVAS, sandbox=False, env=PAGE_ONLY)
     assert run.returncode == 2 and "ANYPLOT_PAGE_ONLY=1 needs ANYPLOT_SANDBOX=1" in run.stderr
     assert not (run.work / "plot-light.html").exists() and not (run.work / "plot-light.png").exists()
+
+
+# --- The page's own policy, in the wrapper of the download and the chat --------------------------
+
+OPEN_PAGE = """import { chromium } from "playwright";
+const browser = await chromium.launch();
+const page = await browser.newPage();
+await page.goto(process.argv[2], { waitUntil: "load" });
+await page.waitForTimeout(Number(process.argv[3]));
+const frame = page.frames().find((item) => item.parentFrame() === page.mainFrame());
+const read = await frame.evaluate(() => ({
+  drawn: document.querySelectorAll("#container canvas, #container svg").length,
+  error: window.__anyplotError,
+  marks: window.marks ?? null,
+}));
+console.log(JSON.stringify(read));
+await browser.close();
+"""
+"""Opens a wrapped page as a visitor's browser does, without the route, the proxy and the flags of a render, so that
+only the page's policy and its frame hold."""
+
+
+def _wrapped(
+    harness: Harness, tmp_path: Path, source: str, *, library: str = "chartjs", data: str | None = None
+) -> Path:
+    """The downloadable `plot.html` of `source`: the harness's page in the agents' wrapper."""
+    env = PAGE_ONLY if data is None else {**PAGE_ONLY, "ANYPLOT_DATA_JSON": "data.json"}
+    run = harness.render(tmp_path, source, library=library, env=env, files={} if data is None else {"data.json": data})
+    assert run.returncode == 0, run.stderr
+    # Read as bytes: a text read would turn every line break of the page into a line feed.
+    page = (run.work / "plot-light.html").read_bytes().decode("utf-8")
+    wrapper = run.work / "plot.html"
+    wrapper.write_bytes(wrap_page(page, theme="light", canvas=(3200, 1800), title="plot").encode("utf-8"))
+    return wrapper
+
+
+def _opened(harness: Harness, wrapper: Path, wait_ms: int = 500) -> dict[str, object]:
+    script = harness.root / "open-page.mjs"
+    script.write_text(OPEN_PAGE, encoding="utf-8")
+    done = subprocess.run(
+        [harness.node, str(script), wrapper.as_uri(), str(wait_ms)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+def test_nothing_leaves_a_page_that_a_visitor_opens(
+    harness: Harness, tmp_path: Path, listener: tuple[int, int, list[str]]
+) -> None:
+    """The probe of the render's rules in the download: every channel is refused, and the local server hears nothing."""
+    http_port, udp_port, hits = listener
+    read = _opened(harness, _wrapped(harness, tmp_path, _channel_probe(http_port, udp_port)), wait_ms=3000)
+
+    outcomes = str(read["error"]).removeprefix("Error: probe ").split()
+    assert sorted(outcomes) == sorted([f"{name}=refused" for name in CHANNELS] + ["beacon=sent"])
+    assert hits == []
+
+
+def test_a_page_runs_no_script_that_markup_brings(harness: Harness, tmp_path: Path) -> None:
+    """Only the scripts that the policy names run: a handler in markup and a script in a frame of the page don't."""
+    source = (
+        CANVAS + 'window.marks = ["chart"];\n'
+        'window.addEventListener("message", (event) => window.marks.push(event.data));\n'
+        'const box = document.body.appendChild(document.createElement("div"));\n'
+        "box.innerHTML = '<img src=data:, onerror=marks.push(`handler`)>';\n"
+        'const frame = document.createElement("iframe");\n'
+        'frame.srcdoc = "<script>parent.postMessage(`frame`, `*`)</script>";\n'
+        "box.appendChild(frame);\n"
+    )
+    read = _opened(harness, _wrapped(harness, tmp_path, source))
+
+    assert read == {"drawn": 1, "error": None, "marks": ["chart"]}
+
+
+def test_the_charts_script_has_no_peer_connection_wherever_it_runs(harness: Harness, tmp_path: Path) -> None:
+    """The policy names the chart's script, so it may run in a frame of the page too, and the line that takes the
+    connections off the window runs there first."""
+    source = (
+        "const peers = typeof window.RTCPeerConnection;\n"
+        'if (!document.getElementById("container")) {\n  parent.postMessage(peers, "*");\n} else {\n'
+        + CANVAS
+        + "window.marks = [peers];\n"
+        'window.addEventListener("message", (event) => window.marks.push(event.data));\n'
+        'const frame = document.createElement("iframe");\n'
+        'frame.srcdoc = "<script>" + document.currentScript.textContent + "</script>";\n'
+        "document.body.appendChild(frame);\n}\n"
+    )
+    read = _opened(harness, _wrapped(harness, tmp_path, source))
+
+    assert read == {"drawn": 1, "error": None, "marks": ["undefined", "undefined"]}
+
+
+@pytest.mark.parametrize("text", ["\r", "\r\n", "\n\r\r\n", "\0"], ids=["CR", "CRLF", "mixed", "NUL"])
+def test_a_script_runs_whatever_line_breaks_and_nul_it_holds(harness: Harness, tmp_path: Path, text: str) -> None:
+    """The parser rewrites them before the browser compares the hash, so a hash of the bytes would blank the page."""
+    source = CANVAS + f"/* {text} */ window.marks = `{text}`;\n"
+    rendered = harness.render(tmp_path / "render", source)
+    read = _opened(harness, _wrapped(harness, tmp_path / "page", source))
+
+    assert rendered.returncode == 0, rendered.stderr
+    parsed = text.replace("\r\n", "\n").replace("\r", "\n").replace("\0", "\N{REPLACEMENT CHARACTER}")
+    assert read == {"drawn": 1, "error": None, "marks": parsed}
+
+
+def test_each_librarys_page_draws_and_answers_a_hover(harness: Harness, tmp_path: Path) -> None:
+    """The boundary probe of the renderer image's CI step (`page_probe.mjs`), on the page of every library. One test
+    for all: the probe's listener has a fixed port, so two of them can't run at once."""
+    probe = REPO_ROOT / "agents" / "renderer" / "page_probe.mjs"
+    environment = {**os.environ, "ANYPLOT_NODE_MODULES": str(harness.root / "node_modules")}
+    data = '{"columns":["label","value"],"data":[["a",3],["b",5],["c",2],["d",7],["e",4]]}'
+    reports = {}
+    for library in ("chartjs", "d3", "echarts", "highcharts", "muix"):
+        snippet = subprocess.run(
+            [harness.node, str(probe), "snippet", library], capture_output=True, text=True, check=True, timeout=60
+        ).stdout
+        wrapper = _wrapped(harness, tmp_path / library, snippet, library=library, data=data)
+        checked = subprocess.run(
+            [harness.node, str(probe), "check", str(wrapper), "--hover", "--attempts"],
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        reports[library] = json.loads(checked.stdout)["failures"] if checked.stdout else checked.stderr
+
+    assert reports == dict.fromkeys(reports, [])
 
 
 # --- The final error line ----------------------------------------------------------------------

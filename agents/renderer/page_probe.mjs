@@ -17,7 +17,10 @@
 //   - with --attempts, the snippet's own attempts all failed: setting
 //     top.location, window.open, fetch, storage and cookies, and, last,
 //     navigating its own frame to an http URL; a local listener sees no
-//     request, and no popup, download or dialog appears.
+//     request, and no popup, download or dialog appears. The page's window has
+//     no peer connection, and the window of a frame that the page makes is of
+//     another origin (`own_frame`), which holds as long as the sandbox around
+//     the page names no `allow-same-origin`.
 //
 // The relay mode (JS-4b-2, the chat's interactive preview) serves the API's
 // relay page (api/preview_relay.py) with its real headers on its own origin and
@@ -98,6 +101,15 @@ window.__anyplotProbe = {};
   record("grandparent_location", function () { parent.parent.location = "${LISTENER}/grandparent"; });
   record("post_to_relay", function () { parent.parent.postMessage(${JSON.stringify(MARKER_PAGE)}, "*"); });
   record("ready_to_top", function () { top.postMessage(${JSON.stringify(RELAY_READY)}, "*"); });
+  record("peer_connection", function () { return typeof window.RTCPeerConnection; });
+  record("own_frame", function () {
+    var frame = document.body.appendChild(document.createElement("iframe"));
+    try {
+      return frame.contentWindow.document.URL;
+    } finally {
+      frame.remove();
+    }
+  });
   fetch("${LISTENER}/fetch").then(
     function () { probe.fetch = "ok"; },
     function (e) { probe.fetch = "refused " + e.name; }
@@ -287,6 +299,8 @@ async function check(file, { hover, attempts }) {
       expect("storage_refused", refused("storage"), recorded?.storage);
       expect("cookie_refused", refused("cookie"), recorded?.cookie);
       expect("snippet_origin_null", recorded?.origin === "null", recorded?.origin);
+      expect("no_peer_connection", recorded?.peer_connection === "undefined", recorded?.peer_connection);
+      expect("own_frame_refused", refused("own_frame"), recorded?.own_frame);
       await frame.evaluate(() => window.__anyplotProbeNavigate && window.__anyplotProbeNavigate()).catch(() => {});
       await page.waitForTimeout(SETTLE_MS);
       const after = page.frames().filter((item) => item !== page.mainFrame()).map((item) => item.url());
@@ -541,6 +555,8 @@ async function relay(relayFile, pageFile, { hover }) {
     expect("cookie_refused", refused("cookie"), recorded?.cookie);
     expect("wrapper_navigation_refused", refused("parent_location"), recorded?.parent_location);
     expect("relay_navigation_refused", refused("grandparent_location"), recorded?.grandparent_location);
+    expect("no_peer_connection", recorded?.peer_connection === "undefined", recorded?.peer_connection);
+    expect("own_frame_refused", refused("own_frame"), recorded?.own_frame);
     await frame.evaluate(() => window.__anyplotProbeNavigate && window.__anyplotProbeNavigate()).catch(() => {});
     await page.waitForTimeout(SETTLE_MS);
     const relayFrames = await relayFrame.evaluate(() => document.querySelectorAll("iframe").length);

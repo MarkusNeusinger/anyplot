@@ -74,7 +74,7 @@
 
 import { open, readFile, writeFile } from "node:fs/promises";
 import { constants, existsSync, realpathSync } from "node:fs";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -106,10 +106,24 @@ const IMPORT_ALLOWLIST = process.env.ANYPLOT_IMPORT_ALLOWLIST || path.join(__dir
 // Nothing but the inlined page: no request, no socket, no frame, no worker from a
 // URL, no eval, no form submission, no <base>. Images and fonts only from data:
 // and blob: URLs. form-action and base-uri do not fall back to default-src, so
-// they are named. Every catalogue file renders under it (the JS-2 sweep).
+// they are named. Every catalogue file renders under it (the JS-2 sweep). A page
+// never carries it as it stands: `pagePolicy` puts the page's own scripts in the
+// place of 'unsafe-inline'. The frames around a page (agents/anyplot/render/page.py,
+// api/preview_relay.py) do, because they can't know a page's scripts; where a
+// page inherits a policy, both apply, and the page's own is the narrower one.
 const CONTENT_SECURITY_POLICY =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; " +
   "form-action 'none'; base-uri 'none'";
+// The connections that no directive of a content security policy covers: a chart
+// needs none, so the page's window has none. The line stands in the script that
+// holds the chart's code, so it runs first wherever that script is admitted, and
+// it has no line break, so the snippet's line numbers stay. It relies on the
+// sandbox of the frame around the page (agents/anyplot/render/page.py): without
+// `allow-same-origin`, a frame that the page makes has an origin of its own, which
+// agents/renderer/page_probe.mjs checks.
+const NO_PEER_CONNECTIONS =
+  '["RTCPeerConnection", "webkitRTCPeerConnection", "WebTransport"].forEach(function (name) { ' +
+  "Object.defineProperty(window, name, { value: undefined }); });";
 // The page's V8 heap: a runaway of JavaScript objects (arrays, strings) ends the
 // page at this size, as a crash the final error line names. It does not bound
 // memory outside the heap (3 GiB of ArrayBuffers were allocated under it,
@@ -621,15 +635,31 @@ async function readDataJson(file) {
   return text.replace(SCRIPT_BREAKING, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
 }
 
+// The policy with `sources` (hashes or a nonce) in the place of 'unsafe-inline':
+// only the page's own scripts run, no handler or URL that markup carries.
+function pagePolicy(sources) {
+  const policy = CONTENT_SECURITY_POLICY.replace("script-src 'unsafe-inline'", `script-src ${sources}`);
+  if (policy === CONTENT_SECURITY_POLICY) throw failure("render: the page policy lost its script source", "harness", "PolicyError");
+  return policy;
+}
+
+// A script's hash as `script-src` names it. The browser hashes the text it parsed,
+// so the line breaks and NUL are first written the way the HTML parser reads them.
+function scriptHash(code) {
+  const parsed = code.replace(/\r\n?/g, "\n").replaceAll("\0", "\uFFFD");
+  return `'sha256-${createHash("sha256").update(parsed, "utf-8").digest("base64")}'`;
+}
+
 function buildHtml({ tokens, bundleSource, snippetSource, css, library = null, sandbox = null, dataJson = null, recordTexts = false }) {
   // The bundle + snippet are inlined so the written plot-<theme>.html is fully
   // self-contained (no CDN, no network). JSON.stringify keeps the token/theme
   // injection safe.
   //
   // Sandbox mode (`sandbox`: the code file's and the bundle's names) adds the
-  // content security policy, error locations for the final error line and a
-  // `//# sourceURL` per script, so a stack names the snippet's frames
-  // (`plot.js:6:12`) apart from the bundle's. `dataJson` (readDataJson) becomes
+  // content security policy with the hashes of the page's scripts, the line that
+  // takes peer connections off the window (`NO_PEER_CONNECTIONS`), error locations
+  // for the final error line and a `//# sourceURL` per script, so a stack names the
+  // snippet's frames (`plot.js:6:12`) apart from the bundle's. `dataJson` (readDataJson) becomes
   // window.ANYPLOT_DATA: one object per row in column order, the shape
   // d3.csvParse returns (with `.columns`), each value already typed. Without
   // `sandbox` or `dataJson`, the page is the pipeline's, byte for byte.
@@ -639,7 +669,6 @@ function buildHtml({ tokens, bundleSource, snippetSource, css, library = null, s
   // Chart.js sandbox render passes `recordTexts: true` only for the in-memory page
   // handed to `page.setContent`, inserting `CANVAS_TEXT_RECORDER` in its own
   // <script> right after the library bundle and before the snippet.
-  const csp = sandbox ? `\n<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}" />` : "";
   const dataElement = dataJson === null ? "" : `<script type="application/json" id="anyplot-data">${dataJson}</script>\n`;
   const dataGlobal =
     dataJson === null
@@ -662,8 +691,35 @@ function buildHtml({ tokens, bundleSource, snippetSource, css, library = null, s
   });`
     : "";
   const bundleName = sandbox ? `\n//# sourceURL=${sandbox.bundleName}` : "";
-  const canvasTexts = recordTexts && sandbox && library === "chartjs" ? `\n<script>\n${CANVAS_TEXT_RECORDER}\n</script>` : "";
   const snippetName = sandbox ? `\n//# sourceURL=${sandbox.snippetName}` : "";
+  const noPeers = sandbox ? NO_PEER_CONNECTIONS : "";
+  // MUI X's code is part of the bundle, and its snippet is empty.
+  const chartInBundle = snippetSource === "";
+  const contextScript = `
+  // anyplot render context — the snippet reads these globals (the browser has no
+  // process.env, so this is the JS analogue of ANYPLOT_THEME for Python/R/Julia).
+  window.ANYPLOT_THEME = ${JSON.stringify(tokens.theme)};
+  window.ANYPLOT_TOKENS = ${JSON.stringify(tokens)};
+  // Exact-pixel mount size, in case a snippet wants to size a canvas explicitly.
+  window.ANYPLOT_SIZE = { width: ${css.cssWidth}, height: ${css.cssHeight} };
+  window.__anyplotError = null;
+  window.addEventListener("error", (e) => { window.__anyplotError = String(e.error || e.message); });
+  window.addEventListener("unhandledrejection", (e) => { window.__anyplotError = String(e.reason); });${errorAt}${dataGlobal}
+`;
+  const bundleScript = `${chartInBundle ? noPeers : ""}
+${bundleSource.replace(/<\/script/gi, "<\\/script")}${bundleName}
+`;
+  const recorderScript = recordTexts && sandbox && library === "chartjs" ? `\n${CANVAS_TEXT_RECORDER}\n` : null;
+  const snippetScript = `${noPeers}${SNIPPET_HEAD}${snippetSource.replace(/<\/script/gi, "<\\/script")}
+} catch (err) {
+  window.__anyplotError = String(err && err.stack ? err.stack : err);
+  throw err;
+}${snippetName}
+`;
+  const scripts = [contextScript, bundleScript, recorderScript, snippetScript].filter((code) => code !== null);
+  const csp = sandbox
+    ? `\n<meta http-equiv="Content-Security-Policy" content="${pagePolicy(scripts.map(scriptHash).join(" "))}" />`
+    : "";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -686,26 +742,7 @@ function buildHtml({ tokens, bundleSource, snippetSource, css, library = null, s
 </head>
 <body>
 <div id="container"></div>
-${dataElement}<script>
-  // anyplot render context — the snippet reads these globals (the browser has no
-  // process.env, so this is the JS analogue of ANYPLOT_THEME for Python/R/Julia).
-  window.ANYPLOT_THEME = ${JSON.stringify(tokens.theme)};
-  window.ANYPLOT_TOKENS = ${JSON.stringify(tokens)};
-  // Exact-pixel mount size, in case a snippet wants to size a canvas explicitly.
-  window.ANYPLOT_SIZE = { width: ${css.cssWidth}, height: ${css.cssHeight} };
-  window.__anyplotError = null;
-  window.addEventListener("error", (e) => { window.__anyplotError = String(e.error || e.message); });
-  window.addEventListener("unhandledrejection", (e) => { window.__anyplotError = String(e.reason); });${errorAt}${dataGlobal}
-</script>
-<script>
-${bundleSource.replace(/<\/script/gi, "<\\/script")}${bundleName}
-</script>${canvasTexts}
-<script>${SNIPPET_HEAD}${snippetSource.replace(/<\/script/gi, "<\\/script")}
-} catch (err) {
-  window.__anyplotError = String(err && err.stack ? err.stack : err);
-  throw err;
-}${snippetName}
-</script>
+${dataElement}${scripts.map((code) => `<script>${code}</script>`).join("\n")}
 </body>
 </html>`;
 }
@@ -1875,9 +1912,7 @@ function figureMarkupProblem(library, figure) {
 // measured running under 'unsafe-inline') runs no handler and no
 // `javascript:` URL; no 'unsafe-eval' either, so CustomJS models do not compile.
 function figurePolicy(nonce) {
-  const policy = CONTENT_SECURITY_POLICY.replace("script-src 'unsafe-inline'", `script-src 'nonce-${nonce}'`);
-  if (policy === CONTENT_SECURITY_POLICY) throw failure("render: the figure policy lost its script source", "harness", "PolicyError");
-  return policy;
+  return pagePolicy(`'nonce-${nonce}'`);
 }
 // The pixels of each canvas (ORIENTATIONS at DEVICE_SCALE_FACTOR).
 const CANVAS_PIXELS = Object.fromEntries(
