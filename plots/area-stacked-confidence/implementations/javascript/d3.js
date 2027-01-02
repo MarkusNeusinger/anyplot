@@ -100,15 +100,18 @@ const lineTop = d3
   .y((d) => y(d[1]))
   .curve(d3.curveMonotoneX);
 
-// Stacked central areas first, translucent bands (flat 0.32 opacity, so they stay visible at every x) on top (so a band
-// bleeding past its series' own boundary blends into the neighbor, showing
-// where the two series' uncertainty overlaps), then crisp boundary lines on
-// top of both.
+// Stacked central areas first at 0.55 opacity, so the half of a band below its
+// edge line still shows against the layer under it. Translucent bands (flat
+// 0.40 opacity, visible at every x) go on top, so a band bleeding past its
+// series' own boundary blends into the neighbor, showing where the two
+// series' uncertainty overlaps. Crisp boundary lines come last.
+const LAYER_OPACITY = 0.55;
+const BAND_OPACITY = 0.4;
 stacked.forEach((layer, i) => {
-  g.append("path").datum(layer).attr("fill", t.palette[i]).attr("fill-opacity", 0.88).attr("d", areaCentral);
+  g.append("path").datum(layer).attr("fill", t.palette[i]).attr("fill-opacity", LAYER_OPACITY).attr("d", areaCentral);
 });
 bands.forEach((band, i) => {
-  g.append("path").datum(band).attr("fill", t.palette[i]).attr("fill-opacity", 0.32).attr("d", areaBand);
+  g.append("path").datum(band).attr("fill", t.palette[i]).attr("fill-opacity", BAND_OPACITY).attr("d", areaBand);
 });
 stacked.forEach((layer, i) => {
   g.append("path")
@@ -118,6 +121,37 @@ stacked.forEach((layer, i) => {
     .attr("stroke-width", 2.5)
     .attr("d", lineTop);
 });
+
+// --- Tooltip: nearest quarter, central value and interval of the hovered layer ---
+const tip = d3
+  .select("#container")
+  .append("div")
+  .style("position", "absolute")
+  .style("pointer-events", "none")
+  .style("display", "none")
+  .style("padding", "6px 10px")
+  .style("border-radius", "4px")
+  .style("font-size", "14px")
+  .style("background", t.bg)
+  .style("color", t.ink)
+  .style("border", `1px solid ${t.grid}`);
+const fmtQuarter = d3.utcFormat("%b %Y");
+g.selectAll("path")
+  .filter((_, k) => k < 2 * Y.length)
+  .style("pointer-events", "all")
+  .on("mousemove", function (event) {
+    const idx = Array.from(g.selectAll("path").nodes()).indexOf(this) % Y.length;
+    const j = d3.bisector((d) => d).center(dates, x.invert(d3.pointer(event, g.node())[0]));
+    const fmt = (v) => `$${v.toFixed(1)}M`;
+    tip
+      .style("display", "block")
+      .style("left", `${event.offsetX + 16}px`)
+      .style("top", `${event.offsetY + 16}px`)
+      .html(
+        `<b>${Y[idx]}</b> · ${fmtQuarter(dates[j])}<br>Revenue: ${fmt(data[j][Y[idx]])}<br>90% interval: ${fmt(data[j][Y_LOWER[idx]])} to ${fmt(data[j][Y_UPPER[idx]])}`,
+      );
+  })
+  .on("mouseleave", () => tip.style("display", "none"));
 
 // --- Axes ---------------------------------------------------------------------
 const xAxis = g
@@ -160,7 +194,7 @@ g.append("text")
 const legend = svg.append("g").attr("transform", `translate(${width - margin.right + 40},${margin.top + 10})`);
 Y.forEach((name, i) => {
   const row = legend.append("g").attr("transform", `translate(0,${i * 42})`);
-  row.append("rect").attr("width", 22).attr("height", 22).attr("rx", 4).attr("fill", t.palette[i]);
+  row.append("rect").attr("width", 22).attr("height", 22).attr("rx", 4).attr("fill", t.palette[i]).attr("fill-opacity", LAYER_OPACITY);
   row
     .append("text")
     .attr("x", 32)
