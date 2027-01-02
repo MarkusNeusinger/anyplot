@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-timeseries: Time Series Line Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 82/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(scales)
@@ -38,10 +38,10 @@ df <- tibble::tibble(
 
 # Plot: reads only df and the constants above
 p <- ggplot(df, aes(x = .data[[DATE]], y = .data[[TEMPERATURE]])) +
-  geom_line(color = IMPRINT_PALETTE[1], linewidth = 2) +
+  geom_line(color = IMPRINT_PALETTE[1], linewidth = 0.9, lineend = "round") +
   scale_x_date(
     date_breaks = "1 month",
-    labels = scales::label_date("%b")
+    labels = scales::label_date("%b %Y")
   ) +
   scale_y_continuous(labels = scales::label_number(suffix = "°C")) +
   labs(
