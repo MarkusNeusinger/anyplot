@@ -1,7 +1,7 @@
 """ anyplot.ai
 diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-21
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-02
 """
 
 import os
@@ -30,8 +30,8 @@ COOK_LEVELS = (0.5, 1.0)  # Cook's distance contours the leverage panel draws
 N_LABELED = 3  # most influential observations labeled in every panel
 
 # Columns: set these to your table's column names
-FITTED = "Fitted values"  # role: fitted
-RESIDUALS = "Residuals"  # role: residuals
+FITTED = "Fitted rent ($/month)"  # role: fitted
+RESIDUALS = "Residuals ($/month)"  # role: residuals
 STD_RESIDUALS = "Standardized residuals"  # role: std_residuals
 LEVERAGE = "Leverage"  # role: leverage
 COOKS_D = "Cook's distance"  # role: cooks_d
@@ -109,48 +109,52 @@ smoother = dict(color=IMPRINT_PALETTE[1], width=1.8)
 reference = dict(color=INK_SOFT, width=1.0, dash="dash")
 
 
-def labeled(x, y, row, col):
-    """Observation-index labels beside the most influential points."""
-    fig.add_trace(
-        go.Scatter(
-            x=x,
-            y=y,
-            mode="text",
-            text=labels,
-            textposition="middle right",
-            textfont=dict(size=10, color=INK_MUTED),
-            showlegend=False,
-        ),
-        row=row,
-        col=col,
-    )
-
+obs_id = df.index.to_numpy()
+qq_obs = obs_id[np.argsort(sr)]  # observation behind each ordered Q-Q point
+SQRT_SR = f"√|{STD_RESIDUALS}|"
+# Hover: observation number and both plotted values, rounded to two decimals
+hover_rf = f"Observation %{{customdata}}<br>{FITTED}: %{{x:.2f}}<br>{RESIDUALS}: %{{y:.2f}}<extra></extra>"
+hover_qq = (
+    f"Observation %{{customdata}}<br>Theoretical quantiles: %{{x:.2f}}<br>{STD_RESIDUALS}: %{{y:.2f}}<extra></extra>"
+)
+hover_sl = f"Observation %{{customdata}}<br>{FITTED}: %{{x:.2f}}<br>{SQRT_SR}: %{{y:.2f}}<extra></extra>"
+hover_lv = f"Observation %{{customdata}}<br>{LEVERAGE}: %{{x:.2f}}<br>{STD_RESIDUALS}: %{{y:.2f}}<extra></extra>"
+quiet = dict(hoverinfo="skip")
 
 # Residuals vs Fitted
-fig.add_trace(go.Scatter(x=fitted, y=resid, mode="markers", marker=point), row=1, col=1)
-fig.add_trace(go.Scatter(x=[fitted.min(), fitted.max()], y=[0, 0], mode="lines", line=reference), row=1, col=1)
-fig.add_trace(go.Scatter(x=lo_resid[:, 0], y=lo_resid[:, 1], mode="lines", line=smoother), row=1, col=1)
-labeled(fitted[top], resid[top], 1, 1)
+fig.add_trace(
+    go.Scatter(x=fitted, y=resid, mode="markers", marker=point, customdata=obs_id, hovertemplate=hover_rf), row=1, col=1
+)
+fig.add_trace(go.Scatter(x=[fitted.min(), fitted.max()], y=[0, 0], mode="lines", line=reference, **quiet), row=1, col=1)
+fig.add_trace(go.Scatter(x=lo_resid[:, 0], y=lo_resid[:, 1], mode="lines", line=smoother, **quiet), row=1, col=1)
 
 # Normal Q-Q
-fig.add_trace(go.Scatter(x=theo, y=ordered, mode="markers", marker=point), row=1, col=2)
-fig.add_trace(go.Scatter(x=qq_x, y=qq_slope * qq_x + qq_icpt, mode="lines", line=reference), row=1, col=2)
-labeled(theo[rank[top]], ordered[rank[top]], 1, 2)
+fig.add_trace(
+    go.Scatter(x=theo, y=ordered, mode="markers", marker=point, customdata=qq_obs, hovertemplate=hover_qq), row=1, col=2
+)
+fig.add_trace(go.Scatter(x=qq_x, y=qq_slope * qq_x + qq_icpt, mode="lines", line=reference, **quiet), row=1, col=2)
 
 # Scale-Location
-fig.add_trace(go.Scatter(x=fitted, y=sqrt_abs_sr, mode="markers", marker=point), row=2, col=1)
-fig.add_trace(go.Scatter(x=lo_scale[:, 0], y=lo_scale[:, 1], mode="lines", line=smoother), row=2, col=1)
-labeled(fitted[top], sqrt_abs_sr[top], 2, 1)
+fig.add_trace(
+    go.Scatter(x=fitted, y=sqrt_abs_sr, mode="markers", marker=point, customdata=obs_id, hovertemplate=hover_sl),
+    row=2,
+    col=1,
+)
+fig.add_trace(go.Scatter(x=lo_scale[:, 0], y=lo_scale[:, 1], mode="lines", line=smoother, **quiet), row=2, col=1)
 
 # Residuals vs Leverage
-fig.add_trace(go.Scatter(x=lev, y=sr, mode="markers", marker=point), row=2, col=2)
-fig.add_trace(go.Scatter(x=[0.0, lev_grid.max()], y=[0, 0], mode="lines", line=reference), row=2, col=2)
+fig.add_trace(
+    go.Scatter(x=lev, y=sr, mode="markers", marker=point, customdata=obs_id, hovertemplate=hover_lv), row=2, col=2
+)
+fig.add_trace(go.Scatter(x=[0.0, lev_grid.max()], y=[0, 0], mode="lines", line=reference, **quiet), row=2, col=2)
 for k, level in enumerate(COOK_LEVELS):
     radius = np.sqrt(level * n_params * (1.0 - lev_grid) / lev_grid)
     keep = radius < r_limit
     contour = dict(color=IMPRINT_PALETTE[3], width=1.2 + 0.6 * k, dash="dot")
     for sign in (1, -1):
-        fig.add_trace(go.Scatter(x=lev_grid[keep], y=sign * radius[keep], mode="lines", line=contour), row=2, col=2)
+        fig.add_trace(
+            go.Scatter(x=lev_grid[keep], y=sign * radius[keep], mode="lines", line=contour, **quiet), row=2, col=2
+        )
     if keep.any():
         fig.add_trace(
             go.Scatter(
@@ -158,13 +162,37 @@ for k, level in enumerate(COOK_LEVELS):
                 y=[radius[keep][-1]],
                 mode="text",
                 text=[f"D = {level:g}"],
-                textposition="top left",
+                textposition="top right",
                 textfont=dict(size=9, color=IMPRINT_PALETTE[3]),
+                cliponaxis=False,
+                **quiet,
             ),
             row=2,
             col=2,
         )
-labeled(lev[top], sr[top], 2, 2)
+
+# Observation-index labels beside the most influential points, one per panel
+label_panels = [
+    (fitted[top], resid[top], 1, 1, "middle right"),
+    (theo[rank[top]], ordered[rank[top]], 1, 2, ["top left" if v > 0 else "bottom right" for v in sr[top]]),
+    (fitted[top], sqrt_abs_sr[top], 2, 1, "middle right"),
+    (lev[top], sr[top], 2, 2, "middle right"),
+]
+for lx, ly, row, col, position in label_panels:
+    fig.add_trace(
+        go.Scatter(
+            x=lx,
+            y=ly,
+            mode="text",
+            text=labels,
+            textposition=position,
+            textfont=dict(size=10, color=INK_MUTED),
+            showlegend=False,
+            **quiet,
+        ),
+        row=row,
+        col=col,
+    )
 
 # Style
 fig.update_layout(
@@ -197,10 +225,10 @@ axis_style = dict(
 fig.update_xaxes(title_text=FITTED, row=1, col=1, **axis_style)
 fig.update_xaxes(title_text="Theoretical quantiles", row=1, col=2, **axis_style)
 fig.update_xaxes(title_text=FITTED, row=2, col=1, **axis_style)
-fig.update_xaxes(title_text=LEVERAGE, row=2, col=2, **axis_style)
+fig.update_xaxes(title_text=LEVERAGE, row=2, col=2, range=[-0.01, lev_grid.max() * 1.18], **axis_style)
 fig.update_yaxes(title_text=RESIDUALS, row=1, col=1, **axis_style)
 fig.update_yaxes(title_text=STD_RESIDUALS, row=1, col=2, **axis_style)
-fig.update_yaxes(title_text=f"√|{STD_RESIDUALS}|", row=2, col=1, **axis_style)
+fig.update_yaxes(title_text=SQRT_SR, row=2, col=1, **axis_style)
 fig.update_yaxes(title_text=STD_RESIDUALS, row=2, col=2, range=[-r_limit, r_limit], **axis_style)
 
 fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
