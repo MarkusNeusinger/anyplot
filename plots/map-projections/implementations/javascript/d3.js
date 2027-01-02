@@ -92,7 +92,7 @@ const rowH = (contentBottom - contentTop) / 2;
 const globeW = contentBottom - contentTop - captionH;
 const leftW = width - 2 * outerX - colGap - globeW;
 const mapH = rowH - captionH;
-const keyW = 360;
+const keyW = 290;
 const mercatorW = leftW - keyW - colGap;
 const boxes = {
   mercator: [[outerX, contentTop], [outerX + mercatorW, contentTop + mapH]],
@@ -188,19 +188,19 @@ panels.forEach((p) => {
 });
 
 // Key beside the Mercator map: what the three kinds of marks mean
-const keyX = mercatorRight + 50;
+const keyX = mercatorRight + 36;
 const keyY = contentTop + 40;
 const key = svg.append("g").attr("class", "key");
 key.append("text").attr("x", keyX).attr("y", keyY)
   .attr("fill", t.ink).style("font-size", "20px").style("font-weight", "700").text("How to read the maps");
 const keyRows = [
-  { y: keyY + 52, label: "Tissot indicatrix: a 6° circle on the globe",
+  { y: keyY + 52, label: "Tissot indicatrix: 6° circle",
     draw: (gy) => gy.append("circle").attr("cx", keyX + 12).attr("cy", 0).attr("r", 11)
       .attr("fill", BRAND).attr("fill-opacity", 0.3).attr("stroke", BRAND).attr("stroke-opacity", 0.85) },
   { y: keyY + 100, label: "Land and country borders",
     draw: (gy) => gy.append("rect").attr("x", keyX).attr("y", -10).attr("width", 24).attr("height", 20)
       .attr("fill", MUTED).attr("fill-opacity", 0.55).attr("stroke", t.inkSoft).attr("stroke-width", 0.8) },
-  { y: keyY + 148, label: "Graticule every 30° of latitude and longitude",
+  { y: keyY + 148, label: "Graticule every 30°",
     draw: (gy) => gy.append("line").attr("x1", keyX).attr("x2", keyX + 24).attr("y1", 0).attr("y2", 0)
       .attr("stroke", t.grid).attr("stroke-width", 2.5) },
 ];
