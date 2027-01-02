@@ -146,6 +146,7 @@ p <- ggplot(df, aes(x = .data[[DAY]])) +
         name   = NULL,
         breaks = c(ACTUAL, IDEAL),
         guide  = guide_legend(
+            order = 1,
             override.aes = list(
                 linetype  = c("solid", "dashed"),
                 linewidth = c(1.2, 0.9),
@@ -156,7 +157,8 @@ p <- ggplot(df, aes(x = .data[[DAY]])) +
     scale_fill_manual(
         values = setNames(c(IMPRINT_PALETTE[5], IMPRINT_PALETTE[1]), c(BEHIND, AHEAD)),
         name   = NULL,
-        breaks = c(BEHIND, AHEAD)
+        breaks = c(BEHIND, AHEAD),
+        guide  = guide_legend(order = 2)
     ) +
     scale_linetype_manual(
         values = setNames(c("solid", "dashed"), c(ACTUAL, IDEAL)),
