@@ -22,39 +22,33 @@ const IMPRINT_PALETTE = [
 ]
 
 # --- Columns -----------------------------------------------------------------
-const VIBRATION   = "Vibration (mm/s)"    # role: x
-const TEMPERATURE = "Temperature (°C)"    # role: y
-const PRESSURE    = "Pressure (bar)"      # role: z
-const MODE        = "Operating mode"      # role: color
+const X_POS = "x (pc)"                # role: x
+const Y_POS = "y (pc)"                # role: y
+const Z_POS = "z (pc)"                # role: z
+const PART  = "Part of the cluster"   # role: color
 
 # Data
-# Sensor readings from a machine feature space, forming three clusters by
-# operating mode. Idle and Normal overlap in vibration/temperature; pressure
-# is what separates them.
+# 300 invented stars of an open cluster: a compact core and two tidal tails
+# that stretch to opposite corners of the box, so the tails cross the picture.
 Random.seed!(42)
-n_per_mode = 60
-modes = ["Idle", "Normal", "Stress"]
-centers = [(1.0, 55.0, 1.2), (1.5, 58.0, 3.0), (6.5, 92.0, 4.6)]
-spreads = [(0.4, 3.5, 0.2), (0.45, 3.5, 0.3), (0.7, 5.0, 0.4)]
+n_core, n_tail = 160, 70
+lead_dir = [-1.0, 0.85, 0.75] ./ 1.5
 
-vibration = Float64[]
-temperature = Float64[]
-pressure = Float64[]
-mode_names = String[]
+dirs = randn(n_core, 3)
+dirs ./= sqrt.(sum(abs2, dirs; dims = 2))
+core = dirs .* (7 .* cbrt.(rand(n_core)))
 
-for (i, (cx, cy, cz)) in enumerate(centers)
-    sx, sy, sz = spreads[i]
-    append!(vibration, cx .+ sx .* randn(n_per_mode))
-    append!(temperature, cy .+ sy .* randn(n_per_mode))
-    append!(pressure, cz .+ sz .* randn(n_per_mode))
-    append!(mode_names, fill(modes[i], n_per_mode))
+tail(sign) = begin
+    t = 6 .+ 37 .* rand(n_tail) .^ 0.8
+    sign .* (t * lead_dir') .+ (0.5 .+ 0.07 .* t) .* randn(n_tail, 3)
 end
+pos = clamp.(vcat(core, tail(1), tail(-1)), -29, 29)
 
 df = DataFrame(
-    VIBRATION => vibration,
-    TEMPERATURE => temperature,
-    PRESSURE => pressure,
-    MODE => mode_names,
+    X_POS => pos[:, 1],
+    Y_POS => pos[:, 2],
+    Z_POS => pos[:, 3],
+    PART => vcat(fill("Core", n_core), fill("Leading tail", n_tail), fill("Trailing tail", n_tail)),
 )
 
 # Plot
@@ -66,12 +60,12 @@ fig = Figure(
 
 ax = Axis3(
     fig[1, 1];
-    title             = "scatter-3d · julia · makie · anyplot.ai",
+    title             = "Stars of an Open Cluster · scatter-3d · julia · makie · anyplot.ai",
     titlesize         = 20,
     titlecolor        = INK,
-    xlabel            = VIBRATION,
-    ylabel            = TEMPERATURE,
-    zlabel            = PRESSURE,
+    xlabel            = X_POS,
+    ylabel            = Y_POS,
+    zlabel            = Z_POS,
     xlabelsize        = 14,
     ylabelsize        = 14,
     zlabelsize        = 14,
@@ -97,23 +91,38 @@ ax = Axis3(
     xzpanelcolor      = ELEVATED_BG,
     yzpanelcolor      = ELEVATED_BG,
     backgroundcolor   = PAGE_BG,
-    azimuth           = 1.275 * pi,
+    azimuth           = 1.25 * pi,
     elevation         = 0.15 * pi,
-    aspect            = (1.4, 1.2, 1),
+    aspect            = (1, 1, 1),
+    limits            = (-30, 30, -30, 30, -30, 30),
+    xticks            = -30:10:30,
+    yticks            = -30:10:30,
+    zticks            = -30:10:30,
 )
 
-groups = unique(skipmissing(df[!, MODE]))
-for (i, name) in enumerate(groups)
-    rows = df[coalesce.(df[!, MODE] .== name, false), :]
-    scatter!(
-        ax, rows[!, VIBRATION], rows[!, TEMPERATURE], rows[!, PRESSURE];
-        color = (IMPRINT_PALETTE[i], 0.85), markersize = 14,
-        strokewidth = 0.5, strokecolor = PAGE_BG, label = name,
-    )
-end
+# Floor shadow: every star projected onto the floor, one even faint gray.
+scatter!(
+    ax, df[!, X_POS], df[!, Y_POS], fill(-30.0, nrow(df));
+    color = RGBAf(0.5, 0.5, 0.5, 0.22), markersize = 14,
+)
+
+# One opaque layer drawn far to near, so the nearer star lies on top.
+groups = unique(skipmissing(df[!, PART]))
+eye = [cos(1.25 * pi) * cos(0.15 * pi), sin(1.25 * pi) * cos(0.15 * pi), sin(0.15 * pi)]
+depth = Matrix(df[!, [X_POS, Y_POS, Z_POS]]) * eye
+order = sortperm(depth)
+star_colors = [IMPRINT_PALETTE[findfirst(==(p), groups)] for p in df[order, PART]]
+scatter!(
+    ax, df[order, X_POS], df[order, Y_POS], df[order, Z_POS];
+    color = star_colors, markersize = 14, strokewidth = 0.5, strokecolor = PAGE_BG,
+)
 
 Legend(
-    fig[1, 1], ax, MODE; framevisible = false, labelcolor = INK,
+    fig[1, 1],
+    [MarkerElement(color = IMPRINT_PALETTE[i], marker = :circle, markersize = 14,
+                   strokewidth = 0.5, strokecolor = PAGE_BG) for i in eachindex(groups)],
+    collect(groups), PART;
+    framevisible = false, labelcolor = INK,
     labelsize = 12, titlecolor = INK, titlesize = 14,
     tellwidth = false, tellheight = false, halign = :right, valign = :center,
     margin = (0, 175, 0, 0),
