@@ -1304,13 +1304,14 @@ class TestExecutionWithNode:
         )
         keep = tmp_path / "keep_hang"
         # `workers=1` schedules renders sequentially, proving `single_group`'s hang never blocks later renders.
+        # The limit holds for the healthy renders too: they take half a second, several on a runner that is busy.
         smoke = run(
-            _catalogue(tmp_path, hang_on_single_group, library="d3"), themes=LIGHT, workers=1, timeout=2.0, keep=keep
+            _catalogue(tmp_path, hang_on_single_group, library="d3"), themes=LIGHT, workers=1, timeout=10.0, keep=keep
         )
         assert (smoke.status, smoke.why, smoke.exit_code()) == ("fail", "perturbation_failed", 1)
         assert smoke.failed == ["single_group"]
         single = _result(smoke, "single_group")
-        assert single["status"] == "fail" and "timed out after 2 s" in str(single["error"])
+        assert single["status"] == "fail" and "timed out after 10 s" in str(single["error"])
         for later in ("fewer_rows", "more_rows", "scaled", "missing_number", ZONE_NAME):
             assert _result(smoke, later)["status"] == "pass"
             assert _result(smoke, later)["canvas"] == {"light": "3200x1800"}

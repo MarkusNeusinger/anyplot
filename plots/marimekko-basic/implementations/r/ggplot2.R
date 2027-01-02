@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' marimekko-basic: Basic Marimekko Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-06
+#' Quality: 86/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
@@ -12,15 +12,18 @@ THEME     <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG   <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK       <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT  <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-LABEL_INK <- "#FFFDF6"  # near-white text sits on top of every saturated fill
+LABEL_LIGHT <- "#FFFDF6"  # near-white value text on dark fills (blue)
+LABEL_DARK  <- "#1A1A17"  # dark value text on light and mid-tone fills (green, lavender, ochre)
 
 # Imprint palette: all eight positions, one per product line in order
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Constants
-LABEL_MIN_AREA <- 0.05  # segments covering less than this share of the grand total stay unlabeled
-COLUMN_GAP     <- 0.008 # gap between columns, as a share of the grand total
+LABEL_MIN_HEIGHT <- 0.10  # segments shorter than this share of their column stay unlabeled
+LABEL_MIN_WIDTH  <- 0.06  # columns narrower than this share of the grand total carry no labels
+COLUMN_GAP       <- 0.016 # gap between neighbouring columns, as a share of the grand total
+LIGHT_TEXT_BELOW <- 0.18  # fills with a relative luminance under this take light value text
 
 # Columns: set these to your table's column names
 REGION  <- "Region"                  # role: x_category
@@ -48,10 +51,22 @@ cols <- df |>
   arrange(desc(total)) |>
   mutate(xmax_raw = cumsum(total), xmin_raw = lag(xmax_raw, default = 0))
 
+# Width of every column is exactly its total; the gap is an offset that grows by one gap per column
 grand_total <- sum(cols$total)
 gap <- grand_total * COLUMN_GAP
 cols <- cols |>
-  mutate(xmin = xmin_raw + gap, xmax = xmax_raw - gap, xmid = (xmin + xmax) / 2)
+  mutate(offset = (row_number() - 1) * gap,
+         xmin = xmin_raw + offset, xmax = xmax_raw + offset, xmid = (xmin + xmax) / 2,
+         width_share = total / grand_total,
+         axis_label = sub(" ", "\n", region))
+
+# Value text: dark on light fills, near-white on dark fills, chosen by fill luminance
+fill_colors <- setNames(IMPRINT_PALETTE[seq_along(products)], products)
+fill_luminance <- apply(grDevices::col2rgb(fill_colors) / 255, 2, function(ch) {
+  ch <- ifelse(ch <= 0.03928, ch / 12.92, ((ch + 0.055) / 1.055)^2.4)
+  sum(ch * c(0.2126, 0.7152, 0.0722))
+})
+label_inks <- ifelse(fill_luminance < LIGHT_TEXT_BELOW, LABEL_LIGHT, LABEL_DARK)
 
 # Segment heights ~ share of the column total, stacked in the data's product order
 tiles <- df |>
@@ -65,23 +80,25 @@ tiles <- df |>
     ymax     = cumsum(value / total),
     ymin     = lag(ymax, default = 0),
     label_y  = (ymin + ymax) / 2,
-    seg_area = (xmax - xmin) * (ymax - ymin)
+    seg_height = ymax - ymin,
+    label_ink  = label_inks[as.character(product)]
   ) |>
   ungroup()
 
-plot_title <- "Global Software Revenue Mix · marimekko-basic · r · ggplot2 · anyplot.ai"
+plot_title <- "Technology Revenue Mix · marimekko-basic · r · ggplot2 · anyplot.ai"
 title_fontsize <- max(8, round(12 * min(1, 67 / nchar(plot_title))))
 
 p <- ggplot(tiles) +
   geom_rect(aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = product),
             color = PAGE_BG, linewidth = 0.6) +
   geom_text(
-    data = filter(tiles, seg_area > grand_total * LABEL_MIN_AREA),
-    aes(x = xmid, y = label_y, label = paste0("$", value, "M")),
-    color = LABEL_INK, size = 3.4, fontface = "bold"
+    data = filter(tiles, seg_height >= LABEL_MIN_HEIGHT, width_share >= LABEL_MIN_WIDTH),
+    aes(x = xmid, y = label_y, label = paste0("$", value, "M"), color = label_ink),
+    size = 3.0, fontface = "bold"
   ) +
+  scale_color_identity() +
   scale_x_continuous(
-    breaks = cols$xmid, labels = cols$region,
+    breaks = cols$xmid, labels = cols$axis_label,
     expand = expansion(mult = c(0, 0.015))
   ) +
   scale_y_continuous(
@@ -101,7 +118,7 @@ p <- ggplot(tiles) +
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
     panel.grid        = element_blank(),
     axis.title        = element_text(color = INK, size = 10),
-    axis.text.x       = element_text(color = INK_SOFT, size = 8.5, angle = 25, hjust = 1, vjust = 1),
+    axis.text.x       = element_text(color = INK_SOFT, size = 8.5, hjust = 0.5, vjust = 1, lineheight = 0.95),
     axis.text.y      = element_text(color = INK_SOFT, size = 8.5),
     axis.ticks        = element_blank(),
     axis.line         = element_blank(),
