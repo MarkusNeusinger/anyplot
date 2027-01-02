@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-bar: Polar Bar Chart (Wind Rose)
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-02
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, Label, Title
+from bokeh.models import ColumnDataSource, HoverTool, Label, Title
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -36,8 +36,13 @@ df = pd.DataFrame({DIRECTION: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], FREQ
 
 # Plot: reads only df and the constants above
 n_dirs = len(df)
-max_freq = df[FREQUENCY].max()
-BAR_SCALE = 0.75  # longest bar reaches this share of the unit plot radius
+# Rings stand at multiples of a round step (1, 2 or 5 times a power of ten) that gives about five rings
+raw_step = df[FREQUENCY].max() / 5
+magnitude = 10 ** np.floor(np.log10(raw_step))
+RING_STEP = next(m * magnitude for m in (1, 2, 5, 10) if m * magnitude >= raw_step)
+ring_values = np.arange(RING_STEP, np.ceil(df[FREQUENCY].max() / RING_STEP) * RING_STEP + 1, RING_STEP)
+ring_max = ring_values[-1]  # the outer circle
+OUTER_RADIUS = 0.85  # plot radius of the outer circle
 
 # Compass angles: 0° = North, clockwise. Bokeh measures counterclockwise from East.
 compass = np.linspace(0, 2 * np.pi, n_dirs, endpoint=False)
@@ -48,7 +53,7 @@ source = ColumnDataSource(
     data={
         "x": [0] * n_dirs,
         "y": [0] * n_dirs,
-        "radius": (df[FREQUENCY] / max_freq * BAR_SCALE).tolist(),
+        "radius": (df[FREQUENCY] / ring_max * OUTER_RADIUS).tolist(),
         "start_angle": (centers - half_width).tolist(),
         "end_angle": (centers + half_width).tolist(),
         "color": [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_dirs)],
@@ -83,18 +88,18 @@ p.title = Title(text="polar-bar · python · bokeh · anyplot.ai", text_font_siz
 p.axis.visible = False
 p.grid.visible = False
 
-# Concentric reference circles at thirds of the longest bar, plus the outer rim
-circle_radii = [BAR_SCALE * f for f in (1 / 3, 2 / 3, 1)]
-for r in circle_radii:
+# Concentric reference circles at round values; the last one is the solid outer circle
+circle_radii = ring_values / ring_max * OUTER_RADIUS
+for r in circle_radii[:-1]:
     p.circle(x=0, y=0, radius=r, fill_color=None, line_color=INK_SOFT, line_width=2, line_dash="dashed", line_alpha=0.3)
-p.circle(x=0, y=0, radius=0.85, fill_color=None, line_color=INK_SOFT, line_width=2, line_alpha=0.5)
+p.circle(x=0, y=0, radius=OUTER_RADIUS, fill_color=None, line_color=INK_SOFT, line_width=2, line_alpha=0.5)
 
 # Radial guide lines for each direction
 for angle in centers:
     p.line([0, np.cos(angle) * 0.85], [0, np.sin(angle) * 0.85], line_color=INK_SOFT, line_width=1.5, line_alpha=0.3)
 
 # Polar bars
-p.wedge(
+bars = p.wedge(
     x="x",
     y="y",
     radius="radius",
@@ -122,30 +127,37 @@ for angle, direction in zip(centers, df[DIRECTION], strict=True):
         )
     )
 
-# Frequency scale labels at the reference circles
-for r in circle_radii:
+# Ring value labels along the line between the SE and S bars, on a small page-colored patch
+scale_angle = np.pi / 2 - 2 * np.pi * 7 / 16  # compass 157.5°
+for r, value in zip(circle_radii, ring_values, strict=True):
     p.add_layout(
         Label(
-            x=0.03,
-            y=r + 0.015,
-            text=f"{r / BAR_SCALE * max_freq:.0f}",
-            text_font_size="22pt",
+            x=np.cos(scale_angle) * r,
+            y=np.sin(scale_angle) * r,
+            text=f"{value:g}",
+            text_font_size="30pt",
             text_color=INK_SOFT,
-            text_align="left",
-            text_baseline="bottom",
+            text_align="center",
+            text_baseline="middle",
+            background_fill_color=PAGE_BG,
+            background_fill_alpha=0.9,
         )
     )
+# Caption in the free lower-left corner
 p.add_layout(
     Label(
-        x=0.03,
-        y=BAR_SCALE + 0.055,
-        text=FREQUENCY,
-        text_font_size="22pt",
+        x=-1.02,
+        y=-1.0,
+        text=f"Rings: {FREQUENCY}",
+        text_font_size="30pt",
         text_color=INK_SOFT,
         text_align="left",
         text_baseline="bottom",
     )
 )
+
+# Hover: direction and percentage of a bar
+p.add_tools(HoverTool(renderers=[bars], tooltips=[(DIRECTION, f"@{{{DIRECTION}}}"), (FREQUENCY, f"@{{{FREQUENCY}}}")]))
 
 # Save as HTML
 output_file(f"plot-{THEME}.html")
@@ -167,6 +179,9 @@ driver.set_window_size(SIZE, SIZE)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": SIZE, "height": SIZE, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")

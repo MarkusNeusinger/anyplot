@@ -4,6 +4,16 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from core.database import connection
+
+
+@pytest.fixture(autouse=True)
+def module_as_before():
+    """These tests reload the module with an invented address; without this, every later test would see it."""
+    before = dict(vars(connection))
+    yield
+    vars(connection).update(before)
+
 
 class TestIsDbConfigured:
     """Tests for is_db_configured function."""
