@@ -136,7 +136,7 @@ new Chart(canvas, {
         pointHoverRadius: 6,
       },
       {
-        label: `y = x  (no autocorrelation)`,
+        label: "y = x (reference)",
         type: "line",
         data: diagData,
         borderColor: t.inkSoft,
