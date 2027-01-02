@@ -10,10 +10,13 @@
   code has one meaning for where a line or a comment ends. The render sandbox
   enforces the plotnine rule and UTF-8 on its own as well. Every catalogue plot
   the chat accepted before is still accepted.
-- **Agent chat code validator: one readable way for a pygal chart to draw its
-  own shapes.** A pygal chart can draw more than its data, such as the cells of
-  a heatmap with their labels. The check now reads everything a chart adds to
-  the saved page: groups, shapes, and texts, with their geometry, colors, and
-  font. Anything else is refused, and the message says what to write instead.
-  Every pygal plot of the catalogue that the chat accepted before is still
-  accepted.
+- **Agent chat code validator: the page a pygal chart draws stays the chart's
+  own.** A pygal plot no longer changes the elements of its page while the chart
+  is drawn. A plot that shows more than its data, such as labels in the cells of
+  a heatmap, adds them as SVG text to the finished chart, which the check reads,
+  and the message says so. Every pygal plot of the catalogue that the chat
+  accepted before is still accepted.
+- **Agent chat code validator: a JavaScript plot takes only the chart from its
+  library.** Members that hand out the page's window or load a file are refused
+  in JavaScript, and a test checks every export of the installed chart libraries
+  for new ones. No JavaScript plot of the catalogue uses one.

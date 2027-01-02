@@ -318,16 +318,13 @@ Decisions this module takes where the design leaves room:
   that way), whose `css`, `js` and `defs` keys are checked the same way. A string that
   contains `googlefont:` is a `url-literal`. Findings are `banned-keyword` for a value and
   `banned-attribute` for an attribute.
-* **pygal's drawing.** While a chart is drawn, `.svg` and `.nodes` hold the elements of the
-  page, and an element takes any other one, so neither is a value. A file draws with
-  `chart.svg.node(parent, "rect", x=0, ...)` in a function that it assigns to `chart._plot`:
-  the parent is a group of the chart (`chart.nodes["plot"]`), another such call, or a name bound
-  only to those; the tag is a literal out of `PYGAL_TAGS`; the attributes are geometry and paint
-  (`PYGAL_ATTRIBUTES`), a name with a hyphen as `attrib={"stroke-width": 2}`, because pygal
-  writes the keyword `stroke_width=` with its underscore. Such an element gets its `.text`, which
-  pygal escapes, and is used for nothing else (`_check_pygal_drawing`). The attributes that a
-  value gives its mark (`{"value": 3, "node": {...}}`) have the same names
-  (`_check_pygal_marks`).
+* **pygal's page.** While a chart is drawn, `.svg` and `.nodes` hold the elements of the page,
+  and an element takes any other one, so both names are banned (`LIBRARY_BANS`), and so is
+  assigning a method that pygal hands an element or whose result it saves
+  (`_check_pygal_methods`). A file that draws more adds SVG text to the rendered chart
+  (`chart.render().decode().replace("</svg>", extra + "</svg>")`), which the rules for
+  strings read. The attributes that a value gives its mark (`{"value": 3, "node": {...}}`)
+  are literal names out of `PYGAL_MARK_ATTRIBUTES` (`_check_pygal_marks`).
 * **lets-plot.** `LetsPlot` is used only as `LetsPlot.setup_html()` without arguments
   (every one of the 325 catalogue files; `set` points the HTML's script at any URL and
   `setup_show_ext` starts a browser), and `.props`, which hands out a layer's spec dict
@@ -537,7 +534,7 @@ from collections import defaultdict
 from collections.abc import Callable, Container, Iterable
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Literal, TypeGuard, TypeVar, cast
+from typing import Literal, TypeVar, cast
 
 from core.constants import SUPPORTED_LIBRARIES
 from core.palette import IMPRINT
@@ -1634,7 +1631,7 @@ LIBRARY_BANS: dict[str, frozenset[str]] = {
     # `find_library` (which runs ldconfig and gcc), the pycairo shim and the file readers and writers of its
     # surfaces. `cut` is pandas' binning function with the other libraries, the rest are plausible names there.
     # `svg` and `nodes` are the same live tree while a chart draws itself, `Svg` its class, and `decorate` and `alter`
-    # the helpers that are handed its elements; `_check_pygal_drawing` admits the one shape that draws.
+    # the helpers that are handed its elements. A file that draws more adds SVG text to what `render()` returns.
     "pygal": frozenset(
         {
             "svg",
@@ -1981,6 +1978,11 @@ _TABLE_METHODS = _STRING_DISPATCH_METHODS | {"pivot_table"}
 _FUNCTION_KEYWORDS = frozenset({"aggfunc", "estimator"})
 """Keywords that take such a function on any call (`sns.barplot(estimator="median")`), and the attributes an object
 keeps it in, which no plot writes."""
+_PYGAL_DRAWING = (
+    ' → add SVG text to the rendered chart: svg = chart.render().decode().replace("</svg>", extra + "</svg>"), '
+    "saved with cairosvg.svg2png(bytestring=svg.encode(), write_to=...)"
+)
+"""How a pygal file draws what the chart has no option for."""
 _BAN_HINTS = {
     **dict.fromkeys(
         ("Agg", "Est"), " → aggregate the table before the plot: df.groupby('a', as_index=False).agg(b=('b', 'mean'))"
@@ -1994,8 +1996,7 @@ _BAN_HINTS = {
         " → write the expression in aes(); the plot computes it when it draws",
     ),
     "evaluate": " → call a scipy density itself: kde(x)",
-    "svg": ' → draw with chart.svg.node(chart.nodes["plot"], "rect", x=0, y=0, width=10, height=10)',
-    "nodes": ' → read one group by its name, as in chart.nodes["plot"], and draw into it with chart.svg.node(...)',
+    **dict.fromkeys(("svg", "nodes"), _PYGAL_DRAWING),
 }
 """What to write instead of a banned attribute, where the model would not know it."""
 FUNCTION_MODULES = frozenset(
@@ -2043,27 +2044,17 @@ _OLD_STATISTIC = re.compile(r"\bstat\(|\.\.\w+\.\.")
 evaluates what is left, which is another text than the one the walk reads."""
 PYGAL_CONFIG_KEYS = frozenset({"css", "js", "defs"})
 """pygal's chart options that read files or embed markup (module docstring, "pygal's config")."""
-PYGAL_TAGS = frozenset(
-    {"g", "rect", "path", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "title"}
-)
-"""The elements `chart.svg.node(...)` may draw: shapes, groups and texts, none of which runs or loads anything."""
-PYGAL_ATTRIBUTES = frozenset(
-    {
-        *("x", "y", "dx", "dy", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "points"),
-        *("transform", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray"),
-        *("opacity", "fill-opacity", "stroke-opacity", "font-size", "font-family", "font-weight", "text-anchor"),
-        *("dominant-baseline", "class"),
-    }
-)
-"""The attributes such an element may get, in SVG's spelling: geometry and paint. pygal writes a keyword as it stands
-but for a `_` at its end (`class_`), so a name with a hyphen is a key of `attrib={...}`."""
-_DRAWN_ATTRIBUTES = "use geometry (x, width, d, points, transform), fill, stroke, opacity, the font or class_"
 PYGAL_MARK_ATTRIBUTES: dict[str, frozenset[str]] = {
-    "node": PYGAL_ATTRIBUTES | {"style"},
+    "node": frozenset(
+        {
+            *("r", "rx", "ry", "width", "height", "transform", "opacity", "fill", "fill-opacity", "style"),
+            *("stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-linecap", "stroke-linejoin"),
+        }
+    ),
     "xlink": frozenset({"href", "target"}),
 }
 """The entries of a value's dict (`{"value": 3, "node": {"r": 8}}`) that pygal writes as attributes of its mark → the
-attributes they may set."""
+attributes they may set: the mark's size, place and paint, and a link's target."""
 PYGAL_PRIVATE_SETTINGS = frozenset({"_series_margin", "_serie_margin", "_self_close", "_fill", "_plot"})
 """The private names of a chart that a file may assign: three settings, and the two methods it may replace, `_fill`,
 which gets points, and `_plot`, which gets nothing. pygal hands others the elements it draws; a test walks it."""
@@ -3032,7 +3023,7 @@ class _Scan:
         self._check_statements()
         if library == "pygal":
             self._check_pygal_config()  # before the strings: it marks pygal's own stylesheets for the URL rule
-            self._check_pygal_drawing()
+            self._check_pygal_methods()
             self._check_pygal_marks()
         if library == "letsplot":
             self._check_letsplot_object()
@@ -3398,11 +3389,7 @@ class _Scan:
             elif (
                 attribute.attr in BANNED_ATTRIBUTES
                 or attribute.attr in _ANY_RECEIVER_ESCAPES
-                or (
-                    attribute.attr in self.library_bans
-                    and not self._is_mapping_module(attribute)
-                    and not self._is_drawing(attribute)
-                )
+                or (attribute.attr in self.library_bans and not self._is_mapping_module(attribute))
                 or _is_unsafe_helper(attribute.attr)
             ):
                 hint = _BAN_HINTS.get(attribute.attr, "")
@@ -4722,128 +4709,14 @@ class _Scan:
         parent = self.parents.get(name)
         return isinstance(parent, ast.keyword) and parent.arg is None
 
-    def _is_drawing_call(self, node: ast.AST | None) -> TypeGuard[ast.Call]:
-        """`chart.svg.node(...)`, which adds an element to the SVG the chart is drawing."""
-        match node:
-            case ast.Call(func=ast.Attribute(attr="node", value=ast.Attribute(attr="svg", value=ast.Name() as chart))):
-                return self.resolve(chart) is None
-        return False
-
-    def _is_element(self, node: ast.AST | None) -> bool:
-        """An element of that SVG: a group pygal made (`chart.nodes["plot"]`), or what a drawing call returns."""
-        match node:
-            case ast.Subscript(
-                value=ast.Attribute(attr="nodes", value=ast.Name() as chart),
-                slice=ast.Constant(value=str()),
-                ctx=ast.Load(),
-            ):
-                return self.resolve(chart) is None
-        return self._is_drawing_call(node)
-
-    def _is_drawing(self, attribute: ast.Attribute) -> bool:
-        """Whether `.svg` or `.nodes` stands in the one shape that draws (`_check_pygal_drawing`)."""
-        parent = self.parents.get(attribute)
-        if attribute.attr == "svg":
-            return parent is not None and self._is_drawing_call(self.parents.get(parent))
-        return attribute.attr == "nodes" and self._is_element(parent)
-
-    @cached_property
-    def elements(self) -> list[ast.expr]:
-        return [node for node in (*self.of(ast.Call), *self.of(ast.Subscript)) if self._is_element(node)]
-
-    @cached_property
-    def element_names(self) -> dict[str, list[ast.AST]]:
-        """The names that a plain `name = ...` binds to an element → the places that bind them to anything else."""
-        targets = {element: _single_name_target(self.parents[element]) for element in self.elements}
-        places = {target for target in targets.values() if target is not None}
-        names = sorted({place.id for place in places})
-        return {name: [place for place in self._binding_nodes(name) if place not in places] for name in names}
-
-    def _is_drawn_into(self, element: ast.expr) -> bool:
-        """Whether an element is used where the walk can follow it: as the parent of a drawing call, or for its
-        `.text = ...`."""
-        parent = self.parents.get(element)
-        if self._is_drawing_call(parent):
-            return bool(parent.args) and parent.args[0] is element
-        return isinstance(parent, ast.Attribute) and parent.attr == "text" and isinstance(parent.ctx, ast.Store)
-
-    def _check_pygal_drawing(self) -> None:
-        """A chart draws itself through a live SVG tree, and whatever holds an element of it can put any other one into
-        the saved page. So a file draws in one shape, `chart.svg.node(parent, "rect", x=0, ...)`, with a tag and
-        attributes that the walk reads (`PYGAL_TAGS`, `PYGAL_ATTRIBUTES`). An element is the parent of another such
-        call, gets its `.text`, or keeps a name that is used for nothing else. The methods of a chart that are handed
-        elements, and the one that returns the page, are never replaced (`PYGAL_PRIVATE_SETTINGS`)."""
-        for element in self.elements:
-            if self._is_drawing_call(element):
-                self._check_drawing_call(element)
-            parent = self.parents[element]
-            kept = isinstance(parent, ast.Expr) or _single_name_target(parent) is not None
-            if not kept and not self._is_drawn_into(element):
-                message = (
-                    "an element of the chart may not be handed on → keep it under a name: "
-                    'group = chart.svg.node(chart.nodes["plot"], "g")'
-                )
-                self.add("banned-call", message, element)
-        for name, others in self.element_names.items():
-            for place in others:
-                message = f"'{name}' holds an element of the chart → give anything else a name of its own"
-                self.add("banned-call", message, place)
-            for load in self.loads.get(name, []):
-                if not self._is_drawn_into(load):
-                    message = (
-                        f"'{name}' is an element of the chart → draw into it with chart.svg.node({name}, ...) or set "
-                        f"{name}.text, and give its attributes in the call that makes it"
-                    )
-                    self.add("banned-attribute", message, load)
+    def _check_pygal_methods(self) -> None:
+        """A chart calls its own methods while it draws: it hands them the elements of the page, or saves what they
+        return. A file assigns only those that get neither (`PYGAL_PRIVATE_SETTINGS`)."""
         for attribute in self.of(ast.Attribute):
             private = attribute.attr.startswith("_") and attribute.attr not in PYGAL_PRIVATE_SETTINGS
             if not isinstance(attribute.ctx, ast.Load) and (private or attribute.attr == "render"):
-                message = (
-                    f"'.{attribute.attr}' is pygal's own and not assigned → draw in a function: chart._plot = draw"
-                )
+                message = f"'.{attribute.attr}' is pygal's own and not assigned{_PYGAL_DRAWING}"
                 self.add("banned-attribute", message, attribute)
-
-    def _check_drawing_call(self, call: ast.Call) -> None:
-        """The parent, the tag and the attributes of one `chart.svg.node(...)`."""
-        if len(call.args) != 2 or any(isinstance(argument, ast.Starred) for argument in call.args):
-            message = (
-                "chart.svg.node takes the parent and the tag by position, the attributes as keywords "
-                '→ chart.svg.node(chart.nodes["plot"], "rect", x=0, y=0, width=10, height=10)'
-            )
-            self.add("banned-call", message, call)
-            return
-        parent, tag = call.args
-        named = isinstance(parent, ast.Name) and self.element_names.get(parent.id) == []
-        if not named and not self._is_element(parent):
-            message = (
-                "chart.svg.node draws into a group of the chart or an element it made "
-                '→ chart.nodes["plot"], or a name bound only to such an element'
-            )
-            self.add("banned-call", message, parent)
-        if not (isinstance(tag, ast.Constant) and tag.value in PYGAL_TAGS):
-            message = f"chart.svg.node takes its tag as a literal → one of {', '.join(sorted(PYGAL_TAGS))}"
-            self.add("banned-call", message, tag)
-        for keyword in call.keywords:
-            if keyword.arg is None or keyword.arg == "attrib":
-                if not isinstance(keyword.value, ast.Dict):
-                    message = 'attrib= takes a dict literal → attrib={"stroke-width": 2}'
-                    self.add("banned-keyword", message, keyword)
-                    continue
-                self._check_attribute_keys([keyword.value], PYGAL_ATTRIBUTES)
-            elif keyword.arg != "class_" and (keyword.arg not in PYGAL_ATTRIBUTES or keyword.arg == "class"):
-                spelled = keyword.arg.replace("_", "-")
-                if spelled in PYGAL_ATTRIBUTES:
-                    message = f"pygal writes '{keyword.arg}=' with its underscore → attrib={{\"{spelled}\": ...}}"
-                else:
-                    message = f"'{keyword.arg}=' is not allowed here → {_DRAWN_ATTRIBUTES}"
-                self.add("banned-keyword", message, keyword)
-
-    def _check_attribute_keys(self, dicts: list[ast.expr], allowed: frozenset[str]) -> None:
-        """Dicts that pygal writes as the attributes of an element: every key is a literal out of `allowed`."""
-        for key in self._dict_entries(dicts):
-            if not (isinstance(key, ast.Constant) and key.value in allowed):
-                message = f"an attribute of an element is a literal name → {_DRAWN_ATTRIBUTES}"
-                self.add("banned-keyword", message, key)
 
     def _check_pygal_marks(self) -> None:
         """The dicts of a value that pygal writes as attributes of its mark (`PYGAL_MARK_ATTRIBUTES`), where they are
@@ -4868,7 +4741,11 @@ class _Scan:
                 elif isinstance(item, ast.Dict) or (isinstance(item, ast.Name) and self._dict_parts(item.id)[1]):
                     dicts[cast(str, name)].append(item)
         for name, found in dicts.items():
-            self._check_attribute_keys(found, PYGAL_MARK_ATTRIBUTES[name])
+            allowed = PYGAL_MARK_ATTRIBUTES[name]
+            for key in self._dict_entries(found):
+                if not (isinstance(key, ast.Constant) and key.value in allowed):
+                    message = f"a key of '{name}' is an attribute of the mark → one of {', '.join(sorted(allowed))}"
+                    self.add("banned-keyword", message, key)
 
     def _check_bokeh_tooltips(self) -> None:
         """bokeh's `tooltips`, which BokehJS parses as HTML, a string template and each pair's value alike (module

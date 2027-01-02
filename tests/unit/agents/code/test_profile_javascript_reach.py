@@ -1,0 +1,191 @@
+"""What a JavaScript snippet may take from its library (`profiles/javascript/validate.py`, "The page's objects").
+
+An export that hands out the page's window or document, or that loads a URL, is refused by its name. The tables of those
+names (`LIBRARY_DENIED`, `MODULE_DENIED`) come from a run of every export of the packages in `package-lock.json`, and the
+first test repeats it (`export_survey.mjs`): a package update that adds such an export fails here until it is refused.
+It needs Node, the lock's `node_modules` and Playwright's browser, which CI's test job has.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from agents.anyplot.code.profiles.javascript.allowlist import specifiers
+from agents.anyplot.code.profiles.javascript.regions import LIBRARY_GLOBALS
+from agents.anyplot.code.profiles.javascript.validate import (
+    DENIED_NAMES,
+    LIBRARY_DENIED,
+    MODULE_DENIED,
+    PAGE_FUNCTIONS,
+    validate_security,
+)
+from tests.libraries import skip_or_fail_js_runtime
+
+from .conftest import REPO_ROOT
+
+
+SURVEY = Path(__file__).with_name("export_survey.mjs")
+NODE_MODULES = Path(os.environ.get("ANYPLOT_NODE_MODULES", REPO_ROOT / "node_modules"))
+BUNDLES = {
+    "Chart": "chart.js/dist/chart.umd.js",
+    "d3": "d3/dist/d3.min.js",
+    "echarts": "echarts/dist/echarts.min.js",
+    "Highcharts": "highcharts/highcharts.js",
+}
+"""The scripts that the render harness puts into the page (`automation/js-render/render.mjs`), by their global."""
+LIBRARIES = {name: library for library, name in LIBRARY_GLOBALS.items() if name is not None}
+
+
+def findings(body: str, library: str, imports: str = "") -> list[str]:
+    """The messages for `body`, in a function whose parameters stand for values the run decides."""
+    head = f"//# anyplot-orientation: landscape\n{imports}\n"
+    code = f"{head}function draw(el, value, name, text, row) {{\n  {body}\n}}\n"
+    return [finding.message for finding in validate_security(code, library=library)]
+
+
+def uses(owner: str, members: list[str]) -> list[list[str]]:
+    """The findings of each way to take `members` from a library's global or from a module."""
+    dotted = ".".join(members)
+    if owner in LIBRARIES:
+        taken = f"const {{ {members[0]}: own }} = {owner};"
+        return [findings(body, LIBRARIES[owner]) for body in (f"return {owner}.{dotted};", taken)]
+    named = f'import {{ {members[0]} as own }} from "{owner}";'
+    return [
+        findings("", "muix", named),
+        findings(f"return lib.{dotted};", "muix", f'import * as lib from "{owner}";'),
+        findings(f"const {{ {members[0]}: own }} = lib;", "muix", f'import lib from "{owner}";'),
+    ]
+
+
+def test_every_export_that_hands_out_the_page_or_loads_a_url_is_refused() -> None:
+    node = shutil.which("node")
+    if node is None or not (NODE_MODULES / "playwright").is_dir():
+        skip_or_fail_js_runtime("needs node on PATH and the lock's node_modules (ANYPLOT_NODE_MODULES)")
+    request = json.dumps({"globals": BUNDLES, "modules": sorted(specifiers())})
+    done = subprocess.run(
+        [node, str(SURVEY), str(NODE_MODULES), request], capture_output=True, text=True, timeout=240, check=False
+    )
+    if done.returncode != 0:
+        skip_or_fail_js_runtime(f"the survey of the packages did not run here: {done.stderr.strip()[-300:]}")
+    survey = json.loads(done.stdout.splitlines()[-1])
+
+    assert survey["called"] > 2_000
+    assert {name for name in survey["failed"] if "Pigment" not in name} <= {
+        "react-dom/server.bun",
+        "react-dom/server.node",
+        "react-dom/static.node",
+    }
+    found = {(owner, *members) for (owner, *members), what in survey["found"] if what != "again"}
+    assert {("d3", "json"), ("d3", "window"), ("Highcharts", "doc"), ("react-dom", "preload")} <= found
+    owners = {owner for owner, *_ in found}
+    again = {(owner, *members) for (owner, *members), what in survey["found"] if what == "again" and owner in owners}
+    passing = [(owner, *members) for owner, *members in sorted(found | again) if not all(uses(owner, members))]
+    assert passing == []
+
+
+@pytest.mark.parametrize(
+    ("owner", "member"),
+    [(owner, member) for table in (LIBRARY_DENIED, MODULE_DENIED) for owner in table for member in table[owner]],
+)
+def test_a_member_of_the_tables_is_refused_in_every_way_to_take_it(owner: str, member: str) -> None:
+    assert all(uses(owner, [member]))
+
+
+@pytest.mark.parametrize(
+    ("owner", "member"),
+    [("d3", "scaleLinear"), ("Highcharts", "chart"), ("react-dom", "createPortal"), ("@mui/material", "Box")],
+)
+def test_the_other_members_pass(owner: str, member: str) -> None:
+    assert not any(uses(owner, [member]))
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "const other = d3;",
+        "const library = { d3 };",
+        "const { ...all } = d3;",
+        "return d3[name];",
+        "return Object.keys(d3);",
+        "let own;\n  ({ json: own } = d3);",
+        "const { json = value } = d3;",
+    ],
+)
+def test_a_library_has_one_name_and_its_members_are_named(body: str) -> None:
+    assert findings(body, "d3")
+
+
+def test_a_library_without_such_members_is_a_value() -> None:
+    assert findings("text(Chart);", "chartjs") == []
+    button = 'import Button from "@mui/material/Button";\nimport { Box } from "@mui/material";'
+    assert findings("text(Button, Box);", "muix", button) == []
+    assert findings("return <lib.Box><lib.Chip /></lib.Box>;", "muix", 'import * as lib from "@mui/material";') == []
+
+
+def test_typescripts_import_alias_is_no_way_to_take_a_member() -> None:
+    code = '//# anyplot-orientation: landscape\nimport * as lib from "react";\nimport own = lib.version;\n'
+    assert "banned-import" in {finding.rule for finding in validate_security(code, library="muix")}
+
+
+@pytest.mark.parametrize("name", sorted(PAGE_FUNCTIONS))
+def test_a_function_of_the_window_is_called_on_no_value_and_a_field_of_that_name_is_read(name: str) -> None:
+    assert name in DENIED_NAMES
+    for body in (f"value.{name}(text);", f"new value.{name}(text);", f'value["{name}"](text);', f"value?.{name}?.();"):
+        assert findings(body, "chartjs"), body
+    assert findings(f"return [row.{name}, row.{name} - value];", "chartjs") == []
+
+
+@pytest.mark.parametrize("call", ["assign(text)", "replace(text)", "reload()"])
+def test_no_value_navigates(call: str) -> None:
+    assert findings(f"value.{call};", "chartjs")
+
+
+@pytest.mark.parametrize("member", ["getRootNode", "composedPath", "ownerWindow", "ownerDocument"])
+def test_a_member_that_leads_to_the_page_is_refused_on_any_value(member: str) -> None:
+    for body in (f"return value.{member};", f"const {{ {member} }} = value;", f'const key = "{member}";'):
+        assert findings(body, "chartjs"), body
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "Object.assign({}, row);",
+        'return text.replace("a", "b");',
+        "return row.location === name;",
+        "return [row.view, row.window, row.win, row.doc, row.preload];",
+        "const { open, close, preload, window: span } = row;",
+        'el.addEventListener("click", (event) => text(event.target.value));',
+        "setTimeout(() => text(name), 10);",
+    ],
+)
+def test_data_fields_events_and_text_pass(body: str) -> None:
+    assert findings(body, "chartjs") == []
+
+
+@pytest.mark.parametrize("name", ["setTimeout", "setInterval"])
+def test_a_timer_takes_a_function_on_any_value(name: str) -> None:
+    assert findings(f"value.{name}(text, 1);", "chartjs")
+    assert findings(f"value.{name}(() => text(name), 1);", "chartjs") == []
+
+
+@pytest.mark.parametrize("name", ["src", "href", "srcdoc", "innerHTML", "outerHTML", "onclick", "location"])
+def test_d3_sets_no_url_and_no_markup_as_a_property(name: str) -> None:
+    assert findings(f'd3.select(el).property("{name}", value);', "d3")
+    assert findings(f'd3.select(el).property(name ? "{name}" : "id", value);', "d3")
+
+
+def test_d3_sets_other_properties_by_a_written_name() -> None:
+    for name in ("checked", "value", "disabled", "textContent"):
+        assert findings(f'd3.select(el).property("{name}", value);', "d3") == []
+    assert findings('return d3.select(el).property("value");', "d3") == []
+    assert findings('d3.select(el).property("src", el.toDataURL());', "d3") == []
+    assert findings("d3.select(el).property(name, value);", "d3") == ["property takes the name it writes as a literal"]
+
+
+def test_a_transition_sets_no_url_either() -> None:
+    assert findings('d3.select(el).transition().attrTween("href", value);', "d3")
+    assert findings('d3.select(el).transition().attrTween("d", value);', "d3") == []

@@ -4033,91 +4033,18 @@ SVG_NAMESPACE_LOOKALIKES = [
 ]
 
 
-PYGAL_PLOT_GROUP = 'chart.nodes["plot"]'
-
-
-def pygal_drawing(*lines: str) -> str:
-    """A minimal valid pygal file whose chart draws itself with the statements `lines`."""
-    body = "".join(f"    {line}\n" for line in lines)
-    return pygal_plot(f"chart = pygal.Bar()\n\n\ndef draw(*_):\n{body}\n\nchart._plot = draw\n")
-
-
-PYGAL_DRAWINGS = [
-    pytest.param(
-        [f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", x=1, y=2, width=3, height=4, fill=PAGE_BG, class_="cell")'],
-        id="a shape",
-    ),
-    pytest.param(
-        [
-            f"group = {PYGAL_PLOT_GROUP}",
-            'cells = chart.svg.node(group, "g", transform="translate(4, 4)")',
-            "for i, name in enumerate(df.columns):",
-            '    label = chart.svg.node(cells, "text", x=i, y=2)',
-            '    label.text = f"{name}"',
-        ],
-        id="named elements",
-    ),
-    pytest.param(
-        [f'chart.svg.node(chart.svg.node({PYGAL_PLOT_GROUP}, "g"), "title").text = "a"'], id="one call in another"
-    ),
-    pytest.param(
-        [f'chart.svg.node({PYGAL_PLOT_GROUP}, "line", x1=0, x2=9, attrib={{"stroke-width": 2, "stroke": "#009E73"}})'],
-        id="attrib",
-    ),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "line", **{{"stroke-width": 2}})'], id="unpacked attributes"),
-    pytest.param(
-        ["x, y = chart.view((1, 2))", f'chart.svg.node({PYGAL_PLOT_GROUP}, "circle", cx=x, cy=y, r=4)'],
-        id="a place on the scales",
-    ),
-    pytest.param(
-        [
-            f'node = chart.svg.node({PYGAL_PLOT_GROUP}, "g")',
-            f'node = chart.svg.node({PYGAL_PLOT_GROUP}, "text", x=1)',
-            'node.text = "b"',
-        ],
-        id="a name bound to two elements",
-    ),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", fill="url(#pattern)")'], id="a paint of the page"),
-]
-"""`chart.svg.node(...)` in the shape the walk reads."""
-PYGAL_OTHER_DRAWINGS = [
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "image")'], id="another tag"),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "re" + "ct")'], id="a tag built at run time"),
-    pytest.param(['tag = "rect"', f"chart.svg.node({PYGAL_PLOT_GROUP}, tag)"], id="a tag in a variable"),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, tag="rect")'], id="a tag by keyword"),
-    pytest.param([f"chart.svg.node({PYGAL_PLOT_GROUP})"], id="no tag"),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", {{"x": 1}})'], id="attributes by position"),
-    pytest.param([f'chart.svg.node(*[{PYGAL_PLOT_GROUP}, "rect"])'], id="unpacked arguments"),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", tabindex=1)'], id="another attribute"),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", x_=1)'], id="a keyword pygal spells otherwise"),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", style="fill: red")'], id="a style"),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", attrib={{"tabindex": 1}})'], id="another one in attrib"),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", attrib={{"x" + "1": 1}})'], id="a name built for it"),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", attrib={{**{{"tabindex": 1}}}})'], id="nested in it"),
-    pytest.param(['more = {"x": 1}', f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", attrib=more)'], id="attrib by name"),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", **{{"tabindex": 1}})'], id="another one unpacked"),
-    pytest.param(['chart.svg.node(None, "rect")'], id="no parent"),
-    pytest.param(['group = "plot"', 'chart.svg.node(chart.nodes[group], "rect")'], id="a group in a variable"),
-    pytest.param(['chart.svg.node(chart.nodes.get("plot"), "rect")'], id="a group by a method"),
-    pytest.param(['chart.svg.node(chart.state.nodes["plot"], "rect")'], id="a group by another path"),
-    pytest.param([f'[chart][0].svg.node({PYGAL_PLOT_GROUP}, "rect")'], id="a chart without a name"),
-    pytest.param(["for group in chart.nodes.values():", '    chart.svg.node(group, "rect")'], id="a loop over groups"),
-    pytest.param([f'chart.nodes["new"] = {PYGAL_PLOT_GROUP}'], id="a new group"),
-    pytest.param(["svg = chart.svg", f'svg.node({PYGAL_PLOT_GROUP}, "rect")'], id="the drawing under a name"),
-    pytest.param([f"chart.svg.line({PYGAL_PLOT_GROUP}, [(0, 0), (1, 1)])"], id="another method of the drawing"),
-    pytest.param(["root = chart.svg.root"], id="the page"),
-    pytest.param([f"group = {PYGAL_PLOT_GROUP}", 'group.set("x", "1")'], id="a method of an element"),
-    pytest.param([f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect").set("x", "1")'], id="a method of a call"),
-    pytest.param([f"group = {PYGAL_PLOT_GROUP}", 'group.attrib["x"] = "1"'], id="an element's attributes"),
-    pytest.param([f"group = {PYGAL_PLOT_GROUP}", 'group.tag = "g"'], id="an element's tag"),
-    pytest.param([f"group = {PYGAL_PLOT_GROUP}", "text = group.text"], id="a text read"),
-    pytest.param([f"group = {PYGAL_PLOT_GROUP}", "other = group"], id="a second name"),
-    pytest.param([f"group = {PYGAL_PLOT_GROUP}", 'chart.svg.node(group, "g")', "group = df"], id="a name used twice"),
-    pytest.param([f"group, x = {PYGAL_PLOT_GROUP}, 1", 'chart.svg.node(group, "rect", x=x)'], id="two names at once"),
-    pytest.param([f"groups = [{PYGAL_PLOT_GROUP}]"], id="an element in a list"),
-    pytest.param([f"return {PYGAL_PLOT_GROUP}"], id="an element returned"),
-    pytest.param([f"print({PYGAL_PLOT_GROUP})"], id="an element as an argument"),
-    pytest.param([f"if (group := {PYGAL_PLOT_GROUP}) is not None:", "    pass"], id="an assignment expression"),
+PYGAL_ADVICE = (
+    ' → add SVG text to the rendered chart: svg = chart.render().decode().replace("</svg>", extra + "</svg>"), '
+    "saved with cairosvg.svg2png(bytestring=svg.encode(), write_to=...)"
+)
+PYGAL_PAGE_USES = [
+    pytest.param('chart.svg.node(chart.nodes["plot"], "rect", x=1, y=2)', id="a shape drawn in a group"),
+    pytest.param('group = chart.nodes["plot"]', id="a group"),
+    pytest.param("groups = list(chart.nodes.values())", id="every group"),
+    pytest.param('group = chart.state.nodes["plot"]', id="a group through the state"),
+    pytest.param("svg = chart.svg", id="the drawing under a name"),
+    pytest.param("root = [chart][0].svg.root", id="the page of a chart without a name"),
+    pytest.param("chart.svg = chart.nodes = None", id="both written"),
 ]
 
 
@@ -4354,37 +4281,22 @@ class TestPygalProfile:
         assert rules_of(library_plot("matplotlib", body), "matplotlib") == set()
         assert rules_of(pygal_plot("import pandas as pd\n" + body), "pygal") == {"banned-attribute"}
 
-    @pytest.mark.parametrize("lines", PYGAL_DRAWINGS)
-    def test_a_chart_draws_shapes_and_texts_of_its_own(self, lines: list[str]) -> None:
-        assert validate_security(pygal_drawing(*lines), library="pygal") == []
+    @pytest.mark.parametrize("use", PYGAL_PAGE_USES)
+    def test_the_elements_of_the_page_are_refused_with_advice(self, use: str) -> None:
+        """An element of the page takes any other one, so a file reads none, in a function that draws either."""
+        bodies = [f"{use}\n", f"def draw(*_):\n    {use}\n\n\nchart._plot = draw\n"]
+        for body in bodies:
+            findings = validate_security(pygal_plot("chart = pygal.Bar()\n" + body), library="pygal")
+            assert {f.rule for f in findings} == {"banned-attribute"}
+            assert all(f.message.endswith(PYGAL_ADVICE) for f in findings)
 
-    @pytest.mark.parametrize("lines", PYGAL_OTHER_DRAWINGS)
-    def test_a_drawing_in_any_other_shape_is_refused_with_advice(self, lines: list[str]) -> None:
-        """An element of the page takes any other one, so the walk reads each one that a file adds."""
-        findings = validate_security(pygal_drawing(*lines), library="pygal")
-        assert {f.rule for f in findings} <= {"banned-call", "banned-attribute", "banned-keyword"}
-        assert findings and all(" → " in f.message for f in findings)
-
-    def test_a_hyphen_goes_through_attrib(self) -> None:
-        """pygal writes a keyword as it stands but for a `_` at its end, so `stroke_width=` sets no stroke."""
-        pygal = import_library("pygal")
-        chart = pygal.Bar()
-        chart.add("a", [1])
-        chart._plot = lambda: chart.svg.node(
-            chart.nodes["plot"], "line", attrib={"stroke-width": 7}, stroke_width=8, class_="own"
-        )
-        page = chart.render(is_unicode=True)
-        assert 'stroke-width="7"' in page and 'stroke_width="8"' in page and 'class="own"' in page
-
-        line = f'chart.svg.node({PYGAL_PLOT_GROUP}, "line", stroke_width=8)'
-        findings = validate_security(pygal_drawing(line), library="pygal")
-        assert [f.rule for f in findings] == ["banned-keyword"]
-        assert findings[0].message.endswith('→ attrib={"stroke-width": ...}')
-
-    @pytest.mark.parametrize("attributes", ['fill="url(https://a.example/p)"', 'attrib={"stroke": "url(//a.example)"}'])
-    def test_a_paint_of_another_page_is_a_url(self, attributes: str) -> None:
-        line = f'chart.svg.node({PYGAL_PLOT_GROUP}, "rect", {attributes})'
-        assert rules_of(pygal_drawing(line), "pygal") == {"url-literal"}
+    def test_the_advised_drawing_passes(self) -> None:
+        """The advice's two calls, as the messages write them, with the file's own text and its PNG name."""
+        rendered, saved = re.findall(r"svg = .*?\)(?=,)|cairosvg\.svg2png\(.*\)", PYGAL_ADVICE)
+        save = saved.replace("...", 'f"plot-{THEME}.png"')
+        drawn = f"extra = f\"<text x='9' y='9'>{{THEME}}</text>\"\n{rendered}\n{save}"
+        code = swapped(pygal_plot("import cairosvg\n"), PYGAL_PNG_SAVE, drawn)
+        assert validate_security(code, library="pygal") == []
 
     @pytest.mark.parametrize(
         "body",
@@ -4419,7 +4331,7 @@ class TestPygalProfile:
             for store in (f"chart.{name} = print", f"pygal.Bar.{name} = print", f"for chart.{name} in []:\n    pass"):
                 findings = validate_security(pygal_plot(f"chart = pygal.Bar()\n{store}\n"), library="pygal")
                 assert {f.rule for f in findings} == {"banned-attribute"}, store
-                assert any(f.message.endswith("→ draw in a function: chart._plot = draw") for f in findings)
+                assert any(f.message.endswith(PYGAL_ADVICE) for f in findings)
 
     def test_everything_in_pygal_that_holds_or_gets_an_element_is_refused(
         self, monkeypatch: pytest.MonkeyPatch

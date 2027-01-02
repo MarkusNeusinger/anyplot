@@ -53,7 +53,10 @@ SECURITY rules (rule ids in parentheses):
   alone (the data comes from the placeholder). `Object` lends only `OBJECT_MEMBERS`
   (`keys`, `entries`, `fromEntries`, `assign`, ...), never its prototype and descriptor
   reflection; D3's file loaders (`d3.json`, `d3.csv`, `d3.image`, ...) and Highcharts'
-  `ajax` and `getJSON` are refused (`LIBRARY_DENIED`).
+  `ajax` and `getJSON` are refused (`LIBRARY_DENIED`), and so are the exports of a library
+  or of an imported module that hand out the page's objects or load a URL (`MODULE_DENIED`).
+  A library that has such members is, like `window`, only the object of a member access
+  with a name, or taken apart by names (`const { scaleLinear } = d3`).
 * **Members of any value** (`banned-name`): `DENIED_MEMBERS` (`constructor`, `__proto__`,
   the `__define…__` and `__lookup…__` accessors, `defaultView`,
   `ownerDocument`, `contentWindow`, `contentDocument`, ...) are refused after a `.` or `?.`,
@@ -65,6 +68,11 @@ SECURITY rules (rule ids in parentheses):
   `DOCUMENT_MEMBERS`). A name written with a `\\u` escape is refused wherever it stands: the
   engine reads its letters, while the rules here compare the source. In a string or a
   template the escape is ordinary text.
+* **Functions of the page on any value** (`banned-name`, `banned-call`): a chart's elements
+  and events belong to the page, and these rules follow no value, so they can't promise that
+  no value is the window. What would run a string, load a URL, open a window or navigate is
+  therefore refused on any receiver by its name: a call of `PAGE_FUNCTIONS`, a timer without
+  a function, a location's methods (`NAVIGATION_METHODS`).
 * **Computed keys** (`banned-name`, review of JS-3): a key that code builds from strings (a
   `+` chain with a string, a template with a substitution, or a name given such a value)
   must not be able to spell a member of `DENIED_MEMBER_STRINGS` once the run fills in its
@@ -108,7 +116,7 @@ SECURITY rules (rule ids in parentheses):
   literal index calls the member it names (`d3["create"]("script")`,
   `el["setAttribute"](...)`), so these rules read it as the named call (`callee_name`).
 * **Writes that load or navigate** (`banned-statement`, `banned-call`): a member `src` or
-  `href` is written, by assignment or by `setAttribute`, `setAttributeNS` or D3's `attr`,
+  `href` is written, by assignment or by a setter (`ATTRIBUTE_SETTERS`: the DOM's, D3's),
   only with a data URL the code drew (`canvas.toDataURL()` or a `const` declared with one:
   the catalogue's raster heatmaps), and `location`, `action`, `cookie`, `srcdoc` and
   `formAction` are never written. A setter's attribute name is checked for every literal it
@@ -125,9 +133,10 @@ SECURITY rules (rule ids in parentheses):
   library is the page's global). A MUI X module imports, and re-exports, only bare
   specifiers of the allowlisted packages (`allowlist.py`: `react`, `react-dom`,
   `@mui/material`, `@mui/x-charts`), never a relative, absolute, URL or `node:` path and
-  never another package; a module of those packages that the image does not export is an
-  ADAPTATION finding instead (`unavailable-import`), because the owner decided on
-  2026-10-30 that a MUI X 7 file is served, coupled with a note.
+  never another package, and no export of `MODULE_DENIED`; a module of those packages that
+  the image does not export is an ADAPTATION finding instead (`unavailable-import`),
+  because the owner decided on 2026-10-30 that a MUI X 7 file is served, coupled with a
+  note.
 * **The canvas and the theme** (`savefig-target`, `banned-statement`): exactly one
   orientation directive, a top-level `//` comment of its own; no directive text in a
   string, a template or a block comment, where the harness reads it all the same. A token
@@ -428,11 +437,28 @@ OBJECT_MEMBERS = frozenset(
 )
 """What `Object` lends a snippet: the catalogue's `fromEntries`, `values`, `keys`, `entries` and `assign`, and the
 same kind; never `getPrototypeOf`, `defineProperty` or the descriptors, which reach a value's hidden members."""
-LIBRARY_DENIED: dict[str, frozenset[str]] = {
-    "d3": frozenset({"json", "csv", "tsv", "dsv", "text", "xml", "html", "svg", "image", "buffer", "blob"}),
-    "Highcharts": frozenset({"ajax", "getJSON", "post"}),
+_LOADS = f"loads a URL; the data comes from {PLACEHOLDER}"
+_HANDS_OUT = "hands out the page's window or document; use the elements the code makes"
+_RESOURCE_HINTS = ("preconnect", "prefetchDNS", "preinit", "preinitModule", "preload", "preloadModule")
+LIBRARY_DENIED: dict[str, dict[str, str]] = {
+    "d3": {
+        **dict.fromkeys(("json", "csv", "tsv", "dsv", "text", "xml", "html", "svg", "image", "buffer", "blob"), _LOADS),
+        "window": _HANDS_OUT,
+    },
+    "Highcharts": {**dict.fromkeys(("ajax", "getJSON", "post"), _LOADS), **dict.fromkeys(("win", "doc"), _HANDS_OUT)},
 }
-"""Library members that fetch a URL (D3's `d3-fetch`, Highcharts' AJAX helpers)."""
+"""Members of a library's global that fetch a URL (D3's `d3-fetch`, Highcharts' AJAX helpers) or hand out the page's
+objects → what a message says. `test_profile_javascript_reach.py` runs every export of the installed packages."""
+MODULE_DENIED: dict[str, dict[str, str]] = {
+    **dict.fromkeys(
+        ("react-dom", "react-dom/profiling"),
+        {**dict.fromkeys(_RESOURCE_HINTS, _LOADS), "default": "is the whole module; import what the plot needs"},
+    ),
+    **dict.fromkeys(
+        ("@mui/material", "@mui/material/utils"), dict.fromkeys(("ownerDocument", "ownerWindow"), _HANDS_OUT)
+    ),
+}
+"""The same for the exports of the modules a MUI X snippet may import, and a second name for a whole module."""
 DENIED_MEMBERS = frozenset(
     {
         "constructor",
@@ -443,6 +469,9 @@ DENIED_MEMBERS = frozenset(
         "__lookupSetter__",
         "defaultView",
         "ownerDocument",
+        "ownerWindow",
+        "getRootNode",
+        "composedPath",
         "contentWindow",
         "contentDocument",
         "frameElement",
@@ -470,6 +499,9 @@ DENIED_MEMBER_STRINGS = frozenset(
         "__lookupSetter__",
         "defaultView",
         "ownerDocument",
+        "ownerWindow",
+        "getRootNode",
+        "composedPath",
         "contentWindow",
         "contentDocument",
         "frameElement",
@@ -494,7 +526,19 @@ TAG_METHODS = frozenset({"append", "insert", "createElement", "createElementNS"}
 `createElement` (Highcharts' renderer has one too, with SVG tags)."""
 JSX_RUNTIME = frozenset({"jsx", "jsxs", "jsxDEV"})
 """`react/jsx-runtime`'s element makers, which take the tag first like `createElement`."""
-TIMERS = frozenset({"setTimeout", "setInterval", "window.setTimeout", "window.setInterval"})
+TIMERS = frozenset({"setTimeout", "setInterval"})
+PAGE_FUNCTIONS = frozenset(
+    {
+        *("eval", "Function", "fetch", "XMLHttpRequest", "WebSocket", "WebSocketStream", "EventSource", "WebTransport"),
+        *("RTCPeerConnection", "Image", "Audio", "Worker", "SharedWorker", "BroadcastChannel", "open", "postMessage"),
+    }
+)
+"""The functions and constructors of `DENIED_NAMES` that run a string, load a URL or reach another window: called on no
+value, because a chart's elements and events belong to the page and the rules follow no value. No catalogue file calls
+one; a field of such a name (`d.open`) is only read."""
+NAVIGATION_METHODS = frozenset({"assign", "reload"})
+"""What a page's location navigates with besides `replace(url)`, which a string calls with two arguments; `assign` is
+otherwise `Object`'s alone."""
 FUNCTION_LITERALS = frozenset({"arrow_function", "function_expression", "function"})
 THIS_BINDING_METHODS = frozenset(
     {
@@ -537,9 +581,10 @@ HANDLER = re.compile(r"on[a-z]+", re.I)
 """An inline event handler's name (`onerror`), whose attribute compiles its string as code; a property of that name
 takes only a function. The catalogue's chart options carry such keys (`onZero` 34, `onClick` 16 times), so they are
 checked only where they are written onto an element."""
-ATTRIBUTE_SETTERS = frozenset({"attr", "setAttribute", "setAttributeNS"})
-"""D3's `attr` and the DOM's setters, which write an attribute by its name (the name is the first argument, the second
-for `setAttributeNS`)."""
+PROPERTY_SETTER = "property"
+ATTRIBUTE_SETTERS = frozenset({"attr", "attrTween", PROPERTY_SETTER, "setAttribute", "setAttributeNS"})
+"""D3's `attr`, `attrTween` and `property` and the DOM's setters, which write an attribute, or `property` a member, by its
+name (the name is the first argument, the second for `setAttributeNS`)."""
 DRAWN_URL = "toDataURL"
 """The canvas method whose result is the one URL a plot may write: an image the code drew itself (the catalogue's raster
 heatmaps, `heatmap-mandelbrot` and `recurrence-basic` in D3)."""
@@ -953,6 +998,7 @@ class _Scan:
         for reference in self.references:
             if not reference.bound:
                 self.check_free(reference)
+            self.check_library_value(reference.visit)
         for node in walk(self.source.root):
             kind = node.type
             if kind in ("member_expression", "subscript_expression"):
@@ -965,6 +1011,8 @@ class _Scan:
                 self.add("banned-call", "import.meta and new.target are not allowed", node)
             elif kind in ("import_statement", "export_statement"):
                 self.check_module_statement(node)
+            elif kind == "import_alias":  # TypeScript's `import f = a.b`, a member access in another syntax
+                self.add("banned-import", "import ... = is not allowed; import from the allowlist", node)
             elif kind == "with_statement":
                 self.add("banned-statement", "a with statement turns an object into scope; name what you read", node)
             elif kind == "this":
@@ -1048,12 +1096,72 @@ class _Scan:
                 self.add("banned-statement", f"'{WINDOW}.{name}' is the harness's and is never written", node)
         elif owner == DOCUMENT and name not in DOCUMENT_MEMBERS:
             self.add("banned-name", f"'{DOCUMENT}.{name}' is not allowed; the plot only finds and makes elements", node)
-        elif inner is not None and js_unwrap(inner).type == "identifier" and self.is_free(js_unwrap(inner)):
-            root = self.source.text(js_unwrap(inner))
-            if root == "Object" and name not in OBJECT_MEMBERS:
+        elif inner is not None and js_unwrap(inner).type == "identifier":
+            value = js_unwrap(inner)
+            root = self.source.text(value)
+            if root == "Object" and self.is_free(value) and name not in OBJECT_MEMBERS:
                 self.add("banned-name", f"'Object.{name}' is not allowed; use Object.keys, entries or assign", node)
-            elif name in LIBRARY_DENIED.get(root, frozenset()):
-                self.add("banned-name", f"'{root}.{name}' loads a URL; the data comes from {PLACEHOLDER}", node)
+            elif name in (denied := self.library_denied(value)):
+                self.add("banned-name", f"'{root}.{name}' {denied[name]}", node)
+
+    def library_denied(self, node: Node) -> dict[str, str]:
+        """The members a library may not lend, when `node` is the library itself: its global, or the name that a
+        default or a namespace import gives a module; else {}."""
+        if node.id not in self.resolved:
+            return {}
+        binding = self.resolved[node.id]
+        if binding is None:
+            return LIBRARY_DENIED.get(self.source.text(node), {})
+        place = binding.node.parent
+        if binding.kind != "import" or place is None or place.type == "import_specifier":
+            return {}  # a named import is one export, such as a component
+        return self.module_denied(binding.declaration)
+
+    def module_denied(self, statement: Node) -> dict[str, str]:
+        """The exports that the module of an import or export statement may not lend."""
+        source = statement.child_by_field_name("source")
+        specifier = js_string(self.source, source) if source is not None else None
+        return MODULE_DENIED.get(specifier, {}) if specifier is not None else {}
+
+    def specifier_name(self, specifier: Node) -> str | None:
+        """The export that an import or export specifier names, before its alias (`preload` in `preload as p`)."""
+        name = specifier.child_by_field_name("name")
+        if name is None:
+            return None
+        return js_string(self.source, name) if name.type == "string" else self.source.text(name)
+
+    def check_library_value(self, visit: Visit) -> None:
+        """A library that has members it may not lend is the object of a member access with a name, or taken apart by
+        names (`const { scaleLinear } = d3`), which `check_destructured_key` reads. Under another name, or by a key that
+        code computes, they would go unread."""
+        node = visit.node
+        if not self.library_denied(node):
+            return
+        holder = _holder(node)
+        if self.is_member_object(visit):
+            if holder is None or holder.type != "subscript_expression" or js_property(self.source, holder) is not None:
+                return
+        elif holder is not None and (pattern := self.taken_apart(holder)) is not None:
+            if all(part.type != "rest_pattern" for part in js_named(pattern)):
+                return
+        name = self.source.text(node)
+        self.add("banned-name", f"'{name}' is only ever the object of a member access, as in {name}.name", node)
+
+    def taken_apart(self, holder: Node) -> Node | None:
+        """The object pattern that a declaration or an assignment gives its value to."""
+        target = holder.child_by_field_name("name" if holder.type == "variable_declarator" else "left")
+        return target if target is not None and target.type == "object_pattern" else None
+
+    def taken_from(self, key: Node) -> Node | None:
+        """The value that a declaration or an assignment takes `key` from, one key of its object pattern."""
+        pattern = key.parent
+        if pattern is not None and pattern.type == "object_assignment_pattern":  # `{ key = 1 }`
+            pattern = pattern.parent
+        holder = pattern.parent if pattern is not None else None
+        if holder is None or self.taken_apart(holder) != pattern:
+            return None
+        value = holder.child_by_field_name("value") or holder.child_by_field_name("right")
+        return js_unwrap(value) if value is not None else None
 
     def is_written(self, node: Node) -> bool:
         """Whether a member access is the target of an assignment, an update or a `delete`."""
@@ -1074,10 +1182,12 @@ class _Scan:
         name = self.callee_name(node)
         arguments = js_arguments(node)
         method = self.method_of(node)
-        if name in TIMERS:
+        if method in TIMERS:
             first = js_unwrap(arguments[0]) if arguments else None
             if first is None or not (first.type in FUNCTION_LITERALS or self.is_local_function(first)):
-                message = f"{name} runs only a function written in place or declared in the file; a string runs as code"
+                message = (
+                    f"{method} runs only a function written in place or declared in the file; a string runs as code"
+                )
                 self.add("banned-call", message, node)
         if name in TAG_CREATORS or method in TAG_METHODS or name in JSX_RUNTIME:
             position = 1 if name.endswith("NS") or method == "createElementNS" else 0
@@ -1101,6 +1211,7 @@ class _Scan:
         if name in MUTATING_OBJECT_CALLS and arguments and self.token_root(arguments[0]) is not None:
             token = self.token_root(arguments[0])
             self.add("banned-statement", f"the theme token {token} is read only; copy it before changing it", node)
+        self.check_page_function(node, name, len(arguments))
         function = node.child_by_field_name("function")
         if function is not None and node.type == "call_expression":
             unwrapped = js_unwrap(function)
@@ -1109,6 +1220,23 @@ class _Scan:
             token = self.token_root(inner) if inner is not None else None
             if method in MUTATING_METHODS and token is not None:
                 self.add("banned-statement", f"the theme token {token} is read only; copy it before changing it", node)
+
+    def check_page_function(self, call: Node, name: str, arguments: int) -> None:
+        """A call or `new` of a member that only the page's objects have: a function of the window that runs, loads or
+        opens something, or a method with which its location navigates."""
+        callee = call.child_by_field_name("function") or call.child_by_field_name("constructor")
+        member = js_unwrap(callee) if callee is not None else None
+        if member is None or member.type not in ("member_expression", "subscript_expression"):
+            return
+        method, inner = js_property(self.source, member), js_object(member)
+        if self.page_object(inner) is not None or (inner is not None and js_unwrap(inner).type == "this"):
+            return  # `check_member` and `check_this` know these receivers and say more
+        if method in PAGE_FUNCTIONS:
+            message = f"'.{method}(...)' is a function of the window; give a function of your own another name"
+            self.add("banned-name", message, call)
+        elif (method in NAVIGATION_METHODS and name != "Object.assign") or (method == "replace" and arguments == 1):
+            own = {"assign": "; only Object.assign is allowed", "replace": " with one argument; a text takes two"}
+            self.add("banned-call", f"'.{method}(...)' navigates the page{own.get(str(method), '')}", call)
 
     def method_of(self, call: Node) -> str | None:
         """The member a call calls (`append` in `svg.append("g")`, `createElement` in `React.createElement(...)`), or
@@ -1233,18 +1361,18 @@ class _Scan:
         return written
 
     def check_attribute_write(self, node: Node, method: str, arguments: list[Node]) -> None:
-        """`el.setAttribute("href", v)`, `sel.attr("src", v)`: a URL attribute takes only a data URL the code drew, and
-        a navigation attribute nothing."""
+        """`el.setAttribute("href", v)`, `sel.attr("src", v)`, `sel.property("src", v)`: a URL attribute or member takes
+        only a data URL the code drew, and a navigation attribute nothing."""
         position = 1 if method == "setAttributeNS" else 0
         if len(arguments) <= position + 1:
             return
         names = self.literal_values(arguments[position])
         if not names:
             # A name code computes could be any of them; no catalogue file computes one (Copilot review of #12473).
-            self.add("banned-call", f"{method} takes the attribute's name as a literal", node)
+            self.add("banned-call", f"{method} takes the name it writes as a literal", node)
             return
         for name in sorted(set(names)):  # every name a ternary may pick, not only the first
-            self.check_written_name(name, arguments[position + 1], node, attribute=True)
+            self.check_written_name(name, arguments[position + 1], node, attribute=method != PROPERTY_SETTER)
 
     def check_written_name(self, name: str, value: Node | None, node: Node, *, attribute: bool) -> None:
         """One name a write sets on an element, as an attribute (`setAttribute`, D3's and Highcharts' `attr`, any case)
@@ -1266,7 +1394,7 @@ class _Scan:
                 message = f"'{key}' takes only a data URL the code drew (canvas.toDataURL())"
                 self.add("banned-call", message, node)
         elif key in MARKUP_MEMBERS or key == REACT_MARKUP:
-            self.add("banned-call", f"'{key}' set through an object writes markup that runs; write the elements", node)
+            self.add("banned-call", f"'{key}' set by its name writes markup that runs; write the elements", node)
         elif attribute and HANDLER.fullmatch(key):
             self.add("banned-call", f"the attribute '{key}' compiles its text as code; add a listener instead", node)
         elif not attribute and re.fullmatch(r"on[a-z]+", key):
@@ -1418,6 +1546,12 @@ class _Scan:
             if specifier.startswith((".", "/")) or ":" in specifier:
                 message = "relative, absolute, node: and URL imports are not allowed; import a package by its name"
             self.add("banned-import", message[:MAX_MESSAGE_CHARS], node, module=module_label(specifier))
+        denied = self.module_denied(node)
+        for part in walk(node) if denied else ():
+            name = self.specifier_name(part) if part.type in ("import_specifier", "export_specifier") else None
+            if name is not None and name in denied:
+                message = f"'{name}' of {specifier} {denied[name]}"
+                self.add("banned-import", message, part, module=module_label(specifier))
 
     def check_this(self, node: Node) -> None:
         if not _own_this(node):
@@ -1540,6 +1674,10 @@ class _Scan:
             )
         if text in DENIED_MEMBERS:
             self.add("banned-name", f"the member '{text}' is not allowed: it leads to code, frames or the window", node)
+        library = self.taken_from(node)
+        denied = self.library_denied(library) if library is not None else {}
+        if library is not None and text in denied:
+            self.add("banned-name", f"'{self.source.text(library)}.{text}' {denied[text]}", node)
 
     def check_text(self, node: Node) -> None:
         value = string_text(self.source, node)
