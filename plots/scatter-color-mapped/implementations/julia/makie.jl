@@ -71,8 +71,7 @@ sc = scatter!(
     color       = coalesce.(df[!, CONCENTRATION], NaN),
     colormap    = IMPRINT_SEQ,
     colorrange  = extrema(skipmissing(df[!, CONCENTRATION])),
-    markersize  = 16,
-    alpha       = 0.85,
+    markersize  = 24,
     strokewidth = 0.75,
     strokecolor = PAGE_BG,
 )
