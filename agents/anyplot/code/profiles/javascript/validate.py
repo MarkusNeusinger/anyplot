@@ -88,7 +88,9 @@ SECURITY rules (rule ids in parentheses):
   spell one of `DENIED_MEMBER_STRINGS` once the run fills in its unknown parts
   (`[]["con" + "structor"]`; the catalogue's `` w[`z_${v}`] `` and `r[m + "Norm"]` cannot).
   A name that is made from itself (`k += "a"`) has no last text, so what it adds may not be
-  a piece of a denied name either, of a member or of a tag (`Spelling.may_be`). A key that the reader can't read is refused: from a string builder whose text literals
+  a piece of a denied name either, of a member or of a tag (`Spelling.may_be`). A function
+  that `.call`, `.apply` or `.bind` runs in place is read like the function (`_Scan.called`).
+  A key that the reader can't read is refused: from a string builder whose text literals
   don't decide (`String.fromCharCode(n)`, `atob(...)`, `n.toString(36)`), from a value that
   is none of `VALUE_TYPES` (`[k]`), or with more than `MAX_SPELLINGS` texts. So is a file
   whose names are made from each other more than `MAX_LOOPS` times. A written key, and an
@@ -1605,35 +1607,54 @@ class _Scan:
             return self.spellings(filled[0]) if len(filled) == 1 else [OPAQUE]
         return [OPAQUE] if child.type == "escape_sequence" else [_written("")]
 
+    def called(self, call: Node) -> tuple[str | None, Node | None, list[Node]]:
+        """The function a call runs by its name, the value it is a method of, and what it is given: a tagged template
+        as the one argument. A function that `.call`, `.apply` or `.bind` runs in place is read like the function:
+        `x.trim.call(value)` and `x.trim.bind(value)()` are `value.trim()`."""
+        listed = call.child_by_field_name("arguments")
+        given = [listed] if listed is not None and listed.type == "template_string" else js_arguments(call)
+        value: Node | None = None
+        function = call.child_by_field_name("function")
+        while function is not None:
+            function = js_unwrap(function)
+            bound = function if function.type == "call_expression" else None
+            named = bound.child_by_field_name("function") if bound is not None else function
+            wrapper = js_unwrap(named) if named is not None else None
+            name = self.member_name(wrapper) if wrapper is not None else None
+            if wrapper is None or name not in (("bind",) if bound is not None else ("call", "apply")):
+                break
+            handed = js_arguments(bound) if bound is not None else given
+            value = js_unwrap(handed[0]) if handed else None
+            # a spread may hold both the value and what follows it
+            rest = handed if value is not None and value.type == "spread_element" else handed[1:]
+            given = [*rest, *given] if bound is not None else rest
+            function = js_object(wrapper)
+        if function is None or function.type == "identifier":
+            return (self.source.text(function) if function is not None else None), None, given
+        receiver = js_object(function)
+        if receiver is None:
+            return None, None, given
+        return self.member_name(function), value if value is not None else js_unwrap(receiver), given
+
     def call_spellings(self, node: Node) -> list[Spelling]:
         """What a call can return: the text of `String(...)`, `[...].join(...)` and `String.fromCharCode(...)` where
         literals decide it. Another string builder's, and what a method makes of a written text, is refused as a key."""
-        method, arguments = self.method_of(node), js_arguments(node)
-        function = node.child_by_field_name("function")
-        receiver = js_object(js_unwrap(function)) if function is not None else None
-        inner = js_unwrap(receiver) if receiver is not None else None
-        if method == "String" and inner is None and len(arguments) == 1:
-            return self.spellings(arguments[0])
-        if method == "join" and inner is not None and inner.type == "array" and len(arguments) <= 1:
+        method, inner, given = self.called(node)
+        if method == "String" and inner is None and given:
+            return self.spellings(given[0])
+        if method == "join" and inner is not None and inner.type == "array" and len(given) <= 1:
             items = js_named(inner)
-            separator = self.spellings(arguments[0]) if arguments else [_written(",")]
+            separator = self.spellings(given[0]) if given else [_written(",")]
             pieces = [piece for item in items for piece in (separator, self.spellings(item))]
             if sum(child.type == "," for child in inner.children) == len(items) - 1:  # a hole has a separator too
                 return [text._replace(built=text.text is None) for text in joined(pieces[1:])]
         if method in ("fromCharCode", "fromCodePoint") and inner is not None and self.source.text(inner) == "String":
-            codes = [js_number(self.source, item) for item in arguments]
+            codes = [js_number(self.source, item) for item in given]
             # `fromCharCode` takes the low 16 bits of a number
             points = [int(code) & (0xFFFF if method == "fromCharCode" else -1) for code in codes if code is not None]
             whole = all(0 <= point <= 0x10FFFF and not 0xD800 <= point <= 0xDFFF for point in points)
             if whole and len(points) == len(codes):
                 return [_written("".join(map(chr, points)))]
-        listed = node.child_by_field_name("arguments")  # `js_arguments` leaves out a tagged template's
-        given = js_named(listed) if listed is not None else []
-        handed = self.member_name(inner) if method in ("call", "apply") and inner is not None and arguments else None
-        if handed is not None:
-            # `x.trim.call(value, ...)` is `value.trim(...)`; a spread may hold both the value and what follows it
-            method, inner = handed, js_unwrap(arguments[0])
-            given = given if inner.type == "spread_element" else given[1:]
         written = inner is not None and any(_has_letter(spelling) for spelling in self.spellings(inner))
         builds = method in STRING_BUILDERS or (method == "toString" and given)
         return [UNREADABLE] if builds or (written and method not in TEXT_NUMBERS) else [OPAQUE]

@@ -700,11 +700,27 @@ def test_a_piece_that_only_the_run_knows_stays_an_open_text() -> None:
         'x["toString"].call(x.size, 36)',
         'x.trim.call("href ")',
         'x.slice.call("a.href", 2)',
+        "x.toString.bind(x.size, 36)()",
+        "x.toString.bind(x.size)(36)",
+        "x.toString.bind(...x.sizes)()",
+        'x.trim["bind"]("href ")()',
+        'x.concat.bind("hr")("ef")',
+        'x.concat.bind("hr", "ef").call()',
+        'x.concat.bind("hr").bind(null, "ef")()',
+        'x.concat?.bind("hr", "ef")?.()',
+        "x.trim`a`",
     ],
 )
-def test_a_method_that_call_or_apply_runs_is_read_like_the_method(key: str) -> None:
+def test_a_method_that_a_wrapper_runs_is_read_like_the_method(key: str) -> None:
     (finding,) = security(f"const v = x[{key}];")
     assert "a key from a string builder" in finding.message
+
+
+@pytest.mark.parametrize("built", ["String({})", "String({}, 1)", "String.call(null, {})", "String.bind(null)({})"])
+@pytest.mark.parametrize("text", ['"con" + "structor"', '["con", "structor"].join``', '["con", "ructor"].join`st`'])
+def test_a_text_that_literals_decide_is_read_through_every_form_of_a_call(built: str, text: str) -> None:
+    (finding,) = security(f"const v = x[{built.format(text)}];")
+    assert "could name a member that leads to code" in finding.message
 
 
 @pytest.mark.parametrize(
@@ -715,9 +731,16 @@ def test_a_method_that_call_or_apply_runs_is_read_like_the_method(key: str) -> N
         'x.indexOf.call("abc", name)',
         'x.rank.call(x, "abc")',
         'rank.call("abc", 1)',
+        "x.toString.bind(x.size)()",
+        "Math.max.bind(null, 1)(x.size)",
+        'x.indexOf.bind("abc")(name)',
+        'x.rank.bind(x, "abc")()',
+        'rank.bind("abc", 1)()',
+        "String.call(null, x.id)",
+        '["sales", "Pct"].join``',
     ],
 )
-def test_a_function_that_call_or_apply_runs_may_give_a_key(key: str) -> None:
+def test_a_function_that_a_wrapper_runs_may_give_a_key(key: str) -> None:
     assert security(f"const rank = (v) => v;\nconst v = x[{key}];") == []
 
 
