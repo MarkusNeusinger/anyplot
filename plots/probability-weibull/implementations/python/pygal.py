@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-04
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-02
 """
 
 import os
@@ -24,7 +24,6 @@ from scipy import stats
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: all eight positions in canonical order
@@ -63,8 +62,18 @@ def weibull_y(p):
 
 
 n_fail = len(failures)
-ranks = np.arange(1, n_fail + 1)
-failure_prob = (ranks - MEDIAN_RANK_A) / (n_fail + 0.4)
+n_units = len(df)
+
+# Johnson's adjusted rank: all units sorted by time, suspensions shift the ranks of later failures
+is_failure = ~df[CENSORED].to_numpy()
+units_to_end = n_units - np.arange(n_units)
+adjusted_rank = 0.0
+ranks = []
+for fails, remaining in zip(is_failure, units_to_end, strict=True):
+    if fails:
+        adjusted_rank += (n_units + 1 - adjusted_rank) / (1 + remaining)
+        ranks.append(adjusted_rank)
+failure_prob = (np.array(ranks) - MEDIAN_RANK_A) / (n_units + 0.4)
 ln_x_failures = np.log(failures[TIME].to_numpy())
 weibull_y_failures = weibull_y(failure_prob)
 
@@ -143,8 +152,15 @@ custom_style = Style(
     stroke_opacity_hover=1,
 )
 
+# The eta and B10 markers are open rings, so the failure points near them stay visible
+ring_css = (
+    f"inline:.color-4 .dot {{fill: none !important; stroke: {IMPRINT_PALETTE[3]}; stroke-width: 9px !important; stroke-opacity: 1 !important;}}"
+    f" .color-5 .dot {{fill: none !important; stroke: {IMPRINT_PALETTE[4]}; stroke-width: 9px !important; stroke-opacity: 1 !important;}}"
+)
+
 # Chart configuration
 chart = pygal.XY(
+    css=["file://style.css", "file://graph.css", ring_css],
     width=3200,
     height=1800,
     style=custom_style,
@@ -227,22 +243,20 @@ chart.add(
     f"η = {eta_est:,.0f}h",
     eta_marker,
     stroke=False,
-    dots_size=22,
+    dots_size=26,
     print_values=True,
     formatter=lambda x: f"η = {eta_est:,.0f}h",
 )
-
 # B10 marker — matte red (Imprint position 5), 10% reliability threshold
 b10_marker = [{"value": (float(b10_ln_x), float(b10_y)), "label": f"B10 = {b10_hours:,.0f}h (10% Failure Life)"}]
 chart.add(
     f"B10 = {b10_hours:,.0f}h",
     b10_marker,
     stroke=False,
-    dots_size=22,
+    dots_size=26,
     print_values=True,
     formatter=lambda x: f"B10 = {b10_hours:,.0f}h",
 )
-
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
 chart.render_to_file(f"plot-{THEME}.html")

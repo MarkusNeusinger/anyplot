@@ -12,12 +12,9 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probabili
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 82
 review:
   strengths:
-  - 'Full spec coverage: Benard median ranks, least-squares fit on the linearized
-    scale, beta/eta annotation that agrees with the line, 63.2% reference crossing
-    the fit at eta, hollow censored vs filled failure markers'
   - Secondary twinx() cumulative-probability axis translates ln(−ln(1−F)) into readable
     percentages
   - Theme tokens threaded through every chrome element; both renders fully legible
@@ -25,22 +22,29 @@ review:
   - Log x axis labeled at 1, 2 and 5 per decade via LogLocator(subs=(1, 2, 5)), so
     failure times read off directly
   weaknesses:
+  - 'DQ-01, DQ-03 (both): the six right-censored suspensions are left out of the plotting
+    positions (plain ranks 1–24 over n=24), so every failure probability is too high
+    and the box reads beta 2.26 / eta 7481 h → Johnson-adjusted ranks over all 30
+    units with (i−0.3)/30.4, giving beta 2.32 / eta 8031 h for the same data (+0.06,
+    +550 h). Likely cause: ranks = np.arange(1, len(failure_times_sorted)+1) with
+    len(failure_times_sorted)+0.4.'
   - 'Suggestion: placing the beta/eta box near the 63.2% crossing would tie the parameters
     to where eta is read off.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'probability-weibull · python · matplotlib · anyplot.ai' in dark ink; x label 'Time to Failure (hours)' on a log axis labeled at 1,000, 2,000, 5,000, 10,000 and 20,000 with matching vertical grid lines; left y label 'ln(−ln(1−F))' with ticks −5..2; right axis 'Cumulative Probability' with 1%..99%; legend upper-left on an elevated surface; beta = 2.26 / eta = 7481 h box lower-right. All text readable.
+      Chrome: title 'probability-weibull · python · matplotlib · anyplot.ai' in dark ink; x label 'Time to Failure (hours)' on a log axis labeled 1,000/2,000/5,000/10,000/20,000; left y label 'ln(−ln(1−F))' with ticks −5..2; right axis 'Cumulative Probability' with 1%..99% incl. 63.2%; legend upper-left on an elevated surface; 'β = 2.26 (shape) / η = 7481 h (scale)' box lower-right. All text readable.
       Data: 24 filled #009E73 failures with page-colored outline, 6 hollow #009E73 censored circles, solid green fit line with halo from ~800 to ~20,000 h, dashed red #AE3030 line at 63.2% crossing the fit near 7,500 h.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis labels light; ticks, right axis label and legend text in soft light gray; legend and parameter box on #242420 with light frames. No dark-on-dark text.
-      Data: identical categorical colors to the light render — green filled and hollow markers, green fit line, red dashed 63.2% line.
+      Chrome: title and axis labels light; ticks, right axis label and legend text soft light gray; legend and parameter box on #242420 with light frames. No dark-on-dark text.
+      Data: categorical colors identical to the light render — green filled and hollow markers, green fit line, red dashed 63.2% line.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -49,16 +53,15 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis labels 10 pt, ticks/legend/annotation 8 pt per
-          the library prompt; all readable in both themes
+          the library prompt; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Legend upper-left and parameter box lower-right clear of data; marker
-          overlap in the median cluster stays distinguishable via the page-colored
-          outline, and censored points mixed in among failures are permitted by the
-          spec
+          overlap in the 5,000-7,000 h cluster stays distinguishable via page-colored
+          outlines, and censored points among failures are permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -72,7 +75,7 @@ review:
         max: 2
         passed: true
         comment: Fit vs reference distinguished by solid vs dashed as well as hue;
-          filled vs hollow for censoring
+          filled vs hollow encodes censoring
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -85,17 +88,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Time to Failure (hours)'' with units, ''ln(−ln(1−F))'', secondary
+        comment: '''Time to Failure (hours)'' with unit, ''ln(−ln(1−F))'', secondary
           ''Cumulative Probability'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Failures/fit #009E73, 63.2% reference #AE3030 as semantic threshold;
-          backgrounds #FAF8F1 / #1A1A17; both renders theme-correct'
-      score: 30
+        comment: 'Failures/fit #009E73, 63.2% reference #AE3030; backgrounds #FAF8F1
+          / #1A1A17; both renders theme-correct'
     design_excellence:
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -103,8 +106,8 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Raised one for the secondary cumulative-probability axis that bridges
-          the linearized scale to percentages, and the elevated-surface parameter
+        comment: Raised one for the secondary cumulative-probability axis that translates
+          the linearized scale into percentages, and the elevated-surface parameter
           box
       - id: DE-02
         name: Visual Refinement
@@ -117,10 +120,10 @@ review:
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Displays what the Notes prescribe; no further hierarchy chosen
-      score: 10
     spec_compliance:
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,15 +138,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Benard median ranks, fit line with beta/eta annotation, hollow censored
-          markers, 63.2% reference line all present (C1–C5)
+        comment: 'Notes features drawn: log/linearized axes, fit with beta/eta annotation,
+          63.2% line, hollow censored markers; the plotting-position gap is a computation
+          fix, scored under DQ-01/DQ-03'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; log x axis labeled at 1,000/2,000/5,000/10,000/20,000
-          so failure times can be read off
+        comment: Marks at their values; log x axis labeled at 1,000/2,000/5,000/10,000/20,000;
+          twin axis ticks at 1–99% so probabilities read off
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -151,17 +155,18 @@ review:
         passed: true
         comment: Mandated title; legend entries Weibull fit / Failures / Censored
           / 63.2% (characteristic life)
-      score: 15
     data_quality:
+      score: 11
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Failures, suspensions, fitted line, characteristic-life crossing
-          and early/late outliers shown
+        passed: false
+        comment: 'C2 not met: the six suspensions are ignored in the ranks (n=24,
+          plain ranks), so the suspension adjustment the spec asks for is not exhibited
+          (defect line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -170,14 +175,14 @@ review:
         comment: Turbine blade fatigue life in hours, neutral engineering domain
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: No Check values in the spec; beta 2.26 and eta 7481 h computed by
-          np.polyfit from the data (true 2.5 / 8000); fit crosses the 63.2% line at
-          about 7,500 h on the render, consistent with eta
-      score: 15
+        passed: false
+        comment: 'Failure probabilities too high because suspensions are left out:
+          beta 2.26 / eta 7481 h instead of 2.32 / 8031 h for the same data (defect
+          line)'
     code_quality:
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -185,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script, no functions or classes; the rank loop sits in the
+          computation at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,15 +209,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.polyfit for the fit; appropriate complexity, no fake UI
+        comment: np.polyfit for the fit; no standard call computes Johnson's adjusted
+          rank, so the short loop is appropriate; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at dpi=400, no bbox_inches='tight'
-      score: 10
+        comment: plot-{THEME}.png at dpi=400, current API
     library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -219,20 +226,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Raised for Axes methods throughout with twinx() for the probability
-          scale and ticker locators/FuncFormatter for the log axis
+        comment: Raised one for Axes methods throughout with twinx() for the probability
+          scale and ticker LogLocator/FuncFormatter for the log axis
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Raised for patheffects.withStroke halo on the fit line, a matplotlib-specific
+        passed: false
+        comment: Raised one for patheffects.withStroke halo on the fit line, a matplotlib-specific
           feature
-      score: 7
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-9e27273498
   rendered_at: '2026-11-30T21:29:47Z'
+  last_kept:
+    pr: 26657
+    code: no_defect_improvement
+    note: '#26657 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies:
   - scipy
