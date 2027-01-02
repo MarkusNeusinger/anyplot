@@ -24,6 +24,7 @@ from agents.anyplot.code.profiles.javascript.validate import (
 )
 from agents.anyplot.code.treesitter import walk
 from agents.anyplot.code.validate import MAX_STRING_CHARS, Finding
+from agents.anyplot.schemas import MAX_CODE_CHARS
 
 from ..cpu_time import cpu_seconds_under
 from .conftest import JS_CATALOGUE_FILES, JS_CATALOGUE_NORMALISED, JS_WORKING, MUIX_WORKING, js_library
@@ -485,7 +486,6 @@ def test_a_banned_import_carries_a_closed_label() -> None:
         ("highcharts", "const o = { tooltip: { formatter() { return this.point.y + this.series.name + this.x; } } };"),
         ("chartjs", "const c = [][String.fromCharCode(99)];"),
         ("muix", 'const id = "s1";\nconst sx = { [`& .MuiLine-${id}`]: { stroke: "red" } };'),
-        ("muix", 'const sx = { [["a", "b"].map((id) => `& .MuiBar-${id}`).join(", ")]: { fill: "red" } };'),
         (
             "muix",
             "const T = () => (\n  <>\n    <>\n      <svg><g /></svg>\n    </>\n    <span>{[1].map((v) => <b key={v}>{v}</b>)}</span>\n  </>\n);",
@@ -507,12 +507,12 @@ def test_admitted(library: str, body: str) -> None:
         ("highcharts", "const chart = Highcharts.chart(el, {});\nchart.renderer.image(name, 0, 0, 10, 10).add();"),
         ("chartjs", "function put(o, k, v) { Object.assign(o, { [k]: v }); }\nput(el, name, name);"),
         ("chartjs", 'const o = { m() { const w = this; return w; } };\nwindow.addEventListener("load", o.m);'),
-        ("muix", 'const parts = ["x"];\nconst p = { [parts.map((s) => s).join("")]: 1 };'),
+        ("chartjs", 'const names = { a: "href" };\nel[names.a] = name;'),
     ],
 )
 def test_still_passes_contained_by_the_sandbox(library: str, body: str) -> None:
-    """The hygiene line, pinned (module docstring, "What still passes"): a key a function returns or a parameter
-    carries, a method called off its object, markup assembled at run time, a URL a JSX attribute or a library's image
+    """The hygiene line, pinned (module docstring, "What still passes"): a key a function returns, a lookup gives or a
+    parameter carries, a method called off its object, markup assembled at run time, a URL a JSX attribute or a library's image
     call takes. The renderer's page rules and gVisor contain them; the exported page carries JS-4's content security
     policy. A rule that starts refusing one of them moves it to `test_refused`."""
     assert security(body, library) == [], security(body, library)
@@ -554,6 +554,87 @@ def test_no_value_of_a_name_used_as_a_key_is_lost(values: str) -> None:
     findings = security(f"{values}\nconst v = x[k2];")
 
     assert [(finding.rule, finding.line) for finding in findings] == [("banned-name", HEAD.count("\n") + 4)]
+
+
+@pytest.mark.parametrize(
+    ("values", "key"),
+    [
+        ('let k2;\nk2 ||= "href";', "k2"),
+        ('let k2 = "";\nk2 += "href";', "k2"),
+        ('const { k2 = "href" } = x;', "k2"),
+        ("const k2 = x;", 'k2 ? "a" : "href"'),
+        ('const k2 = x ? "hr" : "b";', 'k2 + "ef"'),
+        ('const k2 = x || "href";', "k2"),
+        ('const k2 = "a.href";', "k2.slice(2)"),
+        ("const k2 = x.map((v) => `${v}`);", 'k2.join("")'),
+        ('const k2 = ["href"];', "k2"),
+        ('const k2 = "href";', "[k2]"),
+        ('const k2 = new String("href");', "k2"),
+        ("let k2;", 'k2 = "href"'),
+        ("const k2 = x;", '(k2, "href")'),
+        ('var k2 = "a";\nvar k2 = "href";', "k2"),
+        ('var k2 = "href";\nvar k2 = "a";', "k2"),
+        ('let k1, k2;\nk1 = k2;\nk2 = k1;\nk2 = "href";\nconst v = x[k2];', "k1"),
+        ('let k1, k2;\nk1 = k2;\nk2 = k1;\nk2 = "href";\nconst v = x[k1];', "k2"),
+        ("let k2;\n" + "".join(f'k2 = "b{chr(97 + n)}";\n' for n in range(26)) * 2 + 'k2 = "href";', "k2"),
+        ("let k2;\n" + "".join(f'k2 = "b{chr(97 + n // 26)}{chr(97 + n % 26)}";\n' for n in range(40)), "k2"),
+    ],
+)
+def test_a_written_key_is_judged_by_every_text_it_can_be(values: str, key: str) -> None:
+    """A text that the scan can't read, and a key with more texts than it follows, is refused like the name."""
+    last = HEAD.count("\n") + values.count("\n") + 2
+    for write in (f"el[{key}] = name;", f"Object.assign(el, {{ [{key}]: name }});"):
+        assert {finding.line for finding in security(f"{values}\n{write}")} == {last}, write
+
+
+@pytest.mark.parametrize(
+    "counting",
+    [
+        "let k1 = 0;\nk1 = k1 + 1;\nk1 += 1;",
+        "let k0 = 0, k1 = 1;\nk0 = k1;\nk1 = k0 + 2;",
+        "for (let k1 = 0; k1 < 3; k1++) x[k1] = 1;\nvar k1 = 0;\nvar k1 = 1;",
+        "let k1 = null;\nk1 = name.length;",
+        "const k1 = x[name] = x[name] !== undefined ? x[name] : 0;",
+        "const k1 = name ? 0 : x.length - 1;",
+    ],
+)
+def test_a_key_that_counts_passes(counting: str) -> None:
+    assert security(f"{counting}\nx[k1] = name;\nconst v = x[k1];") == []
+
+
+def test_the_default_of_a_parameter_is_a_value_of_its_name() -> None:
+    assert security('const put = (k2 = "href") => { el[k2] = name; };')
+    assert security('const put = (k2 = "width") => { el[k2] = name; };') == []
+
+
+@pytest.mark.parametrize("setter", ["attr", "attrTween", "property"])
+def test_a_setters_name_is_decided_in_every_case(setter: str) -> None:
+    for names, key in (("", 'x ? "id" : name'), ('let k2 = "id";\nk2 = "r";', "k2"), ("", "x[0]")):
+        (finding,) = security(f"{names}\nx.{setter}({key}, name);")
+        assert "takes the name it writes as a literal" in finding.message, key
+    assert security(f'const k2 = x ? "r" : "width";\nx.{setter}(k2, 1);') == []
+
+
+@pytest.mark.parametrize(
+    ("head", "line"),
+    [
+        ('let k2 = "a";\n' + "".join(f'k2 = "b{chr(97 + n)}";\n' for n in range(26)), "x[`${{k2}}{n}`];\n"),
+        ('let k2 = "a";\n' + "".join(f'k2 = "b{chr(97 + n)}";\n' for n in range(26)), "x[k2 + k2](name);\n"),
+        ("let k2;\n", "k2 = 'a{n}' + k2;\nx[k2];\n"),
+        ("const k0 = 'a';\n", "const k{m} = k{n} + k{n};\nx[k{m}];\n"),
+        ("let k2;\n", "let k{m}0 = k2;\nk2 = k{m}0;\nx[k{m}0];\n"),
+        (f"const k2 = '{'a' * 5000}';\n", "x[k2 + name];\n"),
+        ("x[" + "name + 'a' + " * 3500 + "name];\n", "x[name];\n"),
+    ],
+)
+def test_keys_that_repeat_names_take_no_time(head: str, line: str) -> None:
+    """A file of the largest size. Each value is read once, and one with too many texts isn't put together."""
+    body, number = head, 0
+    while len(HEAD + body) < MAX_CODE_CHARS - 100:
+        body, number = body + line.format(n=number, m=number + 1), number + 1
+    with cpu_seconds_under(3):
+        findings = security(body)
+    assert "size" not in {finding.rule for finding in findings}
 
 
 def test_the_number_of_passes_over_the_file_is_fixed(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -602,6 +683,8 @@ def test_two_names_spelled_alike_keep_their_own_values() -> None:
         ("(draw) = name;", True),
         ("draw += name;", True),
         ("draw++;", True),
+        ("var draw = name;", True),
+        ("[draw] = [name];", True),
         ("function g(draw) { draw = name; }", False),
         ("x.draw = name;", False),
     ],

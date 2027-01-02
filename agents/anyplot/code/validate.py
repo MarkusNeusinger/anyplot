@@ -286,9 +286,9 @@ Decisions this module takes where the design leaves room:
   render guard refuses that.
   A walked string stays the one plotnine evaluates, because nothing else takes or changes what
   holds it until the plot is drawn. The result of `aes` or a facet call goes into the plot where
-  it is written (an argument of `ggplot`, `geom_*`, `stat_*`, a term of a `+`), or under a name
-  that is only read there; a store into it, a method of it, and a list, a function or another
-  name that takes it are `banned-call` findings (`_check_mapping_places`). The attributes where
+  it is written (the mapping of `ggplot`, `geom_*` and `stat_*`, which is one of the first two
+  arguments or `mapping=`, and a term of a `+`), or under a name that is bound once and only read
+  there; every other place is a `banned-call` finding (`_check_mapping_places`). The attributes where
   a plot and a layer keep it (`.mapping`, `.facet`, `.aes_params`, the classes' `DEFAULT_AES`
   and `DEFAULT_PARAMS`, and private ones) are `banned-attribute` findings, so a column of such
   a name is subscripted, and a statistic's `.params`, where a formula stands, may be read but not
@@ -329,10 +329,11 @@ Decisions this module takes where the design leaves room:
   such a text as any other, its length and its URLs, and not its markup: it goes into the
   picture and never into the chat's page, which pygal writes from the chart alone. The
   attributes that a value gives its mark (`{"value": 3, "node": {...}}`) are literal names
-  out of `PYGAL_MARK_ATTRIBUTES`, in a dict written in place or under a name that is only read
-  (`_check_pygal_marks`). That rule reads the dicts it sees; the render sandbox is the second
-  wall and refuses a page whose elements hold code, whatever way a dict came to the chart
-  (`harness.guard_pygal_page`).
+  out of `PYGAL_MARK_ATTRIBUTES`, in a dict written in place or under a name that is bound once to
+  one and used only as a mark. A `node` or `xlink` entry with any other value is refused, and no
+  code reads such an entry back (`_check_pygal_marks`); a column of that name needs another. An
+  entry whose name only the run knows is left to the second wall, the render sandbox, which
+  refuses a page whose elements hold code (`harness.guard_pygal_page`).
 * **lets-plot.** `LetsPlot` is used only as `LetsPlot.setup_html()` without arguments
   (every one of the 325 catalogue files; `set` points the HTML's script at any URL and
   `setup_show_ext` starts a browser), and `.props`, which hands out a layer's spec dict
@@ -539,7 +540,7 @@ import ast
 import re
 import sys
 from collections import defaultdict
-from collections.abc import Callable, Container, Iterable
+from collections.abc import Callable, Container, Iterable, Iterator
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Literal, TypeVar, cast
@@ -967,6 +968,9 @@ ESCAPE_ATTRIBUTES: frozenset[str] = frozenset(
         "co_code",
         "co_consts",
         "co_names",
+        # A caught `AttributeError` holds the object that was read, so it would hand out one that a rule lets a file
+        # only read.
+        "obj",
         # Native code and raw memory through a value, not an import (second opinion of 2026-10-14):
         # `np.zeros(1).ctypes._ctypes.CDLL(None)` reaches libc, `from_address` reads and writes any
         # address, `as_strided` views memory outside an array, `.dump` pickles an array to a file;
@@ -2001,13 +2005,15 @@ _BAN_HINTS = {
     ),
     **dict.fromkeys(
         ("mapping", "facet"),
-        " → write the aesthetics in aes() and the facets in the facet call; a column of that name must be subscripted",
+        " → write the aesthetics in aes(), imported from plotnine itself, and the facets in the facet call; a column "
+        "of that name must be subscripted",
     ),
     **dict.fromkeys(
         ("use_defaults", "use_defaults_after_scale", "compute_aesthetics", "map_statistic"),
         " → write the expression in aes(); the plot computes it when it draws",
     ),
     "evaluate": " → call a scipy density itself: kde(x)",
+    "obj": " → a column of that name must be subscripted",
     **dict.fromkeys(("svg", "nodes"), _PYGAL_DRAWING),
 }
 """What to write instead of a banned attribute, where the model would not know it."""
@@ -2044,6 +2050,8 @@ MAPPING_CALLS = frozenset({"aes"}) | FACET_CALLS
 `aes` call, and nothing else takes one."""
 _LAYER_CALL = re.compile(r"ggplot|annotate|(?:annotation|geom|stat)_\w+")
 """plotnine's calls that take a mapping or the parameters of a layer; a test walks the package for more."""
+_MAPPED_CALL = re.compile(r"ggplot|(?:geom|stat)_\w+")
+"""The ones that take a mapping, as `mapping=` or among their first two arguments."""
 _PLAIN_GROUP = re.compile(r'[^"\\\r\n]*')
 """A layer's `group=` text that stays a text: plotnine writes it between double quotes and evaluates the result."""
 _VALUE_READERS = frozenset({"dict", "len", "list", "max", "min", "sorted", "sum", "tuple"})
@@ -2712,6 +2720,19 @@ def _assigned_names(statement: ast.Assign | ast.AnnAssign) -> list[tuple[ast.Nam
     return [(name, value) for name, value in zip(names.elts, values.elts, strict=True) if isinstance(name, ast.Name)]
 
 
+def _branches(node: ast.expr | None) -> list[ast.expr]:
+    """What a value may be: each branch of a conditional (`a if day else b`), or the value itself."""
+    found: list[ast.expr] = []
+    pending = [node]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, ast.IfExp):
+            pending += [item.orelse, item.body]
+        elif item is not None:
+            found.append(item)
+    return found
+
+
 def _is_plain_call(node: ast.AST | None, func: ast.AST | None) -> bool:
     """Whether `node` calls `func` with exactly one positional argument and nothing else."""
     return (
@@ -2818,7 +2839,7 @@ class _Scan:
         self.tooltip_problems: dict[str, str | None] = {}
         self.read_expressions: set[tuple[ast.Constant, str]] = set()
         self.dict_parts: dict[str, tuple[list[ast.expr], list[ast.expr]]] = {}
-        self.dict_names: dict[str, bool] = {}
+        self.kept_values: dict[tuple[str, Callable[[ast.Name], bool]], ast.expr | None] = {}
         self.module_values: dict[tuple[str, Callable[[ast.Name], bool] | None], ast.expr | None] = {}
         self.findings: list[Finding] = []
         self.os_names: set[str] = set()
@@ -3409,7 +3430,7 @@ class _Scan:
             elif (
                 attribute.attr in BANNED_ATTRIBUTES
                 or attribute.attr in _ANY_RECEIVER_ESCAPES
-                or (attribute.attr in self.library_bans and not self._is_mapping_module(attribute))
+                or attribute.attr in self.library_bans
                 or _is_unsafe_helper(attribute.attr)
             ):
                 hint = _BAN_HINTS.get(attribute.attr, "")
@@ -4287,11 +4308,6 @@ class _Scan:
             return parent.returns is node
         return isinstance(parent, ast.arg | ast.AnnAssign) and parent.annotation is node
 
-    def _is_mapping_module(self, attribute: ast.Attribute) -> bool:
-        """`p9.mapping` in `p9.mapping.aes(...)`, the module and not the mapping of a plot, which has no `aes`."""
-        parent = self.parents.get(attribute)
-        return attribute.attr == "mapping" and isinstance(parent, ast.Attribute) and parent.attr in EXPRESSION_CALLS
-
     def _check_mapping_places(self) -> None:
         """What `MAPPING_CALLS` return holds its strings until the plot is drawn, so nothing may change it after the
         walk read them: it goes into the plot where it is written, or under a name that is only read there."""
@@ -4299,8 +4315,8 @@ class _Scan:
             if not self._is_placed(call) and not self._is_kept_for(call, self._is_placed):
                 place = "ggplot(df, aes(...)) or geom_point(aes(...))" if name == "aes" else f"plot + {name}(...)"
                 message = (
-                    f"{name}(...) goes straight into ggplot(), a layer or a sum of them, or under a name that is only "
-                    f"read there; nothing else may take or change it → write {place}, with every string in the call"
+                    f"{name}(...) goes straight into ggplot(), a layer or a sum of them, or under a name that is bound "
+                    f"once and only read there → write {place}, with every string in the call"
                 )
                 self.add("banned-call", message, call)
 
@@ -4325,41 +4341,64 @@ class _Scan:
         return None if target is None else target.id
 
     def _is_kept_for(self, value: ast.expr, read: Callable[[ast.Name], bool]) -> bool:
-        """`name = value`, when every use of the name is a `read` and no `name |= ...` changes the value in place."""
+        """`name = value`, when nothing else binds the name and every use of it is a `read`."""
         name = self._kept_name(value)
-        if name is None or not all(read(load) for load in self.loads.get(name, [])):
-            return False
-        return not any(isinstance(self.parents.get(place), ast.AugAssign) for place in self._binding_nodes(name))
+        return name is not None and self._kept_value(name, read) is not None
+
+    def _kept_value(self, variable: str, read: Callable[[ast.Name], bool]) -> ast.expr | None:
+        """The value of the `variable = value` that alone binds the name in the file, when every use of the name is a
+        `read`. Found once per name, whose uses are the same for everything that asks."""
+        if (variable, read) not in self.kept_values:
+            places = self._binding_nodes(variable)
+            value = self._bound_value(places[0]) if len(places) == 1 else None
+            kept = value is not None and all(map(read, self.loads.get(variable, [])))
+            self.kept_values[variable, read] = value if kept else None
+        return self.kept_values[variable, read]
+
+    def _bound_value(self, place: ast.AST) -> ast.expr | None:
+        """The value of the `name = value` statement whose name `place` is, None for any other way to bind one."""
+        parent = self.parents.get(place)
+        if isinstance(parent, ast.Assign | ast.AnnAssign) and _single_name_target(parent) is place:
+            return parent.value
+        return None
 
     def _is_placed(self, node: ast.expr) -> bool:
-        """Whether a mapping or a facet at `node` goes into a plot and nowhere else: an argument of plotnine's own
-        `_LAYER_CALL`, what `+` or `+=` adds, either branch of a conditional there, or a statement that drops it."""
+        """Whether a mapping or a facet at `node`, either branch of a conditional there, goes into a plot and nowhere
+        else: where plotnine's `ggplot`, `geom_*` and `stat_*` take a mapping, or as what a `+` or `+=` adds. Another
+        argument of theirs (`method_args=`) would keep it in the layer, where the file can reach it."""
         value, parent = self._branch_parent(node)
-        if isinstance(parent, ast.keyword) and parent.arg is not None:
-            parent = self.parents.get(parent)
+        if isinstance(parent, ast.keyword):
+            call = self.parents.get(parent)
+            return parent.arg == "mapping" and isinstance(call, ast.Call) and self._takes_mapping(call)
         if isinstance(parent, ast.Call):
-            return parent.func is not value and self._is_layer_call(parent)
+            return value in parent.args[:2] and self._takes_mapping(parent)
         if isinstance(parent, ast.AugAssign):
             return parent.value is value and isinstance(parent.op, ast.Add)
-        return isinstance(parent, ast.Expr) or (isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Add))
+        return isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Add) and parent.right is value
 
-    def _is_layer_call(self, call: ast.Call) -> bool:
-        """A call of plotnine's own `ggplot`, `geom_*`, `stat_*`, `annotation_*` or `annotate`, also after a
-        `geom_line = p9.geom_line`: nothing but an import of plotnine binds the name it starts at, and nothing writes an
-        attribute of that path. A `del` binds nothing."""
+    def _takes_mapping(self, call: ast.Call) -> bool:
+        """A call of plotnine's own `ggplot`, `geom_*` or `stat_*`, also after a `geom_line = p9.geom_line`: nothing but
+        an import of plotnine binds the name it starts at, and nothing writes an attribute of that path."""
         root: ast.expr = call.func
-        if not _LAYER_CALL.fullmatch(getattr(root, "attr", getattr(root, "id", ""))):
+        if not _MAPPED_CALL.fullmatch(getattr(root, "attr", getattr(root, "id", ""))):
             return False
         if isinstance(root, ast.Name) and self._bindings(root.id) == 1:
             root = self.module_assignments.get(root.id) or root
         while isinstance(root, ast.Attribute) and root.attr not in self.stored_attributes:
             root = root.value
-        if not isinstance(root, ast.Name):
-            return False
-        places = self._binding_nodes(root.id)
-        bound = [place for place in places if not isinstance(getattr(place, "ctx", None), ast.Del)]
-        imported = bool(bound) and all(isinstance(place, ast.alias) for place in bound)
-        return imported and all(_module_allowed(path, {"plotnine"}) for path in self.import_paths.get(root.id, ()))
+        return isinstance(root, ast.Name) and root.id in self.plotnine_names
+
+    @cached_property
+    def plotnine_names(self) -> frozenset[str]:
+        """The names that only imports of plotnine bind. A `del` binds nothing."""
+        names = set()
+        for name, paths in self.import_paths.items():
+            places = self._binding_nodes(name)
+            bound = [place for place in places if not isinstance(getattr(place, "ctx", None), ast.Del)]
+            own = bool(paths) and all(_module_allowed(path, {"plotnine"}) for path in paths)
+            if own and all(isinstance(place, ast.alias) for place in bound):
+                names.add(name)
+        return frozenset(names)
 
     def _check_layer_groups(self) -> None:
         """A layer's `group=` parameter, unlike its other ones, is evaluated: plotnine puts a text between quotes and
@@ -4506,11 +4545,15 @@ class _Scan:
         return value if isinstance(value, ast.Constant) and isinstance(value.value, str) else None
 
     def _unpacked_module_item(self, variable: str) -> ast.expr | None:
-        """The item a module-level `a, b = x, y` binds to `variable`, when nothing else in the file binds it: one
-        target, a tuple or list of plain names on the left, a tuple or list of the same length on the right, and no
-        starred item on either side, so the position alone says which item the name gets."""
-        if self._bindings(variable) != 1:
-            return None
+        """The item a module-level `a, b = x, y` binds to `variable`, when nothing else in the file binds it."""
+        return self.unpacked_items.get(variable) if self._bindings(variable) == 1 else None
+
+    @cached_property
+    def unpacked_items(self) -> dict[str, ast.expr]:
+        """Name → the item a module-level `a, b = x, y` binds to it: one target, a tuple or list of plain names on the
+        left, a tuple or list of the same length on the right, and no starred item on either side, so the position
+        alone says which item the name gets."""
+        found: dict[str, ast.expr] = {}
         for statement in self.tree.body:
             if not isinstance(statement, ast.Assign) or len(statement.targets) != 1:
                 continue
@@ -4522,9 +4565,8 @@ class _Scan:
             if any(isinstance(item, ast.Starred) for item in items.elts):
                 continue
             for name, item in zip(names.elts, items.elts, strict=True):
-                if isinstance(name, ast.Name) and name.id == variable:
-                    return item
-        return None
+                found[cast(ast.Name, name).id] = item
+        return found
 
     def _module_value(self, variable: str, read: Callable[[ast.Name], bool] | None = None) -> ast.expr | None:
         """The value a module-level `variable = value` binds, when nothing else in the file binds `variable`; with
@@ -4761,108 +4803,90 @@ class _Scan:
                 self.add("banned-attribute", message, attribute)
 
     def _check_pygal_marks(self) -> None:
-        """The dict of a value that pygal writes as attributes of its mark (`PYGAL_MARK_ATTRIBUTES`) is written in place
-        with literal names, or stands under a name that is only read. A table's column may have the same name, so a
-        value in which the walk sees no dict passes: the render sandbox checks the page that pygal writes, whatever way
-        a dict came to it (`harness.guard_pygal_page`)."""
+        """The dict of a value that pygal writes as attributes of its mark (`PYGAL_MARK_ATTRIBUTES`) is a literal, where
+        the value gets it or under a name that is bound once and used for nothing else, and it isn't read back: so it
+        stays the one the walk read. Any other value is refused, since an exported file draws its page without the
+        render sandbox's check of it (`harness.guard_pygal_page`)."""
         read: set[tuple[str, str]] = set()
-        for value, entry in self.mark_values.items():
-            allowed = PYGAL_MARK_ATTRIBUTES[entry]
+        for value, entry in self.mark_values:
+            for item in _branches(value):
+                name = item.id if isinstance(item, ast.Name) else ""
+                if (entry, name) in read:
+                    continue  # the other uses of a name show the same dict
+                kept = self._kept_value(name, self._is_mark) if name else None
+                if kept is not None:
+                    read.add((entry, name))
+                for mark in [item] if kept is None else _branches(kept):
+                    self._check_mark(mark, entry)
+        for node, key in self._item_reads():
+            for entry in self._mark_entries(key):
+                message = (
+                    f"the '{entry}' of a value is not read back, since it could be changed there → build its dict "
+                    f"first; give a data column of that name another one"
+                )
+                self.add("banned-keyword", message, node)
+
+    def _check_mark(self, mark: ast.expr, entry: str) -> None:
+        """One value of an entry: a constant (`None`, the text of a link) or a dict of the mark's own attributes, whose
+        link is a text in place."""
+        if isinstance(mark, ast.Constant):
+            return
+        if not isinstance(mark, ast.Dict) or None in mark.keys:  # a `**` copies a dict the walk may not know
             example = '{"r": 3}' if entry == "node" else '{"href": "#"}'
-            in_place = f'the dict of a mark is written in place → "{entry}": {example}, or a name that is only read'
-            pending = [value] if self._shows_dict(value) else []
-            while pending:
-                item = pending.pop()
-                if isinstance(item, ast.IfExp):
-                    pending += [item.body, item.orelse]
-                elif isinstance(item, ast.Dict):
-                    for key, inner in zip(item.keys, item.values, strict=True):
-                        if key is None:
-                            pending.append(inner)
-                        elif not (isinstance(key, ast.Constant) and key.value in allowed):
-                            names = ", ".join(sorted(allowed))
-                            message = f"a key of '{entry}' is an attribute of the mark → one of {names}"
-                            self.add("banned-keyword", message, key)
-                elif not isinstance(item, ast.Name):
-                    self.add("banned-keyword", in_place, item)
-                elif (entry, item.id) not in read:  # the other uses of a name show the same dict
-                    read.add((entry, item.id))
-                    bound = [self._bound_value(place) for place in self._binding_nodes(item.id)]
-                    if None in bound or not all(map(self._is_mark_read, self.loads.get(item.id, []))):
-                        self.add("banned-keyword", in_place, item)
-                    pending.extend(filter(None, bound))
+            message = (
+                f'the dict of a mark is written in place → "{entry}": {example}, or a name bound once to it and used '
+                "only there; give a data column of that name another one"
+            )
+            self.add("banned-keyword", message, mark)
+            return
+        allowed = PYGAL_MARK_ATTRIBUTES[entry]
+        for key, value in zip(mark.keys, mark.values, strict=True):
+            if not (isinstance(key, ast.Constant) and key.value in allowed):
+                message = f"a key of '{entry}' is an attribute of the mark → one of {', '.join(sorted(allowed))}"
+                self.add("banned-keyword", message, key)
+            elif key.value == "href" and not isinstance(value, ast.Constant):
+                self.add("banned-keyword", 'the link of a mark is a text in place → "href": "#"', value)
 
     @cached_property
-    def mark_values(self) -> dict[ast.expr, str]:
-        """What the code gives an entry of `PYGAL_MARK_ATTRIBUTES`, either branch of a conditional by itself → the
-        entry: in a dict literal, an item that is stored, a keyword (`dict(node=...)`) and a `.setdefault(...)`."""
-        entries: list[tuple[ast.expr | None, ast.expr | None]] = []
+    def mark_values(self) -> list[tuple[ast.expr, str]]:
+        """What the code gives an entry of `PYGAL_MARK_ATTRIBUTES`, with the entry: in a dict literal, as a keyword
+        (`dict(node=...)`), and as an item that is stored. An item that is no single target of an assignment stands for
+        itself, a value the walk can't read."""
+        found: list[tuple[ast.expr, str]] = []
         for literal in self.of(ast.Dict):
-            entries.extend(zip(literal.keys, literal.values, strict=True))
+            for key, value in zip(literal.keys, literal.values, strict=True):
+                found.extend((value, entry) for entry in self._mark_entries(key))
         for subscript in self.of(ast.Subscript):
             if isinstance(subscript.ctx, ast.Store):
-                entries.append((subscript.slice, getattr(self.parents.get(subscript), "value", None)))
-        for call in self.of(ast.Call):
-            entries.extend((ast.Constant(keyword.arg), keyword.value) for keyword in call.keywords)
-            if getattr(call.func, "attr", None) == "setdefault" and len(call.args) == 2:
-                entries.append((call.args[0], call.args[1]))
-        found: dict[ast.expr, str] = {}
-        for key, value in entries:
-            name = key.value if isinstance(key, ast.Constant) else None
-            pending = [value] if isinstance(name, str) and name in PYGAL_MARK_ATTRIBUTES else []
-            while pending:
-                item = pending.pop()
-                if isinstance(item, ast.IfExp):
-                    pending += [item.body, item.orelse]
-                elif item is not None:
-                    found[item] = cast(str, name)
+                parent = self.parents.get(subscript)
+                plain = isinstance(parent, ast.Assign) and len(parent.targets) == 1
+                stored = cast(ast.Assign, parent).value if plain else subscript
+                found.extend((stored, entry) for entry in self._mark_entries(subscript.slice))
+        found.extend((k.value, k.arg) for k in self.of(ast.keyword) if k.arg in PYGAL_MARK_ATTRIBUTES)
         return found
 
-    def _shows_dict(self, node: ast.expr, depth: int = 0) -> bool:
-        """Whether the walk sees that a value is a dict: a literal, a comprehension, `dict(...)`, a `.copy()` or a `|` of
-        one, a choice that may give one, or a name that one of these is bound to."""
-        pending: list[ast.expr] = [node]
-        while pending:
-            item = pending.pop()
-            if isinstance(item, ast.Dict | ast.DictComp):
-                return True
-            if isinstance(item, ast.IfExp):
-                pending += [item.body, item.orelse]
-            elif isinstance(item, ast.BoolOp):
-                pending += item.values
-            elif isinstance(item, ast.BinOp) and isinstance(item.op, ast.BitOr):
-                pending += [item.left, item.right]
-            elif isinstance(item, ast.Call):
-                if isinstance(item.func, ast.Name) and item.func.id == "dict":
-                    return True
-                if isinstance(item.func, ast.Attribute) and item.func.attr == "copy":
-                    pending.append(item.func.value)
-            elif isinstance(item, ast.Name) and depth < MAX_TEMPLATE_DEPTH:
-                if item.id not in self.dict_names:
-                    self.dict_names[item.id] = False  # what a name bound to itself adds
-                    values = filter(None, map(self._bound_value, self._binding_nodes(item.id)))
-                    self.dict_names[item.id] = any(self._shows_dict(value, depth + 1) for value in values)
-                if self.dict_names[item.id]:
-                    return True
-        return False
+    def _mark_entries(self, key: ast.expr | None) -> list[str]:
+        """The entries of `PYGAL_MARK_ATTRIBUTES` that a key may name: a text, or a name bound once to one."""
+        texts = [self._module_string(k.id) if isinstance(k, ast.Name) else k for k in _branches(key)]
+        names = [text.value for text in texts if isinstance(text, ast.Constant)]
+        return [name for name in names if isinstance(name, str) and name in PYGAL_MARK_ATTRIBUTES]
 
-    def _bound_value(self, place: ast.AST) -> ast.expr | None:
-        """The value of the `name = value` statement whose name `place` is, None for any other way to bind one."""
-        parent = self.parents.get(place)
-        if isinstance(parent, ast.Assign | ast.AnnAssign) and _single_name_target(parent) is place:
-            return parent.value
-        return None
+    def _item_reads(self) -> Iterator[tuple[ast.expr, ast.expr]]:
+        """The places that read an item (`value[key]`, `value.get(key)`), each with its key."""
+        for subscript in self.of(ast.Subscript):
+            if isinstance(subscript.ctx, ast.Load):
+                yield subscript, subscript.slice
+        for call in self.of(ast.Call):
+            if call.args and getattr(call.func, "attr", "") in ("get", "pop", "setdefault"):
+                yield call, call.args[0]
 
-    def _is_mark_read(self, name: ast.Name) -> bool:
-        """Whether the dict of a mark under this name is used and not handed on: as a mark's, unpacked into another
-        dict, or for one of its values."""
-        return name in self.mark_values or name in self.unpacked_dicts or self._is_value_read(name)
+    def _is_mark(self, name: ast.Name) -> bool:
+        """Whether a name stands where an entry of `PYGAL_MARK_ATTRIBUTES` gets its value."""
+        return self._branch_parent(name)[0] in self.marks
 
     @cached_property
-    def unpacked_dicts(self) -> frozenset[ast.expr]:
-        """What the file's dict literals unpack (`{**name}`), which copies it."""
-        literals = self.of(ast.Dict)
-        return frozenset(v for d in literals for k, v in zip(d.keys, d.values, strict=True) if k is None)
+    def marks(self) -> frozenset[ast.AST]:
+        return frozenset(value for value, _ in self.mark_values)
 
     def _check_bokeh_tooltips(self) -> None:
         """bokeh's `tooltips`, which BokehJS parses as HTML, a string template and each pair's value alike (module

@@ -127,6 +127,10 @@ def test_a_library_has_one_name_and_its_members_are_named(body: str) -> None:
 
 
 def test_a_written_key_takes_from_a_library_what_the_name_takes() -> None:
+    for names, key in written_keys("json"):
+        assert findings(f"{names} d3[{key}](text);", "d3"), (names, key)
+    for names, key in written_keys("scaleLinear"):
+        assert findings(f"{names} d3[{key}]();", "d3") == [], (names, key)
     for names, key in written_keys("window"):
         assert findings(f"{names} const {{ [{key}]: own }} = d3;", "d3"), (names, key)
         assert findings(f"{names} const {{ [{key}]: own }} = row;", "d3") == [], (names, key)
@@ -176,10 +180,23 @@ def test_a_function_of_the_window_is_called_on_no_value_and_a_field_of_that_name
     assert findings(f"return [row.{name}, row.{name} - value];", "chartjs") == []
 
 
+def test_a_function_of_the_window_is_called_under_no_name_of_the_file() -> None:
+    for names in ("const { open } = value;", "const open = value.open;", "let open;\n  open = value.open;"):
+        assert findings(f"{names} open(text);", "chartjs"), names
+        assert findings(f"{names} text(open);", "chartjs") == [], names
+
+
 def written_keys(name: str) -> list[tuple[str, str]]:
     """The ways to write `name` as a key that literals decide, each with the declarations it needs."""
     head, tail = name[:3], name[3:]
+    codes = ", ".join(str(ord(letter) + 65536) for letter in name)
+    others = "".join(f"const key{number} = key{number - 1}; " for number in range(1, 61))
     return [
+        (f'const key = "{head}" + "{tail}";', 'key + ""'),
+        (f'const key0 = "{name}"; {others}', "key60"),
+        ("", f'`${{["{head}", "{tail}"].join("")}}`'),
+        ("", f'String("{name}")'),
+        ("", f"String.fromCharCode({codes})"),
         ("", f'"{head}" + "{tail}"'),
         (f'const key = "{name}";', "key"),
         (f'const first = "{name}"; const key = first;', "key"),
@@ -224,13 +241,93 @@ def test_a_written_key_navigates_no_value(name: str) -> None:
         assert findings(f"{names} return row[{key}].toUpperCase();", "chartjs") == [], (names, key)
 
 
-def test_a_key_with_an_unknown_part_is_compared_with_every_name_only_where_it_is_called() -> None:
-    for name in sorted(CALL_CHECKED | DENIED_MEMBERS):
-        assert findings(f'value["{name[:4]}" + text](row);', "chartjs"), name
-    for key in ("`s${name}`", '"w" + name', "`l${name}`", '"local_" + name', 'name + "_open"'):
-        assert findings(f"return row[{key}];", "chartjs") == [], key
-    assert findings('const shapes = { dot: text }; const kind = "dot"; shapes[kind](row);', "chartjs") == []
-    assert findings('row["draw_" + name](text);', "chartjs") == []
+def test_a_code_point_is_read_as_the_engine_reads_it() -> None:
+    """`fromCharCode` takes 16 bits of a number and `fromCodePoint` all of them, so the second one's text is another."""
+    codes = ", ".join(str(ord(letter) + 65536) for letter in "location")
+    assert findings(f"value[String.fromCharCode({codes})].replace(text, 0);", "chartjs")
+    assert findings(f"return value[String.fromCodePoint({codes})].replace(text, 0);", "chartjs") == []
+
+
+@pytest.mark.parametrize(
+    "called",
+    [
+        "row[name](text);",
+        "value.view[name](text);",
+        'row["draw_" + name](text);',
+        "const own = row;\n  own[name](text);",
+        "let own = { a: text };\n  own = value;\n  own[name](text);",
+        'let key = "a";\n  key = "b";\n  row[key](text);',
+        'row[name ? "moveTo" : text](0, 1);',
+        *(f'row[name ? "moveTo" : "{member}"](0, 1);' for member in ("open", "assign", "attr", "append", "call")),
+    ],
+)
+def test_a_key_that_only_the_run_knows_calls_no_function_of_a_value(called: str) -> None:
+    (message,) = findings(called, "chartjs")
+    assert "const own = { a: ..., b: ... }; own[key](...)" in message
+
+
+@pytest.mark.parametrize(
+    "called",
+    [
+        "const own = { a: text, b: el };\n  own[name](row);",
+        "const own = [text, el];\n  own[name % 2](row);",
+        "({ a: text, b: el })[name](row);",
+        "const own = row.map((v) => () => v);\n  own[name](text);",
+        "const own = Object.fromEntries(row);\n  own[name](text);",
+        'const shapes = { dot: text };\n  const kind = "dot";\n  shapes[kind](row);',
+        'row[name ? "lineTo" : "moveTo"](0, 1);',
+        'return [row[name], row["draw_" + name], row[`s${name}`], row[name + "_open"]];',
+    ],
+)
+def test_it_calls_what_the_file_made_and_reads_every_field(called: str) -> None:
+    assert findings(called, "chartjs") == []
+
+
+@pytest.mark.parametrize("name", sorted(CALL_CHECKED | {"attr", "setAttribute", "append", "createElement"}))
+def test_a_function_with_a_rule_is_called_by_its_name_in_place(name: str) -> None:
+    """Its rule goes by the name and the arguments of the call, which another way to call it would hide."""
+    for call in (
+        f"value.{name}.call(value, text, text);",
+        f"value.{name}.apply(value, [text, text]);",
+        f"text(value.{name}.bind(value, text, text));",
+        f"value.{name}.call.call(value.{name}, value, text, text);",
+        f'value.{name}["ca" + "ll"](value, text, text);',
+        f'value["{name}"].call(value, text, text);',
+        f"(0, value.{name})(text, text);",
+        f"(name ? value.{name} : text)(text, text);",
+        f"(value.{name} || text).call(value, text, text);",
+    ):
+        assert any("called by its name in place" in message for message in findings(call, "chartjs")), call
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "el.append(name).call(text).call((axis) => axis.remove());",
+        "const layer = el.append(name);\n  layer.call(text);",
+        "return row.labels.generateLabels.call(text, row);",
+        "return Math.max.apply(null, row);",
+        "(name > 0 ? row.up : row.down)(text);",
+        "const own = { a: text };\n  (own[name] ?? ((v) => v))(row);",
+        "(() => text(name))();",
+        "return [row.call, row.apply, row.bind - 1];",
+    ],
+)
+def test_a_function_without_a_rule_is_called_in_other_ways_too(body: str) -> None:
+    assert findings(body, "chartjs") == []
+
+
+@pytest.mark.parametrize("name", ["Object", "String"])
+def test_an_object_whose_functions_have_rules_keeps_its_name(name: str) -> None:
+    for body in (
+        f"const {name} = value.location;",
+        f"const {{ {name} }} = value;",
+        f"row.map(({name}) => {name}.assign(text));",
+        f"function {name}() {{}}",
+        f"class {name} {{}}",
+        f"try {{ text(); }} catch ({name}) {{ el(); }}",
+    ):
+        assert any("give yours another name" in message for message in findings(body, "chartjs")), body
 
 
 @pytest.mark.parametrize("call", ["assign(text)", "replace(text)", "reload()", "navigate(text)"])
@@ -327,6 +424,13 @@ def test_data_fields_events_and_text_pass(body: str) -> None:
 def test_a_timer_takes_a_function_on_any_value(name: str) -> None:
     assert findings(f"value.{name}(text, 1);", "chartjs")
     assert findings(f"value.{name}(() => text(name), 1);", "chartjs") == []
+
+
+@pytest.mark.parametrize("name", ["setTimeout", "setInterval"])
+def test_a_timer_is_called_and_no_value(name: str) -> None:
+    for body in (f"const later = {name};", f"row.forEach({name});", f"{name}.call(null, text, 1);"):
+        assert any("is only ever called" in message for message in findings(body, "chartjs")), body
+    assert findings(f"({name})(() => text(name), 1);", "chartjs") == []
 
 
 @pytest.mark.parametrize("name", ["src", "href", "srcdoc", "innerHTML", "outerHTML", "onclick", "location"])
