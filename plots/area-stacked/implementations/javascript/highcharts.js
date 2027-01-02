@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-stacked: Stacked Area Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-12
+// Quality: pending | Updated: 2026-12-12
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
