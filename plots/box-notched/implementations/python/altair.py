@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-notched: Notched Box Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -45,7 +45,7 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 # Altair has no notched box primitive, so the notch geometry is computed here
-# and assembled from layered marks.
+# and drawn as one closed area per box.
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 dept = DEPARTMENT.translate(ESCAPE)
 categories = df[DEPARTMENT].drop_duplicates().tolist()
@@ -86,9 +86,37 @@ outliers_df = df[
 score_min, score_max = df[SCORE].min(), df[SCORE].max()
 stats_df["n_label_y"] = score_min - 0.06 * (score_max - score_min)
 
-# Sort by median (descending) so the ranking reads left-to-right
+# Sort by median (descending) so the ranking reads left-to-right; the rank is the x position
 dept_order = stats_df.sort_values("median", ascending=False)["category"].tolist()
+stats_df["pos"] = stats_df["category"].map({name: i for i, name in enumerate(dept_order)})
+outliers_df = outliers_df.assign(pos=outliers_df[DEPARTMENT].map(stats_df.set_index("category")["pos"]))
 stats_df = stats_df.rename(columns={"category": DEPARTMENT})
+
+# One closed polygon per box: full width at Q1, Q3 and where the notch ends, half width at the median
+HALF_WIDTH = 0.27
+MEDIAN_HALF_WIDTH = HALF_WIDTH / 2
+outline = [
+    ("q1", 1.0),
+    ("notch_lower", 1.0),
+    ("median", MEDIAN_HALF_WIDTH / HALF_WIDTH),
+    ("notch_upper", 1.0),
+    ("q3", 1.0),
+]
+polygon_df = pd.concat(
+    [
+        stats_df.assign(
+            vertex=i,
+            edge_y=stats_df[column],
+            left=stats_df["pos"] - HALF_WIDTH * share,
+            right=stats_df["pos"] + HALF_WIDTH * share,
+        )
+        for i, (column, share) in enumerate(outline)
+    ]
+)
+stats_df["median_left"] = stats_df["pos"] - MEDIAN_HALF_WIDTH
+stats_df["median_right"] = stats_df["pos"] + MEDIAN_HALF_WIDTH
+stats_df["cap_left"] = stats_df["pos"] - 0.12
+stats_df["cap_right"] = stats_df["pos"] + 0.12
 
 color_scale = alt.Scale(domain=categories, range=IMPRINT_PALETTE)
 color_enc = alt.Color(dept, type="nominal", scale=color_scale, legend=None)
@@ -109,76 +137,66 @@ tooltip_fields = [
 hover = alt.selection_point(fields=[DEPARTMENT], on="mouseover", empty=True)
 hover_opacity = alt.condition(hover, alt.value(1.0), alt.value(0.55))
 
-x_enc = alt.X(dept, type="nominal", title=DEPARTMENT, sort=dept_order, axis=alt.Axis(labelAngle=0, grid=False))
+# Boxes sit at integer positions; the axis labels them with the department names
+x_enc = alt.X(
+    "pos",
+    type="quantitative",
+    title=DEPARTMENT,
+    scale=alt.Scale(domain=[-0.5, len(dept_order) - 0.5], nice=False),
+    axis=alt.Axis(
+        values=list(range(len(dept_order))),
+        labelExpr=f"{dept_order}[datum.value]",
+        labelAngle=0,
+        grid=False,
+        tickSize=0,
+    ),
+)
 y_title = SCORE
 y_scale = alt.Scale(domain=[score_min - 0.12 * (score_max - score_min), score_max + 0.05 * (score_max - score_min)])
 
-# Whiskers drawn first so the box marks layer cleanly on top
+# Whiskers drawn first so the box layers cleanly on top
 whisker_rule = (
     alt.Chart(stats_df)
     .mark_rule(strokeWidth=2.5, color=INK_SOFT)
     .encode(x=x_enc, y=alt.Y("whisker_lower", type="quantitative"), y2="whisker_upper")
 )
-lower_cap = (
-    alt.Chart(stats_df)
-    .mark_tick(size=44, thickness=3, color=INK_SOFT, opacity=1)
-    .encode(x=x_enc, y=alt.Y("whisker_lower", type="quantitative"))
-)
-upper_cap = (
-    alt.Chart(stats_df)
-    .mark_tick(size=44, thickness=3, color=INK_SOFT, opacity=1)
-    .encode(x=x_enc, y=alt.Y("whisker_upper", type="quantitative"))
+caps = (
+    alt.Chart(
+        stats_df.melt(
+            id_vars=["pos", "cap_left", "cap_right"], value_vars=["whisker_lower", "whisker_upper"], value_name="cap_y"
+        )
+    )
+    .mark_rule(strokeWidth=3, color=INK_SOFT)
+    .encode(x=alt.X("cap_left", type="quantitative"), x2="cap_right", y=alt.Y("cap_y", type="quantitative"))
 )
 
-# Notched box: lower box (Q1 -> notch_lower), waist (notch_lower -> notch_upper), upper box (notch_upper -> Q3)
-lower_box = (
-    alt.Chart(stats_df)
-    .mark_bar(size=84, stroke=PAGE_BG, strokeWidth=1.5)
+# The notched box: a single closed shape from Q1 to Q3 (horizontal area between left and right edges)
+box = (
+    alt.Chart(polygon_df)
+    .mark_area(orient="horizontal", interpolate="linear")
     .encode(
-        x=x_enc,
-        y=alt.Y("q1", type="quantitative", title=y_title, scale=y_scale),
-        y2="notch_lower",
+        x=alt.X("left", type="quantitative", stack=None),
+        x2="right",
+        y=alt.Y("edge_y", type="quantitative", title=y_title, scale=y_scale),
+        detail=alt.Detail(dept, type="nominal"),
         color=color_enc,
         opacity=hover_opacity,
         tooltip=tooltip_fields,
     )
     .add_params(hover)
 )
-upper_box = (
-    alt.Chart(stats_df)
-    .mark_bar(size=84, stroke=PAGE_BG, strokeWidth=1.5)
-    .encode(
-        x=x_enc,
-        y=alt.Y("notch_upper", type="quantitative"),
-        y2="q3",
-        color=color_enc,
-        opacity=hover_opacity,
-        tooltip=tooltip_fields,
-    )
-)
-notch_box = (
-    alt.Chart(stats_df)
-    .mark_bar(size=44, stroke=PAGE_BG, strokeWidth=0.75)
-    .encode(
-        x=x_enc,
-        y=alt.Y("notch_lower", type="quantitative"),
-        y2="notch_upper",
-        color=color_enc,
-        opacity=hover_opacity,
-        tooltip=tooltip_fields,
-    )
-)
-# Median tick cut in the page background color — reads as a gap through the waist
+
+# Median: a line across the narrowest place of the box
 median_line = (
     alt.Chart(stats_df)
-    .mark_tick(color=PAGE_BG, size=44, thickness=3, opacity=1)
-    .encode(x=x_enc, y=alt.Y("median", type="quantitative"))
+    .mark_rule(color=INK, strokeWidth=3)
+    .encode(x=alt.X("median_left", type="quantitative"), x2="median_right", y=alt.Y("median", type="quantitative"))
 )
 
-# Mean diamond — a second, distinct central-tendency marker beside the median notch
+# Mean: a small hollow diamond, so the median line stays visible through it
 mean_marker = (
     alt.Chart(stats_df)
-    .mark_point(shape="diamond", size=160, filled=True, color=INK, opacity=0.9, stroke=PAGE_BG, strokeWidth=1)
+    .mark_point(shape="diamond", size=80, filled=False, color=INK, strokeWidth=2)
     .encode(x=x_enc, y=alt.Y("mean", type="quantitative"), tooltip=tooltip_fields)
 )
 
@@ -196,18 +214,7 @@ outliers_chart = (
 )
 
 chart = (
-    alt.layer(
-        whisker_rule,
-        lower_cap,
-        upper_cap,
-        lower_box,
-        upper_box,
-        notch_box,
-        median_line,
-        mean_marker,
-        n_label,
-        outliers_chart,
-    )
+    alt.layer(whisker_rule, caps, box, median_line, mean_marker, n_label, outliers_chart)
     .properties(
         width=800,
         height=450,
