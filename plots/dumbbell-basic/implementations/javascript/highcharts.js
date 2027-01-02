@@ -7,68 +7,80 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Constants
-const LABELLED_ROWS = 3; // rows with the largest gain get a plain difference label
-
 // Columns: set these to your data's column names
-const DEPARTMENT = "Department"; // role: category
-const BEFORE = "Before"; // role: start_value
-const AFTER = "After"; // role: end_value
-const SCORE_AXIS = "Satisfaction score (0–10)"; // role: extra
+const EVENT = "Event"; // role: category
+const ESTIMATE = "Advance estimate"; // role: start_value
+const ACTUAL = "Actual count"; // role: end_value
+const VISITORS_AXIS = "Number of visitors"; // role: extra
 
 // Data: replace this block with your own records, one object per row
-// Employee satisfaction scores (0–10) before/after a workplace wellness initiative
+// Advance visitor estimates and actual counts for ten invented concerts and fairs
 const data = [
-  { [DEPARTMENT]: "Engineering", [BEFORE]: 6.2, [AFTER]: 7.7 },
-  { [DEPARTMENT]: "Marketing", [BEFORE]: 5.8, [AFTER]: 7.4 },
-  { [DEPARTMENT]: "Sales", [BEFORE]: 6.5, [AFTER]: 8.0 },
-  { [DEPARTMENT]: "HR", [BEFORE]: 7.1, [AFTER]: 8.3 },
-  { [DEPARTMENT]: "Finance", [BEFORE]: 5.4, [AFTER]: 7.0 },
-  { [DEPARTMENT]: "Operations", [BEFORE]: 6.8, [AFTER]: 8.2 },
-  { [DEPARTMENT]: "Legal", [BEFORE]: 6.0, [AFTER]: 7.3 },
-  { [DEPARTMENT]: "Product", [BEFORE]: 6.9, [AFTER]: 8.4 },
+  { [EVENT]: "Lantern Night", [ESTIMATE]: 5200, [ACTUAL]: 6700 },
+  { [EVENT]: "Riverside Kite Festival", [ESTIMATE]: 8200, [ACTUAL]: 9400 },
+  { [EVENT]: "Starlight Open-Air Concert", [ESTIMATE]: 6100, [ACTUAL]: 6900 },
+  { [EVENT]: "Cedar Hollow Harvest Fair", [ESTIMATE]: 3400, [ACTUAL]: 4100 },
+  { [EVENT]: "Old Mill Craft Fair", [ESTIMATE]: 2600, [ACTUAL]: 2650 },
+  { [EVENT]: "Meadowbrook Folk Weekend", [ESTIMATE]: 9000, [ACTUAL]: 8700 },
+  { [EVENT]: "Silverleaf Symphony Evening", [ESTIMATE]: 5800, [ACTUAL]: 5500 },
+  { [EVENT]: "Foxglove Winter Fair", [ESTIMATE]: 2400, [ACTUAL]: 1900 },
+  { [EVENT]: "Copperfield Night Market", [ESTIMATE]: 4800, [ACTUAL]: 3900 },
+  { [EVENT]: "Juniper Bay Regatta Party", [ESTIMATE]: 7000, [ACTUAL]: 5600 },
 ];
 
 // Plot: reads only data and the constants above
-// Ascending by gain, so the largest gain lands on the top row
+// Ascending by difference, so the largest gain lands on the top row
 const rows = data
-  .filter((d) => d[BEFORE] != null && d[AFTER] != null)
-  .sort((a, b) => (a[AFTER] - a[BEFORE]) - (b[AFTER] - b[BEFORE]));
+  .filter((d) => d[ESTIMATE] != null && d[ACTUAL] != null)
+  .sort((a, b) => (a[ACTUAL] - a[ESTIMATE]) - (b[ACTUAL] - b[ESTIMATE]));
 const n = rows.length;
-const labels = rows.map((d) => d[DEPARTMENT]);
-const allScores = rows.flatMap((d) => [d[BEFORE], d[AFTER]]);
-const axisMin = Math.floor(Math.min(...allScores)) - 0.5;
-const axisMax = Math.ceil(Math.max(...allScores)) + 0.5;
+const allValues = rows.flatMap((d) => [d[ESTIMATE], d[ACTUAL]]);
+const axisMin = Math.floor(Math.min(...allValues) / 1000) * 1000;
+const axisMax = Math.ceil(Math.max(...allValues) / 1000) * 1000;
 
-// [score, row index] pairs: x = score, y = row
-const afterData = rows.map((d, i) => [d[AFTER], i]);
-const beforeData = rows.map((d, i) => [d[BEFORE], i]);
+// Signed difference text, e.g. "+1,500" or "−300"; a tie reads "0"
+const signed = (diff) =>
+  diff === 0 ? "0" : (diff > 0 ? "+" : "−") + Highcharts.numberFormat(Math.abs(diff), 0, ".", ",");
 
-const chart = Highcharts.chart("container", {
+// Dots: x = visitors, y = row. The count label sits on the dot's free side.
+const estimateData = rows.map((d, i) => ({ x: d[ESTIMATE], y: i, name: d[EVENT] }));
+const actualData = rows.map((d, i) => {
+  const diff = d[ACTUAL] - d[ESTIMATE];
+  const right = diff >= 0;
+  return {
+    x: d[ACTUAL],
+    y: i,
+    name: d[EVENT],
+    custom: { diff },
+    dataLabels: { align: right ? "left" : "right", x: right ? 15 : -15 },
+  };
+});
+
+// One null-separated segment per row joins its two dots
+const connectorData = rows.flatMap((d, i) => [[d[ESTIMATE], i], [d[ACTUAL], i], null]);
+
+Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
+  lang: { thousandsSep: "," },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    marginLeft: 160,
+    marginLeft: 230,
     marginRight: 50,
-    marginTop: 90,
-    marginBottom: 70,
+    marginTop: 100,
+    marginBottom: 75,
   },
   credits: { enabled: false },
   colors: t.palette,
   title: {
-    text: "dumbbell-basic · javascript · highcharts · anyplot.ai",
+    text: "Estimated and Actual Visitors · dumbbell-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
-  },
-  subtitle: {
-    text: "Employee satisfaction before/after workplace wellness initiative",
-    style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
     title: {
-      text: SCORE_AXIS,
+      text: VISITORS_AXIS,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineColor: t.inkSoft,
@@ -77,8 +89,10 @@ const chart = Highcharts.chart("container", {
     gridLineWidth: 1,
     min: axisMin,
     max: axisMax,
-    tickInterval: 1,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    tickInterval: 1000,
+    startOnTick: false,
+    endOnTick: false,
+    labels: { format: "{value:,.0f}", style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
     title: { text: null },
@@ -88,9 +102,9 @@ const chart = Highcharts.chart("container", {
     endOnTick: false,
     minPadding: 0,
     maxPadding: 0,
-    tickPositions: labels.map((_, i) => i),
+    tickPositions: rows.map((_, i) => i),
     labels: {
-      formatter() { return labels[this.value] || ""; },
+      formatter() { return rows[this.value]?.[EVENT] ?? ""; },
       style: { color: t.inkSoft, fontSize: "14px" },
     },
     lineColor: t.inkSoft,
@@ -99,55 +113,62 @@ const chart = Highcharts.chart("container", {
   },
   legend: {
     verticalAlign: "top",
-    align: "right",
-    layout: "vertical",
+    align: "center",
+    layout: "horizontal",
+    y: 34,
     borderWidth: 0,
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
+  tooltip: {
+    headerFormat: "<b>{point.key}</b><br/>",
+    pointFormat: "{series.name}: {point.x:,.0f} visitors",
+  },
   plotOptions: {
-    series: { animation: false },
+    series: {
+      animation: false,
+      states: { inactive: { enabled: false } },
+      events: { legendItemClick() { return false; } },
+    },
     scatter: {
-      marker: { radius: 9, lineWidth: 0 },
+      marker: { radius: 9, lineWidth: 0, symbol: "circle" },
     },
   },
   series: [
     {
-      name: AFTER,
-      data: afterData,
+      type: "line",
+      name: "Difference",
+      data: connectorData,
+      color: t.inkSoft,
+      lineWidth: 2.5,
+      opacity: 0.35,
+      marker: { enabled: false },
+      enableMouseTracking: false,
+      showInLegend: false,
+      cropThreshold: Infinity,
+      zIndex: 1,
+    },
+    {
+      name: ESTIMATE,
+      data: estimateData,
       color: t.palette[0],
-      marker: { symbol: "circle" },
       zIndex: 5,
     },
     {
-      name: BEFORE,
-      data: beforeData,
+      name: ACTUAL,
+      data: actualData,
       color: t.palette[1],
-      marker: { symbol: "circle" },
       zIndex: 5,
+      dataLabels: {
+        enabled: true,
+        allowOverlap: true,
+        crop: false,
+        overflow: "allow",
+        verticalAlign: "middle",
+        y: -1,
+        formatter() { return signed(this.point.options.custom.diff); },
+        style: { color: t.ink, fontSize: "13px", fontWeight: "700", textOutline: "none" },
+      },
     },
   ],
-});
-
-// Draw connecting lines between Before and After dots via the SVG renderer
-const renderer = chart.renderer;
-const plotLeft = chart.plotLeft;
-const plotTop = chart.plotTop;
-
-chart.series[0].data.forEach((afterPt) => {
-  const beforePt = chart.series[1].data[afterPt.index];
-  renderer
-    .path(["M", plotLeft + beforePt.plotX, plotTop + beforePt.plotY, "L", plotLeft + afterPt.plotX, plotTop + afterPt.plotY])
-    .attr({ stroke: t.inkSoft, "stroke-width": 2.5, "stroke-opacity": 0.35 })
-    .add();
-
-  // Plain difference label above the connectors of the largest gains
-  if (afterPt.index >= n - LABELLED_ROWS) {
-    const gain = (rows[afterPt.index][AFTER] - rows[afterPt.index][BEFORE]).toFixed(1);
-    renderer
-      .text(`+${gain}`, plotLeft + (beforePt.plotX + afterPt.plotX) / 2, plotTop + afterPt.plotY - 14)
-      .attr({ align: "center", zIndex: 6, fill: t.inkSoft })
-      .css({ fontSize: "13px", fontWeight: "700" })
-      .add();
-  }
 });
