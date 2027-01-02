@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 88/100 | Updated: 2027-01-02
+Quality: 89/100 | Updated: 2027-01-02
 """
 
 import os
@@ -101,7 +101,14 @@ curve = (
     .encode(x=alt.X(X_FIELD, type="quantitative", scale=X_SCALE), y=alt.Y(Y_FIELD, type="quantitative", scale=Y_SCALE))
 )
 
-layers = [band, scatter, curve]
+band_label_df = df_curve.iloc[[150]].assign(label="95 % prediction band (±1.96 σ)")
+band_label = (
+    alt.Chart(band_label_df)
+    .mark_text(align="center", baseline="top", dy=10, fontSize=15, color=INK_SOFT)
+    .encode(x=alt.X(X_FIELD, type="quantitative", scale=X_SCALE), y=alt.Y("Lower:Q", scale=Y_SCALE), text="label:N")
+)
+
+layers = [band, scatter, curve, band_label]
 
 if peak_in_range:
     y_peak = np.polyval(coeffs, x_peak)

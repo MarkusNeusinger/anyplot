@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' curve-dose-response: Pharmacological Dose-Response Curve
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 89/100 | Updated: 2026-12-07
+#' Quality: 89/100 | Updated: 2027-01-02
 
 library(ggplot2)
 library(dplyr)
@@ -41,7 +41,7 @@ df <- tibble::tibble(
         pmax(0, pmin(100, resp_b_true + rnorm(10, 0, 4)))
     ),
     !!SEM      := c(runif(10, 1.5, 3.5), runif(10, 1.5, 3.5)),
-    !!COMPOUND := rep(c("TX-114", "TX-208"), each = 10)
+    !!COMPOUND := rep(c("Compound 114", "Compound 208"), each = 10)
 )
 
 # Plot: reads only df and the constants above
@@ -111,21 +111,23 @@ ec <- tibble::tibble(
     mutate(half = (bottom + top) / 2, text = sprintf("EC50 = %.0f nM", ec50))
 span_1 <- ec$top[1] - ec$bottom[1]
 
+# Asymptote lines: one top and one bottom level per compound
+asym <- bind_rows(
+    ec |> transmute(!!COMPOUND := .data[[COMPOUND]], level = top),
+    ec |> transmute(!!COMPOUND := .data[[COMPOUND]], level = bottom)
+)
+
 p <- ggplot() +
     geom_ribbon(
         data = ci,
         aes(x = .data[[CONC]], ymin = .data[["lo"]], ymax = .data[["hi"]], fill = .data[["label"]]),
         alpha = 0.18
     ) +
-    # Asymptotes of the first compound
+    # Top and bottom asymptotes of each compound, in its color
     geom_hline(
-        yintercept = c(ec$top[1], ec$bottom[1]),
-        linetype = "dashed", color = INK_SOFT, linewidth = 0.4
-    ) +
-    annotate(
-        "text",
-        x = x_right * 0.88, y = c(ec$top[1], ec$bottom[1]) + 0.04 * span_1,
-        label = c("Top", "Bottom"), color = INK_MUTED, size = 2.6, hjust = 1, fontface = "italic"
+        data = asym,
+        aes(yintercept = .data[["level"]], color = .data[[COMPOUND]]),
+        linetype = "dashed", linewidth = 0.4, alpha = 0.7, show.legend = FALSE
     ) +
     # EC50 crosshairs meeting each curve at its half-maximal response
     geom_segment(
@@ -166,9 +168,9 @@ p <- ggplot() +
     ) +
     annotate(
         "text",
-        x = ec$ec50[2] * 1.5, y = ec$bottom[1] + 0.2 * span_1,
-        label = sprintf("Potency ratio (%s/%s): %.0f×", compounds[2], compounds[1], ec$ec50[2] / ec$ec50[1]),
-        color = INK_MUTED, size = 2.8, hjust = 0, fontface = "italic"
+        x = ec$ec50[2] * 1.3, y = ec$bottom[1] + 0.2 * span_1,
+        label = sprintf("EC50 ratio (%s/%s): %.0f×", compounds[2], compounds[1], ec$ec50[2] / ec$ec50[1]),
+        color = INK_MUTED, size = 2.5, hjust = 0, fontface = "italic"
     ) +
     scale_x_log10(
         breaks = 10^(-1:5),
