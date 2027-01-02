@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dashboard-metrics-tiles: Real-Time Dashboard Tiles
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-26
@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.layouts import column, gridplot
-from bokeh.models import ColumnDataSource, Label
+from bokeh.models import ColumnDataSource, HoverTool, Label
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -55,21 +55,28 @@ UNIT = "Unit"  # role: extra
 LOWER_IS_BETTER = "Lower is better"  # role: extra
 
 # Data: replace this block with your own table, one row per tile; History holds a list per row
-np.random.seed(42)
+rng = np.random.default_rng(42)
+values = [45, 72, 120, 2.4, 1250, 8432]
+changes = [-5.2, 8.1, -15.3, 12.5, 3.7, -2.1]
+
+# Each history runs from the value the change is measured against to the current value,
+# with a zero-ended random wobble of its own on top of the straight path
+t = np.linspace(0, 1, 30)
+histories = []
+for current, change in zip(values, changes, strict=True):
+    first = current / (1 + change / 100)
+    walk = np.cumsum(rng.normal(size=t.size))
+    wobble = walk - walk[0] - t * (walk[-1] - walk[0])
+    wobble = wobble / max(np.abs(wobble).max(), 1e-9) * 0.3 * abs(current - first)
+    histories.append(tuple(first + (current - first) * t + wobble))
+
 df = pd.DataFrame(
     {
         METRIC: ["CPU Usage", "Memory", "Response Time", "Error Rate", "Throughput", "Active Users"],
-        VALUE: [45, 72, 120, 2.4, 1250, 8432],
+        VALUE: values,
         UNIT: ["%", "%", "ms", "%", "req/s", ""],
-        HISTORY: [
-            tuple(np.clip(40 + np.cumsum(np.random.randn(30) * 2), 20, 80)),
-            tuple(np.clip(65 + np.cumsum(np.random.randn(30) * 1.5), 50, 90)),
-            tuple(np.clip(100 + np.cumsum(np.random.randn(30) * 10), 50, 200)),
-            tuple(np.clip(2 + np.cumsum(np.random.randn(30) * 0.3), 0.5, 5)),
-            tuple(np.clip(1200 + np.cumsum(np.random.randn(30) * 50), 900, 1500)),
-            tuple(np.clip(8000 + np.cumsum(np.random.randn(30) * 200), 7000, 10000)),
-        ],
-        CHANGE: [-5.2, 8.1, -15.3, 12.5, 3.7, -2.1],
+        HISTORY: histories,
+        CHANGE: changes,
         STATUS: ["good", "warning", "good", "critical", "good", "warning"],
         LOWER_IS_BETTER: [True, True, True, True, False, False],
     }
@@ -151,7 +158,8 @@ for _, row in df.iterrows():
     )
 
     # Sparkline — normalize history to [0.05, 0.33]
-    history = pd.to_numeric(pd.Series(list(row[HISTORY])), errors="coerce").to_numpy(dtype=float)
+    raw_history = row[HISTORY] if isinstance(row[HISTORY], (list, tuple, np.ndarray)) else []
+    history = pd.to_numeric(pd.Series(list(raw_history), dtype=float), errors="coerce").to_numpy(dtype=float)
     if np.isfinite(history).any():
         hist_min, hist_max = np.nanmin(history), np.nanmax(history)
         hist_range = hist_max - hist_min if hist_max != hist_min else 1.0
@@ -164,8 +172,24 @@ for _, row in df.iterrows():
         p.patch(x_fill, y_fill, fill_color=SPARKLINE_COLOR, fill_alpha=FILL_ALPHA, line_color=None)
 
         # Sparkline line (thicker for visibility)
-        source = ColumnDataSource(data={"x": x_norm, "y": y_norm})
+        source = ColumnDataSource(
+            data={
+                "x": x_norm,
+                "y": y_norm,
+                "value": history,
+                "period": np.arange(1, len(history) + 1),
+                "metric": [row[METRIC]] * len(history),
+                "unit": [row[UNIT]] * len(history),
+            }
+        )
         p.line("x", "y", source=source, line_width=5, line_color=SPARKLINE_COLOR)
+        hover_points = p.scatter("x", "y", source=source, size=22, fill_alpha=0, line_alpha=0)
+        p.add_tools(
+            HoverTool(
+                renderers=[hover_points],
+                tooltips=[("Name", "@metric"), ("Reading", "@value{0,0.[0]} @unit"), ("Period", "@period")],
+            )
+        )
 
         # Endpoint dot marking the current value
         p.scatter(
