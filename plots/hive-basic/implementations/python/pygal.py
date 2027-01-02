@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hive-basic: Basic Hive Plot
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-02
@@ -162,19 +162,17 @@ chart_config = {
 }
 
 
-def plot_area(series_count):
-    """Width and height of the plot area that a chart with this many series leaves, in pixels."""
+# pygal reserves legend rows for every series, titled or not, but draws one row: the rest is given back below
+series_total = (HALO_STEPS + 5) * n_axes
+areas = []  # plot area (width, height) in pixels for the titled series alone, then for every series
+for series_count in (n_axes, series_total):
     probe = pygal.XY(**chart_config)
     for i in range(series_count):
         probe.add(groups[i] if i < n_axes else None, [(0, 0)])
     svg = probe.render().decode()
-    return tuple(float(v) for v in re.findall(r'width="([\d.]+)" height="([\d.]+)" class="background"', svg)[-1])
-
-
-# pygal reserves legend rows for every series, titled or not, but draws one row: the rest is given back below
-series_total = (HALO_STEPS + 5) * n_axes
-plot_width, plot_height = plot_area(n_axes)
-legend_slack = plot_height - plot_area(series_total)[1]
+    areas.append(tuple(float(v) for v in re.findall(r'width="([\d.]+)" height="([\d.]+)" class="background"', svg)[-1]))
+plot_width, plot_height = areas[0]
+legend_slack = plot_height - areas[1][1]
 LEGEND_ROOM = 80  # pygal reserves less than the legend row needs at this font size
 margin_bottom = 10 - legend_slack + LEGEND_ROOM  # 10 is pygal's own margin, which this replaces
 plot_height -= LEGEND_ROOM - 10
