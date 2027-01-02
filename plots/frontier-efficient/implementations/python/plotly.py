@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 frontier-efficient: Efficient Frontier for Portfolio Optimization
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from scipy.optimize import minimize
 
 
 # Theme tokens
@@ -31,7 +32,7 @@ IMPRINT_SEQ = (
 # Constants
 RISK_FREE_RATE = 0.03  # annual return of the risk-free asset
 N_SHOWN = 300  # portfolios drawn as the scatter cloud; the rest only trace the frontier
-N_BINS = 60  # return bins used to find the lowest-risk portfolio per return level
+N_FRONTIER = 200  # target returns at which the lowest-risk portfolio is solved
 
 # Columns: set these to your table's column names
 RISK = "Risk (standard deviation)"  # role: risk
@@ -53,21 +54,42 @@ cov_matrix = np.array(
 )
 weights = np.random.random((N_SHOWN + 50000, len(expected_returns)))
 weights /= weights.sum(axis=1, keepdims=True)
-df = pd.DataFrame(
-    {RISK: np.sqrt(np.einsum("ij,jk,ik->i", weights, cov_matrix, weights)), RETURN: weights @ expected_returns}
-)
+df = pd.DataFrame(weights, columns=[f"Weight of asset {i + 1}" for i in range(weights.shape[1])])
+df[RISK] = np.sqrt(np.einsum("ij,jk,ik->i", weights, cov_matrix, weights))
+df[RETURN] = weights @ expected_returns
 
 # Plot: reads only df and the constants above
 SHARPE = "Sharpe ratio"
+df = df.dropna()
 df[SHARPE] = (df[RETURN] - RISK_FREE_RATE) / df[RISK]
 shown = df.iloc[:N_SHOWN]
 
-# Efficient frontier: lowest-risk portfolio per return bin, kept while risk keeps rising with return
-bins = pd.cut(df[RETURN], N_BINS)
-best = df.loc[df.groupby(bins, observed=True)[RISK].idxmin()].sort_values(RETURN)
-start = best[RISK].to_numpy().argmin()
-best = best.iloc[start:]
-frontier = best[best[RISK] >= best[RISK].cummax()]
+# Asset model recovered from the portfolios: return is linear in the weights, variance quadratic
+w_all = df.drop(columns=[RISK, RETURN, SHARPE]).to_numpy()
+n_assets = w_all.shape[1]
+pairs = [(i, j) for i in range(n_assets) for j in range(i, n_assets)]
+w_pairs = np.column_stack([w_all[:, i] * w_all[:, j] for i, j in pairs])
+expected_returns = np.linalg.lstsq(w_all, df[RETURN].to_numpy(), rcond=None)[0]
+coef = np.linalg.lstsq(w_pairs, df[RISK].to_numpy() ** 2, rcond=None)[0]
+cov_matrix = np.zeros((n_assets, n_assets))
+for (i, j), c in zip(pairs, coef, strict=True):
+    cov_matrix[i, j] = cov_matrix[j, i] = c if i == j else c / 2
+
+# Efficient frontier: the lowest risk for each target return (long-only, fully invested),
+# from the minimum variance portfolio up to the highest-return asset
+constraints = [{"type": "eq", "fun": lambda w: w.sum() - 1}]
+solver = {"bounds": [(0, 1)] * n_assets, "method": "SLSQP", "options": {"ftol": 1e-12, "maxiter": 500}}
+w_start = np.full(n_assets, 1 / n_assets)
+w_minvar = minimize(lambda w: w @ cov_matrix @ w, w_start, constraints=constraints, **solver).x
+targets = np.linspace(w_minvar @ expected_returns, expected_returns.max(), N_FRONTIER)
+frontier_risk = []
+w_prev = w_minvar
+for target in targets:
+    pinned = [*constraints, {"type": "eq", "fun": lambda w, t=target: w @ expected_returns - t}]
+    w_prev = minimize(lambda w: w @ cov_matrix @ w, w_prev, constraints=pinned, **solver).x
+    frontier_risk.append(np.sqrt(w_prev @ cov_matrix @ w_prev))
+frontier = pd.DataFrame({RISK: frontier_risk, RETURN: targets})
+frontier[SHARPE] = (frontier[RETURN] - RISK_FREE_RATE) / frontier[RISK]
 
 # Key portfolios sit on the frontier: its leftmost point, and the tangency point of the capital market line
 min_var = frontier.loc[frontier[RISK].idxmin()]
