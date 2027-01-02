@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -37,6 +37,10 @@ CURVE_POINT_BUDGET = 60_000  # cairosvg parses a path in quadratic time, so a lo
 FONT = "DejaVu Sans, Helvetica, Arial, sans-serif"
 DOT_RADIUS = 20  # landmark dot radius in px
 LABEL_GAP = 16  # px between a label and the dot or the terrain beneath it
+NAME_SIZE = 42  # landmark name font size in px
+VALUE_SIZE = 40  # landmark elevation font size in px
+CHAR_WIDTH = 0.64  # average glyph width of the bold label font, in em
+Y_STEP = 200  # metres between elevation labels and gridlines
 
 
 def xml_escape(text):
@@ -128,7 +132,8 @@ type_colors = {t: TYPE_COLORS.get(t, spare_colors[i % len(spare_colors)]) for i,
 span_km = dist.max() - dist.min()
 lo, hi = np.nanmin(elev), np.nanmax(elev)
 span_m = max(hi - lo, 1.0)
-y_range = (lo - 0.08 * span_m, hi + 0.24 * span_m)
+y_range = (lo - 0.08 * span_m, hi + 0.28 * span_m)
+y_ticks = list(range(int(np.ceil(y_range[0] / Y_STEP)) * Y_STEP, int(y_range[1] // Y_STEP) * Y_STEP + 1, Y_STEP))
 
 # Title length: 76 chars → fontsize = round(66 × 67 / 76) ≈ 58, kept at 55 to match the tick labels' weight
 TITLE = "Alpine Ridge Traverse · area-elevation-profile · python · pygal · anyplot.ai"
@@ -145,7 +150,7 @@ custom_style = Style(
     font_family=FONT,
     title_font_family=FONT,
     title_font_size=55,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     value_font_size=36,
     legend_font_size=40,
@@ -182,8 +187,7 @@ chart = pygal.XY(
     x_value_formatter=lambda x: f"{x:.0f} km",
     interpolate="cubic",
     interpolation_precision=max(1, min(SMOOTHING_POINTS, CURVE_POINT_BUDGET // len(profile))),
-    min_scale=5,
-    max_scale=10,
+    y_labels=y_ticks,
     margin_bottom=60,
     margin_left=90,
     margin_right=120,
@@ -193,11 +197,10 @@ chart = pygal.XY(
     range=y_range,
     xrange=(dist.min(), dist.max() + 0.04 * span_km),
     show_minor_x_labels=False,
-    show_minor_y_labels=False,
+    show_minor_y_labels=True,
     truncate_legend=-1,
     print_values=False,
     x_labels_major_count=7,
-    y_labels_major_count=6,
 )
 
 # Elevation profile — first series uses Imprint position 1 (#009E73)
@@ -219,6 +222,9 @@ for t in types:
 
 # Annotations pygal has no element for: labels, marker lines and the exaggeration note
 svg = chart.render(is_unicode=True)
+
+# Legend swatches of the landmark series in the full color of their dots (the style's opacity keys the profile fill)
+svg = re.sub(r'(<rect [^>]*class="color-[1-9]\d* reactive") />', r'\1 style="fill-opacity:1;stroke-opacity:1" />', svg)
 
 # Each landmark dot, found by its tooltip label, in the plot area's coordinates
 by_name = {xml_escape(lm["name"]): lm for lm in landmarks}
@@ -243,19 +249,20 @@ plot_right_x = np.polyval(km_px, dist.max() + 0.04 * span_km)
 
 lines_under, labels_over = {}, []
 for i, (lm, cx, cy) in enumerate(sorted(dots, key=lambda d: d[1])):
+    label_w = CHAR_WIDTH * NAME_SIZE * max(len(lm["name"]), 7 * VALUE_SIZE / NAME_SIZE)
     if i == 0:
-        anchor, x0, x1 = "start", cx - DOT_RADIUS, cx + 20 * len(lm["name"])
+        anchor, x0, x1 = "start", cx - DOT_RADIUS, cx + label_w
     elif i == len(dots) - 1:
-        anchor, x0, x1 = "end", cx - 20 * len(lm["name"]), cx + DOT_RADIUS
+        anchor, x0, x1 = "end", cx - label_w, cx + DOT_RADIUS
     else:
-        anchor, x0, x1 = "middle", cx - 10 * len(lm["name"]), cx + 10 * len(lm["name"])
+        anchor, x0, x1 = "middle", cx - label_w / 2, cx + label_w / 2
 
     # Labels sit above both the dot and the terrain under the label's width
     km0, km1 = sorted(np.polyval([1 / km_px[0], -km_px[1] / km_px[0]], [x0, x1]))
     under = elev[(dist >= km0) & (dist <= km1)]
     terrain_top = np.polyval(m_px, np.nanmax(under)) if under.size else cy
     value_y = min(cy - DOT_RADIUS, terrain_top) - LABEL_GAP
-    name_y = value_y - 34
+    name_y = value_y - VALUE_SIZE - 8
 
     # Marker line from just under the label down through the dot to the plot bottom
     lines_under[(cx, cy)] = (
@@ -263,14 +270,16 @@ for i, (lm, cx, cy) in enumerate(sorted(dots, key=lambda d: d[1])):
         f'stroke="{INK_SOFT}" stroke-width="4" stroke-dasharray="10,7" />'
     )
     for text, y, size, fill, weight in [
-        (lm["name"], name_y, 32, INK, "bold"),
-        (f"{lm['elev']:,.0f} m", value_y, 30, INK_MUTED, "normal"),
+        (lm["name"], name_y, NAME_SIZE, INK, "bold"),
+        (f"{lm['elev']:,.0f} m", value_y, VALUE_SIZE, INK_MUTED, "normal"),
     ]:
+        # A page-colored outline copy goes under the text, so no gridline or profile runs through the letters;
         # style= because pygal's stylesheet outranks a fill attribute
-        labels_over.append(
-            f'<text x="{tx + cx:.1f}" y="{ty + y:.1f}" text-anchor="{anchor}" font-size="{size}" '
-            f'font-family="{FONT}" font-weight="{weight}" style="fill:{fill}">{xml_escape(text)}</text>'
-        )
+        for paint in (f"fill:{PAGE_BG};stroke:{PAGE_BG};stroke-width:10;stroke-linejoin:round", f"fill:{fill}"):
+            labels_over.append(
+                f'<text x="{tx + cx:.1f}" y="{ty + y:.1f}" text-anchor="{anchor}" font-size="{size}" '
+                f'font-family="{FONT}" font-weight="{weight}" style="{paint}">{xml_escape(text)}</text>'
+            )
 
 # Each marker line goes in right before its dot, so the dot draws on top; the dot gets a page-colored rim
 svg = re.sub(
