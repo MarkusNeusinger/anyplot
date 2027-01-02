@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -37,39 +37,45 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-DIMENSIONS = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]  # role: dimension_
-SPECIES = "Iris species"  # role: category
+DIMENSIONS = ["Distance (km)", "Climb (m)", "Duration (min)", "Energy (kcal)"]  # role: dimension_
+ROUTE = "Route type"  # role: category
+DISTANCE, CLIMB, DURATION, ENERGY = DIMENSIONS
 
-# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
-np.random.seed(42)
-n = 50
-cov = np.diag([0.25, 0.09, 0.25, 0.04])
-setosa = np.random.multivariate_normal([5.01, 3.42, 1.46, 0.24], cov, size=n)
-versicolor = np.random.multivariate_normal([5.94, 2.77, 4.26, 1.33], cov, size=n)
-virginica = np.random.multivariate_normal([6.59, 2.97, 5.55, 2.03], cov, size=n)
-df = pd.DataFrame(np.vstack([setosa, versicolor, virginica]), columns=DIMENSIONS)
-df[SPECIES] = ["Setosa"] * n + ["Versicolor"] * n + ["Virginica"] * n
-# Clip to realistic ranges
-df[DIMENSIONS[0]] = df[DIMENSIONS[0]].clip(4.0, 8.5)
-df[DIMENSIONS[1]] = df[DIMENSIONS[1]].clip(2.0, 4.5)
-df[DIMENSIONS[2]] = df[DIMENSIONS[2]].clip(1.0, 7.0)
-df[DIMENSIONS[3]] = df[DIMENSIONS[3]].clip(0.1, 2.8)
+# Data: replace this block with your own table, for example df = pd.read_csv("routes.csv")
+rng = np.random.default_rng(42)
+n = 30
+route_types = {
+    # name: (mean distance km, sd, mean climb m, sd)
+    "Valley": (6.5, 1.6, 70, 30),
+    "Forest": (10.5, 2.0, 260, 70),
+    "Mountain": (13.5, 2.4, 620, 130),
+}
+frames = []
+for name, (dist_mean, dist_sd, climb_mean, climb_sd) in route_types.items():
+    distance = rng.normal(dist_mean, dist_sd, n)
+    climb = rng.normal(climb_mean, climb_sd, n)
+    duration = 6.0 * distance + 0.06 * climb + rng.normal(0, 5, n)
+    energy = 11.0 * duration + rng.normal(0, 40, n)
+    frame = pd.DataFrame({DISTANCE: distance, CLIMB: climb, DURATION: duration, ENERGY: energy})
+    frame[ROUTE] = name
+    frames.append(frame)
+df = pd.concat(frames, ignore_index=True)
 
 # Plot: reads only df and the constants above
 # Normalize each dimension to 0-1 so no axis squeezes the others flat
 span = df[DIMENSIONS].max() - df[DIMENSIONS].min()
 norm = (df[DIMENSIONS] - df[DIMENSIONS].min()) / span
-norm[SPECIES] = df[SPECIES]
+norm[ROUTE] = df[ROUTE]
 norm["obs"] = np.arange(len(norm))
 
 # Long format: one row per observation and axis
-long = norm.melt(id_vars=["obs", SPECIES], value_vars=DIMENSIONS, var_name="dimension", value_name="value")
+long = norm.melt(id_vars=["obs", ROUTE], value_vars=DIMENSIONS, var_name="dimension", value_name="value")
 long["axis"] = long["dimension"].map({dim: i for i, dim in enumerate(DIMENSIONS)})
-groups = df[SPECIES].unique().tolist()
+groups = df[ROUTE].unique().tolist()
 axis_positions = list(range(len(DIMENSIONS)))
 
 plot = (
-    ggplot(long, aes(x="axis", y="value", group="obs", color=SPECIES))
+    ggplot(long, aes(x="axis", y="value", group="obs", color=ROUTE))
     + geom_vline(xintercept=axis_positions, color=INK_SOFT, size=0.5, alpha=0.4)
     + geom_line(alpha=0.35, size=1.0)
     + geom_point(size=2.5, alpha=0.55)
