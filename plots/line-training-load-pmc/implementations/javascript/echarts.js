@@ -83,12 +83,18 @@ const tssValues = data.map((d) => d[TSS]);
 // Two-tone form: positive part and negative part, each clipped at zero
 const tsbPos = data.map((d) => (d[TSB] == null ? null : Math.max(d[TSB], 0)));
 const tsbNeg = data.map((d) => (d[TSB] == null ? null : Math.min(d[TSB], 0)));
-const loads = [...ctlValues, ...atlValues, ...tssValues].filter((v) => v != null);
+const loads = [...ctlValues, ...atlValues].filter((v) => v != null);
 const loadMax = Math.ceil((Math.max(...loads) * 1.04) / 30) * 30; // a whole tick step, so the top tick reads cleanly
+// Daily TSS gets its own hidden axis, scaled so the bars stay in the lower quarter of the plot
+const tssMax = Math.max(...tssValues.filter((v) => v != null)) * 4;
+// Form axis fixed to whole tens, so it keeps its range and zero while both fills are hidden
+const tsbAll = data.map((d) => d[TSB]).filter((v) => v != null);
+const tsbMin = Math.floor(Math.min(...tsbAll) / 10) * 10;
+const tsbMax = Math.ceil(Math.max(...tsbAll) / 10) * 10;
 
-// Phase spans as index ranges, from the share of the block each phase covers
+// Phase spans as index ranges, from the share of the block each phase covers; each band runs to the next one's start
 const phaseStarts = [0, ...PHASE_ENDS.slice(0, -1).map((e) => Math.floor(n * e))];
-const phaseLasts = PHASE_ENDS.map((e, k) => (k === PHASE_ENDS.length - 1 ? n - 1 : Math.floor(n * e) - 1));
+const phaseLasts = PHASE_ENDS.map((e, k) => (k === PHASE_ENDS.length - 1 ? n - 1 : Math.floor(n * e)));
 
 // Peak fitness day
 let peakCtlIdx = 0;
@@ -96,10 +102,25 @@ ctlValues.forEach((v, i) => {
   if (v != null && v > (ctlValues[peakCtlIdx] ?? -Infinity)) peakCtlIdx = i;
 });
 
-// Phase shading, theme-adaptive and kept visible on the dark page
-const phaseShade = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)";
+// Phase shading alternates between two shades so neighbouring borders show; theme-adaptive and visible on the dark page
+const phaseShades = isDark ? ["rgba(255,255,255,0.04)", "rgba(255,255,255,0.12)"] : ["rgba(0,0,0,0.02)", "rgba(0,0,0,0.07)"];
+
+// Form fills as translucent colours; the legend swatches use the very same tones
+const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",")},${a})`;
+const FORM_POS = "Form (TSB) above zero: fresh";
+const FORM_NEG = "Form (TSB) below zero: fatigued";
+const posFill = rgba(t.palette[2], 0.45);
+const negFill = rgba("#AE3030", 0.4);
 
 const chart = echarts.init(document.getElementById("container"));
+
+// One legend click toggles both form fills together
+chart.on("legendselectchanged", (p) => {
+  const other = p.name === FORM_POS ? FORM_NEG : p.name === FORM_NEG ? FORM_POS : null;
+  if (other && p.selected[other] !== p.selected[p.name]) {
+    chart.dispatchAction({ type: p.selected[p.name] ? "legendSelect" : "legendUnSelect", name: other });
+  }
+});
 
 const titleText = "Training Load PMC · line-training-load-pmc · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.max(14, Math.round((22 * 67) / titleText.length));
@@ -115,15 +136,28 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: "bold" },
   },
 
+  tooltip: {
+    trigger: "axis",
+    backgroundColor: isDark ? "#242420" : "#FFFDF6",
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 14 },
+  },
+
   legend: {
-    data: [CTL, ATL, TSB, TSS],
+    data: [
+      CTL,
+      ATL,
+      { name: FORM_POS, icon: "rect", itemStyle: { color: posFill } },
+      { name: FORM_NEG, icon: "rect", itemStyle: { color: negFill } },
+      TSS,
+    ],
     bottom: 14,
     textStyle: { color: t.inkSoft, fontSize: 14 },
     itemWidth: 24,
     itemHeight: 12,
   },
 
-  grid: { left: 80, right: 90, top: 80, bottom: 62 },
+  grid: { left: 80, right: 90, top: 92, bottom: 62 },
 
   xAxis: {
     type: "category",
@@ -154,10 +188,19 @@ chart.setOption({
       nameTextStyle: { color: t.inkSoft, fontSize: 13, padding: [0, 36, 6, 0] },
       type: "value",
       position: "right",
+      min: tsbMin,
+      max: tsbMax,
       axisLabel: { color: t.inkSoft, fontSize: 13 },
       axisLine: { show: true, lineStyle: { color: t.inkSoft } },
       axisTick: { show: false },
       splitLine: { show: false },
+    },
+    {
+      // Hidden: raw daily TSS, scaled to keep its bars low in the plot
+      type: "value",
+      min: 0,
+      max: tssMax,
+      show: false,
     },
   ],
 
@@ -176,9 +219,9 @@ chart.setOption({
       markLine: {
         silent: true,
         symbol: ["none", "none"],
-        lineStyle: { color: t.palette[0], opacity: 0.5, width: 1.5, type: "dashed" },
-        label: { show: true, formatter: "Peak", position: "insideStart", fontSize: 12, color: t.inkSoft },
-        data: [{ xAxis: dates[peakCtlIdx] }],
+        lineStyle: { color: rgba(t.palette[0], 0.6), width: 1.5, type: "dashed" },
+        label: { show: true, formatter: "Peak fitness", position: "end", rotate: 0, fontSize: 13, color: t.inkSoft, opacity: 1 },
+        data: [{ xAxis: peakCtlIdx }],
       },
     },
     {
@@ -193,37 +236,40 @@ chart.setOption({
       z: 4,
     },
     {
-      // Raw daily load: muted thin bars; carries the phase shading below the data
+      // Raw daily load: muted thin bars behind the lines
       name: TSS,
       type: "bar",
       data: tssValues,
-      yAxisIndex: 0,
+      yAxisIndex: 2,
       barMaxWidth: 4,
       itemStyle: { color: t.inkSoft, opacity: 0.35 },
       z: 1,
+    },
+    {
+      // Phase shading on a bar-free helper series, so the last band runs to the last day
+      name: "_phases",
+      type: "line",
+      data: [],
+      yAxisIndex: 0,
+      silent: true,
+      z: 0,
       markArea: {
         silent: true,
-        itemStyle: { color: phaseShade },
         label: { show: true, position: "insideTop", fontSize: 12, color: t.inkSoft, fontStyle: "italic" },
         data: PHASE_NAMES.map((name, k) => [
-          { name, xAxis: dates[phaseStarts[k]] },
-          { xAxis: dates[phaseLasts[k]] },
+          { name, xAxis: phaseStarts[k], itemStyle: { color: phaseShades[k % 2] } },
+          { xAxis: phaseLasts[k] },
         ]),
       },
     },
     {
-      // Positive form (fresh): blue fill
-      name: TSB,
+      // Zero reference for the form axis; not in the legend, so it stays when the fills are hidden
+      name: "_tsb_zero",
       type: "line",
-      data: tsbPos,
-      smooth: 0.4,
-      symbol: "none",
-      lineStyle: { width: 0 },
-      areaStyle: { color: t.palette[2], opacity: 0.45 },
-      itemStyle: { color: t.palette[2] },
+      data: [],
       yAxisIndex: 1,
-      z: 3,
-      // Zero reference for the form axis
+      silent: true,
+      tooltip: { show: false },
       markLine: {
         silent: true,
         symbol: ["none", "none"],
@@ -233,19 +279,30 @@ chart.setOption({
       },
     },
     {
-      // Negative form (fatigued): matte red fill, kept out of the legend
-      name: "_tsb_neg",
+      // Positive form (fresh): blue fill
+      name: FORM_POS,
+      type: "line",
+      data: tsbPos,
+      smooth: 0.4,
+      symbol: "none",
+      lineStyle: { width: 0 },
+      areaStyle: { color: posFill },
+      itemStyle: { color: posFill },
+      yAxisIndex: 1,
+      z: 3,
+    },
+    {
+      // Negative form (fatigued): matte red fill
+      name: FORM_NEG,
       type: "line",
       data: tsbNeg,
       smooth: 0.4,
       symbol: "none",
       lineStyle: { width: 0 },
-      areaStyle: { color: "#AE3030", opacity: 0.4 },
-      itemStyle: { color: "#AE3030" },
+      areaStyle: { color: negFill },
+      itemStyle: { color: negFill },
       yAxisIndex: 1,
       z: 3,
-      legendHoverLink: false,
-      tooltip: { show: false },
     },
   ],
 });
