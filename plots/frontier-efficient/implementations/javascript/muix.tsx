@@ -1,7 +1,7 @@
 // anyplot.ai
 // frontier-efficient: Efficient Frontier for Portfolio Optimization
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-02
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
@@ -9,6 +9,7 @@ import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -25,6 +26,14 @@ const rampAt = (stops: [number, string][], v: number) => {
   const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
+
+// Five-pointed star outline as an SVG points string
+const starPoints = (cx: number, cy: number, outer: number, inner: number) =>
+  Array.from({ length: 10 }, (_, k) => {
+    const a = -Math.PI / 2 + (k * Math.PI) / 5;
+    const r = k % 2 === 0 ? outer : inner;
+    return `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`;
+  }).join(" ");
 
 // Constants
 const TITLE = "frontier-efficient · javascript · muix · anyplot.ai";
@@ -214,8 +223,8 @@ function FrontierOverlay() {
         strokeDasharray={CML_DASH}
       />
       <text
-        x={xLabel}
-        y={yLabel - 28}
+        transform={`translate(${xLabel},${yLabel}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI})`}
+        y={-11}
         textAnchor="middle"
         fontSize={14}
         fontWeight={600}
@@ -227,12 +236,17 @@ function FrontierOverlay() {
         {CML_LABEL}
       </text>
 
-      {/* Highlight rings around GMV and Tangency markers */}
-      <circle cx={gmvX} cy={gmvY} r={10} fill={t.ink} stroke={t.pageBg} strokeWidth={2.5} />
+      {/* Key-point markers: ink diamond (min variance), ochre star (max Sharpe) */}
+      <polygon
+        points={`${gmvX},${gmvY - 13} ${gmvX + 13},${gmvY} ${gmvX},${gmvY + 13} ${gmvX - 13},${gmvY}`}
+        fill={t.ink}
+        stroke={t.pageBg}
+        strokeWidth={2.5}
+      />
       <text
-        x={gmvX - 14}
-        y={gmvY + 5}
-        textAnchor="end"
+        x={gmvX}
+        y={gmvY + 34}
+        textAnchor="middle"
         fontSize={14}
         fontWeight={600}
         fill={t.ink}
@@ -240,13 +254,19 @@ function FrontierOverlay() {
         strokeWidth={3.5}
         paintOrder="stroke"
       >
-        {`GMV (${(riskGmv * 100).toFixed(1)}%, ${(rGmv * 100).toFixed(1)}%)`}
+        {`Min variance (${(riskGmv * 100).toFixed(1)}%, ${(rGmv * 100).toFixed(1)}%)`}
       </text>
 
-      <circle cx={tanX} cy={tanY} r={10} fill={t.palette[0]} stroke={t.pageBg} strokeWidth={2.5} />
+      <polygon
+        points={starPoints(tanX, tanY, 16, 6.8)}
+        fill={t.palette[3]}
+        stroke={t.pageBg}
+        strokeWidth={2.5}
+        strokeLinejoin="round"
+      />
       <text
-        x={tanX - 14}
-        y={tanY - 12}
+        x={tanX - 18}
+        y={tanY - 14}
         textAnchor="end"
         fontSize={14}
         fontWeight={600}
@@ -320,14 +340,14 @@ export default function Chart() {
           <Typography sx={{ fontSize: "14px", color: t.ink }}>{CML_LABEL}</Typography>
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <svg width={18} height={18}>
-            <circle cx={9} cy={9} r={7} fill={t.ink} stroke={t.pageBg} strokeWidth={1.5} />
+          <svg width={22} height={22}>
+            <polygon points="11,2 20,11 11,20 2,11" fill={t.ink} stroke={t.pageBg} strokeWidth={1.5} />
           </svg>
           <Typography sx={{ fontSize: "14px", color: t.ink }}>{GMV_LABEL}</Typography>
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <svg width={18} height={18}>
-            <circle cx={9} cy={9} r={7} fill={t.palette[0]} stroke={t.pageBg} strokeWidth={1.5} />
+          <svg width={22} height={22}>
+            <polygon points={starPoints(11, 11.5, 10.5, 4.5)} fill={t.palette[3]} stroke={t.pageBg} strokeWidth={1.5} strokeLinejoin="round" />
           </svg>
           <Typography sx={{ fontSize: "14px", color: t.ink }}>{TAN_LABEL}</Typography>
         </Box>
@@ -359,6 +379,9 @@ export default function Chart() {
             yAxisId: "return",
             zAxisId: "sharpe",
             markerSize: 5.5,
+            label: "Random portfolio",
+            valueFormatter: (p: { x: number; y: number; z?: number } | null) =>
+              p ? `risk ${(p.x * 100).toFixed(1)}%, return ${(p.y * 100).toFixed(1)}%, Sharpe ${(p.z ?? 0).toFixed(2)}` : "",
           },
         ]}
         xAxis={[
@@ -415,6 +438,7 @@ export default function Chart() {
         <FrontierOverlay />
         <ChartsXAxis axisId="risk" />
         <ChartsYAxis axisId="return" />
+        <ChartsTooltip trigger="item" />
       </ChartsContainer>
 
       <Box
