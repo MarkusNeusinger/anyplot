@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 88/100 | Updated: 2027-01-02
+Quality: pending | Updated: 2027-01-02
 """
 
 import os
