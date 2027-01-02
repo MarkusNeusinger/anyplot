@@ -1,7 +1,7 @@
 // anyplot.ai
 // flamegraph-basic: Flame Graph for Performance Profiling
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2027-01-02
+// Quality: 87/100 | Updated: 2027-01-02
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -133,7 +133,8 @@ cell.append("rect")
   .text((d) => `${nameOf(d)}: ${d3.format(",d")(d.value)} samples (${d3.format(".1%")(d.value / rootH.value)} of total)`);
 
 // Function-name labels — only rendered when the bar is wide enough to fit at
-// least 3 characters at the chosen monospace font; otherwise omitted entirely.
+// least 4 characters of the name at the chosen monospace font (a shortened name
+// keeps its ellipsis); otherwise omitted entirely.
 const charW = 8.6;
 const padX = 10;
 const fontPx = 15;
@@ -148,9 +149,9 @@ cell.append("text")
   .text((d) => {
     const w = d.x1 - d.x0;
     const maxChars = Math.floor((w - 2 * padX) / charW);
-    if (maxChars < 3) return "";
     const name = nameOf(d);
     if (name.length <= maxChars) return name;
+    if (maxChars < 5) return "";
     return name.slice(0, maxChars - 1) + "…";
   });
 

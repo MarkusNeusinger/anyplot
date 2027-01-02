@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 89/100 | Updated: 2027-01-02
+Quality: 90/100 | Updated: 2027-01-02
 """
 
 import os
@@ -44,11 +44,11 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 PITCH_L, PITCH_W = 105.0, 68.0  # FIFA pitch in meters
 SUCCESS = "successful"  # outcome label that counts as a completed event
 SHOT = "shot"  # the event type the danger-zone callout counts, drawn last
-# Semantic event styling (Imprint palette: passes brand green, shots matte red = danger/goal);
+# Event styling: Imprint positions 1-4 in canonical order;
 # unknown event types fall back to palette position and marker cycle.
 EVENT_COLOR = {
     "pass": IMPRINT_PALETTE[0],
-    "shot": IMPRINT_PALETTE[4],
+    "shot": IMPRINT_PALETTE[1],
     "tackle": IMPRINT_PALETTE[2],
     "interception": IMPRINT_PALETTE[3],
 }
@@ -291,9 +291,8 @@ p.add_layout(
         text_align="right",
         text=f"{len(shots)} shots · {int((shots[OUTCOME] == SUCCESS).sum())} on target",
         text_font_size="26pt",
-        text_color=EVENT_COLOR[SHOT],
+        text_color=INK,
         text_font_style="bold",
-        text_alpha=0.9,
     )
 )
 
