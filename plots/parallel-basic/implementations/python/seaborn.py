@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parallel-basic: Basic Parallel Coordinates Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -165,7 +165,12 @@ for i in range(len(axis_order)):
 
 # Style: each axis name carries its original range
 tick_labels = [
-    f"{col}\n({df[col].min():{RANGE_FORMAT.get(col, '.3g')}} – {df[col].max():{RANGE_FORMAT.get(col, '.3g')}})"
+    "\n".join(
+        [
+            f"{col},\nlog scale" if col in LOG_SCALED else col,
+            f"({df[col].min():{RANGE_FORMAT.get(col, '.3g')}} – {df[col].max():{RANGE_FORMAT.get(col, '.3g')}})",
+        ]
+    )
     for col in axis_order
 ]
 ax.set_xticks(range(len(axis_order)))
