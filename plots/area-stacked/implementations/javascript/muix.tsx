@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-stacked: Stacked Area Chart
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-02
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import Box from "@mui/material/Box";
@@ -198,7 +198,10 @@ export default function Chart() {
         }))}
         margin={{ top: 20, bottom: 10, left: 20, right: 40 }}
         sx={{
-          "& .MuiLineChart-area": { fillOpacity: 0.82 },
+          // MUI X lays brightness(120%) over every area; off at rest so each
+          // fill is its legend color, kept on hover (data-highlighted)
+          "& .MuiLineChart-area": { fillOpacity: 0.85 },
+          "& .MuiLineChart-area:not([data-highlighted])": { filter: "none" },
           "& .MuiLineChart-line": { strokeWidth: 2 },
           [`& .MuiLineChart-line[data-series="s${focalIdx}"]`]: {
             strokeWidth: 3,
