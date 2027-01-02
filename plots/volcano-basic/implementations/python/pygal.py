@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-02
@@ -46,7 +46,7 @@ fc_arms, p_arms = [], []
 for n, sign in ((n_up, 1), (n_down, -1)):
     size = 0.55 + rng.gamma(1.6, 0.42, n)  # effect size
     fc_arms.append(sign * size)
-    p_arms.append(10 ** -(1.7 * size**1.6 * rng.lognormal(0, 0.15, n)))  # significance grows with the change
+    p_arms.append(10 ** -(1.7 * size**1.6 * rng.lognormal(0, 0.4, n)))  # significance grows with the change
 fold_change = np.concatenate([fc_flat, *fc_arms])
 p_value = np.concatenate([p_flat, *p_arms])
 codes = rng.permutation(n_sites) + 1000
