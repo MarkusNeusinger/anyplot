@@ -119,6 +119,8 @@ FEEDBACK_WINDOW_S = 3600.0
 _NO_STORE = "private, no-store"
 _LANE_MAX_AGE_S = 60
 _ELIGIBILITY_MAX_AGE_S = 300
+_UNREAD_REASONS = frozenset({"snapshot", "scan-failed"})
+"""The agents service's reasons for a file it couldn't read, which says nothing about the file: no answer to keep."""
 
 _SALT = secrets.token_bytes(32)
 """This process's salt for the case `user_hash` and the feedback limiter's network key; never logged, gone with the
@@ -341,17 +343,30 @@ async def status(ctx: Ctx, client: Client) -> dict[str, Any]:
 async def eligibility(
     ctx: Ctx,
     client: Client,
+    db: Db,
     response: Response,
     spec: Annotated[str, Query(pattern=SPEC_ID_PATTERN)],
-    library: Annotated[LibraryId, Query()],
+    library: Annotated[LibraryId | None, Query()] = None,
 ) -> Any:
-    """Whether the page may offer the chat for this pair; the agents service decides.
+    """Whether the page may offer the chat for this pair, or without `library` for which of the spec's libraries:
+    `{eligible}`, or `{libraries}` with one such answer each. The agents service decides; its reasons stay in the
+    admin lane.
 
-    The plot page asks on every visit, crawlers that render it too, and the answer is the same for every
-    caller, so browsers may keep it for five minutes (`_ELIGIBILITY_MAX_AGE_S`)."""
-    answer = await agent.agent_eligibility(ctx, client, spec, library)
-    response.headers["Cache-Control"] = f"public, max-age={_ELIGIBILITY_MAX_AGE_S}"
-    return answer
+    The plot page asks for one library on every visit, crawlers that render it too, and the answer is the same for
+    every caller, so browsers and the edge may keep it for five minutes (`_ELIGIBILITY_MAX_AGE_S`), unless the
+    service didn't (`unchecked`) or couldn't (`_UNREAD_REASONS`) read the file. The answer for the whole spec is never
+    kept: the chat page asks for it once, and the chat knows a refused library only after the service has answered.
+    """
+    answer = await agent.agent_eligibility(ctx, client, spec, library, db)
+    if library is None:
+        return {"libraries": {name: _public_eligibility(entry) for name, entry in answer["libraries"].items()}}
+    if answer["status"] != "unchecked" and not _UNREAD_REASONS.intersection(answer["reasons"]):
+        response.headers["Cache-Control"] = f"public, max-age={_ELIGIBILITY_MAX_AGE_S}"
+    return _public_eligibility(answer)
+
+
+def _public_eligibility(entry: dict[str, Any]) -> dict[str, bool]:
+    return {"eligible": entry.get("eligible") is True}
 
 
 @router.post("/sessions")

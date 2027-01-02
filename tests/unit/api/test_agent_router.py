@@ -298,7 +298,7 @@ def db_with_spec():
     """`require_db` overridden; the spec repository returns one spec with a matplotlib impl."""
     fastapi_app.dependency_overrides[require_db] = lambda: AsyncMock()
     repo = MagicMock()
-    repo.get_by_id_with_code = AsyncMock(return_value=_make_spec([_make_impl()]))
+    repo.get_for_chat = AsyncMock(return_value=_make_spec([_make_impl()]))
     with patch("api.routers.agent.SpecRepository", return_value=repo):
         yield repo
     fastapi_app.dependency_overrides.pop(require_db, None)
@@ -515,7 +515,7 @@ class TestRequireAdminIdentity:
 class TestSnapshot:
     async def test_snapshot_from_repository(self) -> None:
         repo = MagicMock()
-        repo.get_by_id_with_code = AsyncMock(return_value=_make_spec([_make_impl(), _make_impl("seaborn", "y = 2")]))
+        repo.get_for_chat = AsyncMock(return_value=_make_spec([_make_impl(), _make_impl("seaborn", "y = 2")]))
         with patch("api.routers.agent.SpecRepository", return_value=repo):
             snapshot = await load_catalogue_snapshot(AsyncMock(), "scatter-basic", "matplotlib")
         assert snapshot is not None
@@ -528,12 +528,12 @@ class TestSnapshot:
             "code": "import numpy as np\nx = 1\n",
             "library_version": "3.10.0",
         }
-        repo.get_by_id_with_code.assert_awaited_once_with("scatter-basic")
+        repo.get_for_chat.assert_awaited_once_with("scatter-basic", "matplotlib")
 
     @pytest.mark.parametrize("spec", [None, _make_spec([_make_impl("seaborn")]), _make_spec([_make_impl(code=None)])])
     async def test_missing_spec_or_impl_or_code(self, spec) -> None:
         repo = MagicMock()
-        repo.get_by_id_with_code = AsyncMock(return_value=spec)
+        repo.get_for_chat = AsyncMock(return_value=spec)
         with patch("api.routers.agent.SpecRepository", return_value=repo):
             assert await load_catalogue_snapshot(AsyncMock(), "scatter-basic", "matplotlib") is None
 
@@ -592,7 +592,7 @@ class TestSnapshot:
         assert upstream.requests[0].headers.get_list("X-Anyplot-Tier") == ["admin"]
 
     def test_create_session_404_without_snapshot(self, client, upstream, db_with_spec) -> None:
-        db_with_spec.get_by_id_with_code.return_value = None
+        db_with_spec.get_for_chat.return_value = None
         response = client.post(
             "/debug/agent/sessions",
             json={"spec_id": "nope", "library": "matplotlib", "locale": "en"},
@@ -603,7 +603,7 @@ class TestSnapshot:
         assert upstream.requests == []
 
     def test_switch_library_sends_fresh_snapshot(self, client, upstream, db_with_spec) -> None:
-        db_with_spec.get_by_id_with_code.return_value = _make_spec([_make_impl("seaborn", "sns = 1")])
+        db_with_spec.get_for_chat.return_value = _make_spec([_make_impl("seaborn", "sns = 1")])
         response = client.post(
             "/debug/agent/sessions/s1/library",
             json={"spec_id": "scatter-basic", "library": "seaborn"},
@@ -617,7 +617,7 @@ class TestSnapshot:
         assert "source" not in upstream.last_json
 
     def test_switch_library_forwards_a_chat_source_and_refuses_any_other(self, client, upstream, db_with_spec) -> None:
-        db_with_spec.get_by_id_with_code.return_value = _make_spec([_make_impl("seaborn", "sns = 1")])
+        db_with_spec.get_for_chat.return_value = _make_spec([_make_impl("seaborn", "sns = 1")])
         body = {"spec_id": "scatter-basic", "library": "seaborn", "source": "chat"}
         assert client.post("/debug/agent/sessions/s1/library", json=body, headers=CLIENT_HEADERS).status_code == 200
         assert upstream.last_json["source"] == "chat"
@@ -2710,6 +2710,10 @@ class TestUpstreamMapping:
         assert client.get("/debug/agent/status").status_code == 502
 
 
+ELIGIBLE = {"eligible": True, "status": "clean", "reasons": []}
+NOT_ELIGIBLE = {"eligible": False, "status": "blocked", "reasons": ["security: subprocess"]}
+
+
 class TestPassThroughRoutes:
     def test_status_adds_enabled(self, client, upstream) -> None:
         upstream.handler = lambda request: httpx.Response(
@@ -2719,16 +2723,93 @@ class TestPassThroughRoutes:
         assert response.status_code == 200
         assert response.json() == {"libraries": ["matplotlib", "seaborn"], "model": "m", "enabled": True}
 
-    def test_eligibility_forwards_query(self, client, upstream) -> None:
-        upstream.handler = lambda request: httpx.Response(200, json={"eligible": True})
-        response = client.get("/debug/agent/eligibility?spec=scatter-basic&library=seaborn")
-        assert response.json() == {"eligible": True}
-        assert upstream.requests[0].url.params == httpx.QueryParams({"spec": "scatter-basic", "library": "seaborn"})
+    def test_eligibility_asks_with_the_code_a_session_would_get(self, client, upstream, db_with_spec) -> None:
+        upstream.handler = lambda request: httpx.Response(200, json={"libraries": {"matplotlib": NOT_ELIGIBLE}})
+
+        response = client.get("/debug/agent/eligibility?spec=scatter-basic&library=matplotlib")
+        client.post(
+            "/debug/agent/sessions",
+            json={"spec_id": "scatter-basic", "library": "matplotlib", "locale": "en"},
+            headers=CLIENT_HEADERS,
+        )
+
+        assert response.status_code == 200 and response.json() == NOT_ELIGIBLE
+        asked, opened = upstream.requests
+        assert (asked.method, asked.url.path) == ("POST", "/v1/eligibility")
+        snapshot = json.loads(opened.content)["snapshot"]
+        assert json.loads(asked.content) == {"spec_id": "scatter-basic", "snapshots": {"matplotlib": snapshot}}
+        assert db_with_spec.get_for_chat.await_args_list[0].args == ("scatter-basic", "matplotlib")
+
+    def test_eligibility_without_a_library_answers_for_each_one(self, client, upstream, db_with_spec) -> None:
+        impls = [_make_impl(), _make_impl("seaborn", "y = 2"), _make_impl("d3", code=None)]
+        db_with_spec.get_for_chat.return_value = _make_spec(impls)
+        answers = {"matplotlib": ELIGIBLE, "seaborn": NOT_ELIGIBLE}
+        upstream.handler = lambda request: httpx.Response(200, json={"libraries": answers})
+
+        response = client.get("/debug/agent/eligibility?spec=scatter-basic")
+
+        assert response.status_code == 200 and response.json() == {"libraries": answers}
+        assert set(upstream.last_json["snapshots"]) == {"matplotlib", "seaborn"}  # one without code is not offered
+        assert db_with_spec.get_for_chat.await_args.args == ("scatter-basic", None)
+
+    def test_eligibility_404_for_a_plot_the_catalogue_lacks(self, client, upstream, db_with_spec) -> None:
+        for spec in (None, _make_spec([]), _make_spec([_make_impl(code=None)])):
+            db_with_spec.get_for_chat.return_value = spec
+            response = client.get("/debug/agent/eligibility?spec=scatter-basic&library=matplotlib")
+            assert (response.status_code, response.json()["detail"]) == (404, "not_found")
+        assert upstream.requests == []
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            {"libraries": {}},
+            {"libraries": None},
+            {"libraries": {"matplotlib": True}},
+            {"libraries": {"matplotlib": {}}},
+            {"libraries": {"matplotlib": {"eligible": "no", "status": "blocked", "reasons": []}}},
+            {"libraries": {"matplotlib": {"eligible": False, "reasons": []}}},
+            {"libraries": {"matplotlib": {"eligible": False, "status": "blocked", "reasons": "snapshot"}}},
+            {"libraries": {"matplotlib": {"eligible": False, "status": "blocked", "reasons": [1]}}},
+            {"eligible": True},
+            [],
+        ],
+    )
+    @pytest.mark.parametrize("library", ["&library=matplotlib", ""])
+    def test_eligibility_never_guesses_from_an_answer_it_cannot_read(
+        self, client, upstream, db_with_spec, answer, library
+    ) -> None:
+        upstream.handler = lambda request: httpx.Response(200, json=answer)
+        response = client.get(f"/debug/agent/eligibility?spec=scatter-basic{library}")
+        assert (response.status_code, response.json()["detail"]) == (502, "upstream")
+
+    def test_eligibility_asks_the_old_way_while_the_service_is_a_version_behind(
+        self, client, upstream, db_with_spec
+    ) -> None:
+        """The two services deploy on their own: a service without the POST route answers it 405."""
+        unchecked = {"eligible": True, "status": "unchecked", "reasons": []}
+        upstream.handler = lambda request: (
+            httpx.Response(200, json=unchecked)
+            if request.method == "GET"
+            else httpx.Response(405, json={"detail": "Method Not Allowed"})
+        )
+
+        one = client.get("/debug/agent/eligibility?spec=scatter-basic&library=matplotlib")
+        every = client.get("/debug/agent/eligibility?spec=scatter-basic")
+
+        assert (one.status_code, one.json()) == (200, unchecked)
+        assert (every.status_code, every.json()["detail"]) == (502, "upstream")  # it never knew that question
+        asked = [(request.method, request.url.path, dict(request.url.params)) for request in upstream.requests]
+        pair = {"spec": "scatter-basic", "library": "matplotlib"}
+        assert asked == [
+            ("POST", "/v1/eligibility", {}),
+            ("GET", "/v1/eligibility", pair),
+            ("POST", "/v1/eligibility", {}),
+        ]
 
     @pytest.mark.parametrize("query", ["spec=Bad_Spec&library=seaborn", "spec=scatter-basic&library=excel", ""])
-    def test_eligibility_validation(self, client, upstream, query) -> None:
+    def test_eligibility_validation(self, client, upstream, db_with_spec, query) -> None:
         assert client.get(f"/debug/agent/eligibility?{query}").status_code == 422
-        assert upstream.requests == []
+        assert upstream.requests == [] and db_with_spec.get_for_chat.await_count == 0
 
     def test_cancel_is_204(self, client, upstream) -> None:
         response = client.post("/debug/agent/sessions/s1/cancel", headers=CLIENT_HEADERS)

@@ -106,19 +106,16 @@ def development_grammars_dir() -> Path:
 
 
 @functools.cache
-def _registry() -> tree_sitter_language_pack.LanguageRegistry:
-    # The pack reads the directory from the environment once, when the registry is made.
-    os.environ.setdefault(GRAMMARS_DIR_ENV, str(development_grammars_dir()))
-    return tree_sitter_language_pack.LanguageRegistry.new()
-
-
-@functools.cache
 def language(grammar: Grammar) -> Language:
     """The compiled grammar, loaded from the grammar directory; never downloaded."""
     if grammar not in GRAMMARS:
         raise ValueError(f"no tree-sitter grammar {grammar!r}; served: {', '.join(GRAMMARS)}")
+    # The pack reads the directory from the environment when a registry is made.
+    os.environ.setdefault(GRAMMARS_DIR_ENV, str(development_grammars_dir()))
     try:
-        loaded: Language = _registry().get_language(grammar)
+        # A registry serves only the thread that made it, and files are read in more than one: so each load makes its
+        # own, which costs nothing. The grammar stays loaded without it and serves every thread.
+        loaded: Language = tree_sitter_language_pack.LanguageRegistry.new().get_language(grammar)
     except tree_sitter_language_pack.LanguageNotFoundError as error:
         raise RuntimeError(
             f"tree-sitter grammar {grammar!r} is not in {os.environ[GRAMMARS_DIR_ENV]}; the agents image fetches "
@@ -1277,16 +1274,18 @@ def js_string(source: Source, node: Node) -> str | None:
         text = source.text(node)
         if len(text) < 2 or not text.startswith("`") or not text.endswith("`"):
             return None
-        return _js_unescape(text[1:-1].replace("\r\n", "\n").replace("\r", "\n"))
+        return js_unescape(text[1:-1].replace("\r\n", "\n").replace("\r", "\n"))
     if node.type != "string":
         return None
     text = source.text(node)
     if len(text) < 2 or text[0] not in "\"'" or text[-1] != text[0]:
         return None
-    return _js_unescape(text[1:-1])
+    return js_unescape(text[1:-1])
 
 
-def _js_unescape(body: str) -> str | None:
+def js_unescape(body: str) -> str | None:
+    """What a string's source text between its quotes stands for, its escapes resolved (`js_string`); None for an
+    escape that is not read."""
     out: list[str] = []
     position = 0
     while position < len(body):

@@ -345,7 +345,12 @@ async def session_context(context: ReadonlyContext) -> str:
         f"- Plot: spec {view.spec_id}, library {view.library}",
         LANGUAGE_SOURCE_LINES[view.language_source],
     ]
-    others = [library for library in get_settings().libraries if library != view.library]
+    refused = services.eligibility.refused  # known once the page's library menu asked, as it does on opening
+    others = [
+        library
+        for library in get_settings().libraries
+        if library != view.library and not refused(view.spec_id, library)
+    ]
     if others:
         # The server's own library ids: what `switch_plot` takes when the user asks for the plot in another one.
         lines.append(f"- Libraries to switch to (switch_plot): {', '.join(others)}")

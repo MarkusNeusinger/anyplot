@@ -143,9 +143,8 @@ class TestIdentity:
         assert services.network_sessions(network_key(NETWORK)) == 1
 
     async def test_eligibility_binds_no_network(self, client: httpx.AsyncClient, services: Services) -> None:
-        response = await client.get(
-            "/v1/eligibility", params={"spec": "scatter-basic", "library": "matplotlib"}, headers=anon_headers()
-        )
+        asked = {"spec_id": "scatter-basic", "snapshots": {"matplotlib": snapshot_body()}}
+        response = await client.post("/v1/eligibility", json=asked, headers=anon_headers())
 
         assert response.status_code == 200
         assert services.usage.network_of(anonymous_user(TAB)) is None  # the plot page asks on every visit

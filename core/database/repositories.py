@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import InstrumentedAttribute, selectinload, undefer
+from sqlalchemy.orm import InstrumentedAttribute, load_only, selectinload, undefer
 
 from core.constants import LIBRARY_LANGUAGES
 from core.database.models import AgentFeedback, Feedback, Impl, Language, Library, LinkShare, SearchMiss, Spec
@@ -203,6 +203,24 @@ class SpecRepository(BaseRepository[Spec]):
                 impls_loader.undefer(Impl.review_image_description)
                 .undefer(Impl.review_criteria_checklist)
                 .undefer(Impl.code),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def get_for_chat(self, spec_id: str, library_id: str | None = None) -> Spec | None:
+        """A spec as the agent chat reads it: its text fields, and the code of its implementations (of `library_id`
+        alone when given).
+
+        Every plot page view asks whether the chat takes its file, so this loads no other column. Reading one
+        from the result raises MissingGreenlet, like `impl.code` after `get_by_id`.
+        """
+        impls = Spec.impls if library_id is None else Spec.impls.and_(Impl.library_id == library_id)
+        result = await self.session.execute(
+            select(Spec)
+            .where(Spec.id == spec_id)
+            .options(
+                load_only(Spec.title, Spec.description, Spec.data, Spec.notes),
+                selectinload(impls).load_only(Impl.library_id, Impl.library_version, Impl.code),
             )
         )
         return result.scalar_one_or_none()

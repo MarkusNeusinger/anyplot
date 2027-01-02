@@ -3,6 +3,9 @@
 * `assess(snapshot, library, settings)` normalises the catalogue code and runs the
   readiness scan (which includes the SECURITY validator): the eligibility answer
   (`blocked`, `coupled` or `clean` with its reasons) and the normalised working base.
+* `EligibilityBook` remembers those answers for this process, each for the very code it
+  was given for: what the eligibility route answers the plot page's button and the
+  chat's library menu with, and what the chat itself knows of the spec's other libraries.
 * `opening_state(...)` is the state delta that opens a session or switches its library.
 * `ingest_dataset(...)` parses pasted text, stores it in the session's dataset store
   (replacing an older dataset of the session and the versions kept for undo), and
@@ -25,15 +28,20 @@ Used by the `/v1` routes and by the development fixture seed, so a seeded sessio
 exactly what the routes would have built. No ADK import.
 """
 
+import asyncio
 import copy
 import csv
+import hashlib
 import io
 import json
+import logging
+import math
 import re
 import unicodedata
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
+from time import monotonic
 from typing import Any
 
 from .code.readiness import ReadinessStatus, scan
@@ -59,6 +67,9 @@ from .session_state import (
 )
 from .settings import AgentSettings
 from .switch import CARRY
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -97,6 +108,105 @@ def assess(snapshot: CatalogueSnapshot, library: str, settings: AgentSettings) -
         hints=list(readiness.hints),
     )
     return eligibility, normalised
+
+
+FAILED_SCAN_KEPT_S = 60.0
+"""How long a failed scan refuses its file before a question reads it again: a failure can be over in a moment."""
+
+
+@dataclass(frozen=True)
+class _Entry:
+    """One answer of the book: the hash of the code it is for, None when that was unreadable, and when it ends."""
+
+    code_hash: str | None
+    eligibility: Eligibility
+    until: float = math.inf
+
+
+class EligibilityBook:
+    """The eligibility of every catalogue pair this process was asked about, each for the code it was read from.
+
+    The same `assess` answers the plot page's button and opens the session, so the two cannot disagree. A pair's entry
+    holds the hash of its code: regenerated code is read again at the next question, and a deploy that changes the
+    rules starts an empty book. It holds at most one entry per catalogue pair.
+
+    Files are read in a worker thread: the event loop carries the turns' streams, which a scan would hold up. The
+    questions read one file at a time and the sessions another, so at most two are read at once and a user who opens
+    or switches a chat never waits behind the questions of the plot pages.
+    """
+
+    def __init__(self) -> None:
+        self._entries: dict[tuple[str, str], _Entry] = {}
+        self._asking = asyncio.Lock()
+        self._opening = asyncio.Lock()
+
+    async def assess(
+        self, snapshot: CatalogueSnapshot, library: str, settings: AgentSettings
+    ) -> tuple[Eligibility, str]:
+        """`assess`, remembered: what opening or switching a session needs, with the normalised code."""
+        async with self._opening:
+            return await self._read(snapshot, library, settings)
+
+    async def answer(self, snapshot: CatalogueSnapshot, library: str, settings: AgentSettings) -> Eligibility:
+        """The eligibility alone: remembered for the same code, else read now. A scan that fails refuses the pair for
+        `FAILED_SCAN_KEPT_S`, so the questions of that time don't repeat it."""
+        remembered = self._remembered(snapshot, library)
+        if remembered is not None:
+            return remembered
+        async with self._asking:
+            # Another request may have read the same file while this one waited for the lock.
+            remembered = self._remembered(snapshot, library)
+            if remembered is not None:
+                return remembered
+            try:
+                return (await self._read(snapshot, library, settings))[0]
+            except Exception as exc:
+                logger.warning("eligibility scan of %s/%s failed: %s", snapshot.spec_id, library, type(exc).__name__)
+                until = monotonic() + FAILED_SCAN_KEPT_S
+                return self._refuse(snapshot.spec_id, library, "scan-failed", _code_hash(snapshot.code), until)
+
+    def refuse_unreadable(self, spec_id: str, library: str) -> Eligibility:
+        """The answer for a snapshot that opens no session (over its limits, or not one), kept so that the chat knows
+        it too. No code matches it: the next snapshot is read."""
+        return self._refuse(spec_id, library, "snapshot", None)
+
+    def _refuse(
+        self, spec_id: str, library: str, reason: str, code_hash: str | None, until: float = math.inf
+    ) -> Eligibility:
+        refusal = Eligibility(eligible=False, status="blocked", reasons=[reason])
+        self._entries[(spec_id, library)] = _Entry(code_hash, refusal, until)
+        return refusal
+
+    async def _read(
+        self, snapshot: CatalogueSnapshot, library: str, settings: AgentSettings
+    ) -> tuple[Eligibility, str]:
+        eligibility, normalised = await asyncio.to_thread(assess, snapshot, library, settings)
+        self._entries[(snapshot.spec_id, library)] = _Entry(_code_hash(snapshot.code), eligibility)
+        return eligibility, normalised
+
+    def _remembered(self, snapshot: CatalogueSnapshot, library: str) -> Eligibility | None:
+        """The answer for this very code, if the book has it and it still stands."""
+        entry = self._standing(snapshot.spec_id, library)
+        return entry.eligibility if entry is not None and entry.code_hash == _code_hash(snapshot.code) else None
+
+    def known(self, spec_id: str, library: str) -> Eligibility | None:
+        """The pair's latest answer; None when nobody has asked about it yet or a failed scan has to be repeated."""
+        entry = self._standing(spec_id, library)
+        return entry.eligibility if entry is not None else None
+
+    def _standing(self, spec_id: str, library: str) -> _Entry | None:
+        """The pair's entry while it stands."""
+        entry = self._entries.get((spec_id, library))
+        return entry if entry is not None and monotonic() < entry.until else None
+
+    def refused(self, spec_id: str, library: str) -> bool:
+        """Whether the chat is known to refuse the pair."""
+        known = self.known(spec_id, library)
+        return known is not None and not known.eligible
+
+
+def _code_hash(code: str) -> str:
+    return hashlib.sha256(code.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def opening_state(

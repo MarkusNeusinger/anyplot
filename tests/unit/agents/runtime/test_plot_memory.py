@@ -56,7 +56,13 @@ from agents.anyplot.render import harness
 from agents.anyplot.render.backends.fake import FakeBackend, FakeOutcome
 from agents.anyplot.schemas import AdaptPlan, PipelineArgs, PlotResult, RememberItem
 from agents.anyplot.services import CodeVersion, Services, get_services
-from agents.anyplot.session_state import PENDING_EXPECTED_TEXTS, PENDING_REMEMBER, PENDING_REQUEST, PLOT_LANGUAGE
+from agents.anyplot.session_state import (
+    LIBRARY,
+    PENDING_EXPECTED_TEXTS,
+    PENDING_REMEMBER,
+    PENDING_REQUEST,
+    PLOT_LANGUAGE,
+)
 from agents.anyplot.settings import get_settings
 from agents.anyplot.switch import CARRY, Carry, SourcePlot, Target, carry_for, read_carry, summary
 from agents.main import ActiveRun, Runtime, app, get_runtime
@@ -829,6 +835,27 @@ async def say(client: httpx.AsyncClient, sid: str, body: dict[str, Any]) -> list
 async def switch(client: httpx.AsyncClient, sid: str, library: str, **extra: Any) -> httpx.Response:
     body = {"library": library, "snapshot": snapshot_body(library=library), **extra}
     return await client.post(f"/v1/sessions/{sid}/library", headers=HEADERS, json=body)
+
+
+async def test_a_run_that_starts_while_the_switch_reads_the_file_keeps_the_library(
+    client: httpx.AsyncClient, services: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The file is read off the event loop, so another request may start a run meanwhile."""
+    runtime = app.dependency_overrides[get_runtime]()
+    sid = await open_session(client)
+    real = services.eligibility.assess
+
+    async def assess(*args: Any) -> Any:
+        read = await real(*args)
+        runtime.active[sid] = ActiveRun(abort=asyncio.Event())
+        return read
+
+    monkeypatch.setattr(services.eligibility, "assess", assess)
+    refused = await switch(client, sid, "seaborn")
+    del runtime.active[sid]
+
+    assert (refused.status_code, refused.json()) == (409, {"detail": "run_active"})
+    assert (await _session_state(client, sid))[LIBRARY] == "matplotlib"
 
 
 async def seed_memory(sid: str, held: list[MemoryEntry]) -> None:

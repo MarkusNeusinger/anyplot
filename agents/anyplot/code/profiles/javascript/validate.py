@@ -119,14 +119,23 @@ SECURITY rules (rule ids in parentheses):
   `base`, `form`, ...) by `document.createElement`, `createElementNS`, `d3.create`, any
   receiver's `append`, `insert` or `createElement` (D3, React), React's `jsx` runtime, or
   written as a JSX element, by any text that the tag can be; a tag that the reader can't
-  read, like such a key; `document.createElement` with a tag that only the run knows; the
-  high-risk
-  tags of `DENIED_TAG_STRINGS` (`script`, `iframe`, `embed`, ...) as a string literal
-  anywhere; `dangerouslySetInnerHTML` as a JSX attribute or an object's key (a spread
+  read, like such a key; `document.createElement` with a tag that only the run knows;
+  `dangerouslySetInnerHTML` as a JSX attribute or an object's key (a spread
   `<div {...p} />` carries it); `.write()` and `.writeln()` on any receiver; and the
   `with` statement (`banned-statement`), which turns an object into scope. A call through a
   literal index calls the member it names (`d3["create"]("script")`,
   `el["setAttribute"](...)`), so these rules read it as the named call (`callee_name`).
+* **A word that is also a tag** (`banned-call`): a table may have a column "Frame" or
+  "Script", so a word of `DENIED_TAG_STRINGS` is text. But as soon as a string literal of
+  the file holds one, every place that makes an element shows its tag: a maker
+  (`TAG_MAKERS`) is called where it stands with a literal, a choice between literals or a
+  `const` declared with one (D3's and React's also with a function or a component), an
+  option that takes a tag (`TAG_OPTIONS`) has such a value, a JSX tag is written in lower
+  case or is a component the file declares or imports, markup has its tags' names whole, and
+  what reads markup (`MARKUP_MEMBERS`, `MARKUP_CALLS`) gets only strings and numbers in
+  writing. A computed key counts as every maker and option that one of its texts
+  (`_Scan.spellings`) could spell. A place that shows no tag is refused, whatever it would
+  make.
 * **Writes that load or navigate** (`banned-statement`, `banned-call`): a member `src` or
   `href` is written, by assignment or by a setter (`ATTRIBUTE_SETTERS`: the DOM's, D3's),
   only with a data URL the code drew (`canvas.toDataURL()` or a `const` declared with one:
@@ -171,8 +180,13 @@ element (`Object.assign(o, { [k]: v })`); an object's method taken off its objec
 to a browser callback, sees the window as
 `this` and may pass it on as a value; markup assembled from pieces at run time
 (`"<img on" + "error=...>"`) runs as `innerHTML`
-does, and so does markup the libraries take as text (an ECharts tooltip's HTML); a JSX
-attribute (`<img src={url} />`) and a library's own image call
+does, and so does markup the libraries take as text (an ECharts tooltip's HTML), which can
+also run script through an inline handler, inside the page's own rules; a tag that only the
+run knows, that the code puts together for a maker or an option which only the rule for a word
+that is also a tag names, or that it gives an option whose name only the run knows; a maker
+that a key only the run knows takes off its object and that is called under another name,
+because a file without a word that is also a tag passes it too, so the page's own rules are
+what stops it; a JSX attribute (`<img src={url} />`) and a library's own image call
 (`chart.renderer.image(url, ...)`) take a URL that code computes. None of them reaches a
 network, a frame or the disk past the renderer's page rules (every request aborted, a
 content security policy without `'unsafe-eval'`) and its sandbox, and the check stays
@@ -209,6 +223,7 @@ from ....schemas import MAX_CODE_CHARS
 from ...treesitter import (
     COMMENTS,
     JS_FUNCTIONS,
+    JS_LITERALS,
     JS_STRINGS,
     JS_TYPE_WRAPPERS,
     JsBinding,
@@ -227,6 +242,7 @@ from ...treesitter import (
     js_references,
     js_root,
     js_string,
+    js_unescape,
     js_unwrap,
     last_line,
     statements,
@@ -538,10 +554,42 @@ DENIED_TAGS = frozenset(
 )
 """Elements that run code, load a document or a resource, or submit: never created, in HTML, SVG or JSX."""
 DENIED_TAG_STRINGS = frozenset({"script", "iframe", "frame", "frameset", "embed", "applet", "portal"})
-"""The tags of `DENIED_TAGS` refused as a string literal anywhere (`const tag = "iframe"`), any case, with or without a
-namespace prefix: no catalogue file writes one. `object`, `link`, `base`, `meta` and `form` are words a plot writes as
-text (D3's `"link"` class of a network's edges in 4 files, a waterfall's `"base"` in 10), so they are refused only where
-a tag is made: a literal, or a name bound to one, handed to an element creator."""
+"""The tags of `DENIED_TAGS` that change how a file is judged when a string literal holds one, any case, with or without
+a namespace prefix: the word alone is text, such as a column "Frame", but every place of that file that makes an element
+says its tag in writing (`_Scan.check_tag_places`). `object`, `link`, `base`, `meta` and `form` are words a plot writes
+as text more often (D3's `"link"` class of a network's edges in 4 files, a waterfall's `"base"` in 10), so they are
+refused only where a tag is made: a literal, or a name bound to one, handed to an element creator."""
+MARKUP_CALLS: dict[str, int | None] = {
+    "insertAdjacentHTML": 1,
+    "createContextualFragment": 0,
+    "parseFromString": 0,
+    "setHTMLUnsafe": 0,
+    "html": 0,
+}
+"""What reads markup into elements, besides a write to `MARKUP_MEMBERS`, with the markup's position among the arguments;
+`html` is D3's."""
+DOM_TAG_MAKERS: dict[str, int | None] = {
+    **{"createElement": 0, "createElementNS": 1, "prototype": None},
+    **{name: position for name, position in MARKUP_CALLS.items() if name != "html"},
+}
+TAG_MAKERS: dict[str, dict[str, int | None]] = {
+    "d3": {"append": 0, "insert": 0, "join": 0, "create": 0, "creator": 0, "html": 0},
+    "highcharts": dict.fromkeys(("SVGElement", "HTMLElement", "Element", "init", "allowedTags", "bypassHTMLFiltering")),
+    "muix": {"jsx": 0, "jsxs": 0, "jsxDEV": 0, "memo": 0, "styled": 0, "createFactory": None, "lazy": None},
+}
+"""By library, besides the DOM's, what makes an element or decides which may be made, with the position of the tag among
+the arguments; None where a call doesn't show the tag, so that the name is open wherever it stands."""
+TAG_OPTIONS: dict[str, frozenset[str]] = {
+    "highcharts": frozenset({"tagName"}),
+    "muix": frozenset(
+        {"component", "as", "elementType", "type", "slots", "components", "variantMapping", "__emotion_base"}
+        | {f"{part}Component" for part in "Actions Container Icon Input Link Listbox Paper Popper Transition".split()}
+    ),
+}
+"""Options whose value is a tag or an object of tags: a node of Highcharts' markup tree, what a React element or a MUI
+component is made of. `_COMPONENT_OPTION` reads any name like `LinkComponent`, but not React's classes `Component` and
+`PureComponent`; MUI's own are listed for the keys that code builds."""
+_COMPONENT_OPTION = re.compile(r"(?!Pure)\w+Component")
 TAG_CREATORS = frozenset({"document.createElement", "document.createElementNS", "d3.create"})
 TAG_METHODS = frozenset({"append", "insert", "createElement", "createElementNS"})
 """Methods that make an element from a tag name on any receiver: a D3 selection's `append` and `insert`, React's
@@ -754,6 +802,10 @@ _MARKUP = re.compile(
 )
 """An opening tag of `DENIED_TAGS` or a tag with an inline `on…=` handler; a closing `</script>` (a user's column name
 can hold one) and plain text such as `onset = 3` run nothing."""
+_GAP = "\uffff"
+_OPEN_TAG = re.compile(rf"(?i)<(?:[a-z][^\s/<>]*)?(?:\{{|{_GAP}|$)")
+"""Markup whose tag's name isn't all there: the text ends in it, or a template's substitution (`_GAP`) or a library's
+`{placeholder}` stands in it."""
 _DIRECTIVE_TEXT = re.compile(r"(?i)anyplot-orientation")
 _HEX = re.compile(r"#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?")
 _WHITESPACE = re.compile(r"\s+")
@@ -1040,6 +1092,13 @@ class _Scan:
             and region.statement.start <= source.char(binding.node.start_byte) < region.statement.end
         }
         """The top-level bindings the token lines make, by node, with their region's name."""
+        self.holds_tag_string = False
+        """Whether `check_text` met a word of `DENIED_TAG_STRINGS`."""
+        self.tag_makers = DOM_TAG_MAKERS | TAG_MAKERS.get(library, {})
+        self.tag_picks: dict[Spelling, bool | None] = {}
+        """What `picks_tag` found."""
+        self.sources: dict[tuple[int, bool], list[Node]] = {}
+        """What `values` found, by the node's `id`, which the parsed tree keeps."""
         self.spelled: dict[int, list[Spelling]] = {}
         """What `spellings` found, by the node of the value or of the binding."""
         self.followed: list[int] = []
@@ -1132,6 +1191,8 @@ class _Scan:
                 self.check_text(node)
             elif kind in COMMENTS:
                 self.check_comment(node)
+        if self.holds_tag_string:
+            self.check_tag_places()
         self.check_directive()
         self.check_bindings()
         self.check_token_writes()
@@ -1989,9 +2050,7 @@ class _Scan:
         if node.type != "jsx_text" and value in DENIED_MEMBER_STRINGS:
             self.add("banned-name", f"the member name '{value}' is not allowed as a string either", node)
         if node.type != "jsx_text" and value.rsplit(":", 1)[-1].strip().lower() in DENIED_TAG_STRINGS:
-            self.add(
-                "banned-call", "an element that runs code or loads a frame is not allowed, as a tag name either", node
-            )
+            self.holds_tag_string = True
         if len(value) > MAX_STRING_CHARS:
             message = f"string literal of {len(value)} characters; the limit is {MAX_STRING_CHARS}"
             self.add("string-length", message, node)
@@ -2001,6 +2060,269 @@ class _Scan:
             self.add("markup-code", "markup that runs code or loads a resource is not allowed in a string", node)
         if _DIRECTIVE_TEXT.search(value):
             self.add("savefig-target", "the orientation directive belongs on its own comment line, once", node)
+
+    def check_tag_places(self) -> None:
+        """Every place that makes an element says its tag in writing (module docstring, "A word that is also a tag").
+        Nothing is followed: a place is the name of a maker or an option wherever the file holds it, a JSX tag, or
+        markup, and one that doesn't show a harmless tag is a finding."""
+        refused = {finding.line for finding in self.findings if finding.rule == "banned-call"}
+        message = (
+            "the code holds a word that is also a script's or a frame's tag, so nothing known only at run time may "
+            "stand where an element could be made: write a tag as a literal, name a function of your own table "
+            "(`const f = fs[key]`), read a column with `row[COLUMN]`, rename a data key that can name a tag"
+        )
+        markup = (
+            "the code holds a word that is also a script's or a frame's tag, so markup is strings and numbers in "
+            "writing, without a value that the run decides: append the elements and set such a value as their text"
+        )
+        calls: dict[int, Node] = {}
+        writes: dict[int, Node] = {}  # noted on the way down, because a node finds its parent only from the root
+        for node in walk(self.source.root):
+            if node.type in ("call_expression", "new_expression"):
+                callee = node.child_by_field_name("function") or node.child_by_field_name("constructor")
+                if callee is not None:
+                    calls[js_unwrap(callee).id] = node
+            elif node.type in _WRITES:
+                target = node.child_by_field_name("left")
+                if target is not None:
+                    writes[target.id] = node
+            if self.leaves_tag_open(node, calls.get(node.id), writes.get(node.id)):
+                spot = node.child_by_field_name("property") or node  # the member's own line in a chain of calls
+                name = js_property(self.source, node) or self.key_name(node)
+                if first_line(spot) not in refused:
+                    self.add("banned-call", markup if name in {*MARKUP_MEMBERS, *MARKUP_CALLS} else message, spot)
+
+    def leaves_tag_open(self, node: Node, call: Node | None, write: Node | None) -> bool:
+        """Whether a node makes an element without showing a harmless tag. `call` is the call whose callee it is, and
+        `write` the assignment whose target it is."""
+        kind = node.type
+        if self.holds_makers(node):  # only ever read by a written name, which is a place of its own
+            holder = _holder(node)
+            return holder is None or not _is_object_of(node, holder) or js_property(self.source, holder) is None
+        if kind in ("member_expression", "subscript_expression"):
+            name, index = js_property(self.source, node), node.child_by_field_name("index")
+            if name in self.tag_makers:
+                return not self.call_shows_tag(call, name, js_object(node))
+            value = write.child_by_field_name("right") if write is not None else None
+            plain = value is None or write is None or write.type == "assignment_expression"
+            if name is not None or index is None:  # what `+=` adds shows markup, but no tag
+                return self.gives_open(name, value if plain or name in MARKUP_MEMBERS else None)
+            return call is not None or self.computed_gives_open(index, value, plain)  # the key may name any maker
+        if kind in ("identifier", "shorthand_property_identifier"):
+            name = self.source.text(node)
+            if name in self.tag_makers and self.is_import(node):
+                return not self.call_shows_tag(call, name, node)
+            return kind != "identifier" and self.gives_open(name, None)
+        if kind in ("enum_declaration", "internal_module", "module"):  # an object in another syntax
+            return True
+        if kind == "import_specifier":  # an alias hides the name
+            return len(js_named(node)) > 1 and self.key_name(node) in {*self.tag_makers, "default"}
+        if kind in ("shorthand_property_identifier_pattern", "pair_pattern"):
+            return self.key_name(node) in {*self.tag_makers, None}
+        if kind in ("pair", "field_definition", "public_field_definition", "method_definition"):
+            key, value = self.key_node(node), node.child_by_field_name("value")
+            if key.type == "computed_property_name":
+                return self.computed_gives_open(js_named(key)[0], value)
+            return self.gives_open(self.key_name(node), value)
+        if kind == "jsx_attribute":
+            option, *values = js_named(node)
+            name = self.source.text(option)
+            if values and values[0].type == "jsx_expression":
+                values = js_named(values[0])
+            makes = self.is_tag_option(name) and name != "type"  # an attribute `type` belongs to an input or a filter
+            return makes and bool(values) and not self.option_shows_tag(values[0])
+        if kind in ("jsx_opening_element", "jsx_self_closing_element"):
+            tag = node.child_by_field_name("name")
+            if tag is None or (tag.type == "identifier" and "a" <= self.source.text(tag)[:1] <= "z"):
+                return False  # a fragment, or a written tag, which `check_jsx_element` reads
+            return not self.is_written_tag(tag, components=True)
+        if kind == "array":  # a name and its value, as `Object.fromEntries` takes them
+            pair = js_named(node)
+            if len(pair) != 2:
+                return False
+            names = [one for one in self.values(pair[0]) if one.type not in (*JS_LITERALS, "object", "array")]
+            picks = {self.picks_tag(spelling) for one in names for spelling in self.spellings(one)}
+            if True in picks:
+                return not self.option_shows_tag(pair[1])
+            # A name only the run knows is a point's in most pairs, and an object beside it may name its column "Script".
+            return None in picks and self.library in TAG_OPTIONS and self.is_denied_tag(pair[1])
+        if kind not in JS_STRINGS:
+            return False
+        pieces = [_GAP if part.type == "template_substitution" else self.source.text(part) for part in node.children]
+        text = js_unescape("".join(pieces[1:-1]))
+        if text is None or _OPEN_TAG.search(text) is not None:
+            return True
+        if text not in self.tag_makers and not self.is_tag_option(text):
+            return False
+        holder = _holder(node)  # a key or an index is no place of its own: its pair or its member answers for it
+        is_key = holder is not None and js_unwrap(self.key_node(holder)) == node
+        return not is_key and (holder is None or holder.type != "computed_property_name")
+
+    def gives_open(self, name: str | None, value: Node | None) -> bool:
+        """Whether a member or an option of this name takes a tag or markup and gets a value that doesn't show it."""
+        if name in MARKUP_MEMBERS:
+            return value is None or not self.shows_markup(value)
+        return self.is_tag_option(name) and not self.option_shows_tag(value)
+
+    def computed_gives_open(self, key: Node, value: Node | None, plain: bool = True) -> bool:
+        """`gives_open` for a key that code computes: it counts as every name that one of its texts could spell. A key
+        that only the run knows is a table's or a list's in most plots (`row[k]`, `next[i]`), so it is open only when
+        it gets a denied tag in writing. A write that isn't `plain` adds the value to what is there."""
+        for spelling in self.spellings(key):
+            picks = self.picks_tag(spelling)
+            if picks or spelling.built:
+                if not plain or not self.option_shows_tag(value):
+                    return True
+            elif picks is None and self.library in TAG_OPTIONS:
+                if any(map(self.is_denied_tag, self.option_values(value))):
+                    return True
+        return False
+
+    def picks_tag(self, key: Spelling) -> bool | None:
+        """Whether a key's text could be the name of a maker or of an option that takes a tag, None when only the run
+        knows it."""
+        if key not in self.tag_picks:
+            names = frozenset({*self.tag_makers, *TAG_OPTIONS.get(self.library, ())})
+            opaque = None in key.parts and not any(key.parts)
+            self.tag_picks[key] = None if opaque else could_spell(key.parts, names) or self.is_tag_option(key.text)
+        return self.tag_picks[key]
+
+    def values(self, value: Node, *, joined: bool = False) -> list[Node]:
+        """The expressions that a value is one of: what a `const` was declared with, either side of a choice and,
+        `joined`, the parts that `+` or a template puts together. `spellings` reads texts, and this finds the functions
+        and the components beside them. What takes too long to follow stays the name or the expression it is. Remembered,
+        because every place in a file can share one long value."""
+        declared = self.binding_value(js_unwrap(value)) if self.is_const(js_unwrap(value)) else None
+        start = declared if declared is not None else value
+        if (start.id, joined) not in self.sources:
+            self.sources[start.id, joined] = self.follow(start, joined) or [start]
+        return self.sources[start.id, joined]
+
+    def follow(self, value: Node, joined: bool) -> list[Node] | None:
+        """`values`, None for what takes too long."""
+        found: list[Node] = []
+        stack = [value]
+        for _ in range(200 if joined else 20):
+            if not stack:
+                return found
+            current = js_unwrap(stack.pop())
+            declared = self.binding_value(current) if self.is_const(current) else None
+            if declared is not None:
+                stack.append(declared)
+            elif choices := self.choices(current):
+                stack += choices
+            elif joined and current.type == "binary_expression":
+                stack += js_named(current)
+            elif joined and current.type == "template_string":
+                stack += [js_named(part)[0] for part in current.children if part.type == "template_substitution"]
+            else:
+                found.append(current)
+        return None
+
+    def shows_markup(self, value: Node) -> bool:
+        """Whether markup stands there in writing: strings, whose tags are read where they stand, and numbers, joined or
+        chosen from. What a call or a member gives could hold any tag."""
+        shown = {"string", "unary_expression", *JS_LITERALS}
+        return all(part.type in shown for part in self.values(value, joined=True))
+
+    def call_shows_tag(self, call: Node | None, name: str, receiver: Node | None) -> bool:
+        """Whether a maker is called where it stands with a harmless tag in writing, or with none. Only D3's makers that
+        call a function for the element, and React's, take a function; the others read one as text."""
+        arguments = call.child_by_field_name("arguments") if call is not None else None
+        position = self.tag_makers[name]
+        if position is None or arguments is None or arguments.type != "arguments":  # a tagged template has others
+            return False
+        given = js_named(arguments)[: position + 1]
+        components = name in ("append", "insert", "join") or (receiver is not None and self.is_import(receiver))
+        if any(argument.type == "spread_element" for argument in given):
+            return False
+        if len(given) <= position:
+            return True
+        if name in MARKUP_CALLS:
+            return self.shows_markup(given[position])
+        return self.is_written_tag(given[position], components=components)
+
+    def option_values(self, value: Node | None) -> list[Node | None]:
+        """The values that an option gives: its own, or those of an object of tags."""
+        value = js_unwrap(value) if value is not None else None
+        if value is None or value.type != "object":
+            return [value]
+        return [part.child_by_field_name("value") for part in js_named(value)]
+
+    def option_shows_tag(self, value: Node | None) -> bool:
+        """Whether an option's value is a harmless tag in writing, or an object of them."""
+        values = self.option_values(value)
+        return all(one is not None and self.is_written_tag(one, components=self.module) for one in values)
+
+    def is_denied_tag(self, value: Node | None) -> bool:
+        """Whether a value is, or can be, a denied tag in writing."""
+        return value is not None and any(map(_is_denied_tag, self.spellings(value)))
+
+    def is_written_tag(self, value: Node, *, components: bool) -> bool:
+        """Whether a value is a harmless tag in writing: a literal, a choice between them or a `const` declared with
+        one; with `components`, also a function or a class, one the file declares and never writes to, or an import."""
+        return not self.is_denied_tag(value) and all(
+            one.type in JS_LITERALS
+            or js_string(self.source, one) is not None
+            or (components and self.is_component(one))
+            for one in self.values(value)
+        )
+
+    def is_component(self, node: Node) -> bool:
+        binding = self.resolved.get(node.id)
+        if binding is not None:
+            return binding.kind in ("import", "function", "class") and binding.name not in self.written_names
+        library = js_object(node)  # React's own, such as `React.Fragment`
+        if library is None or not (self.is_import(library) and self.holds_makers(library)):
+            return node.type in FUNCTION_LITERALS or node.type == "class"
+        return self.source.text(library) not in self.written_names
+
+    def is_import(self, node: Node) -> bool:
+        binding = self.resolved.get(node.id)
+        return binding is not None and binding.kind == "import"
+
+    def is_tag_option(self, name: str | None) -> bool:
+        options = TAG_OPTIONS.get(self.library, frozenset())
+        return name is not None and (name in options or (self.module and _COMPONENT_OPTION.fullmatch(name) is not None))
+
+    def key_node(self, node: Node) -> Node:
+        """What names a pair, a field, a method, an import or a member, the node itself when nothing else does."""
+        fields = ("key", "name", "property", "index")
+        return next((key for field in fields if (key := node.child_by_field_name(field)) is not None), node)
+
+    def key_name(self, node: Node) -> str | None:
+        """The name that a pair, a field, a method or an import is written with, None for one that code computes."""
+        key = self.key_node(node)
+        if key.type == "computed_property_name":
+            return None
+        return js_string(self.source, key) if key.type == "string" else self.source.text(key)
+
+    def holds_makers(self, node: Node) -> bool:
+        """Whether a node is a library itself (its global, a namespace import, React's default import) or a prototype."""
+        if node.type == "member_expression":
+            return js_property(self.source, node) == "prototype"
+        if node.id not in self.resolved:
+            return False
+        binding = self.resolved[node.id]
+        if binding is None:
+            return self.library in TAG_MAKERS and self.source.text(node) == LIBRARY_GLOBALS.get(self.library)
+        source = binding.declaration.child_by_field_name("source")
+        place = binding.node.parent.type if binding.node.parent is not None else ""
+        is_react = source is not None and self.source.text(source)[1:].startswith("react")
+        return place == "namespace_import" or (place == "import_clause" and is_react)
+
+    @cached_property
+    def written_names(self) -> set[str]:
+        """Every name inside the left side of an assignment, and every `var`, which a second declaration can fill."""
+        names = {binding.name for binding in self.bindings if binding.kind == "var"}
+        end = 0
+        for node in walk(self.source.root):  # a target comes first in its statement, so its names follow at once
+            if node.type in _WRITES or node.type in ("for_in_statement", "update_expression"):
+                target = node.child_by_field_name("left") or node.child_by_field_name("argument")
+                end = max(end, target.end_byte if target is not None else 0)
+            elif node.start_byte < end and not node.children:
+                names.add(self.source.text(node))
+        return names
 
     def check_comment(self, node: Node) -> None:
         text = self.source.text(node)

@@ -2560,6 +2560,109 @@ describe('AgentChatPage step CTA', () => {
   });
 });
 
+describe('AgentChatPage libraries the chat does not take', () => {
+  const ALL_FOUR = ['matplotlib', 'seaborn', 'plotly', 'bokeh'];
+  const answerFor = (accepted: string[]) =>
+    Object.fromEntries(
+      ALL_FOUR.map(lib => [
+        lib,
+        accepted.includes(lib)
+          ? { eligible: true, status: 'clean', reasons: [] }
+          : { eligible: false, status: 'blocked', reasons: ['security: subprocess'] },
+      ])
+    );
+
+  /** Four libraries implement the spec; `answer` is the eligibility route's for all of them. */
+  function stubFour(answer: () => Promise<Response> | Response) {
+    const base = fetchMock.getMockImplementation() as (
+      input: string,
+      init?: RequestInit
+    ) => Promise<Response>;
+    fetchMock.mockImplementation(async (input: string, init?: RequestInit) => {
+      const url = new URL(input);
+      if (url.pathname.endsWith('/debug/agent/eligibility')) return answer();
+      if (url.pathname.endsWith('/debug/agent/status'))
+        return json(200, { libraries: ALL_FOUR, enabled: true, user_max_runs: 4 });
+      if (url.pathname.endsWith('/specs/scatter-basic'))
+        return json(200, {
+          title: 'Basic Scatter Plot',
+          data: SPEC_DATA,
+          implementations: ALL_FOUR.map(catalogueImpl),
+        });
+      return base(input, init);
+    });
+    localStorage.setItem(ADMIN_HINT_KEY, '1');
+  }
+
+  const offered = (menu: HTMLElement, role: 'button' | 'link' = 'button') =>
+    within(menu)
+      .queryAllByRole(role)
+      .map(entry => entry.textContent);
+
+  it('leaves them out of the library menu and the fan-out', async () => {
+    stubFour(() => json(200, { libraries: answerFor(['matplotlib', 'plotly', 'bokeh']) }));
+    renderAt(PAGE);
+    expect(await screen.findByLabelText('Message')).toBeInTheDocument();
+
+    expect(offered(await openLibraryMenu())).toEqual(['matplotlib', 'plotly', 'bokeh']);
+    await closeLibraryMenu();
+    const admin = await openAdminMenu();
+    expect(await within(admin).findByRole('button', ALL_TOGGLE)).toHaveTextContent(
+      /^all 3 libraries$/
+    );
+    // One question for the whole menu, without a library.
+    const asked = fetchMock.mock.calls
+      .map(([input]) => new URL(String(input)))
+      .filter(url => url.pathname.endsWith('/eligibility'));
+    expect(asked.map(url => url.search)).toEqual(['?spec=scatter-basic']);
+  });
+
+  it('opens no menu and offers no fan-out before it knows them', async () => {
+    let release!: () => void;
+    const held = new Promise<void>(resolve => (release = resolve));
+    stubFour(async () => {
+      await held;
+      return json(200, { libraries: answerFor(['matplotlib', 'bokeh']) });
+    });
+    renderAt(PAGE);
+    expect(await screen.findByLabelText('Message')).toBeEnabled();
+    expect(libraryChip()).toBeDisabled();
+    const admin = await openAdminMenu();
+    expect(within(admin).queryByRole('button', ALL_TOGGLE)).not.toBeInTheDocument();
+    await closeAdminMenu();
+
+    release();
+    expect(offered(await openLibraryMenu())).toEqual(['matplotlib', 'bokeh']);
+  });
+
+  it('offers every library when the answer fails: the server still refuses a switch', async () => {
+    stubFour(() => json(502, { detail: 'upstream', ref: 'r1' }));
+    renderAt(PAGE);
+    expect(await screen.findByLabelText('Message')).toBeInTheDocument();
+    expect(offered(await openLibraryMenu())).toEqual(ALL_FOUR);
+  });
+
+  it('links only to libraries that open when this one does not', async () => {
+    stubFetch(422, { detail: 'not_eligible', ref: 'r1' });
+    stubFour(() => json(200, { libraries: answerFor(['bokeh']) }));
+    renderAt(PAGE);
+    expect(await screen.findByText('not eligible')).toBeInTheDocument();
+    expect(screen.getByText(/pick another library above/)).toBeInTheDocument();
+    expect(offered(await openLibraryMenu(), 'link')).toEqual(['bokeh']);
+  });
+
+  it('says so when no library of the plot opens', async () => {
+    stubFetch(422, { detail: 'not_eligible', ref: 'r1' });
+    stubFour(() => json(200, { libraries: answerFor([]) }));
+    renderAt(PAGE);
+    expect(await screen.findByText('not eligible')).toBeInTheDocument();
+    expect(
+      await screen.findByText('this plot cannot be adapted in any library yet.')
+    ).toBeInTheDocument();
+    expect(libraryChip()).toBeDisabled();
+  });
+});
+
 describe('AgentChatPage .plot_all()', () => {
   /** The fetch stub as `stubFetch` set it, for a test that answers one route differently. */
   const baseFetch = () =>
