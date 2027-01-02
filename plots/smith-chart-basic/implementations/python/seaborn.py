@@ -1,7 +1,7 @@
 """anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 86/100 | Updated: 2027-01-01
+Quality: pending | Updated: 2027-01-01
 """
 
 import os
