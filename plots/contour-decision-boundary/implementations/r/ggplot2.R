@@ -4,7 +4,6 @@
 #' Quality: 84/100 | Updated: 2026-12-06
 
 library(ggplot2)
-library(class)
 library(ragg)
 
 # --- Theme tokens ------------------------------------------------------------
@@ -19,8 +18,9 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Constants
-K_NEIGHBORS <- 9   # neighbors the k-NN classifier votes over
-GRID_RES    <- 150 # mesh resolution per axis
+STATUS_LEVELS <- c("Correctly classified", "Misclassified")  # legend labels, right then wrong
+K_NEIGHBORS <- 9  # neighbors the k-NN classifier votes over
+GRID_RES    <- 800 # mesh resolution per axis
 
 # Columns: set these to your table's column names
 PETAL_LENGTH <- "Petal Length (cm)"  # role: X1
@@ -52,20 +52,44 @@ grid_df <- expand.grid(
 )
 names(grid_df) <- features
 
-grid_df$predicted <- class::knn(
-  train = as.data.frame(df[, features]),
-  test  = grid_df[, features],
-  cl    = df[[SPECIES]],
-  k     = K_NEIGHBORS
-)
+# k-NN vote in chunks; a tied vote goes to the single nearest of the tied classes
+train_xy   <- as.matrix(df[, features])
+train_code <- as.integer(df[[SPECIES]])
+n_class    <- nlevels(df[[SPECIES]])
+
+knn_predict <- function(test_xy, leave_one_out = FALSE) {
+  pred <- integer(nrow(test_xy))
+  for (chunk in split(seq_len(nrow(test_xy)), ceiling(seq_len(nrow(test_xy)) / 20000))) {
+    d <- outer(test_xy[chunk, 1], train_xy[, 1], "-")^2 +
+      outer(test_xy[chunk, 2], train_xy[, 2], "-")^2
+    if (leave_one_out) d[cbind(seq_along(chunk), chunk)] <- Inf
+    k_eff <- min(K_NEIGHBORS, ncol(d))
+    nb    <- matrix(0L, nrow = length(chunk), ncol = k_eff)
+    for (j in seq_len(k_eff)) {  # the j-th nearest training row, one pass per neighbor
+      idx <- max.col(-d, ties.method = "first")
+      nb[, j] <- train_code[idx]
+      d[cbind(seq_along(chunk), idx)] <- Inf
+    }
+    votes <- matrix(0L, nrow = length(chunk), ncol = n_class)
+    for (j in seq_len(k_eff)) votes[cbind(seq_along(chunk), nb[, j])] <- votes[cbind(seq_along(chunk), nb[, j])] + 1L
+    tied  <- votes == apply(votes, 1, max)
+    best  <- nb[, 1]
+    for (j in k_eff:1) {
+      in_tie <- tied[cbind(seq_along(chunk), nb[, j])]
+      best[in_tie] <- nb[in_tie, j]
+    }
+    pred[chunk] <- best
+  }
+  pred
+}
+
+grid_df$predicted <- factor(knn_predict(as.matrix(grid_df[, features])),
+                            levels = seq_len(n_class), labels = levels(df[[SPECIES]]))
 
 # Leave-one-out predictions on the training points flag misclassifications
-loo_pred <- class::knn.cv(
-  train = as.data.frame(df[, features]),
-  cl    = df[[SPECIES]],
-  k     = K_NEIGHBORS
-)
-df$status <- ifelse(loo_pred == df[[SPECIES]], "Correctly classified", "Misclassified")
+loo_pred <- knn_predict(train_xy, leave_one_out = TRUE)
+df$wrong  <- loo_pred != train_code
+df$status <- factor(STATUS_LEVELS[df$wrong + 1L], levels = STATUS_LEVELS)
 
 class_colors <- rep_len(IMPRINT_PALETTE, nlevels(df[[SPECIES]]))
 
@@ -78,7 +102,13 @@ p <- ggplot() +
     alpha = 0.32
   ) +
   geom_point(
-    data = df,
+    data = df[!df$wrong, ],
+    aes(x = .data[[PETAL_LENGTH]], y = .data[[PETAL_WIDTH]],
+        color = .data[[SPECIES]], shape = status),
+    size = 2.5, stroke = 1.5
+  ) +
+  geom_point(
+    data = df[df$wrong, ],
     aes(x = .data[[PETAL_LENGTH]], y = .data[[PETAL_WIDTH]],
         color = .data[[SPECIES]], shape = status),
     size = 2.5, stroke = 1.5
@@ -86,9 +116,11 @@ p <- ggplot() +
   scale_fill_manual(values = class_colors, guide = "none") +
   scale_color_manual(values = class_colors, name = SPECIES) +
   scale_shape_manual(
-    values = c("Correctly classified" = 16, "Misclassified" = 4),
+    values = setNames(c(16, 4), STATUS_LEVELS),
+    limits = STATUS_LEVELS,
     name = "Prediction"
   ) +
+  coord_cartesian(expand = FALSE) +
   guides(color = guide_legend(order = 2), shape = guide_legend(order = 1, override.aes = list(color = INK))) +
   labs(
     title = title_text,
