@@ -4,6 +4,7 @@
 // Quality: 88/100 | Updated: 2026-12-12
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { LinePlot } from "@mui/x-charts/LineChart";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -49,15 +50,16 @@ const data = (() => {
   const fs = 1000;
   const seconds = 10;
   const period = 0.8;
+  // Wave heights in mV per lead: P, Q (0 = no q wave), R, S depth and T
   const profile = [
-    [LEAD_I, { p: 1.0, r: 0.75, s: 0.25, t: 0.9 }],
-    [LEAD_II, { p: 1.2, r: 1.05, s: 0.3, t: 1.1 }],
-    [LEAD_V[0], { p: 0.7, r: 0.3, s: 1.0, t: -0.5 }],
-    [LEAD_V[1], { p: 0.8, r: 0.55, s: 1.35, t: 0.5 }],
-    [LEAD_V[2], { p: 0.8, r: 0.95, s: 0.95, t: 0.85 }],
-    [LEAD_V[3], { p: 0.85, r: 1.45, s: 0.5, t: 1.0 }],
-    [LEAD_V[4], { p: 0.9, r: 1.4, s: 0.25, t: 1.0 }],
-    [LEAD_V[5], { p: 0.9, r: 1.1, s: 0.15, t: 0.9 }],
+    [LEAD_I, { p: 0.13, q: 0.09, r: 0.748, s: 0.07, t: 0.27 }],
+    [LEAD_II, { p: 0.156, q: 0.09, r: 1.049, s: 0.084, t: 0.33 }],
+    [LEAD_V[0], { p: 0.091, q: 0, r: 0.321, s: 0.916, t: -0.15 }],
+    [LEAD_V[1], { p: 0.104, q: 0, r: 0.517, s: 1.124, t: 0.15 }],
+    [LEAD_V[2], { p: 0.104, q: 0, r: 0.98, s: 0.74, t: 0.255 }],
+    [LEAD_V[3], { p: 0.11, q: 0.09, r: 1.47, s: 0.397, t: 0.3 }],
+    [LEAD_V[4], { p: 0.117, q: 0.09, r: 1.406, s: 0.205, t: 0.3 }],
+    [LEAD_V[5], { p: 0.117, q: 0.09, r: 1.108, s: 0.08, t: 0.27 }],
   ];
   const round = (mv) => Math.round(mv * 1000) / 1000;
   return Array.from({ length: fs * seconds }, (_, i) => {
@@ -67,11 +69,11 @@ const data = (() => {
     const mv = {};
     profile.forEach(([lead, g]) => {
       mv[lead] =
-        wave(0.18, 0.13 * g.p, 0.022) + // P wave
-        wave(0.355, -0.09, 0.011) + // Q
-        wave(0.39, 1.0 * g.r, 0.011) + // R
-        wave(0.42, -0.28 * g.s, 0.013) + // S
-        wave(0.585, 0.3 * g.t, 0.042); // T wave
+        wave(0.157, g.p, 0.022) + // P wave, onset 0.113 s: PR 0.18 s
+        wave(0.315, -g.q, 0.011) + // Q
+        wave(0.345, g.r, 0.011) + // R, first peak at 0.345 s
+        wave(0.372, -g.s, 0.012) + // S, QRS about 0.10 s
+        wave(0.55, g.t, 0.042); // T wave, QT about 0.36 s
     });
     const i1 = mv[LEAD_I];
     const i2 = mv[LEAD_II];
@@ -242,6 +244,7 @@ export default function Chart() {
             <EcgPaper />
             <LinePlot skipAnimation />
             <EcgMarks windows={strip.windows} />
+            <ChartsTooltip trigger="axis" />
           </ChartsContainer>
         ))}
       </div>
